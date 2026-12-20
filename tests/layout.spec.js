@@ -61,7 +61,7 @@ test('tower puzzle fits a small phone',async({page,baseURL},info)=>{
   for(let i=0;i<6;i++)expect(await page.evaluate(k=>window.bellweather.locate(k),'tile'+i),'bell '+i+' can be tapped').not.toBeNull()
 })
 
-test('no accessibility violations in the room, a puzzle and a panel',async({page,baseURL},info)=>{
+test('no accessibility violations in the room, a puzzle and every panel',async({page,baseURL},info)=>{
   const g=driver(page,info)
   await seed(page,{room:1,done:{mail:true,enter:true},items:['Reel']})
   await page.goto(baseURL);await g.idle()
@@ -73,6 +73,10 @@ test('no accessibility violations in the room, a puzzle and a panel',async({page
   await g.press('Family album');await g.click(page.locator('#action'));await g.idle()
   await audit('puzzle')
   await g.press('Journal');await audit('journal panel')
+  await page.keyboard.press('Escape');await g.press('Hint');await audit('hint panel')
+  await page.keyboard.press('Escape');await g.press('Menu');await audit('menu')
+  await g.press('Controls');await audit('controls panel')
+  await page.keyboard.press('Escape');await g.press('Menu');await g.press('Chapter progress');await audit('progress panel')
 })
 
 test('first visit: arrival screen and postcard are accessible',async({page,baseURL},info)=>{
