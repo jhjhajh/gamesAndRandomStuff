@@ -1484,7 +1484,8 @@ for(let j=0;j<3;j++){
  if(!j){box(car,gold,1.96,1.25,0,.09,1.36,1.3);ball(car,cream,2.1,1.39,0,.22)}
 }
 const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-let arrival=!state.started&&!state.done.mail&&!reduce,depart=performance.now(),ambientTime=0,ambientTick=-1
+// The arrival clock starts on the first drawn frame, so slow devices still see the whole ride.
+let arrival=!state.started&&!state.done.mail&&!reduce,depart=0,ambientTime=0,ambientTick=-1
 viaduct.visible=arrival
 function arrive(){
  if(!arrival)return
@@ -1519,6 +1520,7 @@ const minHand=group(clock,0,0,.47)
 box(minHand,navy,0,.195,0,.022,.39,.04)
 function breeze(now){
  if(arrival){
+  if(!depart)depart=now
   const t=Math.min(1,(now-depart)/6200)
   local.position.x=-9+t*34
   if(t>=1)arrive()

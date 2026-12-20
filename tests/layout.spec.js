@@ -74,3 +74,26 @@ test('no accessibility violations in the room, a puzzle and a panel',async({page
   await audit('puzzle')
   await g.press('Journal');await audit('journal panel')
 })
+
+test('first visit: arrival screen and postcard are accessible',async({page,baseURL},info)=>{
+  // Reduced motion skips the arrival, so ask for full motion here. The ride lasts
+  // a few seconds, so start as soon as the document is parsed and audit only it.
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto(baseURL,{waitUntil:'domcontentloaded'})
+  const skip=page.locator('#skip')
+  await expect(skip).toBeVisible()
+  // The button must read as a button, not inherit the light overlay text.
+  const [fg,bg]=await skip.evaluate(e=>{const s=getComputedStyle(e);return [s.color,s.backgroundColor]})
+  expect(fg).not.toBe(bg)
+  const audit=async(mode,scope)=>{
+    let axe=new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).exclude('#world')
+    if(scope)axe=axe.include(scope)
+    const {violations}=await axe.analyze()
+    expect(violations.map(v=>v.id+': '+v.nodes.map(n=>n.target.join(' ')).join(', ')),mode).toEqual([])
+  }
+  await audit('arrival','#arrival')
+  // Skip the ride if it is still going; either way the postcard opens.
+  await skip.click({force:true,timeout:2000}).catch(()=>{})
+  await expect(page.locator('dialog')).toBeVisible()
+  await audit('postcard')
+})
