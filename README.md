@@ -4,6 +4,18 @@
 
 [![The floating house at 17 Wren Lane](games/bellweather/cover.jpg)](https://solstice-observatory-escape.jhjhajh.chatgpt.site/)
 
+## Design
+
+The interface stays quiet so the island can be the colourful part. It uses one paper surface, one ink colour and one brass accent, set in Fraunces and DM Sans. These games were the reference points:
+
+- **Monument Valley** and **Alto's Odyssey**: a flat gradient sky and almost no HUD.
+- **The Room**: a journal and hints in one corner, tools in a single tray.
+- **A Little to the Left** and **Unpacking**: soft paper panels and short, plain copy.
+
+The HUD has two clusters. The top left shows where you are and what's next, with brass dots for solved puzzles. The top right holds the journal, hint, sound and menu. Turning and tools sit at the bottom. Object markers are always shown, and the next objective is marked in brass. Press L to hide them.
+
+All styles live in `games/bellweather/style.css`, starting with the tokens in `:root`.
+
 ## Build and test
 
 Use Node 24 with npm. Run these from the repository root.
