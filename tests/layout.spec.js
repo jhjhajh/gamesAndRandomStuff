@@ -99,5 +99,7 @@ test('first visit: arrival screen and postcard are accessible',async({page,baseU
   // Skip the ride if it is still going; either way the postcard opens.
   await skip.click({force:true,timeout:2000}).catch(()=>{})
   await expect(page.locator('dialog')).toBeVisible()
+  // Let the panel finish fading in, or axe measures half-transparent text.
+  await page.locator('dialog').evaluate(d=>Promise.all(d.getAnimations({subtree:true}).map(a=>a.finished)))
   await audit('postcard')
 })
