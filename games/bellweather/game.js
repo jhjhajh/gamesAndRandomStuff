@@ -212,6 +212,7 @@ function frameLoop(now=performance.now()){
  const low=movingCamera&&(!gpu||slowFrames>3)
  if(low!==fast)resolution(low)
  renderer.render(scene,cam);pins()
+ if(cursorKey)placeCursor()
 }
 const msg=$('#message'),dlg=$('dialog'),back=$('#back'),header=$('header')
 let timer,audio,muted=storage.getItem('quiet')==='yes'
@@ -261,6 +262,50 @@ function keyOf(o){
  if(id.startsWith('catch'))return view==='mail'?'tile'+id.slice(5):'mail'
  if(id.startsWith('photo_'))return view==='photos'?'tile'+id.slice(6):'photos'
  return id
+}
+// Screen point where a tap would land on this key now, or null if hidden or covered.
+function screenPoint(key){
+ const box=new T.Box3,c=new V,p=new V,size=new V
+ for(const m of pickable){
+  if(keyOf(m)!==key)continue
+  if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
+  box.copy(m.geometry.boundingBox).getCenter(c);box.getSize(size)
+  for(const [a,b,d] of [[0,0,0],[.3,0,0],[-.3,0,0],[0,.3,0],[0,-.3,0],[0,0,.3],[0,0,-.3],[.3,.3,.3],[-.3,-.3,-.3]]){
+   p.set(c.x+a*size.x,c.y+b*size.y,c.z+d*size.z).applyMatrix4(m.matrixWorld).project(cam)
+   const x=(1+p.x)*w/2,y=(1-p.y)*h/2
+   if(x<1||y<1||x>w-1||y>h-1||document.elementFromPoint(x,y)!==canvas)continue
+   if(identify(x,y)===key)return {x:Math.round(x*10)/10,y:Math.round(y*10)/10}
+  }
+ }
+ return null
+}
+// Keyboard play inside a puzzle: arrows move a ring between parts, Enter presses.
+const partKey=/^(tile\d+|lid|Winder|Reel|Bulb|Belt|Prism)$/
+let cursorKey=''
+function partsOnScreen(){
+ const keys=new Set;for(const m of pickable){const k=keyOf(m);if(partKey.test(k))keys.add(k)}
+ return [...keys].map(k=>({k,p:screenPoint(k)})).filter(o=>o.p)
+}
+function moveCursor(dx,dy){
+ const all=partsOnScreen();if(!all.length)return
+ const here=all.find(o=>o.k===cursorKey)
+ if(!here){cursorKey=all.sort((a,b)=>a.p.y-b.p.y||a.p.x-b.p.x)[0].k}
+ else{
+  let best=null,score=Infinity
+  for(const o of all){
+   const vx=o.p.x-here.p.x,vy=o.p.y-here.p.y,along=vx*dx+vy*dy
+   if(o===here||along<=4)continue
+   const cost=along+2.5*Math.abs(vx*dy-vy*dx)
+   if(cost<score){score=cost;best=o}
+  }
+  if(best)cursorKey=best.k
+ }
+ placeCursor()
+}
+function placeCursor(){
+ const ring=$('#cursor'),p=view&&cursorKey?screenPoint(cursorKey):null
+ ring.hidden=!p
+ if(p)ring.style.transform='translate('+p.x+'px,'+p.y+'px)'
 }
 function identify(x,y){
  ray.layers.enable(1);ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},cam)
@@ -560,6 +605,7 @@ tracker.onclick=()=>{
 function updateMode(){
  cameraMoving()
  document.body?.classList?.toggle('working',!!view)
+ if(!view){cursorKey='';$('#cursor').hidden=true}
  document.body?.classList?.toggle('focused',!!focus)
  $('#undo').hidden=!view
  selected='';bag()
@@ -717,7 +763,7 @@ function bag(){
 }
 $('#inventory').onclick=inventory
 $('#notes').onclick=localNotes
-$('#menu').onclick=()=>panel('The Town That Forgot','Chapter I · A Letter for Nobody',[['Continue'],['Chapter progress',()=>tracker.onclick()],['Clues',notes],['Controls',()=>panel('Controls','Drag or use the arrows to turn. Pinch or scroll to zoom. Tap a marker to look closer, then use the button below. The brass marker is your next step. Choose a tool, then tap the matching socket.<br><br>Keys · ← → turn · J journal · I tools · L markers · Esc back',[['Close']])],['Replay arrival',()=>{go(0);arrival=viaduct.visible=true;depart=performance.now();document.body.classList.toggle('arriving',true)}],['Restart chapter',()=>panel('Clear chapter progress?','Your discoveries will be erased.',[['Cancel'],['Start over',reset]])]])
+$('#menu').onclick=()=>panel('The Town That Forgot','Chapter I · A Letter for Nobody',[['Continue'],['Chapter progress',()=>tracker.onclick()],['Clues',notes],['Controls',()=>panel('Controls','Drag or use the arrows to turn. Pinch or scroll to zoom. Tap a marker to look closer, then use the button below. The brass marker is your next step. Choose a tool, then tap the matching socket.<br><br>Keys · ← → turn · J journal · I tools · L markers · Esc back<br>In a puzzle · arrows move the ring · Enter presses',[['Close']])],['Replay arrival',()=>{go(0);arrival=viaduct.visible=true;depart=performance.now();document.body.classList.toggle('arriving',true)}],['Restart chapter',()=>panel('Clear chapter progress?','Your discoveries will be erased.',[['Cancel'],['Start over',reset]])]])
 $('#hint').onclick=()=>{
  if(D.final&&(view==='mail'||D.dial))return state.delivered?secretReply():panel('The seventh delivery','The music box tells you which journeys matter. Look at the spaces between stops.',[['Keep looking'],['More guidance',()=>panel('Directions','Number the eight moves starting at 1. For each note, find that move and turn its compass direction into a postbox key.',[['Try it'],['Show solution',()=>panel('Secret code','North, north, south, east, south, south. Press 2 · 2 · 4 · 3 · 4 · 4.',[['Close']])]])]])
  let id=view||(focus&&games[focus.id]?focus.id:goal()),[a,b,c]=tips[id]
@@ -900,7 +946,10 @@ canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&(vie
 function turned(){if(!state.turned){state.turned=true;save()}document.body?.classList?.remove('coach')}
 function rotate(i){if(view)return stepBack();turned();if(focus){focus.yaw=targets[focus.id][4]+i*.56;dirty=true;return}cameraMoving();angle+=i*pi/2;dirty=true;tone(180,.21)}
 document.querySelectorAll('.turn').forEach((b,i)=>b.onclick=()=>rotate(i?1:-1))
-window.addEventListener('keydown',e=>{if(dlg.open)return;if(arrival)return arrive();if(e.key==='Escape')stepBack();if(e.key==='+'||e.key==='=')setZoom(zoom*1.2);if(e.key==='-')setZoom(zoom/1.2);if(e.key==='ArrowRight')rotate(1);if(e.key==='ArrowLeft')rotate(-1);if(e.key==='j')localNotes();if(e.key==='i')inventory();if(e.key==='l')toggleTags();if(e.key==='m')map()})
+window.addEventListener('keydown',e=>{if(dlg.open)return;if(arrival)return arrive()
+ if(view&&/^Arrow/.test(e.key)){e.preventDefault();return moveCursor(...{ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key])}
+ if(view&&cursorKey&&(e.key==='Enter'||e.key===' ')&&document.activeElement===document.body){e.preventDefault();const p=screenPoint(cursorKey);if(p)clickFeedback(p.x,p.y);tap(cursorKey);return}
+if(e.key==='Escape')stepBack();if(e.key==='+'||e.key==='=')setZoom(zoom*1.2);if(e.key==='-')setZoom(zoom/1.2);if(e.key==='ArrowRight')rotate(1);if(e.key==='ArrowLeft')rotate(-1);if(e.key==='j')localNotes();if(e.key==='i')inventory();if(e.key==='l')toggleTags();if(e.key==='m')map()})
 // Four cutaway walls. Only the far pair is shown from any camera angle.
 const south=group(scene,0,0,4,pi),east=group(scene,4,0,0,-pi/2)
 const exits=[[],[2,3,4],[1,3,4],[1,2,5],[1,7,2],[1,6,3],[5,1,4],[4,1,6],[7,7,7]]
@@ -1579,27 +1628,9 @@ function prologueEnd(){
 // through real pointer events at positions the scene reports, not guessed pixels.
 if(window.__BW_TEST__)window.bellweather={
  idle:()=>!dirty&&!travelling&&!arrival,
- where:()=>({room:state.room,view,focus:focus?.id||''}),
+ where:()=>({room:state.room,view,focus:focus?.id||'',cursor:cursorKey}),
  save:()=>JSON.parse(JSON.stringify(state)),
- // Screen point that would hit this key right now, or null if hidden or covered.
- locate(key){
-  const box=new T.Box3,c=new V,p=new V
-  for(const m of pickable){
-   if(keyOf(m)!==key)continue
-   if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
-   box.copy(m.geometry.boundingBox).getCenter(c)
-   const size=box.getSize(new V)
-   for(const [a,b,d] of [[0,0,0],[.3,0,0],[-.3,0,0],[0,.3,0],[0,-.3,0],[0,0,.3],[0,0,-.3],[.3,.3,.3],[-.3,-.3,-.3]]){
-    p.set(c.x+a*size.x,c.y+b*size.y,c.z+d*size.z).applyMatrix4(m.matrixWorld).project(cam)
-    const x=(1+p.x)*w/2,y=(1-p.y)*h/2
-    if(x<1||y<1||x>w-1||y>h-1)continue
-    const hit=document.elementFromPoint(x,y)
-    if(hit!==canvas)continue
-    if(identify(x,y)===key)return {x:Math.round(x*10)/10,y:Math.round(y*10)/10}
-   }
-  }
-  return null
- }
+ locate:screenPoint
 }
 if(state.started||D.mail)viaduct.visible=arrival=false
 else if(reduce)intro()
