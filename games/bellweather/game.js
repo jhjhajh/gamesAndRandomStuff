@@ -252,13 +252,20 @@ function panel(title,body,buttons){
 }
 function reset(){storage.removeItem('bellweather-1');location.reload()}
 const ray=new T.Raycaster()
+// The name a player would be pointing at: a puzzle part inside a puzzle, otherwise the object.
+function keyOf(o){
+ let id=''
+ for(;o;o=o.parent){if(!o.visible)return '';if(!id&&o.name)id=o.name}
+ if(!id)return ''
+ if(id.startsWith('part/')){let [,room,k]=id.split('/');return room===view||k==='lid'&&focus?.id==='music'&&state.wound?k:room}
+ if(id.startsWith('catch'))return view==='mail'?'tile'+id.slice(5):'mail'
+ if(id.startsWith('photo_'))return view==='photos'?'tile'+id.slice(6):'photos'
+ return id
+}
 function identify(x,y){
  ray.layers.enable(1);ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},cam)
- for(let {object:o} of ray.intersectObjects(pickable,false)){
- let id='',ok=true
- while(o){if(!o.visible){ok=false;break}if(!id&&o.name)id=o.name;o=o.parent}
- if(ok&&id){if(id.startsWith('part/')){let [,room,k]=id.split('/');return room===view||k==='lid'&&focus?.id==='music'&&state.wound?k:room}if(id.startsWith('catch'))return view==='mail'?'tile'+id.slice(5):'mail';if(id.startsWith('photo_'))return view==='photos'?'tile'+id.slice(6):'photos';return id}
- }return ''
+ for(let {object:o} of ray.intersectObjects(pickable,false)){const k=keyOf(o);if(k)return k}
+ return ''
 }
 let pickable=[];let drag=null
 canvas.onpointerleave=()=>hover.hidden=true
@@ -993,7 +1000,7 @@ function drawCard(c,s){
  label(c,s,50,83,20,'#fff8db')
 }
 
-const targetNames={register:'Tower bells',lectern:'Register',chart:'Bell chart',bird:'Mica',rear:'Roof tiles',home:'Front door',mail:'Postbox',photos:'Family album',chair:'Armchair',recipe:'Stove',train:'Railway',pipes:'Sink',music:'Music box',quilt:'Pillow',light:'Mirror',drawers:'Desk',film:'Projector',final:'Clock tower',reels:'Film crates',clock:'Wall clock',shelf:'Bookshelf',frame:'Picture',window:'Window',atlas:'Painting',letters:'Letters',address:'House sign',ledger:'Ledger',desk:'Desk',chest:'Music box',up:'Stairs'}
+const targetNames={register:'Tower bells',lectern:'Register',chart:'Bell chart',bird:'Mica',rear:'Roof tiles',home:'Front door',mail:'Postbox',photos:'Family album',chair:'Armchair',recipe:'Stove',train:'Railway',pipes:'Sink',music:'Music box',quilt:'Pillow',light:'Mirror',drawers:'Desk',film:'Projector',final:'Model town',reels:'Film crates',clock:'Wall clock',shelf:'Bookshelf',frame:'Picture',window:'Window',atlas:'Painting',letters:'Letters',address:'House sign',ledger:'Ledger',desk:'Desk',chest:'Music box',up:'Stairs'}
 const hover=$('#hover')
 let showTags=true
 function toggleTags(){showTags=!showTags;dirty=true;say(showTags?'Markers shown':'Markers hidden',1350)}
@@ -1589,6 +1596,33 @@ function paintTower(ease,now){
 }
 function prologueEnd(){
  panel('Chapter II · The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip · returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa ·</i><br><br>Below you, every clock in town stops at once.',[['To be continued',closeBoard],['Read it again',prologueEnd]])
+}
+
+// Test hook. Playwright sets window.__BW_TEST__ before load to drive the game
+// through real pointer events at positions the scene reports, not guessed pixels.
+if(window.__BW_TEST__)window.bellweather={
+ idle:()=>!dirty&&!travelling&&!arrival,
+ where:()=>({room:state.room,view,focus:focus?.id||''}),
+ save:()=>JSON.parse(JSON.stringify(state)),
+ // Screen point that would hit this key right now, or null if hidden or covered.
+ locate(key){
+  const box=new T.Box3,c=new V,p=new V
+  for(const m of pickable){
+   if(keyOf(m)!==key)continue
+   if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
+   box.copy(m.geometry.boundingBox).getCenter(c)
+   const size=box.getSize(new V)
+   for(const [a,b,d] of [[0,0,0],[.3,0,0],[-.3,0,0],[0,.3,0],[0,-.3,0],[0,0,.3],[0,0,-.3],[.3,.3,.3],[-.3,-.3,-.3]]){
+    p.set(c.x+a*size.x,c.y+b*size.y,c.z+d*size.z).applyMatrix4(m.matrixWorld).project(cam)
+    const x=(1+p.x)*w/2,y=(1-p.y)*h/2
+    if(x<1||y<1||x>w-1||y>h-1)continue
+    const hit=document.elementFromPoint(x,y)
+    if(hit!==canvas)continue
+    if(identify(x,y)===key)return {x:Math.round(x*10)/10,y:Math.round(y*10)/10}
+   }
+  }
+  return null
+ }
 }
 if(state.started||D.mail)viaduct.visible=arrival=false
 else if(reduce)intro()
