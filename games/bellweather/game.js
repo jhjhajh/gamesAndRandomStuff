@@ -342,7 +342,9 @@ canvas.onpointermove=e=>{
 // A damaged or foreign save starts a fresh chapter rather than a blank page.
 let state=(()=>{try{const s=JSON.parse(storage.getItem('bellweather-1')||'null');if(s&&typeof s==='object'&&s.done&&typeof s.done==='object')return s}catch{}return null})()||{room:0,done:{},notes:{},pieces:{},items:[]}
 state.notes??={};state.pieces??={};state.items=Array.isArray(state.items)?state.items:[]
-if(!(state.room>=0&&state.room<=8)||state.room===8&&!state.done.final)state.room=0
+// A save can only place you in a room you could have reached: indoors needs the
+// front door, the workshop the film, the tower the finale.
+{const r=state.room,d=state.done;if(!(Number.isInteger(r)&&r>=0&&r<=8)||r>0&&!d.enter||r===7&&!d.film||r===8&&!d.final)state.room=0}
 if(!state.physical){
  for(let id of ['pipes','music','train','final','film','drawers','light'])delete state.pieces[id]
  state.physical=true;state.fitted={}
