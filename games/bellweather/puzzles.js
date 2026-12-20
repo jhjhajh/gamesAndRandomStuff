@@ -15,6 +15,13 @@ const exposure=route=>route.map((_,i)=>Number(framesShown.includes(route.indexOf
 export const goalWindows=exposure(routeOrder)
 export const dawnWindows=exposure(routeOrder.slice().reverse())
 export const bellOrder=[2,4,5,1]             // M I C A on the tower bells
+// The evening local's timetable. The tower clock must show the moment it
+// reached the bridge, just past the Pier, which is the fifth stop of the route.
+export const timetable={start:[6,20],gap:10,bridge:5}
+const pierStop=routeOrder.indexOf(trainNames.indexOf('Pier'))
+const lost=timetable.start[0]*60+timetable.start[1]+pierStop*timetable.gap+timetable.bridge
+export const lostTime=[Math.floor(lost/60)%12,lost%60]   // [hour, minute] on a 12-hour dial
+export const dialAnswer=[lostTime[0],lostTime[1]/5]       // hour knob turns, five-minute turns
 
 // The secret postbox code: each note of the lullaby picks a move on the railway,
 // and the compass direction of that move is the key to press.
@@ -31,6 +38,7 @@ export function freshPieces(id,dusk){
  if(id==='light')return [0,1,2,0,2,0,1,1,0]
  if(id==='final'){if(dusk)return goalWindows.slice();let a=goalWindows.slice();for(let i of [0,1,3,5,6,8])toggle(a,i);return a}
  if(id==='train')return [0]
+ if(id==='dial')return [0,0]
  return []
 }
 
@@ -95,5 +103,6 @@ export const solutions={
  dusk:[0,1,3,5,6,8],
  dawn:[0,2,3,5,6,8],
  secret:secretCode.split('').map(Number),
- register:bellOrder
+ register:bellOrder,
+ dial:[...Array(dialAnswer[0]).fill(0),...Array(dialAnswer[1]).fill(1),2]
 }

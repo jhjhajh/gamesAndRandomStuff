@@ -1,7 +1,7 @@
 import {batch} from './batch.js'
 import * as T from './three.js'
 import {software} from './software.js'
-import {routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder} from './puzzles.js'
+import {routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder,timetable,lostTime} from './puzzles.js'
 const $=s=>document.querySelector(s),canvas=$('#world'),pi=Math.PI,sin=Math.sin,cos=Math.cos
 let seed=9234
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -433,6 +433,7 @@ const clues={
  shelf:['Maintenance log','“The tower keeps one day in reserve. If we ever lose a day, pull the emergency brake. Never wind it back twice.”'],
  clock:['The hall clock','The minute hand is sewn to the dial with a strand of red thread. A tag reads “Workshop release inside the attic projector.”'],
  lectern:['The register','A great book chained to the lectern. Every name in Bellweather is written in it, and every one is crossed out but yours.<br><br>A brass tag hangs from the chain. <i>“The book opens only for its keeper. The keeper carries every name in town, door to door, every Thursday.”</i>'],
+ timetable:['Evening local timetable','A pencilled card tucked behind the dial.<div class="ticket9"><span><b>Departs Start</b><br>'+timetable.start[0]+':'+String(timetable.start[1]).padStart(2,'0')+'</span><span><b>Between stops</b><br>'+timetable.gap+' minutes</span><span><b>The bridge</b><br>'+timetable.bridge+' minutes past the Pier</span></div><i>“Set the tower to the minute we lost, and pull the chain.”</i>'],
  chart:['Bell-ringer’s chart','Each bell sounds a letter. Ring a name from left to right.<div class="ticket9"><span><b>☀</b> P</span><span><b>✦</b> A</span><span><b>●</b> M</span><span><b>▲</b> S</span><span><b>◆</b> I</span><span><b>■</b> C</span></div>'],
  ledger:['Grandpa’s ledger','The last entry is in invisible ink. Align the standing mirror to uncover the order of the drawers.']
 }
@@ -445,6 +446,7 @@ const games={
  light:['Sun relay','Tap the diamond to split the beam. Follow the first five stops with the lower ray. Light every facet and both receivers.',null,null,null,'Ink shines through. “Open one per row. Read the return train’s three stamped stations in order, from top drawer to bottom.”'],
  drawers:['Secret drawers','Leave three drawers open. Read the illuminated ledger.','Hour Wren Tide','2110','Belt','A leather drive belt. Beside it, a receipt for seven years of clock repairs, all dated today.'],
  film:['Attic projector','Orient the left reel and thread the rollers. Check the service sheet on the crates.','1 2 3 4','0000',null,'The film flickers. Grandpa pulls a lever beneath the hall clock. “The houses stand where the stations stood. At dusk, count from Start. At dawn, count from Home along the return route. Light only the four numbered stops in each frame. Count the departure as one.”'],
+ dial:['Tower clock','Set the hands to the minute the day was lost, then pull the chain.',null,null,null,'The pendulum catches and the tower starts to tick.'],
  register:['Tower bells','Ring the keeper’s name. The chart on the wall gives each bell its letter.',null,bellOrder.join(''),null,'The book falls open at a page that was not there before.'],
  final:['Bellweather','Match the two journeys in the film. Each roof toggles itself and adjacent roofs, never diagonals.',null,null,null,'The last train whistles. A cylinder begins to play.']
 }
@@ -463,12 +465,13 @@ const tips={
  light:['Compare the mirror with the railway in your clue book.','Split at Start. Send one ray straight across. The lower ray follows the first five stops before turning east.','From reset tap each facet in reading order 2, 1, 0 / 2, 2, 0 / 2, 0, 0 times.'],
  drawers:['Read the illuminated ledger and examine the stamped railway map.','Follow the numbered stops backwards. Find Mill, Pier and Hill in that order.','Sun, star, moon. Open upper right, middle left and lower right.'],
  film:['Check the attic crates. The desk doubles as a threading guide.','Read the drawer sides from top to bottom. Right starts a column low. Left starts high.','Point the left arrow down. Thread lower left, upper left, upper middle, lower middle, lower right, upper right. Press PLAY.'],
+ dial:['Read the timetable behind the dial, then your railway ticket in the journal.','The Pier is the fifth stop. Count from Start to the Pier, then add the minutes to the bridge.','Set '+lostTime[0]+':'+String(lostTime[1]).padStart(2,'0')+'. Turn the hour knob '+lostTime[0]+' times and the minute knob '+lostTime[1]/5+' time'+(lostTime[1]/5===1?'':'s')+', then pull the chain.'],
  register:['Read the register on the lectern, then the chart on the wall.','The keeper delivers the post every Thursday. You met them in the garden.','Mica. Ring ● ◆ ■ ✦, the second, fifth, sixth and third bells from the left.'],
  final:['Compare the numbered film with the railway map.','At dusk light Well, Hill, Pier and Mill. At dawn replace Well with Barn. Use the lower rows to correct the row above.','From reset at dusk press top left, top middle, middle left, middle right and both bottom corners. From reset at dawn press all three roofs in each outer column.']
 }
 const chapterOne=['mail','photos','pipes','music','train','light','drawers','film','final']
-const goal=()=>D.final?'register':!D.mail?'mail':!D.photos?'photos':!D.pipes?'pipes':!D.music?'music':!D.train?'train':!D.light?'light':!D.drawers?'drawers':!D.film?'film':'final'
-const locations={mail:0,photos:1,pipes:3,music:5,train:2,light:4,drawers:4,film:6,final:7,register:8}
+const goal=()=>D.final?(D.register?'dial':'register'):!D.mail?'mail':!D.photos?'photos':!D.pipes?'pipes':!D.music?'music':!D.train?'train':!D.light?'light':!D.drawers?'drawers':!D.film?'film':'final'
+const locations={mail:0,photos:1,pipes:3,music:5,train:2,light:4,drawers:4,film:6,final:7,register:8,dial:8}
 function write(id,title,body){if(!useful[id])return say(body.replaceAll('<br>',' '),5300)
  const fresh=!N[id];N[id]=[title,body];save();dirty=true;updateProgress()
  panel(title,body,[['Close']]);if(fresh)say('Saved to clue book',1800)}
@@ -503,7 +506,7 @@ function enterSecret(key){
  syncPhysical();dirty=true;save()
 }
 function finish(){panel('The missing day','“Pip, that morning the storm took the bridge with your train still on it. I turned the tower back one day. You made it home. But the town has been waking up on that same morning ever since.”',[['Listen closer',()=>panel('The second voice','My own voice comes through the static. “Grandpa, let them have tomorrow. Take me out of the clock’s register. As long as one person remembers me, I can find my way back.”',[['Turn the cylinder',()=>panel('Chapter I complete','<b>Bonus unlocked · The seventh delivery</b><br><br>A fresh postcard slides out of the model post office. It’s in my handwriting.<br><br><i>Dear Pip, this is the seventh time you’ve come home. This time, ask Mica who keeps sending the letters.</i><br><br>The post office lights up across the clouds.',[[state.delivered?'Read secret reply':'Bonus · The seventh delivery',secretLetter],['Climb the clock tower',()=>{closeBoard();travel(8)}],['Keep exploring',closeBoard],['Replay recording',finish]])]])]])}
-const actions={register:'Ring the bells',mail:'Try the catches',photos:'Arrange photos',pipes:'Turn the pipes',train:'Run the train',light:'Align mirrors',drawers:'Check drawers',music:'Play the keys',film:'Repair projector',final:'Light the town',bird:'Talk to Mica'}
+const actions={dial:'Set the clock',register:'Ring the bells',mail:'Try the catches',photos:'Arrange photos',pipes:'Turn the pipes',train:'Run the train',light:'Align mirrors',drawers:'Check drawers',music:'Play the keys',film:'Repair projector',final:'Light the town',bird:'Talk to Mica'}
 const targets={
  mail:[mail,0,1.68,0,.46,.23,2.8],bird:[bird,0,.76,0,.56,.19,2.6],rear:[house,0,2,-1.72,pi,.12,3.4],
  address:[house,0,2.55,1.75,.08,.12,3.4],photos:[photos,0,0,0,1.47,.11,6.6],
@@ -515,14 +518,15 @@ const targets={
  drawers:[desk,0,.94,.4,1.67,.58,4.9],train:[train,0,.28,0,.38,1,4.8],
  shelf:[shelf,0,1.9,0,.15,.15,4.3],window:[win,0,0,0,1.42,.1,3.8],frame:[frame,0,0,0,1.5,.08,2.6]
 }
-const objectiveText={register:'Open the register',mail:'Open the postbox',photos:'Restore the family album',pipes:'Fix the sink',music:'Wind the music box',train:'Run the railway',light:'Aim the mirror',drawers:'Unlock the desk',film:'Repair the projector',final:'Light the model town'}
-const related={register:'lectern',mail:'rear',photos:'chair',pipes:'recipe',music:'recipe',train:'quilt',drawers:'light',film:'reels'}
+const objectiveText={dial:'Restart the tower clock',register:'Open the register',mail:'Open the postbox',photos:'Restore the family album',pipes:'Fix the sink',music:'Wind the music box',train:'Run the railway',light:'Aim the mirror',drawers:'Unlock the desk',film:'Repair the projector',final:'Light the model town'}
+const related={dial:'timetable',register:'lectern',mail:'rear',photos:'chair',pipes:'recipe',music:'recipe',train:'quilt',drawers:'light',film:'reels'}
 const tracker=$('#tracker'),action=$('#action'),zoomBar=$('#zoomBar')
 function nextStep(){
  const id=goal()
  if(!D.mail&&N.rear&&!N.address)return ['Read the house number','Front plaque',0]
  if(!D.mail&&!N.rear)return ['Find the postbox code','Look behind the house',0]
- if(D.register)return ['Prologue complete','Chapter II is on its way',8]
+ if(D.dial)return ['Prologue complete','Chapter II is on its way',8]
+ if(D.register)return [N.timetable?'Restart the tower clock':'Read the timetable','Tower clock',8]
  if(D.final)return state.room===8?[N.lectern?'Ring the keeper’s name':'Read the register','Tower bells',8]:['Climb the clock tower','Wall clock · Workshop',7]
  if(D.mail&&!D.enter)return ['Unlock the front door','House key ready',0]
  let k=related[id]
@@ -540,7 +544,7 @@ function updateProgress(){
 function prize(id){
  const item=games[id][4]
  if(item)return [(held(item)?'In your bag':'Used')+' · '+item,kit[item][1]]
- return {register:['Register opened','Chapter II prologue'],light:['Journal · Illuminated ledger','Desk drawers · Study'],film:['Workshop unlocked','Journal · Dusk and dawn film'],final:['Recording unlocked','Bonus · The seventh delivery']}[id]
+ return {register:['Register opened','Chapter II prologue'],dial:['Clock restarted','The evening local is coming'],light:['Journal · Illuminated ledger','Desk drawers · Study'],film:['Workshop unlocked','Journal · Dusk and dawn film'],final:['Recording unlocked','Bonus · The seventh delivery']}[id]
 }
 function reward(id){
  const [title,where]=prize(id),item=games[id][4]
@@ -551,7 +555,7 @@ function reward(id){
 tracker.onclick=()=>{
  let [title,what,i]=nextStep()
  let id=related[goal()]
- panel('Chapter progress','<b>'+title+'</b><br>'+rooms[i]+' · '+what+'<br><br>'+[...chapterOne,...(D.final?['register']:[])].map(k=>'<span class="row">'+(D[k]?'✓ ':'○ ')+games[k][0]+(D[k]?'<small class="earned">'+prize(k).join(' · ')+'</small>':'')+'</span>').join(''),[['Return'],...(D.final?[['Replay ending',finish]]:id&&N[id]?[['Read related clue',()=>readNote(id)]]:[]),['Clue book',notes]])
+ panel('Chapter progress','<b>'+title+'</b><br>'+rooms[i]+' · '+what+'<br><br>'+[...chapterOne,...(D.final?['register','dial']:[])].map(k=>'<span class="row">'+(D[k]?'✓ ':'○ ')+games[k][0]+(D[k]?'<small class="earned">'+prize(k).join(' · ')+'</small>':'')+'</span>').join(''),[['Return'],...(D.final?[['Replay ending',finish]]:id&&N[id]?[['Read related clue',()=>readNote(id)]]:[]),['Clue book',notes]])
 }
 function updateMode(){
  cameraMoving()
@@ -631,8 +635,8 @@ const kit={
  Bulb:['Bulb','Projector · Attic','train','<path fill="#ffd978" d="M18 33C17 26 10 25 10 16a14 14 0 0 1 28 0c0 9-7 10-8 17Z"/><path d="M18 37h12m-10 5h8M24 31V19l-4-4m4 4 5-5"/>'],
  Belt:['Belt','Projector · Attic','drawers','<ellipse cx="24" cy="23" rx="19" ry="14"/><path d="M5 23v7c0 17 38 17 38 0v-7M18 37v5m12-5v5"/>']
 }
-const useful={lectern:'Tower bells',chart:'Tower bells',address:'Postbox',rear:'Postbox',recipe:'Music box',quilt:'Model railway',chair:'Family album',light:'Desk drawers',ledger:'Standing mirror',reels:'Projector',clock:'Workshop',film:'Workshop',bird:'Postbox'}
-const foundAt={lectern:8,chart:8,address:0,rear:0,recipe:3,quilt:5,chair:2,light:4,ledger:4,reels:6,clock:1,film:6,bird:0}
+const useful={timetable:'Tower clock',lectern:'Tower bells',chart:'Tower bells',address:'Postbox',rear:'Postbox',recipe:'Music box',quilt:'Model railway',chair:'Family album',light:'Desk drawers',ledger:'Standing mirror',reels:'Projector',clock:'Workshop',film:'Workshop',bird:'Postbox'}
+const foundAt={timetable:8,lectern:8,chart:8,address:0,rear:0,recipe:3,quilt:5,chair:2,light:4,ledger:4,reels:6,clock:1,film:6,bird:0}
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 48 48" class="tool">'+kit[k][3]+'</svg>'
 const held=k=>state.items.includes(k)
 const acquired=()=>Object.keys(kit).filter(k=>D[kit[k][2]])
@@ -657,13 +661,13 @@ function sketch(id){
 const links={
  mail:['rear','address'],photos:['mail','chair'],pipes:['photos','recipe'],
  music:['mail','pipes','recipe'],train:['music','quilt'],light:['train'],
- drawers:['light','train'],film:['drawers','reels'],final:['film','train'],register:['lectern','chart']
+ drawers:['light','train'],film:['drawers','reels'],final:['film','train'],register:['lectern','chart'],dial:['timetable','train']
 }
 function evidence(id){
  const names=['Kite','Egg','Nest','Wing']
  const stamps={2:'☀ Sun',4:'★ Star',6:'☾ Moon'}
  const strip=a=>'<div class="marks10">'+a.map(n=>'<b>'+n+'</b>').join('')+'</div>'
- if(!D[id]&&!N[id])return '<div class="missing10">'+({lectern:'Tower lectern',chart:'Tower wall',rear:'Back of the house',address:'House plaque',chair:'Armchair',recipe:'Kitchen stove',quilt:'Bedroom pillow',reels:'Attic crates'}[id]||games[id]?.[0])+' · undiscovered</div>'
+ if(!D[id]&&!N[id])return '<div class="missing10">'+({timetable:'Tower clock',lectern:'Tower lectern',chart:'Tower wall',rear:'Back of the house',address:'House plaque',chair:'Armchair',recipe:'Kitchen stove',quilt:'Bedroom pillow',reels:'Attic crates'}[id]||games[id]?.[0])+' · undiscovered</div>'
  let content
  if(id==='train')content='<div class="ticket9">'+trainNames.map((n,i)=>'<span><b>'+(routeOrder.indexOf(i)+1)+'</b> '+n+(stamps[i]?'<br><em>'+stamps[i]+'</em>':'')+'</span>').join('')+'</div>'
  else if(id==='mail')content=strip(delivery.map(n=>n+1))
@@ -684,7 +688,7 @@ function localNotes(){
  return notes()
 }
 function notes(){
- const match={lectern:'register',chart:'register',address:'mail',bird:'mail',rear:'mail',quilt:'train',recipe:'music',ledger:'light',chair:'photos',light:'drawers',reels:'film',clock:'film',film:'final'}
+ const match={timetable:'dial',lectern:'register',chart:'register',address:'mail',bird:'mail',rear:'mail',quilt:'train',recipe:'music',ledger:'light',chair:'photos',light:'drawers',reels:'film',clock:'film',film:'final'}
  const all=Object.keys(N).filter(id=>useful[id]).reverse()
  const ids=all.filter(id=>!D[match[id]])
  const old=all.filter(id=>D[match[id]])
@@ -715,7 +719,7 @@ $('#inventory').onclick=inventory
 $('#notes').onclick=localNotes
 $('#menu').onclick=()=>panel('The Town That Forgot','Chapter I · A Letter for Nobody',[['Continue'],['Chapter progress',()=>tracker.onclick()],['Clues',notes],['Controls',()=>panel('Controls','Drag or use the arrows to turn. Pinch or scroll to zoom. Tap a marker to look closer, then use the button below. The brass marker is your next step. Choose a tool, then tap the matching socket.<br><br>Keys · ← → turn · J journal · I tools · L markers · Esc back',[['Close']])],['Replay arrival',()=>{go(0);arrival=viaduct.visible=true;depart=performance.now();document.body.classList.toggle('arriving',true)}],['Restart chapter',()=>panel('Clear chapter progress?','Your discoveries will be erased.',[['Cancel'],['Start over',reset]])]])
 $('#hint').onclick=()=>{
- if(D.final&&(view==='mail'||D.register))return state.delivered?secretReply():panel('The seventh delivery','The music box tells you which journeys matter. Look at the spaces between stops.',[['Keep looking'],['More guidance',()=>panel('Directions','Number the eight moves starting at 1. For each note, find that move and turn its compass direction into a postbox key.',[['Try it'],['Show solution',()=>panel('Secret code','North, north, south, east, south, south. Press 2 · 2 · 4 · 3 · 4 · 4.',[['Close']])]])]])
+ if(D.final&&(view==='mail'||D.dial))return state.delivered?secretReply():panel('The seventh delivery','The music box tells you which journeys matter. Look at the spaces between stops.',[['Keep looking'],['More guidance',()=>panel('Directions','Number the eight moves starting at 1. For each note, find that move and turn its compass direction into a postbox key.',[['Try it'],['Show solution',()=>panel('Secret code','North, north, south, east, south, south. Press 2 · 2 · 4 · 3 · 4 · 4.',[['Close']])]])]])
  let id=view||(focus&&games[focus.id]?focus.id:goal()),[a,b,c]=tips[id]
  panel(games[id][0],rooms[locations[id]]+' · '+a,[['Keep looking'],['More guidance',()=>panel('Guidance',b,[['Try it'],['Show solution',()=>panel('Solution',c,[['Close']])]])]])
 }
@@ -835,6 +839,12 @@ function operate(key){
   }else if(i===a.at(-1))a.pop()
   else if(!a.includes(i))a.push(i)
   if(i!==6&&a.length===6)say(filmReady()?'Ready · Pull the glowing PLAY lever':!state.flipped?'Check the arrow on the left reel.':'Film crossed · Unwind from the last roller.')
+ }else if(id==='dial'){
+  if(i<2){a[i]=(a[i]+1)%12;tone(i?880:440,.05,0,.05);tone(i?660:330,.05,.05,.04)}
+  else{
+   ok=a[0]===lostTime[0]&&a[1]===lostTime[1]/5
+   if(!ok)return reject('The pendulum swings once and stops · Check the time')
+  }
  }else if(id==='drawers'){
   let k=a.indexOf(i);if(k>=0)a.splice(k,1);else a.push(i)
   ok=a.length===3&&a.every(n=>drawersOpen.includes(n))
@@ -858,6 +868,7 @@ function operate(key){
   if(view===id)closeBoard()
   if(id==='final'){if(dlg.open)dlg.close();finish();return}
   if(id==='register'){if(dlg.open)dlg.close();prologueEnd();return}
+  if(id==='dial'){if(dlg.open)dlg.close();clockEnd();return}
   reward(id)
   if(item){
    slots[state.items.indexOf(item)]?.animate?.([{transform:'scale(1.25)',background:'#be8234'},{transform:'scale(1)'}],750)
@@ -940,7 +951,7 @@ const motifs={
 }
 motifs.Hour=motifs.clock;motifs.Wren=motifs.bird
 
-const targetNames={register:'Tower bells',lectern:'Register',chart:'Bell chart',bird:'Mica',rear:'Roof tiles',home:'Front door',mail:'Postbox',photos:'Family album',chair:'Armchair',recipe:'Stove',train:'Railway',pipes:'Sink',music:'Music box',quilt:'Pillow',light:'Mirror',drawers:'Desk',film:'Projector',final:'Model town',reels:'Film crates',clock:'Wall clock',shelf:'Bookshelf',frame:'Picture',window:'Window',atlas:'Painting',letters:'Letters',address:'House sign',ledger:'Ledger',desk:'Desk',chest:'Music box',up:'Stairs'}
+const targetNames={dial:'Tower clock',timetable:'Timetable',register:'Tower bells',lectern:'Register',chart:'Bell chart',bird:'Mica',rear:'Roof tiles',home:'Front door',mail:'Postbox',photos:'Family album',chair:'Armchair',recipe:'Stove',train:'Railway',pipes:'Sink',music:'Music box',quilt:'Pillow',light:'Mirror',drawers:'Desk',film:'Projector',final:'Model town',reels:'Film crates',clock:'Wall clock',shelf:'Bookshelf',frame:'Picture',window:'Window',atlas:'Painting',letters:'Letters',address:'House sign',ledger:'Ledger',desk:'Desk',chest:'Music box',up:'Stairs'}
 const hover=$('#hover')
 let showTags=true
 function toggleTags(){showTags=!showTags;dirty=true;say(showTags?'Markers shown':'Markers hidden',1350)}
@@ -1505,18 +1516,35 @@ const top=group(lectern,0,1.25,0);top.rotation.x=-.45
 box(top,wood,0,0,0,1.25,.08,.9)
 art(top,0,.05,0,1.15,.8,c=>{fill(c,'#f3e2bd');line(c,'#8a5a31',.8,50,4,50,96);for(let j=0;j<9;j++){line(c,'#5b4636',.9,8,12+j*9,40,12+j*9);line(c,'#5b4636',.9,58,12+j*9,92,12+j*9);line(c,'#a2402c',.7,6,12+j*9,42,12+j*9)}label(c,'PIP',75,92,9,'#183553')},true)
 rod(lectern,gold,[.5,1.2,.1],[.75,.55,.2],.015)
-const chart=group(tower,-.6,2.45,-3.83,0,'chart')
+const chart=group(tower,-2.55,2.45,-3.83,0,'chart')
 box(chart,gold,0,0,0,1.5,1.2,.06)
 art(chart,0,0,.04,1.4,1.1,c=>{fill(c,'#f4e6c6');label(c,'BELLS',50,12,9,'#8a5a31')
  symbols.forEach((t,i)=>{const x=20+(i%3)*30,y=38+Math.floor(i/3)*34;label(c,t,x-6,y,15,'#193b46');label(c,'PAMSIC'[i],x+8,y,13,'#a2402c')})})
-const gear=group(tower,2.6,2.6,-3.8)
-disk(gear,dark,0,0,0,1.05,.12);disk(gear,gold,0,0,.08,.22,.1)
-for(let i=0;i<12;i++)box(gear,dark,1.12*sin(i*pi/6),1.12*cos(i*pi/6),0,.22,.22,.12).rotation.z=-i*pi/6
+// The tower clock from inside: a dial, two brass knobs and a pull chain.
+const dial=group(tower,-.25,0,-3.78,0,'dial')
+disk(dial,dark,0,2.75,0,1.02,.12);disk(dial,gold,0,2.75,.07,.95,.05)
+art(dial,0,2.75,.11,1.8,1.8,c=>{fill(c,'#f6e7c4');for(let i=1;i<=12;i++)label(c,i,50+38*sin(i*pi/6),50-38*cos(i*pi/6),10,'#2b3440');for(let i=0;i<60;i++)if(i%5)dot(c,50+46*sin(i*pi/30),50-46*cos(i*pi/30),.6,'#8a7a62')},false,true)
+const hourHand=group(dial,0,2.75,.15),minuteHand=group(dial,0,2.75,.17)
+box(hourHand,navy,0,.24,0,.07,.5,.03);box(minuteHand,dark,0,.36,0,.045,.74,.03);disk(dial,gold,0,2.75,.2,.07,.05)
+const knobs=[0,1].map(k=>{const g=parts(dial,'dial',k,k?.55:-.55,1.5,.12);disk(g,gold,0,0,0,.17,.12);disk(g,dark,0,0,.07,.12,.03);art(g,0,-.3,.02,.5,.18,c=>{fill(c,'#193b46');label(c,k?'MIN':'HOUR',50,54,34,'#ffdf92')});return g})
+const chain=parts(dial,'dial',2,-1.1,2.3,.16)
+for(let i=0;i<7;i++)mesh(chain,new T.TorusGeometry(.045,.012,5,10),gold,0,-i*.08,0).rotation.y=i%2*pi/2
+ball(chain,gold,0,-.62,0,.09)
+box(chain,gold,0,-.3,0,.36,.75,.04).layers.set(1)
+const pendulum=group(dial,0,1.6,.06)
+rod(pendulum,gold,[0,0,0],[0,-.9,0],.02);disk(pendulum,gold,0,-.95,0,.16,.04)
+const card=group(dial,-2.3,1.52,.06,0,'timetable');card.rotation.z=.06
+box(card,cream,0,0,0,.6,.46,.02)
+art(card,0,0,.012,.56,.42,c=>{fill(c,'#fbf1d8');label(c,'EVENING LOCAL',50,16,10,'#8a5a31');for(let j=0;j<4;j++)line(c,'#5b4636',1.4,14,40+j*14,86-j*6,40+j*14)})
+ball(card,0xa2402c,0,.2,.02,.03)
+targets.dial=[dial,0,2.2,0,.02,.06,3.4]
+targets.timetable=[card,0,0,0,.02,.04,1.2]
+activeMachine.dial=[dial,0,2.15,.1,.02,.05,3.1]
 targets.register=[bells,0,2.2,.4,pi/2,.12,7.4]
 targets.lectern=[lectern,0,1.3,0,.95,.62,1.9]
 targets.chart=[chart,0,0,0,.02,.06,2.2]
 activeMachine.register=[bells,0,2.45,.3,pi/2,.08,6.2]
-for(const [o,id,x,y,z] of [[bells,'register',0,4,0],[lectern,'lectern',0,1.9,0],[chart,'chart',0,.95,0]]){
+for(const [o,id,x,y,z] of [[bells,'register',0,4,0],[lectern,'lectern',0,1.9,0],[chart,'chart',0,.95,0],[dial,'dial',0,3.95,0],[card,'timetable',0,.42,0]]){
  const b=document.createElement('button');b.className='spot';b.hidden=true
  b.onclick=()=>tap(id);$('#destinations').append(b)
  points.push({o,id,b,p:new V(x,y,z)})
@@ -1524,17 +1552,27 @@ for(const [o,id,x,y,z] of [[bells,'register',0,4,0],[lectern,'lectern',0,1.9,0],
 motifs.register='M24 5v4M14 30q0-17 10-17t10 17l4 6H10ZM20 40a4 4 0 0 0 8 0'
 motifs.lectern='M8 14l16 6 16-6v20l-16 6-16-6ZM24 20v20'
 motifs.chart='M7 7h34v34H7ZM14 16h6m6 0h8M14 25h6m6 0h8M14 34h6m6 0h8'
+motifs.dial=motifs.clock
+motifs.timetable='M10 6h28v36H10ZM16 14h16M16 22h16M16 30h10'
 function bell(i){[523.25,587.33,659.25,783.99,880,1046.5][i]&&[1,2.76,5.4].forEach((m,k)=>tone([523.25,587.33,659.25,783.99,880,1046.5][i]*m,1.6/(k+1),0,.05/(k+1)))}
 function paintTower(ease,now){
  if(state.room!==8)return
- lectern.visible=focus?.id!=='register'
+ lectern.visible=!['register','dial','timetable'].includes(focus?.id)
  const age=now-pressTime,a=pieces.register||[]
  belfry.forEach((g,i)=>{g.rotation.x=ease(g.rotation.x,pressView==='register'&&pressed===i&&age<420?.38:0)})
  rungSlots.forEach((m,i)=>m.material=ringFaces[D.register?bellOrder[i]+1:(a[i]??-1)+1])
- gear.rotation.z=D.register?ease(gear.rotation.z,-pi/6):0
+ const t=pieces.dial||[0,0],h=D.dial?lostTime[0]:t[0],m=D.dial?lostTime[1]/5:t[1]
+ hourHand.rotation.z=ease(hourHand.rotation.z,-(h+m/12)*pi/6)
+ minuteHand.rotation.z=ease(minuteHand.rotation.z,-m*pi/6)
+ knobs.forEach((g,i)=>g.rotation.z=ease(g.rotation.z,-(i?m:h)*pi/6))
+ chain.position.y=ease(chain.position.y,2.3-(pressView==='dial'&&pressed===2&&age<420?.18:0))
+ if(D.dial&&!reduce){pendulum.rotation.z=.22*sin(now*.0032);dirty=true}
+}
+function clockEnd(){
+ panel('The evening local','The pendulum catches. Somewhere below, gears that have waited seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>From the garden comes a whistle. The evening local is crossing the bridge, on time.<br><br>A carriage door opens. Footsteps on the platform. A voice you have not heard since you were small.<br><br><i>“Pip? You kept my clock running.”</i>',[['To be continued',closeBoard],['Read it again',clockEnd]])
 }
 function prologueEnd(){
- panel('Chapter II · The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip · returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa ·</i><br><br>Below you, every clock in town stops at once.',[['To be continued',closeBoard],['Read it again',prologueEnd]])
+ panel('Chapter II · The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip · returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa ·</i><br><br>Below you, every clock in town stops at once. The tower falls silent.',[['Look around',closeBoard],['Read it again',prologueEnd]])
 }
 
 // Test hook. Playwright sets window.__BW_TEST__ before load to drive the game

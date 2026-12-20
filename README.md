@@ -7,7 +7,7 @@
 ## Chapters
 
 - **Chapter I, A Letter for Nobody**: nine linked puzzles across the house, plus a secret seventh delivery.
-- **Chapter II prologue, The Register**: after the finale, the workshop clock leads up into the clock tower. Read the register, ring the keeper's name on the bells, and find out who is being written back in.
+- **Chapter II prologue, The Register**: after the finale, the workshop clock leads up into the clock tower. Ring the keeper's name on the bells to open the register. Then every clock in town stops, and you restart the tower at the minute the day was lost.
 
 ## Design
 

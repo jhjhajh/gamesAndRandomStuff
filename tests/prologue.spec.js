@@ -24,9 +24,23 @@ test('Chapter II prologue in the clock tower',async({page,baseURL},info)=>{
   await expect(g.button('Undo')).toBeDisabled()
   await g.tiles(...S.register)
   await expect(page.locator('dialog h2')).toHaveText('Chapter II · The Register')
+  await g.press('Look around')
+  await expect(page.locator('#tracker')).toContainText('Read the timetable')
+
+  // Second half: restart the tower clock at the minute the day was lost.
+  await g.press('Timetable');await g.click(page.locator('#action'))
+  await expect(page.locator('dialog')).toContainText('6:20')
+  await g.press('Close');await g.press('Room')
+  await expect(page.locator('#tracker')).toContainText('Restart the tower clock')
+  await g.press('Tower clock');await g.click(page.locator('#action'));await g.idle()
+  await g.tiles(2)
+  await expect(g.status()).toContainText('swings once and stops')
+  await g.tiles(...S.dial)
+  await expect(page.locator('dialog h2')).toHaveText('The evening local')
   await g.press('To be continued')
   await expect(page.locator('#tracker')).toContainText('Prologue complete')
-  expect((await g.save()).done.register).toBe(true)
+  const s=await g.save()
+  expect(s.done.register&&s.done.dial).toBe(true)
 })
 
 test('the tower stays sealed before the finale',async({page,baseURL},info)=>{

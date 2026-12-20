@@ -4,9 +4,9 @@ import {chromium} from '@playwright/test'
 import {readFileSync,mkdirSync} from 'node:fs'
 
 const html=readFileSync(process.env.GAME_HTML||'dist/bellweather.html','utf8')
-const order=['mail','photos','pipes','music','train','light','drawers','film','final','register']
-const spots={mail:'Postbox',photos:'Family album',pipes:'Sink',music:'Music box',train:'Railway',light:'Mirror',drawers:'Desk',film:'Projector',final:'Model town',register:'Tower bells'}
-const rooms={mail:0,photos:1,pipes:3,music:5,train:2,light:4,drawers:4,film:6,final:7,register:8}
+const order=['mail','photos','pipes','music','train','light','drawers','film','final','register','dial']
+const spots={mail:'Postbox',photos:'Family album',pipes:'Sink',music:'Music box',train:'Railway',light:'Mirror',drawers:'Desk',film:'Projector',final:'Model town',register:'Tower bells',dial:'Tower clock'}
+const rooms={mail:0,photos:1,pipes:3,music:5,train:2,light:4,drawers:4,film:6,final:7,register:8,dial:8}
 const sizes={laptop:{viewport:{width:1440,height:900}},phone:{viewport:{width:390,height:844},isMobile:true,hasTouch:true}}
 const only=process.argv.slice(2)
 mkdirSync('screenshots',{recursive:true})

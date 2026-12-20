@@ -97,3 +97,13 @@ test('hints that quote answers are built from the answers',()=>{
   assert.ok(!/Press \d, \d/.test(game),'postbox solution is not hard-coded')
   assert.ok(!/play \d, \d/.test(game),'lullaby solution is not hard-coded')
 })
+
+test('tower clock shows when the evening local reached the bridge',()=>{
+  // Departs Start 6:20, ten minutes a stop, the Pier is the fifth stop, bridge five minutes on.
+  assert.equal(P.routeOrder.indexOf(P.trainNames.indexOf('Pier')),4)
+  assert.deepEqual(P.lostTime,[7,5])
+  assert.deepEqual(P.dialAnswer,[7,1])
+  const a=P.freshPieces('dial');for(const k of P.solutions.dial)if(k<2)a[k]=(a[k]+1)%12
+  assert.deepEqual(a,P.dialAnswer)
+  assert.equal(P.solutions.dial.at(-1),2,'pull the chain last')
+})
