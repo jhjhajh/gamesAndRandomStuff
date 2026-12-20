@@ -166,11 +166,14 @@ function cameraMoving(value=true){
  $('#destinations').inert=value
  if(value)hover.hidden=true
 }
+let lastInput=performance.now()
+for(const type of ['pointerdown','keydown','wheel'])window.addEventListener(type,()=>{lastInput=performance.now()},{capture:true,passive:true})
 function resize(){w=innerWidth;h=innerHeight;resolution(false);pad=h<580?66:128;dirty=true}
 window.addEventListener('resize',resize);resize()
 function frameLoop(now=performance.now()){
  requestAnimationFrame(frameLoop)
- if(!dirty&&!arrival&&(reduce||focus||dlg.open||now-ambientTime<(gpu?48:105)))return
+ // Ambient motion runs at a low frame rate and rests after 45 s without input, to spare batteries.
+ if(!dirty&&!arrival&&(reduce||focus||dlg.open||now-ambientTime<(gpu?48:105)||now-lastInput>45000))return
  ambientTime=now
  breeze(now)
  const dt=now-lastFrame;lastFrame=now
