@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>The Town That Forgot · A Letter for Nobody</title>
+<style>
+@font-face{font-family:DM;src:url(dm-sans.woff2)}@font-face{font-family:F;src:url(fraunces.woff2)}
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;color:#183953;font:16px DM,sans-serif;background:linear-gradient(#8ab7d6,#d4eaf4 68%,#a9cadd);overflow:hidden}
+canvas,#sky{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+header,nav,footer,#guide,#message,#back{position:fixed}
+header{top:4vh;left:3.5vw;pointer-events:none}
+#brand{display:flex;gap:9px;align-items:center;font-size:13px;letter-spacing:4px}
+h1,h2{font:clamp(26px,3vw,48px) F;margin:4px 0;letter-spacing:-.04em}
+nav{right:3.5vw;top:4vh;display:flex;gap:12px}
+button,#bag,dialog,#message{background:#f7fbfdeb;color:inherit;border:1px solid #ffffffdb;box-shadow:0 4px 12px #2b50751a,inset 0 -2px 1px #1839530d;border-radius:24px}
+button{display:grid;place-items:center;cursor:pointer;width:48px;height:48px;font:inherit;transition:.2s}
+button:hover{background:white;transform:translateY(-2px)}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+footer,#guide,#message{left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:24px;bottom:3vh}
+#guide{bottom:calc(3vh + 89px);font-size:14px;gap:9px;white-space:nowrap;text-shadow:0 1px 4px #fff}
+#guide svg{width:20px}
+#bag{display:flex;align-items:center;padding:10px;gap:8px;border-radius:21px}
+#bag>svg{margin:0 9px;width:26px;height:26px}
+.slot{border-radius:12px;background:#dce9ef;border:1px solid #c6d8e3;box-shadow:inset 0 2px 3px #173f5b10;width:54px;height:54px;font-size:29px;color:#935623}
+.slot:empty{pointer-events:none}
+.slot.on{background:#ffe4a4;border-color:#be802c}
+.turn{width:56px;height:56px;border-radius:50%}.turn svg{width:29px;height:29px}
+#message{bottom:calc(3vh + 86px);padding:12px 22px;width:max-content;max-width:90%;text-align:center;pointer-events:none}
+#back{top:4vh;left:3vw;width:auto;padding:0 20px;display:flex;gap:10px}
+dialog{width:min(400px,92%);padding:30px;background:#f5fafb;text-align:center}
+dialog::backdrop{background:#09263c66;backdrop-filter:blur(6px)}
+dialog button{width:100%;margin-top:10px;background:#dfebf1}dialog button:first-of-type{background:#214863;color:white}
+p{line-height:1.55}h2{font-size:30px}
+[hidden]{display:none!important}
+@media(max-width:650px){nav{gap:5px}nav button{width:38px;height:38px}header,nav,#back{top:20px}h1{font-size:clamp(19px,5vw,27px)}#brand{font-size:11px;letter-spacing:3px}footer{gap:2vw}.turn{width:11vw;height:11vw}#bag{padding:7px;gap:1vw}.slot{width:12vw;height:12vw}#bag>svg{margin:0 3px}#guide{bottom:calc(3vh + 12vw + 32px)}}
+@media(max-height:580px){footer{bottom:6px;transform:translateX(-50%) scale(.72);transform-origin:bottom}#guide{display:none}#message{bottom:68px}h1{font-size:20px}nav button{width:38px;height:38px}}
+dialog{max-height:85dvh;overflow:auto}#guide{background:#eaf6fbc9;padding:6px 14px;border-radius:18px}#message{font-size:15px}#map,#notes{background:#fff4d8}h1{font-size:clamp(22px,2.7vw,41px)}@media(max-width:720px){nav{top:76px;left:50%;right:auto;transform:translateX(-50%);justify-content:center}header{width:100%;left:0;text-align:center}#brand{justify-content:center}#back{top:13px}#message{bottom:calc(12vw + 5vh + 18px);font-size:14px}}@media(max-height:560px){nav{top:8px;left:auto;right:6px;transform:none}header{text-align:left;width:auto}#message{bottom:60px}}
+</style><link rel="stylesheet" href="style.css"></head>
+<body>
+<svg id="sky" viewBox="0 0 1600 1000" preserveAspectRatio="none" stroke="none" style="stroke:none"></svg>
+<canvas id="world"></canvas>
+<div id="destinations"></div><header><div id="brand"><svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="9"/><path d="M15 1V29M1 15H29M5 5L8 8M22 22L25 25M5 25L8 22M22 8L25 5"/><circle cx="15" cy="15" r="3" fill="currentColor"/></svg>BELLWEATHER · I</div><h1>A Letter for Nobody</h1></header>
+<div id="hover" hidden></div><nav><button id="inspect" aria-label="Object icons" title="Object icons"><svg><path d="M2 12Q12 -2 22 12 12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="map" title="Show other side" aria-label="Show other side"><svg><path d="M2 10 12 2l10 8M5 9v12h14V9M10 21v-8h4v8"/></svg></button><button id="notes" title="Journal" aria-label="Journal"><svg><path d="M6 3h14v18H6Q2 21 4 17V5Q4 3 6 3M4 18h16M9 8h7M9 12h5"/></svg></button><button id="sound" aria-label="Sound" title="Sound"></button><button id="hint" aria-label="Hint" title="Hint"><svg><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4M12 17v-5m-2-2 2 2 2-2"/></svg></button><button id="menu" aria-label="Menu" title="Menu"><svg><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></nav>
+<button id="back" hidden><svg><path d="M20 12H4m7-7-7 7 7 7"/></svg>Room</button>
+<div id="guide"><svg><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6-2a1.5 1.5 0 0 1 3 0v2-1a1.5 1.5 0 0 1 3 0v2a1.5 1.5 0 0 1 3 0v4l-3 6H9l-5-8q0-3 4-1M1 6h4M3 4 1 6l2 2"/></svg>Drag to rotate · Tap to inspect</div>
+<div id="message" role="status" hidden></div>
+<footer><button class="turn" aria-label="Rotate left"><svg><path d="M5 7v6h6M5 13c4-8 17-6 17 0 0 4-6 6-12 5"/></svg></button>
+<div id="bag"><span class="toolsTitle">Tools</span><button id="inventory" aria-label="Inventory" title="Inventory"><svg viewBox="0 0 24 24"><path d="M9 5V3q3-2 6 0v2M4 20V11Q4 5 10 5h4q6 0 6 6v9q0 2-2 2H6q-2 0-2-2ZM8 22v-7h8v7M10 10h4"/></svg><b id="bagCount">0</b></button></div>
+<button class="turn" aria-label="Rotate right"><svg style="transform:scaleX(-1)"><path d="M5 7v6h6M5 13c4-8 17-6 17 0 0 4-6 6-12 5"/></svg></button></footer>
+<button id="tracker" aria-label="Chapter progress"></button><button id="action" hidden></button><div id="zoomBar"><button id="closer" aria-label="Zoom in">+</button><button id="zoomReset" aria-label="Reset zoom">100%</button><button id="farther" aria-label="Zoom out">−</button></div><button id="lidToggle" hidden>Close lid</button><button id="undo" hidden>Reset</button><section id="arrival"><small>CHAPTER I</small><h2>A Letter for Nobody</h2><button id="skip">Open postcard</button></section><div id="air"></div><dialog></dialog>
+<script type=module src="game.js"></script></body></html>

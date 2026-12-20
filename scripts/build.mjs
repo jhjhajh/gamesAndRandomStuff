@@ -1,0 +1,51 @@
+import {build} from 'esbuild'
+import {gzipSync} from 'node:zlib'
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+const games=JSON.parse(readFileSync('games.json'))
+mkdirSync('dist',{recursive:true})
+for (const game of games){
+  const dir='games/'+game.slug+'/'
+  const read=file=>readFileSync(dir+file,'utf8')
+  const {outputFiles}=await build({entryPoints:[dir+'game.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2020'})
+  const code=gzipSync(outputFiles[0].contents,{level:9}).toString('base64')
+  const loader=`(async()=>{try{
+    const data=Uint8Array.from(atob('${code}'),c=>c.charCodeAt(0))
+    const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
+    const script=document.createElement('script')
+    script.textContent=await new Response(stream).text()
+    document.body.append(script)
+    script.remove()
+  }catch(e){document.body.append('Please open in a modern browser with gzip support.');console.error(e)}})()`
+  let html=read('index.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')
+    .replace(/url\(([^()]+\.(webp|woff2))\)/g,(_,name,ext)=>'url(data:'+(ext==='webp'?'image/webp':'font/woff2')+';base64,'+readFileSync(dir+name).toString('base64')+')')
+    .replace('<script type=module src="game.js"></script>',()=>'<script>'+loader+'</script>')
+  assert(html.includes(code)&&!/<(?:script|link|img) [^>]*(?:src|href)=/.test(html))
+  for(const f of game.licenses||[])html+='\n<!--'+read(f).replaceAll('--','—')+'-->'
+  writeFileSync('dist/'+game.slug+'.html',html)
+  console.log(game.slug,Buffer.byteLength(html),'bytes')
+}
+
+// Export a static gallery and a portable manifest for a separate portfolio.
+const escape=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const catalog=games.map(({title,slug,chapter,description,url,cover})=>{
+  const mime=cover.endsWith('.jpg')?'jpeg':'webp'
+  const image='data:image/'+mime+';base64,'+readFileSync(cover).toString('base64')
+  return {title,slug,chapter,description,url,cover:image,file:slug+'.html'}
+})
+writeFileSync('dist/games.json',JSON.stringify(catalog))
+writeFileSync('dist/index.html',`<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Games by Jia Hui</title>
+<style>
+body{background:#f9f5e9;color:#143e43;margin:0 auto;width:min(92%,1040px);font:18px/1.55 system-ui;padding:6vh 0}
+h1,h2{font:normal clamp(42px,6vw,72px)/1 Georgia;margin:.28em 0 .6em;letter-spacing:-.04em}
+h2{font-size:clamp(32px,5vw,52px)}small{font:bold 13px system-ui;letter-spacing:.14em;text-transform:uppercase}
+article{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:5%;padding:32px 0;border-top:1px solid #143e4336}
+img{width:100%;border-radius:22px}a{display:inline-block;background:#154849;color:white;padding:12px 22px;border-radius:30px;text-decoration:none;font-weight:600}
+a:hover,a:focus-visible{background:#944324}@media(max-width:720px){article{display:block}img{margin-bottom:20px}}
+</style><main><small>Jia Hui / Portfolio</small><h1>Games</h1>
+${catalog.map(g=>`<article><img alt="" src="${g.cover}"><div><small>${escape(g.chapter||'Browser game')}</small>
+<h2>${escape(g.title)}</h2><p>${escape(g.description)}</p>
+<a href="${g.file}" aria-label="Play ${escape(g.title)}">Play game &nbsp; ↗</a></div></article>`).join('')}
+</main></html>`)

@@ -1,0 +1,16 @@
+{
+ "name": "games-and-random-stuff",
+ "private": true,
+ "type": "module",
+ "scripts": {
+  "check": "node scripts/check.mjs",
+  "build": "node scripts/build.mjs",
+  "test": "playwright test",
+  "test:live": "playwright test --config=playwright.live.js",
+  "hooks": "node scripts/hooks.mjs"
+ },
+ "devDependencies": {
+  "@playwright/test": "1.66.1",
+  "esbuild": "0.28.2"
+ }
+}

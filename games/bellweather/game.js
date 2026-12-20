@@ -1,0 +1,1531 @@
+import {batch} from './batch.js'
+import * as T from './three.js'
+import {software} from './software.js'
+const $=s=>document.querySelector(s),canvas=$('#world'),sky=$('#sky'),pi=Math.PI,sin=Math.sin,cos=Math.cos
+let seed=9234
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+const scene=new T.Scene,cam=new T.OrthographicCamera(-1,1,1,-1,.1,100),V=T.Vector3
+let renderer
+try{renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap}catch{renderer=software(canvas,T)}
+const hemi=new T.HemisphereLight(0xfff6ef,0xb6caff,1.65),sun=new T.DirectionalLight(0xffe1ae,2.45)
+sun.position.set(-6,10,5);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8});sun.shadow.bias=-.00025;sun.shadow.normalBias=.012
+scene.add(hemi,sun)
+const navy=0x1c3650,blue=0x315677,wood=0x8c482b,oak=0xc57940,dark=0x502c22,gold=0xe5a145,light=0xffd884,cream=0xffedbe,teal=0x168883
+const mats=new Map,unit=new T.BoxGeometry
+function group(p=scene,x=0,y=0,z=0,angle=0,name=''){let g=new T.Group;p.add(g);g.position.set(x,y,z);g.rotation.y=angle;g.name=name;return g}
+function mesh(p,geo,c,x,y,z){
+ if(!mats.has(c))mats.set(c,c.isTexture?new T.MeshBasicMaterial({map:c}):new T.MeshLambertMaterial({color:c,flatShading:true}))
+ let m=new T.Mesh(geo,mats.get(c));p.add(m);m.position.set(x,y,z);m.castShadow=m.receiveShadow=!c.isTexture;return m
+}
+function box(p,c,x,y,z,w,h,d){let m=mesh(p,unit,c,x,y,z);m.scale.set(w,h,d);return m}
+function cyl(p,c,x,y,z,r,h,b=r,n=32){return mesh(p,new T.CylinderGeometry(r,b,h,n),c,x,y,z)}
+function disk(p,c,x,y,z,r,h=.04){let m=cyl(p,c,x,y,z,r,h,r,32);m.rotation.x=pi/2;return m}
+function ball(p,c,x,y,z,a,b=a,d=a){let m=mesh(p,new T.SphereGeometry(1,a<.16?6:10,a<.16?4:7),c,x,y,z);m.scale.set(a,b,d);return m}
+function rod(p,c,a,b,r){let v=new V(...a),w=new V(...b),m=cyl(p,c,...v.clone().lerp(w,.5).toArray(),r,v.distanceTo(w),r,10);m.quaternion.setFromUnitVectors(new V(0,1,0),w.sub(v).normalize());return m}
+function paint(f){let el=document.createElement('canvas');el.width=el.height=384;let ctx=el.getContext('2d');ctx.scale(3.84,3.84);ctx.textAlign='center';ctx.textBaseline='middle';f(ctx);let t=new T.CanvasTexture(el);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
+function art(p,x,y,z,w,h,f,flat=false,round=false){let m=mesh(p,round?new T.CircleGeometry(w/2,96):new T.PlaneGeometry(w,h),paint(f),x,y,z);if(flat)m.rotation.x=-pi/2;return m}
+function fill(c,color){c.fillStyle=color;c.fillRect(0,0,100,100)}
+function dot(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,pi*2);c.fill()}
+function line(c,color,w,...xy){c.strokeStyle=color;c.lineWidth=w;c.beginPath();for(let i=0;i<xy.length;i+=2)c.lineTo(xy[i],xy[i+1]);c.stroke()}
+function label(c,s,x,y,n,color='#38291e'){c.fillStyle=color;c.font='bold '+n+'px serif';c.fillText(s,x,y)}
+let storage;try{storage=window.localStorage;storage.getItem("quiet")}catch{storage={getItem(){},setItem(){},removeItem(){}}}
+function save(){storage.setItem('bellweather-1',JSON.stringify(state))}
+const floor=group()
+box(floor,navy,0,-.32,0,8.42,.49,8.42)
+box(floor,gold,0,-.18,0,8.45,.055,8.45)
+box(floor,dark,0,-.075,0,8.48,.16,8.48)
+for(let i=0;i<19;i++){
+ let x=-4.16
+ while(x<4.15){let w=Math.min(4.16-x,1.45+rand()*2)
+ box(floor,[0xc88451,0xd48d55,0xce8047,0xe09d63,0xd9955b][Math.floor(rand()*5)],x+w/2,0,i*.438-3.942,w-.012,.065,.426);x+=w}
+}
+const left=group(scene,-4,0,0,pi/2),right=group(scene,0,0,-4)
+for(let wall of [left,right]){
+ box(wall,blue,0,2.19,-.084,8.38,4.4,.2)
+ for(let x=-3.7;x<4;x+=.53)box(wall,0x2a4965,x,2.4,.018,.015,3.7,.012)
+ box(wall,navy,0,.59,.05,8.25,1.17,.1)
+ for(let x=-4;x<=4;x+=.8)box(wall,blue,x,.59,.14,.055,1.1,.07)
+ for(let [y,h,c] of [[.13,.17,dark],[1.16,.1,wood],[1.23,.036,gold],[4.22,.14,navy],[4.31,.038,gold],[4.43,.2,0x182c43]])box(wall,c,0,y,.015,8.46,h,.38)
+ for(let x of [-4.06,4.06]){box(wall,navy,x,2.2,0,.32,4.5,.4);box(wall,gold,x,2.2,.209,.025,4.25,.02)}
+}
+const win=group(left,-.44,2.74,.08,0,'window')
+for(let [r,z,c] of [[1.51,0,navy],[1.43,.07,gold],[1.37,.1,wood],[1.29,.13,light]])disk(win,c,0,0,z,r,.08)
+art(win,0,0,.18,2.46,2.46,c=>{
+ let g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,'#69b3dc');g.addColorStop(.64,'#ffe3a1');g.addColorStop(1,'#fff');fill(c,g);dot(c,65,36,11,'#fffadb')
+ for(let i=0;i<3;i++){c.fillStyle=['#acb8cc','#7a98af','#4a758a'][i];c.beginPath();c.moveTo(0,100);for(let x=0;x<112;x+=10)c.lineTo(x,40+rand()*23+i*14);c.lineTo(110,100);c.fill()}
+},false,true)
+for(let x of [-.48,.48])box(win,wood,x,0,.21,.058,2.28,.065)
+box(win,wood,0,0,.22,2.51,.065,.08)
+const desk=group(left,-.34,0,.81,0,'desk')
+for(let x of [-1.48,1.48]){
+ box(desk,dark,x,.55,0,.87,1.05,1.04)
+
+}
+box(desk,wood,0,1,0,3.96,.2,1.3);box(desk,oak,0,1.12,0,4.06,.105,1.37)
+let lamp=group(desk,-1.44,1.18,-.14)
+cyl(lamp,gold,0,.045,0,.24,.09,.29);cyl(lamp,gold,0,.4,0,.04,.75)
+box(lamp,light,0,.74,0,.68,.12,.38)
+let shade=cyl(lamp,0x109477,0,.89,0,.25,.29,.52,16);shade.scale.z=.59
+ball(lamp,gold,0,1.05,0,.06)
+let glow=new T.PointLight(0xffbb51,2.6,2);glow.position.set(0,.56,0);lamp.add(glow)
+const colors=[0xd84e34,0x2d9791,0xf1b442,0x42527f,0xf4d6a4]
+function book(p,x,y,z,i,w,h){let b=group(p,x,y,z);box(b,colors[i],0,h/2,0,w,h,.4);for(let a of [.12,.83])box(b,gold,0,h*a,.201,w,.025,.012);return b}
+for(let i=0;i<4;i++)book(desk,.93+i*.2,1.18,-.25,i,.18,.55+rand()*.25)
+function moon(c,i,x,y,r){dot(c,x,y,r,'#20364d');if(i===2)dot(c,x,y,r*.87,'#ffd889');if(i%2){dot(c,x,y,r*.86,'#ffd889');dot(c,x+(i===1?-.35:.35)*r,y,r*.75,'#20364d')}}
+function pot(p,x,y,z,s){
+ let g=group(p,x,y,z);g.scale.setScalar(s)
+ cyl(g,0xcc6238,0,.42,0,.44,.78,.32,14);cyl(g,0xec8b55,0,.8,0,.485,.14,.485,14);cyl(g,dark,0,.88,0,.44,.02)
+ for(let i=0;i<23;i++){let a=i*2.4,h=.65+rand()*1.1,r=rand()*.68,l=group(g,cos(a)*r,.83+h*.49,sin(a)*r,-a);ball(l,[0x156451,0x37945d,0x62ad65,0x87bd54][i%4],0,0,0,.12,h*.49,.22).rotation.z=-r*1.24}
+}
+pot(left,-3.18,0,.68,.88);pot(right,3.4,0,.71,.72)
+const shelf=group(right,-2.37,0,.55,0,'shelf')
+box(shelf,dark,0,1.71,-.32,2.48,3.38,.1)
+for(let x of [-1.23,1.23])box(shelf,wood,x,1.72,0,.14,3.4,.84)
+for(let y of [.19,.99,1.79,2.59,3.39]){box(shelf,wood,0,y,0,2.62,.13,.89);box(shelf,oak,0,y+.06,0,2.67,.055,.92)}
+for(let j of [0,1,3])for(let i=0;i<10;i++)book(shelf,-1+i*.22,.28+j*.8,.09,Math.floor(rand()*5),.195,.41+rand()*.25)
+let books=[]
+for(let i=0;i<4;i++){let b=book(shelf,-.82+i*.54,1.88,.11,i,.4,.58);b.name='book'+i;books.push(b);art(b,0,.29,.218,.26,.26,c=>{fill(c,'#172945');label(c,['✦','●','▲','◆'][i],50,54,69,'#ffe5ab')})}
+pot(shelf,-.73,3.48,0,.41)
+let globe=group(shelf,.46,3.53,0)
+cyl(globe,gold,0,.04,0,.26,.08);ball(globe,0x339995,0,.43,0,.37)
+mesh(globe,new T.TorusGeometry(.43,.027,8,42),gold,0,.43,0)
+for(let i=0;i<11;i++)ball(globe,0xb5c273,.335*cos(i*2.4),.41+.14*sin(i),.335*sin(i*2.4),.087,.124,.08)
+const frame=group(left,2.59,2.55,.09,0,'frame')
+box(frame,gold,0,0,0,1.33,1.87,.14)
+art(frame,0,0,.08,1.2,1.73,c=>{fill(c,'#f8da9e');c.fillStyle='#183553';c.fillRect(5,4,90,92);for(let i=0;i<56;i++)dot(c,7+rand()*86,5+rand()*88,rand(),'white');dot(c,50,46,29,'#ed8553');c.beginPath();c.ellipse(50,46,44,7,-.36,0,pi*2);c.strokeStyle='#ffe097';c.lineWidth=3;c.stroke();label(c,'SATURN',50,84,10,'#ffe097')})
+const door=group(right,1.72,0,.2,0,'door')
+for(let [r,z,c] of [[1.17,0,navy],[1.06,.05,gold],[.99,.1,dark],[.92,.15,teal]]){
+ disk(door,c,0,2.55,z,r,.09);box(door,c,0,1.29,z,r*2,2.58,.09)
+}
+for(let i=-4;i<=4;i++)box(door,0x116961,i*.19,1.51,.204,.023,2.97,.018)
+for(let y of [.34,2.58])box(door,0x125355,0,y,.22,1.84,.13,.08)
+for(let x of [-.82,.82])box(door,0x125355,x,1.44,.22,.12,2.27,.08)
+disk(door,gold,0,2.94,.23,.295);disk(door,navy,0,2.94,.26,.227)
+for(let i=-2;i<=2;i++)ball(door,light,i*.079,2.95+.06*sin(i*2),.3,.028)
+box(door,gold,.61,1.36,.3,.2,.57,.07);ball(door,light,.61,1.38,.42,.117)
+disk(door,gold,0,1.75,.28,.45);disk(door,navy,0,1.75,.32,.37)
+for(let i=0;i<12;i++){let a=i*pi/6;box(door,light,.55*sin(a),1.75+.55*cos(a),.28,.04,.13,.04).rotation.z=-a}
+let seal=disk(door,light,0,1.75,.36,.32)
+const clock=group(right,-.36,2.71,.31,0,'clock')
+box(clock,dark,0,-.64,0,.79,1.43,.36);box(clock,oak,0,-1.32,0,.95,.13,.49)
+box(clock,navy,0,-.88,.19,.56,.72,.03)
+let pend=group(clock,0,-.35,.25)
+box(pend,gold,0,-.32,0,.045,.67,.05);disk(pend,gold,0,-.72,0,.157)
+disk(clock,wood,0,0,.14,.7,.29);disk(clock,gold,0,0,.31,.622,.08)
+art(clock,0,0,.36,1.11,1.11,c=>{fill(c,'#ffebc0');for(let i=1;i<=12;i++)label(c,i,50+40*sin(i*pi/6),50-40*cos(i*pi/6),11)},false,true)
+let hand=group(clock,0,0,.39)
+box(hand,navy,0,.155,0,.059,.34,.04);box(clock,dark,0,.2,.38,.025,.41,.02);disk(clock,gold,0,0,.44,.065)
+let coin=group(clock,0,-.94,.36,0,'coin')
+disk(coin,gold,0,0,0,.27);art(coin,0,0,.03,.47,.47,c=>{fill(c,'#ffd378');label(c,'☀',50,52,76)},false,true)
+const rug=group(scene,.15,.049,.16)
+cyl(rug,navy,0,0,0,2.37,.025,2.37,96)
+art(rug,0,.015,0,4.7,4.7,c=>{
+fill(c,'#264864');for(let [r,col] of [[49,'#eeb768'],[48,'#294361'],[45,'#eeb768'],[44,'#325b79'],[38,'#efbb73'],[37.6,'#244564'],[34,'#527892'],[33.5,'#244564']])dot(c,50,50,r,col)
+c.translate(50,50)
+for(let i=0;i<48;i++){c.rotate(pi/24);label(c,i%2?'·':'✦',0,41,5,'#ffcc7d');line(c,'#ffdd91',.28,0,46,0,48)
+ if(i%6===0){c.fillStyle='#d8a75e';c.beginPath();c.moveTo(-5,0);c.lineTo(0,32);c.lineTo(5,0);c.fill();c.fillStyle='#ffe0a4';c.beginPath();c.moveTo(0,0);c.lineTo(0,32);c.lineTo(5,0);c.fill()}}
+dot(c,0,0,9,'#223953');dot(c,0,0,6,'#e7a858')},true,true)
+const chair=group(scene,2.39,0,-.27,-.76,'chair')
+for(let i of [-1,1])for(let j of [-1,1])cyl(chair,dark,i*.58,.22,j*.55,.085,.42,.064)
+function cushion(p,c,x,y,z,w,h,d){
+ let m=mesh(p,new T.BoxGeometry(w,h,d,10,10,10),c,x,y,z),pos=m.geometry.attributes.position,r=Math.min(.135,w*.48,h*.48,d*.48)
+ for(let i=0;i<pos.count;i++){let v=new V().fromBufferAttribute(pos,i),q=new V(w/2-r,h/2-r,d/2-r),b=v.clone().clamp(q.clone().negate(),q);v.sub(b).setLength(r).add(b);pos.setXYZ(i,v.x,v.y,v.z)}
+ m.geometry.computeVertexNormals();return m
+}
+cushion(chair,0xa54423,0,.49,0,1.7,.46,1.52)
+cushion(chair,0xd96332,0,1.11,-.58,1.76,1.45,.46).rotation.x=-.13
+cushion(chair,0xed803e,0,.79,.2,1.3,.32,1.17)
+for(let x of [-.75,.75])cushion(chair,0xe76b32,x,.82,.12,.36,.77,1.48)
+for(let i of [-1,0,1])ball(chair,0xa53f21,i*.38,1.46,-.385,.045)
+let pillow=cushion(chair,0xffcd68,.19,1.18,-.07,.72,.63,.27);pillow.rotation.set(-.32,.1,-.26)
+const chest=group(scene,-1.35,0,2.72,.63,'chest')
+box(chest,wood,0,.43,0,1.93,.74,1.03);box(chest,navy,0,.81,0,1.85,.04,.98)
+for(let x of [-.81,.81])box(chest,gold,x,.45,0,.097,.75,1.06)
+let lid=group(chest,0,.83,-.52,0,'part/music/lid')
+box(lid,oak,0,.106,.52,1.98,.21,1.09)
+for(let x of [-.81,.81])box(lid,gold,x,.111,.52,.1,.23,1.11)
+box(lid,navy,0,.22,.52,1.45,.046,.65)
+let focus=null,zoom=1,reveal=0
+let view='' ,angle=.54,az=angle,pitch=.51,span=12,center=new V(0,1.58,0),selected='',code=[],dirty=true
+let w,h,pad,lastFrame=0,lastShadow='',fast=false,slowFrames=0
+const gpu=!!renderer.isWebGLRenderer
+function resolution(moving){
+ const budget=gpu?(moving?980000:2150000):(moving?225000:940000)
+ const ratio=Math.min(devicePixelRatio,2,Math.sqrt(budget/(w*h)))
+ renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false)
+ fast=moving
+}
+// Freeze world targets during camera travel. HUD buttons remain usable.
+let travelling=false
+function cameraMoving(value=true){
+ if(value===travelling)return
+ travelling=value
+ canvas.setAttribute('aria-busy',String(value))
+ $('#destinations').inert=value
+ if(value)hover.hidden=true
+}
+function resize(){w=innerWidth;h=innerHeight;resolution(false);pad=h<580?66:128;dirty=true}
+window.addEventListener('resize',resize);resize()
+function frameLoop(now=performance.now()){
+ requestAnimationFrame(frameLoop)
+ if(!dirty&&!arrival&&(reduce||focus||dlg.open||now-ambientTime<(gpu?48:105)))return
+ ambientTime=now
+ breeze(now)
+ const dt=now-lastFrame;lastFrame=now
+ const blend=reduce?1:1-Math.exp(-Math.min(220,Math.max(12,dt))/59)
+ dirty=false
+ function ease(a,b){if(Math.abs(a-b)<.001)return b;dirty=true;return a+(b-a)*blend}
+ let mechanism=activeMachine[view]
+ if(view==='music'&&!state.wound)mechanism=[chest,0,.56,.35,.63,.24,2.5]
+ let target=mechanism?mechanism[0].localToWorld(new V(...mechanism.slice(1,4))):view==='mail'?mail.localToWorld(new V(0,1.65,.5)):focus?focus.at:new V(0,outside()?1.95:1.91,0)
+ let dest=mechanism?mechanism[4]:view==='mail'?.33:view==='photos'?pi/2:focus?focus.yaw:angle
+ if(arrival){
+  const t=Math.min(1,(now-depart)/6200),f=t*t*(3-2*t)
+  target.set(0,2,6*(1-f));dest=.22+.32*f
+  span=6+8*f;pitch=.15+f*.36
+ }
+ az=ease(az,az+Math.atan2(sin(dest-az),cos(dest-az)))
+ const tilt=mechanism?mechanism[5]:view==='mail'||view==='photos'?.04:focus?focus.tilt:.51
+ if(!arrival)pitch=ease(pitch,tilt)
+ const size=mechanism?mechanism[6]:view==='mail'?1.46:view==='photos'?4.6:focus?focus.width:outside()?11.6:10.96
+ const margin=focus?(h<560?110:205):pad+(w<721&&h>560?135:46)
+ const extent=Math.max(size*h/Math.max(140,h-margin),(view==='photos'?6.7:focus?size*1.08:12.85)*h/w)
+ if(!arrival)span=ease(span,extent/(view?1:zoom))
+ center.lerp(target,blend);if(center.distanceTo(target)>.001)dirty=true
+ cameraMoving(!arrival&&((view==='music'&&Math.abs(lid.rotation.x-(state.wound&&!state.lidClosed?-2.02:0))>.01)||Math.abs(Math.sin((dest-az)/2))>.002||Math.abs(pitch-tilt)>.003||center.distanceTo(target)>.006||Math.abs(span-extent/(view?1:zoom))>.01))
+ let dir=new V(sin(az)*cos(pitch),sin(pitch),cos(az)*cos(pitch))
+ cam.position.copy(center).addScaledVector(dir,23);cam.lookAt(center)
+ cam.translateY(-span*(w<721&&h>560?0:pad*.37)/h)
+ cam.top=span/2;cam.bottom=-cam.top;cam.right=span*w/h/2;cam.left=-cam.right;cam.updateProjectionMatrix()
+ left.visible=!outside()&&sin(az)>-.02;right.visible=!outside()&&cos(az)>-.02
+ gate.visible=state.room===1;south.visible=!outside()&&cos(az)<.02;east.visible=!outside()&&sin(az)<.02
+ if(state.room===4){chair.visible=focus?.id!=='drawers';mirror.visible=focus?.id!=='drawers'}
+ bed.visible=focus?.id!=='music'
+ hall.visible=state.room===1&&focus?.id!=='photos'
+ paintParts(ease,now)
+ hand.rotation.z=ease(hand.rotation.z,state.done.final?-3:0)
+ pickable=[];scene.traverseVisible(o=>{if(o.isMesh&&o.raycast===T.Mesh.prototype.raycast)pickable.push(o)})
+ const shadowKey=[state.room,view,focus?.id,left.visible,right.visible,!!D.music].join('/')
+ if(gpu&&lastShadow!==shadowKey){renderer.shadowMap.needsUpdate=true;lastShadow=shadowKey}
+ const movingCamera=!view&&(!!drag||Math.abs(Math.sin(az-angle))>.002)
+ if(movingCamera&&dt>20&&dt<150)slowFrames++
+ const low=movingCamera&&(!gpu||slowFrames>3)
+ if(low!==fast)resolution(low)
+ renderer.render(scene,cam);pins()
+}
+const msg=$('#message'),guide=$('#guide'),dlg=$('dialog'),back=$('#back'),header=$('header')
+let timer,audio,muted=storage.getItem('quiet')==='yes'
+function say(t,ms=4300){clearTimeout(timer);msg.classList.remove('reward');msg.hidden=!t;msg.textContent=t;if(t&&view&&t===games[view]?.[1])ms=10000;guide.hidden=!!t||!!view||!!focus;if(t)timer=setTimeout(()=>say(''),ms)}
+function soundIcon(){$('#sound').innerHTML='<svg><path d="M3 9h4l5-5v16l-5-5H3Z"/><path d="'+(muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>';$('#sound').title=muted?'Enable sound':'Mute sound'}
+const voices=new Set()
+function applySound(off){
+ muted=off
+ if(off){
+  for(const {o,g} of voices){g.disconnect();try{o.stop()}catch{}}
+  voices.clear()
+ }
+ soundIcon()
+ $('#sound').setAttribute('aria-label',muted?'Enable sound':'Mute sound')
+ $('#sound').setAttribute('aria-pressed',String(!muted))
+}
+applySound(muted)
+$('#sound').onclick=()=>{
+ applySound(!muted)
+ try{storage.setItem('quiet',muted?'yes':'no')}catch{}
+ say(muted?'Sound off':'Sound on',1250)
+ if(!muted)tone(660,.18)
+}
+window.addEventListener('storage',e=>{if(e.key==='quiet')applySound(e.newValue==='yes')})
+function tone(f,d=.19,lag=0,volume=.085){
+ if(muted||!window.AudioContext)return
+ audio??=new AudioContext()
+ if(audio.state==='suspended'&&window.navigator?.userActivation?.isActive)audio.resume().catch(()=>{})
+ let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+lag
+ const voice={o,g};voices.add(voice);o.onended=()=>{voices.delete(voice);g.disconnect()}
+ o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+d)
+}
+function chime(){[392,493.88,587.33,784].forEach((n,i)=>tone(n,.85,i*.11))}
+function panel(title,body,buttons){
+ dlg.innerHTML='<h2>'+title+'</h2><p>'+body+'</p>'
+ for(let [name,fn] of buttons){let b=document.createElement('button');b.textContent=name;b.onclick=()=>{dlg.close();fn?.()};dlg.append(b)}
+ dlg.showModal()
+}
+function reset(){storage.removeItem('bellweather-1');location.reload()}
+const ray=new T.Raycaster()
+function identify(x,y){
+ ray.layers.enable(1);ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},cam)
+ for(let {object:o} of ray.intersectObjects(pickable,false)){
+ let id='',ok=true
+ while(o){if(!o.visible){ok=false;break}if(!id&&o.name)id=o.name;o=o.parent}
+ if(ok&&id){if(id.startsWith('part/')){let [,room,k]=id.split('/');return room===view||k==='lid'&&focus?.id==='music'&&state.wound?k:room}if(id.startsWith('catch'))return view==='mail'?'tile'+id.slice(5):'mail';if(id.startsWith('photo_'))return view==='photos'?'tile'+id.slice(6):'photos';return id}
+ }return ''
+}
+let pickable=[];let drag=null
+canvas.onpointerleave=()=>hover.hidden=true
+canvas.onpointerdown=e=>{
+ hover.hidden=true;canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e)
+ if(fingers.size>1){pinch=distance();pinchValue=zoom;drag=null;return}
+ drag={blocked:travelling,x:e.clientX,y:e.clientY,a:focus?focus.yaw:angle,m:false}
+}
+canvas.onpointermove=e=>{
+ if(fingers.has(e.pointerId))fingers.set(e.pointerId,e)
+ if(fingers.size>=2){setZoom(pinchValue*distance()/Math.max(1,pinch));return}
+ if(drag){let dx=e.clientX-drag.x
+ if(Math.hypot(dx,e.clientY-drag.y)>6)drag.m=true
+ if(!view&&drag.m&&!arrival){if(focus){let base=focus.id==='film'&&D.film?pi/2:targets[focus.id][4];focus.yaw=Math.max(base-.67,Math.min(base+.67,drag.a-dx*2/w))}else angle=drag.a-dx*5/w;dirty=true;canvas.style.cursor='grabbing'}}
+ else{
+ const id=identify(e.clientX,e.clientY)
+ canvas.style.cursor=view?(/^(tile|lid|Winder|Reel|Bulb|Belt|Prism)/.test(id)?'pointer':'default'):id?'pointer':'grab'
+ const part=id==='lid'?$('#lidToggle').textContent:view==='film'?({tile6:'Play film',tile7:'Turn reel',Bulb:'Bulb',Belt:'Belt',Reel:'Reel'})[id]:null
+ const name=part||targetNames[id]||''
+ hover.hidden=!name||(!part&&(!!view||!!focus))||e.pointerType==='touch'
+ if(!hover.hidden){hover.textContent=name;hover.style.left=Math.min(w-130,e.clientX+10)+'px';hover.style.top=Math.max(0,e.clientY-40)+'px'}
+ }
+}
+let state=JSON.parse(storage.getItem('bellweather-1')||'null')||{room:0,done:{},notes:{},pieces:{},items:[]}
+if(!state.physical){
+ for(let id of ['pipes','music','train','final','film','drawers','light'])delete state.pieces[id]
+ state.physical=true;state.fitted={}
+ for(let [k,id] of Object.entries({Winder:'music',Prism:'light',Bulb:'film',Reel:'film',Belt:'film'}))if(state.done[id])state.fitted[k]=true
+}
+const rooms=['Front garden','Entrance hall','Living room','Kitchen','Study','Bedroom','Attic','Workshop'],outside=()=>!state.room
+const zones=rooms.map(()=>group()),board=group(scene,0,7,0),moving=[]
+const [garden,hall,living,kitchen,study,bedroom,attic,shop]=zones
+function sign(p,id,x,y,z,s,w=1.65,a=0){
+ let g=group(p,x,y,z,a,id);box(g,gold,0,0,0,w,.58,.1)
+ art(g,0,0,.057,w-.07,.5,c=>{fill(c,'#163e50');c.translate(50,50);c.scale(.5/(w-.07),1);label(c,s,0,2,Math.min(59,264*w/s.length),'#ffe3ab')})
+ return g
+}
+function cottage(p,x,y,z,s,id){
+ let g=group(p,x,y,z,0,id);g.scale.setScalar(s)
+ box(g,0xffcf8a,0,1.61,0,4,3.2,3.2)
+ for(let j of [-1,1]){
+ for(let i=0;i<9;i++)box(g,i%2?0xc24f32:0xe96a39,j*(i+.5)*.264,4.53-i*.155,0,.35,.18,3.86).rotation.z=-j*.53
+ for(let i=0;i<10;i++)box(g,oak,0,3.18+i*.126,0,4-i*.4,.13,3.18)
+ for(let k of [-1,1])box(g,wood,1.93*j,1.61,k*1.59,.16,3.22,.17)
+ for(let side of [0,pi/2,pi,3*pi/2]){
+ let f=group(g,0,0,0,side)
+ let d=side%pi?2.02:1.62
+ box(f,navy,j*1.13,1.85,d,.85,1.39,.12)
+ for(let a of [-1,1])for(let b of [-1,1])box(f,light,j*1.13+a*.194,1.85+b*.31,d+.075,.33,.55,.05)
+ box(f,wood,j*1.13,1.1,d,.99,.12,.34)
+ }}
+ box(g,teal,0,1.02,1.67,1.14,2,.17);ball(g,gold,.38,1,1.8,.08)
+ box(g,wood,.99,4,-.7,.58,1.92,.64);box(g,dark,.99,5,-.7,.71,.18,.76)
+ disk(g,navy,0,3.65,1.61,.38);disk(g,light,0,3.65,1.65,.29)
+ return g
+}
+box(garden,0x80af60,0,.12,0,8.35,.21,8.35)
+for(let i=0;i<7;i++)box(garden,0xe9c79b,-.5,.25,i*.55+.36,1.64,.09,.5)
+let house=cottage(garden,-.5,.24,-1.66,1.21,'home')
+sign(house,'address',0,2.62,1.68,'17 • WREN')
+sign(house,'rear',0,2,-1.78,'2  4  1  3',1.77,pi)
+for(let i=0;i<18;i++){
+ let x=i<9?-3.86:3.86,z=i%9*.89-3.64
+ box(garden,cream,x,.72,z,.14,1,.17);box(garden,cream,x,.83,z,.1,.13,.92)
+ ball(garden,0x428957,x*.88,.49,z,.47,.39,.55)
+ for(let j=0;j<4;j++)ball(garden,j%2?light:0xff9480,x*.88+rand()*.38-.19,.84,z+rand()*.5-.25,.095)
+}
+const trees=[]
+for(let x of [-3.28,3.13]){
+ let z=x<0?1:-2.48
+ cyl(garden,wood,x,1.36,z,.16,2.5,.22)
+ let canopy=group(garden,x,1.9,z);trees.push(canopy)
+ for(let i=0;i<8;i++)ball(canopy,[0x257053,0x4f9f51,0x9dca44][i%3],.48*sin(i*2.4),.2+i*.17,.54*cos(i*2.4),.77,.85,.79)
+}
+const catches=[],frames=[],ringer=[]
+let mail=group(garden,1.33,.25,2.76,.33,'mail')
+box(mail,wood,0,.78,0,.22,1.56,.23);box(mail,0xd73e2c,0,1.64,0,1.16,.94,.86)
+disk(mail,0xd73e2c,0,2,0,.58,.86);box(mail,navy,0,1.97,.44,.88,.12,.04);sign(mail,'mail',0,2.247,.47,'POST',.68).scale.y=.429
+for(let i=0;i<4;i++){
+ const g=group(mail,(i-1.5)*.267,1.57,.465,0,'catch'+i)
+ box(g,gold,0,0,0,.253,.43,.052)
+ art(g,0,0,.032,.23,.36,c=>{fill(c,'#223945');label(c,i+1,50,48,72,'#ffdc8a')})
+ catches.push(disk(g,navy,0,-.132,.04,.03,.01));ringer.push(g.children[0])
+}
+let bird=group(garden,-2.32,.34,2.75,.48,'bird')
+ball(bird,teal,0,.52,0,.46,.5,.43);ball(bird,navy,0,1,.04,.47)
+for(let j of [-1,1]){ball(bird,cream,j*.19,1,.42,.135);ball(bird,navy,j*.19,1,.53,.058);ball(bird,gold,j*.19,0,0,.13,.08,.2)}
+ball(bird,oak,0,.86,.5,.1,.09,.16);cyl(bird,teal,0,1.39,0,.38,.16,.49)
+function table(p,id,x,z,w=3,d=1.5){
+ let g=group(p,x,0,z,.22,id)
+ for(let a of [-1,1])for(let b of [-1,1])box(g,wood,a*(w/2-.19),.56,b*(d/2-.19),.16,1.1,.16)
+ box(g,oak,0,1.14,0,w,.19,d);return group(g,0,1.25,0,0,id)
+}
+let photos=group(left,0,2.55,.24,0,'photos')
+for(let i=0;i<4;i++){
+ let g=group(photos,(i-1.5)*1.43,0,0,0,'photo_'+i)
+ box(g,gold,0,0,0,1.35,1.69,.16)
+ const print=art(g,0,0,.09,1.2,1.52,c=>{fill(c,['#f5a878','#86b991','#8ecadc','#c3a8ce'][i]);dot(c,65,25,16,'#fff0b2');dot(c,18,105,55,'#31786b');dot(c,81,109,48,'#275269');label(c,['KITE','EGG','NEST','WING'][i],50,78,18,'white')})
+ frames.push({print,mat:print.material,pin:disk(g,navy,0,.63,.11,.07)})
+}
+for(let i=0;i<6;i++)box(hall,oak,-2.96,.21+i*.185,1.98-i*.61,1.8,.4+i*.37,.64)
+sign(hall,'up',-2.96,2.56,-1.15,'UPSTAIRS',1.8,pi/2)
+let train=table(living,'train',-.46,.48,3.65,2.36)
+let sink=group(kitchen,-.2,0,.1,.51,'pipes')
+box(sink,teal,0,.77,0,3.62,1.42,1.76);box(sink,cream,0,1.54,0,3.82,.16,1.97)
+box(sink,blue,0,1.64,0,2,.07,1.23)
+rod(sink,gold,[0,1.62,-.76],[0,2.48,-.76],.086);rod(sink,gold,[0,2.48,-.76],[0,2.48,.06],.09)
+let stove=group(kitchen,-3,0,0,pi/2,'recipe')
+box(stove,cream,0,.82,0,2.5,1.6,1.4);box(stove,navy,0,.78,.72,1.88,.97,.07)
+for(let i of [-1,1]){cyl(stove,navy,i*.62,1.68,0,.47,.11);cyl(stove,i<0?oak:teal,i*.62,2,0,.4,.59);cyl(stove,gold,i*.62,2.32,0,.44,.06)}
+let bed=group(bedroom,-1.85,0,-.5,0,'quilt')
+box(bed,wood,0,.52,0,2.76,.98,4.51);cushion(bed,cream,0,1.1,0,2.78,.5,4.5)
+for(let i=0;i<5;i++)cushion(bed,colors[i%3],0,1.38,1.83-i*.66,2.82,.21,.7)
+cushion(bed,cream,0,1.52,-1.65,2,.37,.83)
+let projector=table(attic,'film',0,.2)
+box(projector,navy,0,.52,0,1.64,1,.84)
+let town=table(shop,'final',0,0,4,3)
+let mirror=group(study,1.19,0,1,.73,'light')
+cyl(mirror,wood,0,.23,0,.63,.36);cyl(mirror,gold,0,1.15,0,.08,2)
+disk(mirror,gold,0,2,0,.93,.19);disk(mirror,0x96dddf,0,2,.11,.82)
+sign(desk,'ledger',0,1.24,.19,'LEDGER',1.31)
+// Floorboards, packed trunks and rafters in the loft
+for(let i of [-1,1]){
+ let crate=group(attic,2.68,0,i*1.55,.32,'reels')
+ box(crate,wood,0,.63,0,1.45,1.26,1.28)
+ for(let j of [-1,1])box(crate,oak,j*.58,.63,0,.13,1.34,1.35)
+ sign(crate,'reels',0,.67,.67,i<0?'FILM':'SPARES',1.04)
+}
+for(let o of [coin,seal])o.visible=false
+const D=state.done,N=state.notes
+if(!state.v8){
+ if(D.final)state.dusk=true
+ for(const id of Object.keys(state.pieces))if(!D[id])delete state.pieces[id]
+ state.v8=true
+}
+state.valves??=D.pipes?[2,3]:[0,0]
+state.flipped??=!!D.film
+state.dusk??=false
+// Carry completed milestones forward. Rebuild their physical evidence for the new route.
+const routeOrder=[0,3,6,7,4,1,2,5,8]
+const album=[1,3,0,2],pressure=[2,4],delivery=[1,2,0,3]
+const melody=[pressure[0]-1,...delivery,pressure[1]-1].reverse()
+const weave=[3,0,1,4,5,2],drawersOpen=[1,2,5]
+if(!state.linked){
+ for(const [id,v] of Object.entries({mail:delivery,photos:album,music:melody,train:routeOrder,drawers:drawersOpen,film:weave})){
+  if(D[id])state.pieces[id]=v.slice()
+  else delete state.pieces[id]
+ }
+ state.valves=D.pipes?pressure.slice():[0,0]
+ if(!D.final){delete state.pieces.final;state.dusk=false}
+ if(!state.delivered)state.delivery=[]
+ state.linked=true
+}
+const clues={
+ atlas:['Painted peaks','Two mountains, one shadow. Grandpa used to say you could see the day before yesterday from the ridge.'],
+ letters:['Returned letters','Seven copies of the same postcard. Each has a different stamp and exactly the same crease.'],
+ reels:['Projector service sheet','The three columns follow the three rows of the desk from top to bottom. The open drawer in each row picks which roller comes first. Left means upper, right means lower. Finish each pair before crossing. The arrow on the hub points to the starting height.'],
+ bird:['Mica • Postal finch','“Pip? Funny. My route book says I made you a delivery every Thursday for six years. How come I don’t remember your face?”<br><br>“Your grandpa put the post combination on the back of the house. Drag the garden round.”'],
+ rear:['Weathered tiles','Four tiles circle a little brass dial. A tiny house number has been scratched away.<div class="score9">2 · 4 · 1 · 3</div>'],
+ address:['17 Wren Lane','The first digit tells the postman which tile to start on, counting from the left. An odd last digit sends him left, an even one right. The tiles loop like a clock.'],
+ window:['The tower','Every other rooftop has a weather vane. The tower has a great brass ear. Grandpa said it listened for names.'],
+ recipe:['Recipe card','Blue inlet · What has feathers but no string?<br>Brass outlet · Where did the finch build its home?<br>Use their places in the family album, counting from one.<br><br><i>Grandpa hummed the postal code between two whistles. Inlet first, outlet last. The lid tells you how to play the whole tune.</i>'],
+ quilt:['The conductor’s ticket','The second note of the finished lullaby marks Pine’s stop number. The fourth note marks Hill’s. Start counts as one. Every station once, Home last. The Pier is halfway.'],
+ chair:['A slipped photograph','“We stamped the wing with the first number that opened the postbox. That is its place on the wall. The egg and kite are two places apart, with the egg earlier. The nest came after the kite.”'],
+ frame:['Planetarium ticket','On the solstice the sun passes through the study mirror. Grandpa always covered it with a cloth when the postman came.'],
+ shelf:['Maintenance log','“The tower keeps one day in reserve. If we ever lose a day, pull the emergency brake. Never wind it back twice.”'],
+ clock:['The hall clock','The minute hand is sewn to the dial with a strand of red thread. A tag reads “Workshop release inside the attic projector.”'],
+ ledger:['Grandpa’s ledger','The last entry is in invisible ink. Align the standing mirror to uncover the order of the drawers.']
+}
+const games={
+ mail:['Postbox','Trace the tiles from the house number.','1 2 3 4',delivery.join(''),'House key','A key drops out with a note. “Pip, I left the door unlocked. If it’s locked again, it’s already tomorrow.”'],
+ photos:['Family album','Arrange the frames using the slipped photo and the postbox.','Kite Egg Nest Wing',album.join(''),'Reel','A film reel slips from the last frame. On the tin, “For the child in the empty chair.”'],
+ pipes:['Kitchen cistern','Connect all pipes. Set both pressure dials using the recipe card.',null,null,'Winder','The water lifts a little brass winder out of the drain. The kettle rattles on the stove.'],
+ music:['Bedtime song','Wind the box. Read the lid before playing.','1 2 3 4 5',melody.join(''),'Prism','The lid lifts. A glass prism splits the light into seven little rainbows.'],
+ train:['The pocket line','Match the pillow ticket to the lullaby. Tap the previous stop to reverse.','Hill Mill Pier Orchard','12320','Bulb','The engine rolls into its depot. A projector bulb rests in the coal car.'],
+ light:['Sun relay','Tap the diamond to split the beam. Follow the first five stops with the lower ray. Light every facet and both receivers.',null,null,null,'Ink shines through. “Open one per row. Read the return train’s three stamped stations in order, from top drawer to bottom.”'],
+ drawers:['Secret drawers','Leave three drawers open. Read the illuminated ledger.','Hour Wren Tide','2110','Belt','A leather drive belt. Beside it, a receipt for seven years of clock repairs, all dated today.'],
+ film:['Attic projector','Orient the left reel and thread the rollers. Check the service sheet on the crates.','1 2 3 4','0000',null,'The film flickers. Grandpa pulls a lever beneath the hall clock. “The houses stand where the stations stood. At dusk, count from Start. At dawn, count from Home along the return route. Light only the four numbered stops in each frame. Count the departure as one.”'],
+ final:['Bellweather','Match the two journeys in the film. Each roof toggles itself and adjacent roofs, never diagonals.',null,null,null,'The last train whistles. A cylinder begins to play.']
+}
+const needs={music:['Winder'],light:['Prism'],film:['Reel','Bulb','Belt']}
+// Keep discoveries in older saves consistent with the revised mechanisms.
+for(const id of Object.keys(N)){
+ if(clues[id])N[id]=clues[id]
+ if(games[id]&&D[id])N[id]=[games[id][0],games[id][5]]
+}
+const tips={
+ mail:['Read both sides of the house.','Start at the first tile. Step left and wrap around to the far end.','Press 2, 3, 1, 4.'],
+ photos:['Look in the living room armchair.','The first catch fixes Wing in frame two. Only one pair of frames two places apart remains.','Egg, Wing, Kite, Nest. Tap two frames to swap.'],
+ pipes:['The recipe refers to pictures in the hall.','Flight means Wing. Home means Nest. Their frame numbers set the valves.','Snake down column one, up two, down three, up four and down five. Set left to 2 and right to 4.'],
+ music:['The stove recipe describes a six-note tune.','Put the four postbox digits between the inlet and outlet numbers. Reverse all six.','Wind the box and play 4, 4, 1, 3, 2, 2.'],
+ train:['Find the ticket under the pillow.','The lullaby places Hill third and Pine fourth. The Pier is fifth.','Go down twice, right, up twice, right, down twice.'],
+ light:['Compare the mirror with the railway in your clue book.','Split at Start. Send one ray straight across. The lower ray follows the first five stops before turning east.','From reset tap each facet in reading order 2, 1, 0 / 2, 2, 0 / 2, 0, 0 times.'],
+ drawers:['Read the illuminated ledger and examine the stamped railway map.','Follow the numbered stops backwards. Find Mill, Pier and Hill in that order.','Sun, star, moon. Open upper right, middle left and lower right.'],
+ film:['Check the attic crates. The desk doubles as a threading guide.','Read the drawer sides from top to bottom. Right starts a column low. Left starts high.','Point the left arrow down. Thread lower left, upper left, upper middle, lower middle, lower right, upper right. Press PLAY.'],
+ final:['Compare the numbered film with the railway map.','At dusk light Well, Hill, Pier and Mill. At dawn replace Well with Barn. Use the lower rows to correct the row above.','From reset at dusk press top left, top middle, middle left, middle right and both bottom corners. From reset at dawn press all three roofs in each outer column.']
+}
+const goal=()=>!D.mail?'mail':!D.photos?'photos':!D.pipes?'pipes':!D.music?'music':!D.train?'train':!D.light?'light':!D.drawers?'drawers':!D.film?'film':'final'
+const locations={mail:0,photos:1,pipes:3,music:5,train:2,light:4,drawers:4,film:6,final:7}
+function write(id,title,body){if(!useful[id])return say(body.replaceAll('<br>',' '),5300)
+ const fresh=!N[id];N[id]=[title,body];save();dirty=true;updateProgress()
+ panel(title,body,[['Close']]);if(fresh)say('Saved to clue book',1800)}
+function intro(){panel('A Letter for Nobody','<i>Dear Pip,<br>I’ve left the front door unlocked. Come home before the last train leaves. And whatever happens, don’t let them take down the clock.<br><br>Grandpa</i><br><br>Grandpa died seven years ago. This postcard was stamped this morning.',[['Explore the garden',()=>{state.started=true;save();closeBoard();say('Turn the island to see the back. Open the book at any puzzle to compare clues.')} ]])}
+// The hidden compartment uses the original catches without rewriting the house code.
+state.delivery??=[]
+const postalRecord={tune:Array.from(games.music[3],Number),route:routeOrder}
+const secretCode=postalRecord.tune.map(i=>[-1,-3,1,3].indexOf(postalRecord.route[i+1]-postalRecord.route[i])).join('')
+function postInput(){return D.final?state.delivery:(state.pieces.mail||[])}
+function secretActive(){return D.final&&view==='mail'&&!state.delivered}
+function secretReply(){
+ panel('The eighth postcard','<i>Pip, I remember every Thursday. I had to pretend I didn’t know you. The clock forgets everyone it hears named aloud.</i><br><br>Behind the stamp is a tiny blue feather. Mica has been writing with my pen.<br><br><b>Secret found · The keeper of names</b>',[['Keep exploring',closeBoard]])
+}
+function secretLetter(){
+ if(state.delivered)return secretReply()
+ const {tune,route}=postalRecord
+ const ticket='<div class="ticket9">'+trainNames.map((name,i)=>'<span><b>'+(route.indexOf(i)+1)+'</b> '+name+'</span>').join('')+'</div>'
+ const text='<i>“Pip, the postbox has a second lock. Let each note choose a journey between two stops. Send me the way the engine moved.”</i><div class="score9">'+tune.map(n=>n+1).join(' · ')+'</div>'+ticket+'<small>POSTAL COMPASS</small><div class="rose9">↑ 2<br>1 ← &nbsp; ✦ &nbsp; → 3<br>↓ 4</div>'
+ panel('The seventh delivery',text,[[view==='mail'?'Continue':'Try the postbox',()=>{
+  if(view==='mail')return
+  go(0);focusOn('mail');view='mail';updateMode();dirty=true;say('Clue book · Reopen the letter anytime')
+ }],['Close']])
+}
+function enterSecret(key){
+ if(!/^tile[0-3]$/.test(key))return say('Read the seventh delivery in your clue book.')
+ const a=state.delivery
+ if(a.length>=6)a.length=0
+ pressed=Number(key.slice(4));pressView='mail';pressTime=performance.now()
+ a.push(pressed);tone(310+pressed*19);say('')
+ if(a.length===6){
+  if(a.join('')===secretCode){state.delivered=true;chime();setTimeout(()=>{if(dlg.open)dlg.close();closeBoard();secretReply()},480)}
+  else reject('No reply · Undo a digit or start again')
+ }
+ syncPhysical();dirty=true;save()
+}
+function finish(){panel('The missing day','“Pip, that morning the storm took the bridge with your train still on it. I turned the tower back one day. You made it home. But the town has been waking up on that same morning ever since.”',[['Listen closer',()=>panel('The second voice','My own voice comes through the static. “Grandpa, let them have tomorrow. Take me out of the clock’s register. As long as one person remembers me, I can find my way back.”',[['Turn the cylinder',()=>panel('Chapter I complete','<b>Bonus unlocked · The seventh delivery</b><br><br>A fresh postcard slides out of the model post office. It’s in my handwriting.<br><br><i>Dear Pip, this is the seventh time you’ve come home. This time, ask Mica who keeps sending the letters.</i><br><br>The post office lights up across the clouds.',[[state.delivered?'Read secret reply':'Bonus · The seventh delivery',secretLetter],['Keep exploring',closeBoard],['Replay recording',finish]])]])]])}
+const actions={mail:'Try the catches',photos:'Arrange photos',pipes:'Turn the pipes',train:'Run the train',light:'Align mirrors',drawers:'Check drawers',music:'Play the keys',film:'Repair projector',final:'Light the town',bird:'Talk to Mica'}
+const targets={
+ mail:[mail,0,1.68,0,.46,.23,2.8],bird:[bird,0,.76,0,.56,.19,2.6],rear:[house,0,2,-1.72,pi,.12,3.4],
+ address:[house,0,2.55,1.75,.08,.12,3.4],photos:[photos,0,0,0,1.47,.11,6.6],
+ clock:[clock,0,-.4,0,.23,.08,3.3],chair:[chair,0,1,0,-.38,.45,3.5],
+ pipes:[sink,0,1.3,0,.66,.48,4.7],recipe:[stove,0,1.65,0,1.36,.46,3.6],
+ quilt:[bed,0,1.45,-1.32,.35,.97,3.8],music:[chest,0,.64,0,.68,.58,3],
+ film:[projector,0,.96,0,.56,.22,3.6],reels:[attic,2.68,.7,1.55,.38,.27,2.8],
+ final:[town,0,.9,0,.68,.53,5.6],light:[mirror,0,1.74,0,.76,.23,3.8],
+ drawers:[desk,0,.94,.4,1.67,.58,4.9],train:[train,0,.28,0,.38,1,4.8],
+ shelf:[shelf,0,1.9,0,.15,.15,4.3],window:[win,0,0,0,1.42,.1,3.8],frame:[frame,0,0,0,1.5,.08,2.6]
+}
+const objectiveText={mail:'Open the postbox',photos:'Restore the family album',pipes:'Fix the sink',music:'Wind the music box',train:'Run the railway',light:'Aim the mirror',drawers:'Unlock the desk',film:'Repair the projector',final:'Light the model town'}
+const related={mail:'rear',photos:'chair',pipes:'recipe',music:'recipe',train:'quilt',drawers:'light',film:'reels'}
+const tracker=$('#tracker'),action=$('#action'),zoomBar=$('#zoomBar')
+function nextStep(){
+ const id=goal()
+ if(!D.mail&&N.rear&&!N.address)return ['Read the house number','Front plaque',0]
+ if(!D.mail&&!N.rear)return ['Find the postbox code','Look behind the house',0]
+ if(D.final)return ['Chapter complete','Replay the recording',7]
+ if(D.mail&&!D.enter)return ['Unlock the front door','House key ready',0]
+ let k=related[id]
+ if(k&&!N[k]&&['photos','pipes','music','train'].includes(id))
+ return [{photos:'Check the armchair',pipes:'Check the stove',music:'Check the stove',train:'Look under the pillow'}[id],'Find a clue',foundAt[k]]
+ return [objectiveText[id],N[k]?'Clue saved':'Explore',locations[id]]
+}
+function updateProgress(){
+ const [title,,i]=nextStep()
+ const count=Object.keys(games).filter(k=>D[k]).length
+ tracker.innerHTML='<span>CHAPTER I &nbsp; '+count+'/9</span><strong>'+title+'</strong><small>'+rooms[i]+'</small>'
+ tracker.title='Chapter progress';tracker.setAttribute('aria-label','Chapter progress '+count+' of 9. '+title+' · '+rooms[i])
+}
+function prize(id){
+ const item=games[id][4]
+ if(item)return [(held(item)?'In your bag':'Used')+' · '+item,kit[item][1]]
+ return {light:['Journal · Illuminated ledger','Desk drawers · Study'],film:['Workshop unlocked','Journal · Dusk and dawn film'],final:['Recording unlocked','Bonus · The seventh delivery']}[id]
+}
+function reward(id){
+ const [title,where]=prize(id),item=games[id][4]
+ say(title+' · '+where,8500)
+ msg.classList.add('reward')
+ msg.innerHTML=(item?icon(item):'<span aria-hidden="true">✦</span>')+'<div><strong>'+title+'</strong><small>'+where+'</small></div>'
+}
+tracker.onclick=()=>{
+ let [title,what,i]=nextStep()
+ let id=related[goal()]
+ panel('Chapter progress','<b>'+title+'</b><br>'+rooms[i]+' · '+what+'<br><br>'+Object.keys(games).map(k=>'<span class="row">'+(D[k]?'✓ ':'○ ')+games[k][0]+(D[k]?'<small class="earned">'+prize(k).join(' · ')+'</small>':'')+'</span>').join(''),[['Return'],...(D.final?[['Replay ending',finish]]:id&&N[id]?[['Read related clue',()=>readNote(id)]]:[]),['Clue book',notes]])
+}
+function updateMode(){
+ cameraMoving()
+ document.body?.classList?.toggle('working',!!view)
+ document.body?.classList?.toggle('focused',!!focus)
+ $('#undo').hidden=!view
+ selected='';bag()
+ syncPhysical()
+ const close=!!focus||!!view
+ header.hidden=close;back.hidden=!close;tracker.hidden=close
+ action.hidden=!focus||!!view;zoomBar.hidden=!!view
+ back.textContent=view?'‹ Object':'‹ Room'
+ $('#guide').hidden=close||!msg.hidden
+ $('#destinations').hidden=close
+ $('#zoomReset').textContent=Math.round(zoom*100)+'%'
+ updateProgress()
+}
+function focusOn(id){
+ const [object,x,y,z,yaw,tilt,width]=id==='film'&&D.film?[filmGlow,0,0,0,pi/2,.06,4.35]:targets[id]
+ focus={id,at:object.localToWorld(new V(x,y,z)),yaw,tilt,width}
+ zoom=1;dirty=true;hover.hidden=true;tone(280,.12);say('')
+ const missing=(needs[id]||[]).filter(k=>!held(k))
+ let verb=D[id]?'Review':actions[id]||'Examine'
+ if(!D[id]&&missing.length)verb='Needs '+missing.join(' + ')
+ if(id==='drawers'&&!D.light)verb='Read ledger'
+ if(id==='mail'&&D.final)verb=state.delivered?'Read the reply':'Open secret compartment'
+ if(id==='clock'&&D.film)verb='Enter workshop'
+ const name=targetNames[id]||games[id]?.[0]||clues[id]?.[0]
+ action.innerHTML='<small>'+name+'</small><b>'+verb+'</b>'
+ updateMode()
+}
+function useFocus(){
+ if(!focus||view)return
+ const id=focus.id
+ if(id==='bird')return !state.started?intro():D.final?secretLetter():write(id,...clues[id])
+ if(id==='clock'&&D.film)return travel(7)
+ if(games[id])return start(id)
+ if(clues[id])write(id,...clues[id])
+}
+$('#undo').onclick=resetMechanism;action.onclick=useFocus
+function stepBack(){
+ if(view&&focus){view='';moving.length=0;dirty=true;zoom=1;say('');updateMode()}
+ else closeBoard()
+}
+function closeBoard(){view='';focus=null;dirty=true;zoom=1;moving.length=0;say('');guide.textContent='Drag to rotate · Tap to inspect';updateMode()}
+back.onclick=stepBack
+function setZoom(value){
+ if(view)return
+ zoom=Math.max(.8,Math.min(focus?2.2:2.5,value));dirty=true
+ $('#zoomReset').textContent=Math.round(zoom*100)+'%'
+}
+$('#closer').onclick=()=>setZoom(zoom*1.2)
+$('#farther').onclick=()=>setZoom(zoom/1.2)
+$('#zoomReset').onclick=()=>setZoom(1)
+canvas.onwheel=e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.0014))}
+const fingers=new Map()
+let pinch=0,pinchValue=1
+function distance(){const [a,b]=[...fingers.values()];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+function go(i){
+ const entering=i>0&&!D.enter;if(entering){if(!D.mail)return say('The door is locked. Try the red postbox.');if(selected!=='House key')return say('Select the house key first.');D.enter=true;state.items=state.items.filter(x=>x!=='House key')}
+ if(i===7&&!D.film)return say('The attic projector hides the release.')
+ closeBoard();state.room=i;angle=i?.75:.54;zones.forEach((g,j)=>g.visible=j===i)
+ for(let [o,list] of [[floor,[0,1,2,3,4,5,6,7]],[photos,[1]],[chair,[2,4,5]],[desk,[4]],[win,[2,3,4,5,6,7]],[frame,[2,4]],[clock,[1,7]],[shelf,[2,4,6]],[chest,[5]],[rug,[1,2,4,5,7]]])o.visible=list.includes(i)
+ left.children[0].material=mats.get([blue,blue,teal,blue,navy,teal,wood,navy][i])
+ right.children[0].material=left.children[0].material
+ $('h1').textContent=i?rooms[i]:'A Letter for Nobody'
+ bag();save();if(i)say(entering?'House key used · Front door unlocked':i===1?'Tap a doorway or stairs · Rotate for more exits':rooms[i],1800)
+}
+function map(){if(view||focus)closeBoard();else if(outside())angle=.54;else angle=cos(az)>0?3.92:.75;dirty=true}
+$('#map').onclick=map
+const kit={
+ 'House key':['Key','Front door · Garden','mail','<circle cx="17" cy="16" r="10"/><path d="M24 23 43 42m-9-9 6-6m0 12 5-5"/>'],
+ Reel:['Reel','Projector · Attic','photos','<circle cx="23" cy="23" r="19"/><circle cx="23" cy="23" r="3"/><circle cx="13" cy="20" r="4"/><circle cx="29" cy="14" r="4"/><circle cx="26" cy="33" r="4"/><path d="M22 42h23"/>'],
+ Winder:['Winder','Music box · Bedroom','pipes','<path d="M24 22v20m-5-3h10M24 23C0 28 4 2 17 10q7 4 7 13c0-9 7-16 13-14 11 5 3 19-13 14Z"/>'],
+ Prism:['Prism','Standing mirror · Study','music','<path fill="#65c5c8" d="M4 35 23 5 44 36 20 43Z"/><path d="M23 5 20 43M4 35l23-7 17 8"/>'],
+ Bulb:['Bulb','Projector · Attic','train','<path fill="#ffd978" d="M18 33C17 26 10 25 10 16a14 14 0 0 1 28 0c0 9-7 10-8 17Z"/><path d="M18 37h12m-10 5h8M24 31V19l-4-4m4 4 5-5"/>'],
+ Belt:['Belt','Projector · Attic','drawers','<ellipse cx="24" cy="23" rx="19" ry="14"/><path d="M5 23v7c0 17 38 17 38 0v-7M18 37v5m12-5v5"/>']
+}
+const useful={address:'Postbox',rear:'Postbox',recipe:'Music box',quilt:'Model railway',chair:'Family album',light:'Desk drawers',ledger:'Standing mirror',reels:'Projector',clock:'Workshop',film:'Workshop',bird:'Postbox'}
+const foundAt={address:0,rear:0,recipe:3,quilt:5,chair:2,light:4,ledger:4,reels:6,clock:1,film:6,bird:0}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 48 48" class="tool">'+kit[k][3]+'</svg>'
+const held=k=>state.items.includes(k)
+const acquired=()=>Object.keys(kit).filter(k=>D[kit[k][2]])
+function detail(k){
+ const [,where,source]=kit[k]
+ panel(k,'<span class="medal">'+icon(k)+'</span><b>'+(held(k)?'In your bag':'Used')+'</b><br>'+where+'<br><small>Found in '+rooms[locations[source]]+' · '+games[source][0]+'</small>',[['Close'],['All tools',inventory]])
+}
+function inventory(){
+ panel('Your tools',state.items.length?'Inside a puzzle, select a tool and tap its socket.':'No tools in your bag.',[['Close'],...state.items.map(k=>[k+' · '+kit[k][1],()=>detail(k)]),...(acquired().some(k=>!held(k))?[['Used tools',()=>panel('Used tools','These tools have already served their purpose.',[['Back',inventory],...acquired().filter(k=>!held(k)).map(k=>[k,()=>detail(k)])])]]:[])])
+}
+function sketch(id){
+ const drawings={
+ rear:'M4 18h40v23H4zM4 18l20 14 20-14M4 41l14-13m12 0 14 13M9 12h30M12 7h24',
+ chair:'M6 6h36v36H6zM9 29l9-12 7 9 5-5 9 8M10 34h28M28 13a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+ quilt:'M4 12h40v7a5 5 0 0 0 0 10v7H4v-7a5 5 0 0 0 0-10ZM31 13v22M13 20h13m-13 5h10m-10 5h12',
+ recipe:'M15 35V12l24-6v24M15 19l24-6M15 35a6 4 0 1 0-12 0 6 4 0 1 0 12 0M39 30a6 4 0 1 0-12 0 6 4 0 1 0 12 0',
+ light:'M24 11a13 13 0 1 0 1 0ZM24 2v5m0 34v5M2 24h5m34 0h5M8 8l4 4m24 24 4 4M8 40l4-4m24-24 4-4',
+ house:'M3 23 24 5l21 18M9 19v23h30V19M19 42V27h10v15M20 17h8v5h-8zM4 45h40'}
+ return '<svg class="sketch" viewBox="0 0 48 48"><path d="'+(drawings[id]||drawings.house)+'"/></svg>'
+}
+// One page beside each mechanism, with just the evidence that can be used there.
+const links={
+ mail:['rear','address'],photos:['mail','chair'],pipes:['photos','recipe'],
+ music:['mail','pipes','recipe'],train:['music','quilt'],light:['train'],
+ drawers:['light','train'],film:['drawers','reels'],final:['film','train']
+}
+function evidence(id){
+ const names=['Kite','Egg','Nest','Wing']
+ const stamps={2:'☀ Sun',4:'★ Star',6:'☾ Moon'}
+ const strip=a=>'<div class="marks10">'+a.map(n=>'<b>'+n+'</b>').join('')+'</div>'
+ if(!D[id]&&!N[id])return '<div class="missing10">'+({rear:'Back of the house',address:'House plaque',chair:'Armchair',recipe:'Kitchen stove',quilt:'Bedroom pillow',reels:'Attic crates'}[id]||games[id]?.[0])+' · undiscovered</div>'
+ let content
+ if(id==='train')content='<div class="ticket9">'+trainNames.map((n,i)=>'<span><b>'+(routeOrder.indexOf(i)+1)+'</b> '+n+(stamps[i]?'<br><em>'+stamps[i]+'</em>':'')+'</span>').join('')+'</div>'
+ else if(id==='mail')content=strip(delivery.map(n=>n+1))
+ else if(id==='photos')content=strip(album.map(n=>names[n]))
+ else if(id==='pipes')content=strip(['In · '+pressure[0],'Out · '+pressure[1]])
+ else if(id==='music')content=strip(melody.map(n=>n+1))
+ else if(id==='drawers')content='<div class="draw10">'+Array.from({length:6},(_,i)=>'<span class="'+(drawersOpen.includes(i)?'open10':'')+'"></span>').join('')+'</div>'
+ else if(id==='film')content=strip(framesShown)+games.film[5]
+ else content=N[id]?.[1]||games[id][5]
+ return '<section class="fact10"><small>'+ (games[id]?.[0]||N[id][0])+'</small>'+content+'</section>'
+}
+function compare(id){
+ panel(games[id][0],'<div class="instruction">'+games[id][1]+'</div>'+links[id].map(evidence).join(''),[['Continue'],['All clues',notes]])
+}
+function localNotes(){
+ const id=view||focus?.id
+ if(id&&links[id]&&!D[id])return compare(id)
+ return notes()
+}
+function notes(){
+ const match={address:'mail',bird:'mail',rear:'mail',quilt:'train',recipe:'music',ledger:'light',chair:'photos',light:'drawers',reels:'film',clock:'film',film:'final'}
+ const all=Object.keys(N).filter(id=>useful[id]).reverse()
+ const ids=all.filter(id=>!D[match[id]])
+ const old=all.filter(id=>D[match[id]])
+ const archive=()=>panel('Filed clues','',[['Return',notes],...old.map(id=>[N[id][0],()=>readNote(id)])])
+ panel('Clue book',ids.length?'':D.final?'':'No open leads.',[['Close'],...(!D.final?[[games[goal()][0]+' · Compare clues',()=>compare(goal())]]:[]),...(D.final?[[state.delivered?'Secret reply':'The seventh delivery',secretLetter]]:[]),...ids.map(id=>[N[id][0],()=>readNote(id)]),...(old.length?[['Filed clues',archive]]:[]),['Grandpa’s postcard',intro]])
+}
+function readNote(id){
+ const [title,body]=N[id]
+ if(id==='film')return panel(title,evidence('film'),[['Continue'],['All clues',notes]])
+ panel(title,sketch(id)+'<span class="stamp">'+rooms[foundAt[id]]+' · '+useful[id]+'</span><br><br>'+body,[['Continue'],['All clues',notes]])
+}
+function bag(){
+ updateProgress()
+ slots.forEach((b,i)=>{
+ const k=state.items[i];b.disabled=!k;b.title=k||'Empty slot'
+ b.innerHTML=k?icon(k):'';b.setAttribute('aria-label',k||'Empty slot')
+ b.setAttribute('aria-pressed',String(selected===k&&!!k))
+ b.onclick=k?()=>{
+ if((k==='House key'&&outside())||(view&&(needs[view]||[]).includes(k)&&!fitted[k])){
+ selected=selected===k?'':k;dirty=true;bag();say(selected?k==='House key'?'Key selected · Tap the front door':k+' selected · Tap its socket':'Put away');return
+ }
+ detail(k)
+ }:null
+ })
+ $('#bagCount').textContent=state.items.length;$('#inventory').setAttribute('aria-label','Tools carried · '+state.items.length)
+}
+$('#inventory').onclick=inventory
+$('#notes').onclick=localNotes
+$('#menu').onclick=()=>panel('The Town That Forgot','Chapter I · A Letter for Nobody',[['Continue'],['Chapter progress',()=>tracker.onclick()],['Clues',notes],['Controls',()=>panel('Controls','Drag to turn. Pinch or scroll to zoom. Tap twice to inspect and use. The eye reveals nearby objects. Choose a tool, then tap the matching socket.',[['Close']])],['Replay arrival',()=>{go(0);arrival=viaduct.visible=true;depart=performance.now();document.body.classList.toggle('arriving',true)}],['Restart chapter',()=>panel('Clear chapter progress?','Your discoveries will be erased.',[['Cancel'],['Start over',reset]])]])
+$('#hint').onclick=()=>{
+ if(D.final)return state.delivered?secretReply():panel('The seventh delivery','The music box tells you which journeys matter. Look at the spaces between stops.',[['Keep looking'],['More guidance',()=>panel('Directions','Number the eight moves starting at 1. For each note, find that move and turn its compass direction into a postbox key.',[['Try it'],['Show solution',()=>panel('Secret code','North, north, south, east, south, south. Press 2 · 2 · 4 · 3 · 4 · 4.',[['Close']])]])]])
+ let id=view||(focus&&games[focus.id]?focus.id:goal()),[a,b,c]=tips[id]
+ panel(games[id][0],rooms[locations[id]]+' · '+a,[['Keep looking'],['More guidance',()=>panel('Guidance',b,[['Try it'],['Show solution',()=>panel('Solution',c,[['Close']])]])]])
+}
+const slots=Array.from({length:4},()=>{let b=document.createElement('button');b.className='slot';$('#bag').append(b);return b})
+const pieces=state.pieces
+const fitted=state.fitted??={}
+const framesShown=[2,3,5,7]
+const exposure=route=>route.map((_,i)=>Number(framesShown.includes(route.indexOf(i)+1)))
+const goalWindows=exposure(routeOrder),dawnWindows=exposure(routeOrder.slice().reverse())
+if(D.final)pieces.final=dawnWindows.slice()
+const waterPath=[0,5,10,11,6,1,2,7,12,13,8,3,4,9,14]
+function toggle(a,i){for(let j=0;j<9;j++)if(Math.abs(i%3-j%3)+Math.abs((i/3|0)-(j/3|0))<=1)a[j]^=1}
+function fresh(id){
+ if(id==='photos')return [0,1,2,3]
+ if(id==='pipes')return [3,1,2,1,2,1,3,1,1,1,1,3,2,3,1]
+ if(id==='light')return [0,1,2,0,2,0,1,1,0]
+ if(id==='final'){if(state.dusk)return goalWindows.slice();let a=goalWindows.slice();for(let i of [0,1,3,5,6,8])toggle(a,i);return a}
+ if(id==='train')return [0]
+ return []
+}
+let pick=-1,pressed=-1,pressTime=-Infinity,pressView=''
+const trainNames=['Start','Oak','Mill','Well','Pier','Barn','Hill','Pine','Home']
+function ports(i,a){
+ let n=waterPath.indexOf(i),d=j=>[-5,1,5,-1].indexOf(j-i)
+ return [n?d(waterPath[n-1]):3,n===14?1:d(waterPath[n+1])].map(k=>(k+a[i])%4)
+}
+function sunTrace(a){
+ const path=[],lines=[],entry=[],ends=[]
+ function walk(i,d){
+  while(i>=0&&i<9&&!path.includes(i)){
+   entry.push(d);path.push(i)
+   if(a[i]%3!==2)d=(a[i]%3===0?3-d:5-d)%4
+   lines.push(d)
+   if((i%3===2&&d===1)||(i%3===0&&d===3)){if(d===1)ends.push(i);break}
+   i+=[-3,1,3,-1][d]
+  }
+ }
+ walk(0,1)
+ const split=a[0]%3===2
+ const branchStart=path.length
+ if(split)walk(3,2)
+ const follows=routeOrder.slice(1,5).every((v,i)=>path[branchStart+i]===v)
+ return {path,lines,entry,split,ends,follows,ok:follows&&split&&path.length===9&&ends.includes(2)&&ends.includes(8)}
+}
+function trace(id,a){
+ if(id==='light')return sunTrace(a)
+ const w=5
+ let path=[],lines=[],i=0,d=1
+ while(i>=0&&i<w*3&&!path.includes(i)){
+  {
+   let pair=ports(i,a),from=(d+2)%4
+   if(!pair.includes(from))break
+   d=pair.find(k=>k!==from)
+  }
+  path.push(i);lines.push(d)
+  if((i%w===w-1&&d===1)||(i%w===0&&d===3))return {path,lines,ok:path.length===w*3&&i===14&&d===1}
+  i+=[-w,1,w,-1][d]
+ }
+ return {path,lines,ok:false}
+}
+function resetMechanism(){
+ if(!view||(D[view]&&!secretActive()))return
+ if(view==='mail'||view==='music'){
+  const a=view==='mail'?postInput():pieces.music
+  a.pop();pressed=-1;syncPhysical();save();dirty=true;tone(215,.09);say('');return
+ }
+ if(view==='pipes')state.valves=[0,0]
+ if(view==='film')state.flipped=false
+ pieces[view]=fresh(view);pick=-1;syncPhysical();save();dirty=true;say('Reset',800)
+}
+function start(id){
+ if(id==='mail'&&D.final)return secretLetter()
+ if(D[id])return id==='final'?finish():panel(games[id][0],evidence(id)+(id==='light'||id==='film'?'':games[id][5]),[['Return']])
+ if(id==='drawers'&&!D.light)return write('ledger',...clues.ledger)
+ let missing=(needs[id]||[]).filter(k=>!held(k))
+ if(missing.length)return say('Missing · '+missing.join(' + '),3000)
+ view=id;pick=-1;zoom=1;dirty=true
+ pieces[id]??=fresh(id)
+ updateMode();save()
+ $('#notes').animate?.([{scale:'1',boxShadow:'0 0 0 0 #ffd477'},{scale:'1.13',boxShadow:'0 0 0 4px #ffd477'},{scale:'1',boxShadow:'0 0 0 7px transparent'}],950)
+ const pending=(needs[id]||[]).filter(k=>!fitted[k])
+ say(pending.length?'Select a tool in the bag, then tap its socket.':id==='final'&&state.dusk?'Dawn · Match the second frame':games[id][1],4100)
+}
+function toggleLid(){
+ if(!state.wound||focus?.id!=='music')return
+ cameraMoving();state.lidClosed=!state.lidClosed
+ dirty=true;syncPhysical();save();tone(state.lidClosed?220:440,.14)
+ say(state.lidClosed?'Lid closed · Notes kept':'',1800)
+}
+$('#lidToggle').onclick=toggleLid
+function syncPhysical(){
+ const toggle=$('#lidToggle')
+ toggle.hidden=!state.wound||focus?.id!=='music'
+ toggle.textContent=state.lidClosed?'Open lid':'Close lid'
+ toggle.setAttribute('aria-expanded',String(!state.lidClosed))
+ const order=pieces.photos||[0,1,2,3]
+ frames.forEach(({print,pin},i)=>{
+  print.material=frames[order[i]].mat
+  const up=view==='photos'&&pick===i
+  print.position.z=up?.21:.09;pin.position.z=print.position.z+.02
+  pin.material=mats.get(up||D.photos?light:navy)
+ })
+ showDigits(postStrip,postInput(),D.final?6:4)
+ showDigits(scoreStrip,pieces.music||[],6)
+ scoreStrip.visible=!!state.wound&&!state.lidClosed
+ const entry=view==='mail'?postInput():pieces.music
+ const undo=$('#undo')
+ undo.textContent=['music','mail'].includes(view)?'⌫ Undo':'Reset'
+ undo.disabled=!!view&&((view==='mail'||view==='music')&&!entry?.length)
+}
+function filmReady(){return state.flipped&&pieces.film?.join('')===weave.join('')}
+function reject(message){tone(124,.16);say(message,2300)}
+function clickFeedback(x,y){
+ if(!muted){if(window.navigator?.userActivation?.isActive)window.navigator.vibrate?.(9);tone(580,.035,0,.036);tone(190,.055,.026,.035)}
+ if(reduce||!document.body?.appendChild)return
+ const b=document.createElement('i');b.className='tapRing';b.style.left=x+'px';b.style.top=y+'px'
+ document.body.appendChild(b);setTimeout(()=>b.remove(),360)
+}
+window.addEventListener('click',e=>{if(e.target.closest?.('button')&&e.target.closest('button')!==$('#sound'))clickFeedback(e.clientX,e.clientY)})
+function operate(key){
+ let id=view,a=pieces[id]
+ if(secretActive())return enterSecret(key)
+ if(D[id])return
+ if(id==='music'&&state.wound&&key==='tile5')return
+ const required=needs[id]||[],missing=required.filter(k=>!fitted[k])
+ if(missing.length){
+  if(!selected)return say('Select '+missing.join(' or ')+' from your tools.')
+  if(key!==selected)return reject('Fit '+selected+' to the matching brass socket.')
+  fitted[key]=true;selected='';bag();save();dirty=true;tone(680)
+  return say(key==='Winder'?'Turn the brass winder.':missing.length>1?key+' fitted · '+missing.filter(k=>k!==key).join(' + ')+' next':games[id][1],4000)
+ }
+ if(id==='music'&&!state.wound){
+  if(key!=='tile5'&&key!=='Winder')return say('Turn the brass winder.')
+  cameraMoving();state.wound=1;syncPhysical();save();dirty=true;tone(315);tone(515,.3,.24);return say('The lock lifts. Check the lid.')
+ }
+ if(!key.startsWith('tile'))return say(games[id][1])
+ if(msg.textContent===games[id][1])say('')
+ let i=Number(key.slice(4)),ok=false
+ pressed=i;pressView=id;pressTime=performance.now()
+ if(id==='film'&&i===7){
+  state.flipped=!state.flipped;dirty=true;save();tone(340)
+  return say(state.flipped?'Print inverted · ↓':'Print upright · ↑',1200)
+ }
+ tone(id==='music'?[262,294,330,392,440][i]:310+i*19,id==='music'?.64:.1)
+ if(id==='photos'){
+  if(pick<0)pick=i
+  else{[a[pick],a[i]]=[a[i],a[pick]];pick=-1}
+  ok=a.join('')===games.photos[3]
+ }else if(id==='pipes'||id==='light'){
+  if(id==='pipes'&&i>=15)state.valves[i-15]=(state.valves[i-15]+1)%5
+  else a[i]++
+  const t=trace(id,a);ok=t.ok
+  if(id==='light'&&!t.follows&&t.ends.length===2)say('Both receivers lit · Check the lower beam against the route.')
+  if(id==='pipes'&&ok&&state.valves.join('')!==pressure.join('')){ok=false;say('Water connected · Check pressure against the recipe.')}
+  if(id==='pipes'&&!t.ok&&t.lines.at(-1)===1&&t.path.at(-1)===14)say('Bypass detected · use every joint.',1600)
+ }else if(id==='train'){
+  if(i===a.at(-2))a.pop()
+  else if(i===8&&a.length!==8)return reject('Home is the last stop.')
+  else if(a.includes(i)||Math.abs(i%3-a.at(-1)%3)+Math.abs((i/3|0)-(a.at(-1)/3|0))!==1)return reject('Use an adjacent stop. Tap the previous stop to reverse.')
+  else a.push(i)
+  ok=a.length===9&&a[melody[1]]===7&&a[melody[3]]===6&&a[4]===4&&i===8
+  if(!ok)say(i===8||a.length===9?'Ticket rejected · Check Pine and Hill against the lullaby.':a.length+' · '+trainNames[a.at(-1)],1800)
+ }else if(id==='final'){
+  toggle(a,i);ok=a.every((v,k)=>v===(state.dusk?dawnWindows[k]:goalWindows[k]))
+  if(ok&&!state.dusk){state.dusk=true;ok=false;chime();say('Dusk restored · Now light the town for dawn.',4300)}
+ }else if(id==='film'){
+  if(i===6){
+   ok=filmReady()
+   if(!ok)return reject(a.length<6?'Thread all six rollers first.':!state.flipped?'The image is upside down. Turn the left hub.':'Film crossed · Tap the last roller to unwind.')
+  }else if(i===a.at(-1))a.pop()
+  else if(!a.includes(i))a.push(i)
+  if(i!==6&&a.length===6)say(filmReady()?'Ready · Pull the glowing PLAY lever':!state.flipped?'Check the arrow on the left reel.':'Film crossed · Unwind from the last roller.')
+ }else if(id==='drawers'){
+  let k=a.indexOf(i);if(k>=0)a.splice(k,1);else a.push(i)
+  ok=a.length===3&&a.every(n=>drawersOpen.includes(n))
+  if(!ok&&a.length>=3)reject(new Set(a.map(n=>n>>1)).size!==3||a.length>3?'Leave just one drawer open per row.':'Check the emblem order in the ledger.')
+ }else{
+  let solution=games[id][3]
+  if(a.length>=solution.length)a.length=0
+  a.push(i)
+  ok=a.join('')===solution
+  if(!ok&&a.length===solution.length)reject('No match · Undo a digit or start again')
+  else say('')
+ }
+ dirty=true;syncPhysical();save()
+ if(!ok)return
+ D[id]=true
+ let [title,,,,item,body]=games[id]
+ state.items=state.items.filter(k=>!needs[id]?.includes(k))
+ if(item)state.items.push(item)
+ N[id]=[({light:'Illuminated ledger',film:'Dusk and dawn film'})[id]||title,body];bag();save();chime()
+ setTimeout(()=>{
+  if(view===id)closeBoard()
+  if(id==='final'){if(dlg.open)dlg.close();finish();return}
+  reward(id)
+  if(item){
+   slots[state.items.indexOf(item)]?.animate?.([{transform:'scale(1.25)',background:'#be8234'},{transform:'scale(1)'}],750)
+  }
+ },480)
+}
+function tap(id){
+ if(arrival)return arrive()
+ if(id==='lid'&&state.wound)return toggleLid()
+ if(view==='music'&&state.lidClosed)return say('Open the lid to play.')
+ if(view)return operate(id)
+ if(focus)return id?useFocus():stepBack()
+ if(id==='desk'||id==='ledger')id='drawers'
+ if(id.startsWith('book'))id='shelf'
+ if(id==='chest')id='music'
+ if(targets[id])return focusOn(id)
+ if(id==='home')return travel(1)
+ if(id==='gardenGate')return travel(0)
+ if(id==='up')return travel(5)
+ if(id==='door')return travel(exits[state.room][0])
+ if(id.startsWith('exit'))return travel(exits[state.room][Number(id.slice(4))])
+
+ if(games[id])return start(id)
+ if(clues[id])return write(id,...clues[id])
+ say('Drag to look around · Tap a doorway to travel')
+}
+canvas.onpointercancel=()=>{fingers.clear();drag=null;dirty=true}
+canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&!travelling&&!drag.blocked;drag=null;dirty=true;if(click){let k=identify(e.clientX,e.clientY);if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
+function rotate(i){if(view)return stepBack();if(focus){focus.yaw=targets[focus.id][4]+i*.56;dirty=true;return}cameraMoving();angle+=i*pi/2;dirty=true;tone(180,.21)}
+document.querySelectorAll('.turn').forEach((b,i)=>b.onclick=()=>rotate(i?1:-1))
+window.addEventListener('keydown',e=>{if(dlg.open)return;if(arrival)return arrive();if(e.key==='Escape')stepBack();if(e.key==='+'||e.key==='=')setZoom(zoom*1.2);if(e.key==='-')setZoom(zoom/1.2);if(e.key==='ArrowRight')rotate(1);if(e.key==='ArrowLeft')rotate(-1);if(e.key==='j')localNotes();if(e.key==='i')inventory();if(e.key==='l')toggleTags();if(e.key==='m')map()})
+// Four cutaway walls. Only the far pair is shown from any camera angle.
+const south=group(scene,0,0,4,pi),east=group(scene,4,0,0,-pi/2)
+const exits=[[],[2,3,4],[1,3,4],[1,2,5],[1,7,2],[1,6,3],[5,1,4],[4,1,6]]
+const labels=[]
+function pin(parent,point,number,face){
+ const el=document.createElement('button')
+ el.className='destination'
+ el.hidden=true
+ el.onclick=()=>travel(Number(el.dataset.room))
+ $('#destinations').append(el)
+ labels.push({parent,point:new V(...point),number,face,el})
+}
+function travel(i){
+ if(!Number.isInteger(i)||i===state.room)return
+ if(i===7&&!D.film)return say('Locked · Look for the attic projector.')
+ tone(262,.24);tone(392,.28,.09)
+ go(i)
+}
+const motifs={
+ address:'M4 23L24 5L44 23M9 21V43H39V21M13 28L18 25V38M23 26H34L27 38',
+ bird:'M6 30Q1 14 15 16Q18 3 30 7Q37 9 37 17L44 21L36 23Q27 42 6 37L13 30M10 22Q15 33 25 22M29 14h1',
+ mail:'M5 11H43V37H5ZM5 12L24 27L43 12M6 36L18 22M42 36L30 22',
+ rear:'M7 13Q21 8 25 15V39Q17 33 7 38ZM41 13Q30 9 25 15V39Q33 34 41 38ZM13 20h6m-6 6h6m11-6h5m-5 6h5',
+ photos:'M5 12H36V40H5ZM12 6H43V32M6 34L16 24L23 31L28 26L35 34M27 18a3 3 0 1 0 .01 0',
+ clock:'M24 6a18 18 0 1 0 .01 0M24 13V25L32 30',
+ chair:'M11 21V12Q24 4 37 12V21M13 29V23A5 5 0 0 0 3 23V35H45V23A5 5 0 0 0 35 23V29ZM10 36V41M38 36V41',
+ pipes:'M4 26H44L38 37H10ZM24 21V13Q24 3 15 7Q11 9 11 15M17 14H5M30 19h9M34 15v8',
+ recipe:'M6 20H42L39 38H9ZM3 20H45M9 15Q24 8 39 15M21 10h6M15 4V7M33 4V7',
+ train:'M9 28V10Q24 3 39 10V30Q39 36 33 36H15Q9 36 9 28ZM11 21H37M24 9V21M16 29h1M31 29h1M16 36L10 42M32 36L38 42',
+ quilt:'M5 10V40M43 21V40M5 32H43M5 21H43M11 20V14H22V21',
+ music:'M16 34V13L38 7V29M16 20L38 14M16 34a6 5 0 1 0 .01 .1M38 29a6 5 0 1 0 .01 .1',
+ light:'M24 5a13 16 0 1 0 .01 0M24 37V42M15 43H33M18 22L26 13M23 26L30 18',
+ drawers:'M5 10H43V38H5ZM5 24H43M20 17h8M20 31h8M10 38v4M38 38v4',
+ film:'M6 20H32V38H6ZM32 26L43 20V38L32 32M13 6a7 7 0 1 0 .01 0M28 6a7 7 0 1 0 .01 0',
+ reels:'M5 12H43V38H5ZM6 13L42 37M42 13L6 37',
+ final:'M12 42V15L24 4L36 15V42ZM8 42H40M24 17a7 7 0 1 0 .01 0M24 20V24H27',
+ Kite:'M24 4L39 16L24 34L9 16ZM9 16H39M24 4V34Q16 40 27 43',
+ Egg:'M24 5C12 5 3 42 24 42S36 5 24 5ZM16 25L21 20L26 25L32 20',
+ Nest:'M4 21Q24 37 44 21Q41 40 24 40Q7 40 4 21ZM14 24Q19 4 24 24Q31 1 35 24M6 33L43 26M11 27L39 36',
+ Wing:'M6 38Q8 18 42 6Q39 16 30 20L39 18Q35 26 25 28L33 28Q26 39 6 38ZM7 38L27 22',
+ Hill:'M3 37L17 14L24 24L31 9L45 37ZM12 22L18 25L21 20',
+ Mill:'M14 41L20 21H28L34 41ZM24 20L11 7H19L24 20L38 7V15L24 20L36 31M24 20L9 31',
+ Pier:'M4 19H44M10 11V30M37 11V30M3 35Q8 29 14 35T25 35T36 35T46 35',
+ Orchard:'M24 42V24M24 30L16 21M24 28L32 20M15 32Q1 26 10 15Q9 7 21 8Q31 1 37 14Q49 31 30 32',
+ Tide:'M4 18Q10 10 17 18T31 18T45 18M4 29Q10 21 17 29T31 29T45 29',
+ Low:'M12 34H36',Middle:'M12 34H36M12 23H36',High:'M12 34H36M12 23H36M12 12H36'
+}
+motifs.Hour=motifs.clock;motifs.Wren=motifs.bird
+function drawCard(c,s){
+ fill(c,'#123a42')
+ if(!motifs[s]||typeof Path2D==='undefined')return label(c,s,50,51,Math.min(50,161/s.length),'#ffe5ae')
+ c.save();c.translate(20,3);c.scale(1.25,1.38);c.strokeStyle='#ffda87';c.lineWidth=2.8;c.lineJoin='round';c.lineCap='round';c.stroke(new Path2D(motifs[s]));c.restore()
+ label(c,s,50,83,20,'#fff8db')
+}
+
+const targetNames={bird:'Mica',rear:'Roof tiles',home:'Front door',mail:'Postbox',photos:'Family album',chair:'Armchair',recipe:'Stove',train:'Railway',pipes:'Sink',music:'Music box',quilt:'Pillow',light:'Mirror',drawers:'Desk',film:'Projector',final:'Clock tower',reels:'Film crates',clock:'Wall clock',shelf:'Bookshelf',frame:'Picture',window:'Window',atlas:'Painting',letters:'Letters',address:'House sign',ledger:'Ledger',desk:'Desk',chest:'Music box',up:'Stairs'}
+const inspectButton=$('#inspect'),hover=$('#hover')
+let showTags=false
+function toggleTags(){
+ showTags=!showTags;document.body?.classList?.toggle('scanning',showTags);storage.setItem('bell-tags',showTags?'on':'off');dirty=true
+ inspectButton.setAttribute('aria-pressed',String(showTags))
+ say(showTags?'Object icons on':'Object icons off',1350)
+}
+inspectButton.onclick=toggleTags
+inspectButton.setAttribute('aria-pressed',String(showTags))
+const points=[
+ [house,'address',0,2.62,1.75],[bird,'bird',0,1.6,0],[mail,'mail',0,2.65,0],[house,'rear',0,2,-1.8],
+ [photos,'photos',0,1,0],[clock,'clock',0,.83,0],[chair,'chair',0,1.7,0],
+ [sink,'pipes',0,2.45,0],[stove,'recipe',0,2.4,0],[train,'train',0,.74,0],
+ [bed,'quilt',0,1.8,-1.6],[chest,'music',0,1.15,0],[mirror,'light',0,3,0],
+ [desk,'drawers',0,1.48,.5],[projector,'film',0,2.15,0],[attic,'reels',2.68,1.37,1.55],[town,'final',0,2.95,0]
+].map(([o,id,x,y,z])=>{
+ const b=document.createElement('button');b.className='spot';b.hidden=true
+ b.onclick=()=>tap(id);$('#destinations').append(b)
+ return {o,id,b,p:new V(x,y,z)}
+})
+function marks(placed){
+ for(let {o,id,b,p} of points){
+ let visible=showTags&&!view&&!drag&&(id!=='address'||cos(az)>.3)&&(id!=='rear'||cos(az)<-.25)&&!(id==='chair'&&state.room!==2)
+ for(let a=o;visible&&a;a=a.parent)visible=a.visible
+ if(!visible){b.hidden=true;continue}
+ let v=p.clone().applyMatrix4(o.matrixWorld).project(cam)
+ let x=Math.max(50,Math.min(w-50,(1+v.x)*w/2)),y=(1-v.y)*h/2
+ const low=h-(h<560?66:142),high=w<721&&h>560?157:67
+ y=Math.max(high,Math.min(low,y))
+ let pos=[0,-44,44,-88,88].map(k=>y+k).find(k=>k>=high&&k<=low&&!placed.some(([X,Y])=>Math.abs(X-x)<65&&Math.abs(Y-k)<42))
+ if(pos===undefined){b.hidden=true;continue}
+ placed.push([x,pos]);b.hidden=false
+ const done=D[id]||N[id];b.dataset.important=String(!done&&id===(related[goal()]&&!N[related[goal()]]?related[goal()]:goal()))
+ const label=(done?'✓ ':'')+targetNames[id]
+ if(b.title!==label){
+   b.title=label;b.setAttribute('aria-label',label);b.setAttribute('data-done',done?'yes':'no')
+   b.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="'+motifs[id]+'"/></svg>'
+  }
+ b.style.transform='translate(-50%,-100%) translate('+Math.round(x)+'px,'+Math.round(pos)+'px)'
+ }
+}
+
+function pins(){
+ if(focus||view)return
+ const placed=[]
+ for(const {el,parent,point,number,face} of labels){
+  const room=state.room
+  const visible=(number!==-1||room===1)&&!view&&(face===garden?!room&&cos(az)>.28:face===hall?room===1&&sin(az)>.1:room&&face.visible)
+  el.hidden=!visible
+  if(!visible)continue
+  const i=number===-1?0:face===hall?5:face===garden?1:exits[room][number]
+  el.dataset.important=String(!D.final&&i===nextStep()[2])
+  if(el.dataset.room!==String(i)||i===7){
+   el.dataset.room=i
+   el.textContent=(i===7&&!D.film?'◇ ':'')+rooms[i]
+  }
+  let v=point.clone().applyMatrix4(parent.matrixWorld).project(cam)
+  let x=Math.max(61,Math.min(w-61,(1+v.x)*w/2)),y=Math.max(w<721&&h>560?177:80,(1-v.y)*h/2)
+  while(placed.some(([px,py])=>Math.abs(px-x)<112&&Math.abs(py-y)<47))y+=48
+  placed.push([x,y])
+  el.style.transform='translate(-50%,-100%) translate('+Math.round(x)+'px,'+Math.round(y)+'px)'
+ }
+ marks(placed)
+}
+pin(door,[0,3.76,0],0,right)
+pin(hall,[-2.75,2.95,-.88],0,hall)
+pin(house,[0,3.04,1.81],0,garden)
+for(let [wall,index] of [[south,1],[east,2]]){
+ box(wall,blue,0,2.19,-.084,8.38,4.4,.2)
+ box(wall,navy,0,.58,.07,8.4,1.16,.13)
+ for(let y of [.14,1.16,4.31])box(wall,y===1.16?oak:navy,0,y,.08,8.41,.16,.26)
+ for(let x of [-4,4])box(wall,navy,x,2.22,0,.32,4.5,.4)
+ for(let x=-3.7;x<4;x+=.56)box(wall,0x294762,x,2.14,.02,.019,4.19,.02)
+ const passage=group(wall,1.59,0,.24,0,'exit'+index)
+ for(let [r,z,col] of [[1.16,0,dark],[1.05,.055,gold],[.97,.11,index===1?0x963f35:0x226561]]){
+ disk(passage,col,0,2.47,z,r,.065);box(passage,col,0,1.24,z,2*r,2.49,.069)}
+ for(let x of [-.74,.74])box(passage,wood,x,1.41,.16,.08,2.56,.09)
+ for(let y of [.26,1.22,2.6])box(passage,wood,0,y,.16,1.54,.085,.096)
+ disk(passage,gold,0,2,.18,.41);disk(passage,navy,0,2,.22,.35)
+ box(passage,light,0,2,.26,.31,.31,.03).rotation.z=pi/4
+ ball(passage,gold,.56,1.49,.27,.1)
+ pin(passage,[0,3.7,0],index,wall)
+ let cabinet=group(wall,-1.79,0,.53,0,index===1?'atlas':'letters')
+ box(cabinet,wood,0,.7,0,2.92,1.34,.84)
+ box(cabinet,oak,0,1.41,0,3.08,.14,.98)
+ for(let j of [-1,1])for(let i of [0,1]){
+ box(cabinet,oak,j*.71,.43+i*.61,.46,1.31,.5,.08)
+ ball(cabinet,gold,j*.71,.43+i*.61,.55,.075)}
+ pot(cabinet,-1,1.49,0,.45)
+ for(let i=0;i<5;i++)book(cabinet,.07+i*.22,1.49,0,(i+index)%5,.19,.37+rand()*.32)
+ box(cabinet,gold,0,3,-.39,2.43,1.56,.12)
+ art(cabinet,0,3,-.32,2.29,1.42,c=>{
+ fill(c,index===1?'#779bb5':'#cf7954');dot(c,65,32,17,'#ffedb5')
+ for(let i=0;i<3;i++){c.fillStyle=['#648297','#315777','#1a404a'][i];c.beginPath();c.moveTo(0,100);for(let j=0;j<=10;j++)c.lineTo(j*10,31+i*19+rand()*24);c.lineTo(100,100);c.fill()}
+ })
+}
+const gate=group(south,-.02,0,.29,0,'gardenGate')
+gate.position.set(-1.82,0,1.14)
+box(gate,wood,0,1.59,0,2.21,3.18,.18)
+box(gate,teal,0,1.54,.12,1.97,3.08,.09)
+disk(gate,gold,0,2.15,.22,.49)
+disk(gate,navy,0,2.15,.26,.4)
+ball(gate,gold,.68,1.34,.27,.115)
+pin(gate,[0,3.24,.1],-1,south)
+// Flowering cliff edge, overhanging roof, dormer and gilded joinery
+for(let i=0;i<4;i++){
+ let side=group(garden,0,0,0,i*pi/2)
+ for(let j=0;j<11;j++){
+ let x=j*.78-3.9
+ let m=mesh(side,new T.DodecahedronGeometry(.7,0),[0x48556b,0x606580,0x747893][j%3],x,-.45,3.8)
+ m.scale.set(.97,.8+rand()*.97,.86)
+ ball(side,[0x63973d,0x80b54d,0x9fbd51][j%3],x,.07,4.01,.58,.24,.42)
+ if(j%3===0)for(let k=0;k<5;k++)ball(side,k%2?0x47874b:0x88b54a,x+.09*sin(k*4),.03-k*.2,4.4,.125,.2,.092)
+ }
+}
+for(let j of [-1,1]){
+ box(house,wood,j*1.14,3.84,1.95,2.82,.14,.19).rotation.z=-j*.53
+ box(house,gold,j*1.14,3.89,2.06,2.81,.04,.028).rotation.z=-j*.53
+ box(house,dark,j*2.32,3.1,0,.15,.21,3.96)
+ for(let k of [-1,1])box(house,wood,j*1.13+k*.53,1.85,1.71,.14,1.48,.14)
+ box(house,wood,j*1.13,.97,1.88,.96,.32,.41)
+ for(let k=0;k<8;k++)ball(house,[0xf6776b,0xffdc61,0xffefb5][k%3],j*1.13+rand()*.81-.41,1.2+rand()*.17,1.96,.095)
+ for(let k=0;k<9;k++)for(let r=0;r<6;r++){
+ let col=[0xa64037,0xc44d35,0xdf6442,0xe47e46][Math.floor(rand()*4)]
+ box(house,col,j*(k+.5)*.264,4.64-k*.155,r*.63-1.56,.34,.075,.61).rotation.z=-j*.53
+ }
+}
+box(house,wood,0,3.04,1.71,4.27,.13,.18)
+for(let j of [-1,1])box(house,wood,j*.61,1.1,1.77,.13,2.2,.12)
+box(house,wood,0,2.18,1.86,1.61,.13,.7)
+disk(house,gold,0,3.65,1.69,.32);disk(house,navy,0,3.65,1.73,.28)
+box(house,light,0,3.76,1.77,.037,.22,.04);box(house,light,.075,3.65,1.77,.16,.038,.04)
+for(let k=0;k<6;k++)box(house,cream,.99,4.08+k*.14,-.7,.59,.022,.65)
+for(let j of [-1,1]){
+ for(let k=0;k<5;k++)ball(garden,j*1.17+.1>0?0xffa537:0xff839b,j*1.17+rand()*.22-.53,.33,.65+k*.72,.09)
+ ball(bird,0x147173,j*.42,.57,0,.15,.34,.19)
+ ball(bird,cream,j*.2,1.04,.578,.021)
+}
+cyl(bird,gold,0,1.39,0,.45,.05)
+box(bird,oak,0,.47,.41,.55,.38,.13)
+box(bird,cream,0,.58,.5,.41,.19,.05)
+for(let i=0;i<130;i++){
+ let x=rand()*5.8-2.9,z=.54+rand()*3.56
+ if(Math.abs(x+.5)<.91)continue
+ let m=mesh(garden,new T.ConeGeometry(.056,.21+rand()*.16,3),i%2?0x578e42:0xafd25d,x,.33,z)
+ m.rotation.z=rand()-.5
+}
+
+// Physical clues on the objects they belong to.
+function paper(parent,x,y,z,angle,id,w,d){
+ let g=group(parent,x,y,z,angle,id)
+ box(g,cream,0,0,0,w,.025,d)
+ for(let j=-1;j<2;j++)box(g,wood,0,.016,j*d*.2,w*(j===1?.45:.68),.005,.023)
+ return g
+}
+paper(desk,.02,1.21,.19,.23,'ledger',.94,.68)
+paper(chair,-.21,1.0,.37,-.38,'chair',.47,.42)
+paper(bed,.58,1.57,-.99,.18,'quilt',.65,.34)
+
+for(let i of [-1,1]){
+ rod(stove,wood,[i*.62,2.1,0],[i*1.27,2.17,0],.058)
+ ball(stove,navy,i*.62,2.41,0,.098)
+ cyl(sink,teal,i*1.48,1.88,.05,.126,.48)
+ cyl(sink,gold,i*1.48,2.15,.05,.091,.11)
+ box(bed,wood,i*1.28,1.31,-2.26,.16,2.12,.16)
+ ball(bed,gold,i*1.28,2.41,-2.26,.145)
+}
+box(bed,wood,0,1.42,-2.29,2.57,1.42,.16)
+for(let j=0;j<6;j++){
+ let x=-2.05,y=.4+j*.37,z=1.98-j*.61
+ rod(hall,wood,[x,y,z],[x,y+.76,z],.045)
+ ball(hall,gold,x,y+.76,z,.073)
+}
+rod(hall,oak,[-2.05,1.16,1.98],[-2.05,3.01,-1.07],.076)
+const worldGroup=group()
+for(let obj of [...scene.children])if(obj!==board&&obj!==worldGroup&&!obj.isLight)worldGroup.add(obj)
+batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird],[...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,left.children[0],right.children[0]])
+// All moving parts live in the same coordinates as the furniture.
+// The enamel keys confirm a press. Separate counters retain the sequence.
+const faces=Array.from({length:6},(_,i)=>{
+ const c=document.createElement('canvas');c.width=96;c.height=128
+ const ctx=c.getContext('2d')
+ ctx.fillStyle='#102837';ctx.fillRect(0,0,96,128)
+ ctx.fillStyle=i?'#ffe29c':'#68868c'
+ if(i){ctx.font='bold 100px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i,48,56)}
+ else ctx.fillRect(26,81,44,7)
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+ return new T.MeshBasicMaterial({map})
+})
+function counter(p,x,y,z,w,h,flat){
+ const g=group(p,x,y,z)
+ if(flat)g.rotation.x=-pi/2
+ g.width=w
+ box(g,gold,0,0,0,w,h,.035)
+ box(g,navy,0,0,.02,w-.034,h-.028,.014)
+ g.digits=Array.from({length:6},()=>{
+  const digit=mesh(g,new T.PlaneGeometry(1,h-.046),navy,0,0,.029)
+  digit.material=faces[0]
+  return digit
+ })
+ return g
+}
+const postStrip=counter(mail,0,1.973,.474,1.008,.225,false)
+const scoreStrip=counter(chest,0,.917,.504,1.52,.205,true)
+function showDigits(strip,input,count){
+ const step=(strip.width-.08)/count
+ strip.digits.forEach((m,i)=>{
+  m.visible=i<count;m.position.x=(i-(count-1)/2)*step
+  m.scale.x=Math.min(step*.85,.145)
+  m.material=faces[(input[i]??-1)+1]
+ })
+}
+const parts=(parent,id,n,x,y,z)=>group(parent,x,y,z,0,'part/'+id+'/'+(typeof n==='number'?'tile'+n:n))
+function nameplate(parent,str,x,y,z,w,h,flat=false){
+ return art(parent,x,y,z,w,h,c=>{fill(c,'#193b46');label(c,str,50,53,Math.min(65,146/str.length),'#ffdf92')},flat)
+}
+const leaves=[],pipes=[],facets=[],railStops=[],keys=[],pulls=[],townLights=[],spools=[],pinsFilm=[],strips=[],sockets={}
+function socket(parent,id,item,x,y,z,r){
+ const g=parts(parent,id,item,x,y,z)
+ disk(g,gold,0,0,0,r,.04)
+ disk(g,navy,0,0,.028,r*.82,.035)
+ let face=art(g,0,0,.053,r*1.45,r*1.45,c=>{
+ fill(c,'#193b46')
+ if(typeof Path2D!=='undefined'){
+ c.scale(2,2);c.strokeStyle='#ffdf92';c.lineWidth=3
+ c.stroke(new Path2D(({Winder:'M24 39V22C-1 25 8 1 19 11L24 22L30 11C41 1 47 25 24 22',Prism:'M5 38L24 6L43 38ZM24 6L17 38',Reel:'M24 6a18 18 0 1 0 .1 0M24 18a6 6 0 1 0 .1 0',Belt:'M5 21a19 12 0 1 0 38 0a19 12 0 1 0-38 0M5 21v7a19 12 0 1 0 38 0v-7',Bulb:'M17 34C16 25 10 27 10 17a14 14 0 1 1 28 0C38 26 31 26 31 34ZM18 40H30'})[item]))
+ }},false,true)
+ sockets[item]=g
+}
+for(let side of [-1,1]){
+ let g=group(sink,side*1.74,.78,1.02,0,'pipes')
+ box(g,teal,-side*.86,0,0,1.71,1.36,.09);box(g,0x23595a,-side*.86,0,.06,1.48,1.12,.03)
+ ball(g,gold,-side*1.54,0,.13,.08);leaves.push(g)
+}
+box(sink,navy,0,.78,.91,3.5,1.37,.04)
+for(let i=0;i<15;i++){
+ let g=parts(sink,'pipes',i,(i%5-2)*.44,1.2-(i/5|0)*.42,.94)
+ let rotor=group(g)
+ box(g,blue,0,0,0,.425,.405,.02)
+ for(let k of ports(i,Array(15).fill(0))){
+ let arm=group(rotor);arm.rotation.z=-k*pi/2
+ box(arm,oak,0,.107,.035,.12,.216,.06)
+ }
+ disk(rotor,gold,0,0,.065,.103)
+ let cap=disk(rotor,navy,0,0,.09,.07)
+ pipes.push({rotor,cap})
+}
+const gauges=[-1,1].map((side,i)=>{
+ art(sink,side*1.42,1.14,1.01,.49,.186,c=>{
+  fill(c,i?'#ffcf76':'#86e3ff');label(c,i?'OUT':'IN',50,54,36,'#123343')
+ })
+ const g=parts(sink,'pipes',15+i,side*1.42,.78,.99)
+ disk(g,gold,0,0,0,.222)
+ return Array.from({length:5},(_,n)=>art(g,0,0,.026,.37,.37,c=>{
+  fill(c,'#163548');label(c,n,50,51,62,'#ffedbc')
+ },false,true))
+})
+disk(sink,0x58ceff,-1.18,1.2,.97,.12);disk(sink,gold,1.18,.36,.97,.12)
+for(let i=0;i<5;i++){
+ let g=parts(chest,'music',i,(i-2)*.316,.88,0)
+ box(g,cream,0,0,0,.282,.115,.82);box(g,gold,0,.062,-.26,.25,.018,.24)
+ nameplate(g,String(i+1),0,.066,.135,.213,.27,true);keys.push(g)
+}
+socket(chest,'music','Winder',0,.44,.57,.235)
+art(lid,0,-.009,.5,1.58,.5,c=>{
+ fill(c,'#193b46');c.translate(50,50);c.scale(.31,1)
+ label(c,'PLAY BACKWARDS',-14,2,29,'#ffdf92')
+},true).rotation.x=pi/2
+function stamp(kind){return c=>{
+  const ink='#ffdb81',bg='#193745'
+  fill(c,bg)
+  if(!kind){dot(c,48,50,39,ink);dot(c,68,36,34,bg)}
+  if(kind===1){dot(c,50,50,23,ink);for(let j=0;j<8;j++){const x=cos(j*pi/4),y=sin(j*pi/4);line(c,ink,8,50+30*x,50+30*y,50+45*x,50+45*y)}}
+  if(kind===2){c.fillStyle=ink;c.beginPath();for(let j=0;j<10;j++){const r=j%2?20:48;c.lineTo(50+r*sin(j*pi/5),50-r*cos(j*pi/5))}c.fill()}
+ }}
+const engine=group(train,0,0,0,0,'train')
+box(engine,0xb94024,0,.14,0,.47,.19,.24);box(engine,navy,-.13,.28,0,.21,.16,.24);cyl(engine,gold,.14,.28,0,.055,.19)
+for(let i=0;i<9;i++){
+ let x=(i%3-1)*1.17,z=((i/3|0)-1)*.78
+ for(let k of [-1,1]){
+ if(i%3<2)box(train,dark,x+.58,.018,z+k*.065,1.15,.03,.026)
+ if(i<6)box(train,dark,x+k*.065,.018,z+.39,.026,.03,.77)
+ }
+ let g=parts(train,'train',i,x,.075,z)
+ let stop=box(g,gold,0,0,0,.91,.089,.54)
+ nameplate(g,trainNames[i],0,.05,0,.83,.45,true)
+ if([2,4,6].includes(i))art(g,.396,.061,.192,.201,.201,stamp(({2:1,4:2,6:0})[i]),true)
+ railStops.push({g,stop})
+}
+const optical=group(mirror,0,2,.145,0,'light')
+disk(optical,navy,0,0,0,.81)
+for(let i=0;i<9;i++){
+ let g=parts(optical,'light',i,(i%3-1)*.41,(1-(i/3|0))*.41,.05)
+ disk(g,blue,0,0,0,.191)
+ const vane=box(g,cream,0,0,.038,.346,.05,.066)
+ const pin=disk(g,gold,0,0,.086,.046)
+ const beam=group(g,0,0,.09);box(beam,light,0,.103,0,.022,.216,.013)
+ const incoming=group(g,0,0,.09);box(incoming,light,0,.103,0,.022,.216,.013)
+ facets.push({g,vane,pin,beam,incoming})
+}
+socket(mirror,'light','Prism',-.85,2.41,.24,.19)
+const receivers=[.41,-.41].map(y=>disk(optical,gold,.77,y,.04,.088))
+const splitter=box(optical,0x58ceff,-.41,.41,.19,.127,.127,.035)
+splitter.name='part/light/tile0'
+splitter.rotation.z=pi/4
+const branch=box(optical,light,-.41,.31,.145,.024,.213,.02)
+branch.name=splitter.name
+box(optical,light,-.66,.41,.14,.21,.017,.02)
+const jewel=mesh(optical,new T.OctahedronGeometry(.146),0x62eeee,-.85,.41,.16)
+for(let i=0;i<6;i++){
+ const x=i%2?1.48:-1.48,y=.751-(i/2|0)*.284
+ let g=parts(desk,'drawers',i,x,y,.55)
+ box(g,wood,0,0,-.23,.804,.272,.53)
+ box(g,oak,0,0,.048,.76,.247,.032)
+ ball(g,gold,0,0,.09,.061)
+ art(g,i%2?.22:-.22,0,.073,.233,.233,stamp([0,1,2,1,2,0][i]))
+ pulls.push(g)
+}
+const filmBody=group(projector,0,0,.47,0,'film')
+for(let i=0;i<2;i++){
+ let g=group(projector,i? .63:-.63,1.53,0,0,'film')
+ disk(g,gold,0,0,0,.56,.27)
+ for(let j=0;j<6;j++)disk(g,dark,.344*sin(j*pi/3),.344*cos(j*pi/3),.15,.109)
+ spools.push(g)
+}
+socket(projector,'film','Reel',-.63,1.53,.18,.34)
+socket(filmBody,'film','Bulb',-.99,.53,0,.207)
+socket(filmBody,'film','Belt',.99,.53,0,.207)
+const fittedBelt=group(projector,0,1.53,.219,0,'film')
+for(let i of [-1,1])box(fittedBelt,dark,0,i*.17,0,1.25,.044,.04)
+const lampEye=disk(filmBody,light,-.99,.53,.05,.18)
+for(let i=0;i<6;i++){
+ let g=parts(filmBody,'film',i,(i%3-1)*.52,i<3?.77:.26,0)
+ disk(g,gold,0,0,.03,.15)
+ pinsFilm.push(disk(g,blue,0,0,.076,.094))
+ strips.push(box(filmBody,dark,0,0,.059,1,.074,.018))
+}
+const hub=parts(projector,'film',7,-.63,1.53,.3)
+disk(hub,gold,0,0,0,.23)
+art(hub,0,0,.026,.4,.4,c=>{
+ fill(c,'#173847');line(c,'#ffdc8a',9,50,80,50,21,24,47);line(c,'#ffdc8a',9,50,21,76,47)
+},false,true)
+const switcher=parts(filmBody,'film',6,1.085,.52,.05)
+box(switcher,gold,0,0,0,.56,.91,.12)
+box(switcher,navy,0,0,.07,.49,.84,.045)
+const pilot=disk(switcher,cream,0,.315,.114,.068)
+const playLever=group(switcher,0,.06,.15)
+box(playLever,gold,0,0,0,.465,.318,.10)
+art(playLever,0,0,.056,.33,.26,c=>{
+ fill(c,'#ffbf54');c.fillStyle='#153444';c.beginPath();c.moveTo(32,12);c.lineTo(83,50);c.lineTo(32,88);c.fill()
+})
+art(switcher,0,-.268,.105,.445,.191,c=>{fill(c,'#193b46');label(c,'PLAY',50,52,32,'#ffe7a6')})
+const phasePlate=[0,1].map(i=>nameplate(town,i?'DAWN':'DUSK',0,.08,1.48,1.1,.29,true))
+for(let i=0;i<9;i++){
+ const g=parts(town,'final',i,(i%3-1)*1.23,0,((i/3|0)-1)*.99)
+ const color=i===4?teal:wood
+ box(g,cream,0,.24,0,.72,.48,.64)
+ let roof=cyl(g,color,0,.64,0,0,.66,.65,4);roof.rotation.y=pi/4
+ const lantern=ball(g,gold,0,.915,0,.164)
+ const pane=box(g,gold,0,.23,.33,.31,.28,.05)
+ townLights.push({g,lantern,pane})
+}
+const activeMachine={
+ pipes:[sink,0,.8,.96,.51,.08,3.45],
+ music:[chest,0,.82,0,.63,1.12,2.55],
+ train:[train,0,.08,0,.22,1.42,4.12],
+ light:[mirror,0,2,.2,.73,.035,2.66],
+ drawers:[desk,0,.66,.6,pi/2,.035,4.12],
+ film:[projector,0,1.03,.45,.22,.09,3.24],
+ final:[town,0,.32,0,.22,1.25,4.55]
+}
+function paintParts(ease,now){
+ const active=view||''
+ winding.visible=!!fitted.Winder
+ winding.rotation.z=ease(winding.rotation.z,-(state.wound||0)*pi)
+ sunRay.visible=!!D.light
+ filmGlow.visible=!!D.film&&state.room===6
+ projector.parent.visible=!(D.film&&focus?.id==='film')
+
+ const age=now-pressTime
+ const down=age<245&&age>=0&&pressView===view
+ if(down)dirty=true
+ for(const [k,g] of Object.entries(sockets)){
+  g.visible=!fitted[k]
+  g.scale.setScalar(selected===k?1.2:1)
+ }
+ if(outside())catches.forEach((m,i)=>{
+  const lit=view==='mail'&&down&&pressed===i
+  m.parent.position.z=ease(m.parent.position.z,lit?.444:.465)
+  m.material=mats.get(lit?light:navy)
+  ringer[i].material=mats.get(lit?0x58ceff:gold)
+ })
+ if(state.room===3){
+ gauges.forEach((faces,i)=>faces.forEach((m,n)=>m.visible=n===state.valves[i]))
+ const a=pieces.pipes||fresh('pipes'),t=trace('pipes',a)
+ leaves.forEach((g,i)=>g.rotation.y=ease(g.rotation.y,(view==='pipes'||D.pipes)?(i?1:-1)*1.95:0))
+ pipes.forEach(({rotor,cap},i)=>{
+ rotor.rotation.z=ease(rotor.rotation.z,-a[i]*pi/2)
+ cap.material=mats.get(t.path.includes(i)?0x58ceff:navy)
+ })
+ }
+ if(state.room===5){
+ lid.rotation.x=ease(lid.rotation.x,state.wound&&!state.lidClosed?-2.02:0)
+ keys.forEach((g,i)=>{
+  const lit=down&&pressed===i
+  g.position.y=ease(g.position.y,lit?.83:.88)
+  g.children[0].material=mats.get(lit?0x58ceff:cream)
+ })
+ }
+ if(state.room===2){
+ let a=pieces.train||[0]
+ railStops.forEach(({g,stop},i)=>stop.material=mats.get(a.includes(i)?0x58ceff:gold))
+ const target=railStops[a.at(-1)].g.position
+ engine.position.x=ease(engine.position.x,target.x);engine.position.z=ease(engine.position.z,target.z-.19);engine.position.y=.12
+ }
+ if(state.room===4){
+ const a=pieces.light||fresh('light'),t=trace('light',a)
+ jewel.visible=!!fitted.Prism
+ branch.visible=!!fitted.Prism&&t.split
+ receivers.forEach((m,i)=>m.material=mats.get(t.ends.includes(i?8:2)&&fitted.Prism?light:gold))
+ facets.forEach(({pin,vane,beam,incoming},i)=>{
+ const j=t.path.indexOf(i),lit=j>=0&&fitted.Prism
+ pin.material=mats.get(lit?light:navy)
+ vane.visible=a[i]%3!==2
+ vane.rotation.z=ease(vane.rotation.z,a[i]%3===0?-pi/4:pi/4)
+ incoming.visible=beam.visible=!!lit
+ beam.rotation.z=-t.lines[j]*pi/2||0
+ incoming.rotation.z=-(t.entry[j]+2||0)*pi/2
+ })
+ pulls.forEach((g,i)=>g.position.z=ease(g.position.z,pieces.drawers?.includes(i)?1.02:.55))
+ }
+ if(state.room===6){
+ const a=pieces.film||[]
+ spools[0].visible=!!fitted.Reel;lampEye.visible=!!fitted.Bulb
+ fittedBelt.visible=!!fitted.Belt;switcher.visible=!!fitted.Belt
+ hub.visible=!!fitted.Reel
+ hub.rotation.z=ease(hub.rotation.z,state.flipped?pi:0)
+ const ready=filmReady()||D.film
+ pilot.material=mats.get(ready?0x58ceff:cream)
+ playLever.position.y=ease(playLever.position.y,D.film?-.06:.06)
+ playLever.scale.setScalar(ready&&!D.film&&!reduce?1+.07*sin(now*.008):1)
+ if(ready&&view==='film'&&!reduce)dirty=true
+ for(let s of spools)s.rotation.z=D.film&&!reduce?-now*.002:ease(s.rotation.z,-a.length*.48)
+ pinsFilm.forEach((m,i)=>m.material=mats.get(a.includes(i)?light:blue))
+ strips.forEach((s,i)=>{
+ s.visible=i<a.length
+ if(!s.visible)return
+ let p=i?pinsFilm[a[i-1]].parent.position:new V(-.63,1.37,0),q=pinsFilm[a[i]].parent.position
+ s.position.set((p.x+q.x)*.5,(p.y+q.y)*.5,.058)
+ s.scale.x=p.distanceTo(q);s.rotation.z=Math.atan2(q.y-p.y,q.x-p.x)
+ })
+ }
+ if(state.room===7){
+ phasePlate.forEach((m,i)=>m.visible=i===Number(state.dusk))
+ const a=pieces.final||fresh('final')
+ townLights.forEach(({g,lantern,pane},i)=>{
+ lantern.material=pane.material=mats.get(a[i]?light:navy)
+ g.position.y=ease(g.position.y,down&&pressed===i?-.12:0)
+ })
+ }
+}
+
+// The evening local arrives on a viaduct beside the garden.
+const viaduct=group(scene,0,1.2,6.2),local=group(viaduct,0,.13,0)
+for(let z of [-.52,.52])box(viaduct,navy,0,0,z,70,.09,.12)
+for(let j=-40;j<=40;j++)box(viaduct,wood,j*.68,-.1,0,.21,.12,1.65)
+for(let j=0;j<3;j++){
+ let car=group(local,-j*4.15,0,0)
+ box(car,navy,0,.42,0,4,.24,1.54)
+ box(car,j===0?teal:0xa64034,0,1.25,0,3.86,1.55,1.45)
+ for(let s of [-1,1]){
+  for(let k of [-1.36,-.46,.46,1.36]){
+   box(car,wood,k,1.45,s*.74,.8,.85,.05)
+   box(car,light,k,1.45,s*.78,.68,.73,.045)
+   box(car,oak,k,1.56,s*.81,.7,.04,.03)
+  }
+  box(car,gold,0,.83,s*.74,3.89,.07,.07)
+  for(let k of [-1.3,1.3]){disk(car,navy,k,.21,s*.62,.38,.2);disk(car,gold,k,.21,s*.74,.17,.06)}
+ }
+ box(car,navy,0,2.1,0,4.09,.21,1.76)
+ box(car,blue,0,2.24,0,3.94,.16,1.45)
+ if(!j){box(car,gold,1.96,1.25,0,.09,1.36,1.3);ball(car,cream,2.1,1.39,0,.22)}
+}
+const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+let arrival=!state.started&&!state.done.mail&&!reduce,depart=performance.now(),ambientTime=0,ambientTick=-1
+viaduct.visible=arrival
+function arrive(){
+ if(!arrival)return
+ arrival=false;dirty=true;viaduct.visible=false;document.body?.classList?.toggle('arriving',false)
+ intro()
+}
+$('#skip').onclick=arrive
+if(arrival)document.body?.classList?.toggle('arriving',true)
+const drapes=[]
+for(let s of [-1,1]){
+ let curtain=group(win,s*1.35,1.29,.32)
+ for(let i=0;i<4;i++)box(curtain,i%2?0x9d4930:0xb95738,i*.096*s,-1.36,.066*(i%2),.14,2.75,.08)
+ box(curtain,gold,.15*s,-1.9,.13,.44,.1,.06);drapes.push(curtain)
+}
+const winding=group(chest,0,.44,.6,0,'part/music/tile5')
+for(let j of [-1,1])mesh(winding,new T.TorusGeometry(.094,.023,6,16),gold,j*.107,0,0)
+disk(winding,gold,0,0,0,.037,.12)
+box(winding,gold,0,0,0,.52,.35,.12).layers.set(1)
+const filmGlow=group(left,-.44,2.65,.78,0,'film')
+box(filmGlow,wood,0,0,0,3.9,2.19,.09)
+art(filmGlow,0,0,.06,3.73,2,c=>{
+ fill(c,'#143448')
+ for(let j=0;j<2;j++){
+  label(c,j?'DAWN':'DUSK',25+50*j,14,10,'#ffdc8a')
+  label(c,j?'HOME':'START',25+j*50,40,9,'#8ce2db')
+  label(c,'2  3  5  7',25+j*50,71,11,'#ffdc8a')
+ }
+})
+const sunRay=group(study)
+rod(sunRay,light,[.8,2.42,.8],[-2.8,1.28,.2],.012)
+const minHand=group(clock,0,0,.47)
+box(minHand,navy,0,.195,0,.022,.39,.04)
+function breeze(now){
+ if(arrival){
+  const t=Math.min(1,(now-depart)/6200)
+  local.position.x=-9+t*34
+  if(t>=1)arrive()
+  dirty=true;return
+ }
+ const t=now*.001
+ if(!reduce&&!focus&&!dlg.open){
+  bird.position.y=.34+.23*Math.max(0,sin(t*3))**5
+  bird.rotation.y=.48+.32*sin(t*1.5)
+  drapes.forEach((g,i)=>g.rotation.z=.057*sin(t*1.8+i))
+  trees.forEach((g,i)=>g.rotation.z=.046*sin(t*1.27+i))
+  minHand.rotation.z=-Math.floor(t)*pi/30
+  pend.rotation.z=.19*sin(t*pi)
+  if(!muted&&audio&&Math.floor(t)!==ambientTick){
+   ambientTick=Math.floor(t)
+   if(state.room===1||state.room===7)tone(analogTick(),.06,0,.016)
+   else if(ambientTick%6===0){tone([988,392,330,587,494,262,294,196][state.room],1.8,0,.013);tone(659,1.2,.29,.009)}
+  }
+ }
+}
+function analogTick(){return ambientTick%2?790:586}
+
+if(state.started||D.mail)viaduct.visible=arrival=false
+else if(reduce)intro()
+go(state.room);frameLoop()

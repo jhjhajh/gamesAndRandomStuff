@@ -1,1 +1,46 @@
-# gamesAndRandomStuff
+# Games and Random Stuff
+
+[Play The Town That Forgot](https://solstice-observatory-escape.jhjhajh.chatgpt.site/) · Chapter I, A Letter for Nobody
+
+[![The floating house at 17 Wren Lane](games/bellweather/cover.jpg)](https://solstice-observatory-escape.jhjhajh.chatgpt.site/)
+
+## Build and test
+
+Use Node 24 with npm. Run these from the repository root.
+
+```sh
+npm ci
+npx playwright install --with-deps chromium
+npm run hooks
+npm run check
+npm run build
+npm test
+npm run test:live
+```
+
+Hooks are opt-in per clone. Pre-commit checks whitespace, catalog paths and JavaScript syntax. Pre-push builds the gallery and runs Playwright against the standalone files using the software renderer. To remove the local hook setting, run `git config --local --unset core.hooksPath`.
+
+The tests open fresh browser contexts at 1440 × 900 with mouse input and 390 × 844 with touch. They cover audio connections, mute persistence, nine mechanisms, tool rewards, both endings and restart. The standalone suite serves the built HTML through a Playwright route. The live suite opens the public URL in games.json. Both use the game UI and reset only their own test saves. Puzzle solutions appear in tests/game.spec.js.
+
+Use `MOTION=1 npm test` to exercise full motion, or `SOFTWARE=1 npm test` to test the non-WebGL fallback. Default runs request reduced motion. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
+
+The Game checks workflow builds and tests changes on pull requests and pushes to main. Run it manually with the live option to check the current public game too. GitHub and ChatGPT Sites are published separately.
+
+## Feature the games on a website
+
+Upload the contents of dist/ under /games/ on your host. Link to /games/ for the gallery, or use the single self-contained HTML file for a full-page player.
+
+```html
+<iframe title="The Town That Forgot" src="/games/bellweather.html"
+  style="width:100%;height:90dvh;border:0" allowfullscreen></iframe>
+```
+
+For a custom layout, fetch /games/games.json. Each entry has a title, description, inline cover image, relative file name and public URL. Use file for self-hosted games or url for the published Sites version. Use a modern browser with DecompressionStream support. The standalone file needs inline scripts and styles, plus data URLs for images and fonts.
+
+Progress lives in browser storage on the game origin. A different browser or host starts separately. Players sharing a browser profile and origin share a save. The game requires no backend.
+
+## Add another game
+
+1. Create games/your-slug/ with index.html, style.css, game.js and a JPEG or WebP cover. Keep the stylesheet link and module script tags in the same format as Bellweather. Import local JavaScript modules from game.js. Reference local WebP and WOFF2 files with unquoted CSS url() paths.
+2. Add a unique slug, title, description, published HTTPS url, entry, cover and any license filenames to games.json. Use a distinct storage key. Include third-party license notices.
+3. Add your Playwright spec under tests/ and point it at the new build and published URL. Run checks and open dist/index.html to review your entry.
