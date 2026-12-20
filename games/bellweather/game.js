@@ -76,8 +76,10 @@ function pot(p,x,y,z,s){
  let g=group(p,x,y,z);g.scale.setScalar(s)
  cyl(g,0xcc6238,0,.42,0,.44,.78,.32,14);cyl(g,0xec8b55,0,.8,0,.485,.14,.485,14);cyl(g,dark,0,.88,0,.44,.02)
  for(let i=0;i<23;i++){let a=i*2.4,h=.65+rand()*1.1,r=rand()*.68,l=group(g,cos(a)*r,.83+h*.49,sin(a)*r,-a);ball(l,[0x156451,0x37945d,0x62ad65,0x87bd54][i%4],0,0,0,.12,h*.49,.22).rotation.z=-r*1.24}
+ return g
 }
-pot(left,-3.18,0,.68,.88);pot(right,3.4,0,.71,.72)
+// The left pot stands in front of the tower bells, so it steps aside for that close-up.
+const sidePot=pot(left,-3.18,0,.68,.88);pot(right,3.4,0,.71,.72)
 const shelf=group(right,-2.37,0,.55,0,'shelf')
 box(shelf,dark,0,1.71,-.32,2.48,3.38,.1)
 for(let x of [-1.23,1.23])box(shelf,wood,x,1.72,0,.14,3.4,.84)
@@ -1174,7 +1176,7 @@ for(let j=0;j<6;j++){
 rod(hall,oak,[-2.05,1.16,1.98],[-2.05,3.01,-1.07],.076)
 const worldGroup=group()
 for(let obj of [...scene.children])if(obj!==board&&obj!==worldGroup&&!obj.isLight)worldGroup.add(obj)
-batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird],[...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,left.children[0],right.children[0]])
+batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot],[sidePot,...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,left.children[0],right.children[0]])
 // All moving parts live in the same coordinates as the furniture.
 // The enamel keys confirm a press. Separate counters retain the sequence.
 const faces=Array.from({length:6},(_,i)=>{
@@ -1608,7 +1610,7 @@ motifs.timetable='M10 6h28v36H10ZM16 14h16M16 22h16M16 30h10'
 function bell(i){[523.25,587.33,659.25,783.99,880,1046.5][i]&&[1,2.76,5.4].forEach((m,k)=>tone([523.25,587.33,659.25,783.99,880,1046.5][i]*m,1.6/(k+1),0,.05/(k+1)))}
 function paintTower(ease,now){
  if(state.room!==8)return
- lectern.visible=!['register','dial','timetable'].includes(focus?.id)
+ lectern.visible=!['register','dial','timetable'].includes(focus?.id);sidePot.visible=focus?.id!=='register'
  const age=now-pressTime,a=pieces.register||[]
  belfry.forEach((g,i)=>{g.rotation.x=ease(g.rotation.x,pressView==='register'&&pressed===i&&age<420?.38:0)})
  rungSlots.forEach((m,i)=>m.material=ringFaces[D.register?bellOrder[i]+1:(a[i]??-1)+1])
