@@ -1,6 +1,7 @@
 import {batch} from './batch.js'
 import * as T from './three.js'
 import {software} from './software.js'
+import {routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder} from './puzzles.js'
 const $=s=>document.querySelector(s),canvas=$('#world'),pi=Math.PI,sin=Math.sin,cos=Math.cos
 let seed=9234
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -71,7 +72,6 @@ let glow=new T.PointLight(0xffbb51,2.6,2);glow.position.set(0,.56,0);lamp.add(gl
 const colors=[0xd84e34,0x2d9791,0xf1b442,0x42527f,0xf4d6a4]
 function book(p,x,y,z,i,w,h){let b=group(p,x,y,z);box(b,colors[i],0,h/2,0,w,h,.4);for(let a of [.12,.83])box(b,gold,0,h*a,.201,w,.025,.012);return b}
 for(let i=0;i<4;i++)book(desk,.93+i*.2,1.18,-.25,i,.18,.55+rand()*.25)
-function moon(c,i,x,y,r){dot(c,x,y,r,'#20364d');if(i===2)dot(c,x,y,r*.87,'#ffd889');if(i%2){dot(c,x,y,r*.86,'#ffd889');dot(c,x+(i===1?-.35:.35)*r,y,r*.75,'#20364d')}}
 function pot(p,x,y,z,s){
  let g=group(p,x,y,z);g.scale.setScalar(s)
  cyl(g,0xcc6238,0,.42,0,.44,.78,.32,14);cyl(g,0xec8b55,0,.8,0,.485,.14,.485,14);cyl(g,dark,0,.88,0,.44,.02)
@@ -145,8 +145,8 @@ let lid=group(chest,0,.83,-.52,0,'part/music/lid')
 box(lid,oak,0,.106,.52,1.98,.21,1.09)
 for(let x of [-.81,.81])box(lid,gold,x,.111,.52,.1,.23,1.11)
 box(lid,navy,0,.22,.52,1.45,.046,.65)
-let focus=null,zoom=1,reveal=0
-let view='' ,angle=.54,az=angle,pitch=.51,span=12,center=new V(0,1.58,0),selected='',code=[],dirty=true
+let focus=null,zoom=1
+let view='' ,angle=.54,az=angle,pitch=.51,span=12,center=new V(0,1.58,0),selected='',dirty=true
 let w,h,pad,lastFrame=0,lastShadow='',fast=false,slowFrames=0
 const gpu=!!renderer.isWebGLRenderer
 function resolution(moving){
@@ -289,7 +289,10 @@ canvas.onpointermove=e=>{
  if(!hover.hidden){hover.textContent=name;hover.style.left=Math.min(w-130,e.clientX+10)+'px';hover.style.top=Math.max(0,e.clientY-40)+'px'}
  }
 }
-let state=JSON.parse(storage.getItem('bellweather-1')||'null')||{room:0,done:{},notes:{},pieces:{},items:[]}
+// A damaged or foreign save starts a fresh chapter rather than a blank page.
+let state=(()=>{try{const s=JSON.parse(storage.getItem('bellweather-1')||'null');if(s&&typeof s==='object'&&s.done&&typeof s.done==='object')return s}catch{}return null})()||{room:0,done:{},notes:{},pieces:{},items:[]}
+state.notes??={};state.pieces??={};state.items=Array.isArray(state.items)?state.items:[]
+if(!(state.room>=0&&state.room<=8)||state.room===8&&!state.done.final)state.room=0
 if(!state.physical){
  for(let id of ['pipes','music','train','final','film','drawers','light'])delete state.pieces[id]
  state.physical=true;state.fitted={}
@@ -405,10 +408,6 @@ state.valves??=D.pipes?[2,3]:[0,0]
 state.flipped??=!!D.film
 state.dusk??=false
 // Carry completed milestones forward. Rebuild their physical evidence for the new route.
-const routeOrder=[0,3,6,7,4,1,2,5,8]
-const album=[1,3,0,2],pressure=[2,4],delivery=[1,2,0,3]
-const melody=[pressure[0]-1,...delivery,pressure[1]-1].reverse()
-const weave=[3,0,1,4,5,2],drawersOpen=[1,2,5]
 if(!state.linked){
  for(const [id,v] of Object.entries({mail:delivery,photos:album,music:melody,train:routeOrder,drawers:drawersOpen,film:weave})){
   if(D[id])state.pieces[id]=v.slice()
@@ -446,7 +445,7 @@ const games={
  light:['Sun relay','Tap the diamond to split the beam. Follow the first five stops with the lower ray. Light every facet and both receivers.',null,null,null,'Ink shines through. “Open one per row. Read the return train’s three stamped stations in order, from top drawer to bottom.”'],
  drawers:['Secret drawers','Leave three drawers open. Read the illuminated ledger.','Hour Wren Tide','2110','Belt','A leather drive belt. Beside it, a receipt for seven years of clock repairs, all dated today.'],
  film:['Attic projector','Orient the left reel and thread the rollers. Check the service sheet on the crates.','1 2 3 4','0000',null,'The film flickers. Grandpa pulls a lever beneath the hall clock. “The houses stand where the stations stood. At dusk, count from Start. At dawn, count from Home along the return route. Light only the four numbered stops in each frame. Count the departure as one.”'],
- register:['Tower bells','Ring the keeper’s name. The chart on the wall gives each bell its letter.',null,'2451',null,'The book falls open at a page that was not there before.'],
+ register:['Tower bells','Ring the keeper’s name. The chart on the wall gives each bell its letter.',null,bellOrder.join(''),null,'The book falls open at a page that was not there before.'],
  final:['Bellweather','Match the two journeys in the film. Each roof toggles itself and adjacent roofs, never diagonals.',null,null,null,'The last train whistles. A cylinder begins to play.']
 }
 const needs={music:['Winder'],light:['Prism'],film:['Reel','Bulb','Belt']}
@@ -456,10 +455,10 @@ for(const id of Object.keys(N)){
  if(games[id]&&D[id])N[id]=[games[id][0],games[id][5]]
 }
 const tips={
- mail:['Read both sides of the house.','Start at the first tile. Step left and wrap around to the far end.','Press 2, 3, 1, 4.'],
+ mail:['Read both sides of the house.','Start at the first tile. Step left and wrap around to the far end.','Press '+delivery.map(n=>n+1).join(', ')+'.'],
  photos:['Look in the living room armchair.','The first catch fixes Wing in frame two. Only one pair of frames two places apart remains.','Egg, Wing, Kite, Nest. Tap two frames to swap.'],
  pipes:['The recipe refers to pictures in the hall.','Flight means Wing. Home means Nest. Their frame numbers set the valves.','Snake down column one, up two, down three, up four and down five. Set left to 2 and right to 4.'],
- music:['The stove recipe describes a six-note tune.','Put the four postbox digits between the inlet and outlet numbers. Reverse all six.','Wind the box and play 4, 4, 1, 3, 2, 2.'],
+ music:['The stove recipe describes a six-note tune.','Put the four postbox digits between the inlet and outlet numbers. Reverse all six.','Wind the box and play '+melody.map(n=>n+1).join(', ')+'.'],
  train:['Find the ticket under the pillow.','The lullaby places Hill third and Pine fourth. The Pier is fifth.','Go down twice, right, up twice, right, down twice.'],
  light:['Compare the mirror with the railway in your clue book.','Split at Start. Send one ray straight across. The lower ray follows the first five stops before turning east.','From reset tap each facet in reading order 2, 1, 0 / 2, 2, 0 / 2, 0, 0 times.'],
  drawers:['Read the illuminated ledger and examine the stamped railway map.','Follow the numbered stops backwards. Find Mill, Pier and Hill in that order.','Sun, star, moon. Open upper right, middle left and lower right.'],
@@ -476,8 +475,6 @@ function write(id,title,body){if(!useful[id])return say(body.replaceAll('<br>','
 function intro(){panel('A Letter for Nobody','<i>Dear Pip,<br>I’ve left the front door unlocked. Come home before the last train leaves. And whatever happens, don’t let them take down the clock.<br><br>Grandpa</i><br><br>Grandpa died seven years ago. This postcard was stamped this morning.',[['Explore the garden',()=>{state.started=true;save();closeBoard();if(!state.turned)document.body?.classList?.add('coach');say('Drag the island, or use the arrows below, to look behind the house.',6500)} ]])}
 // The hidden compartment uses the original catches without rewriting the house code.
 state.delivery??=[]
-const postalRecord={tune:Array.from(games.music[3],Number),route:routeOrder}
-const secretCode=postalRecord.tune.map(i=>[-1,-3,1,3].indexOf(postalRecord.route[i+1]-postalRecord.route[i])).join('')
 function postInput(){return D.final?state.delivery:(state.pieces.mail||[])}
 function secretActive(){return D.final&&view==='mail'&&!state.delivered}
 function secretReply(){
@@ -485,7 +482,7 @@ function secretReply(){
 }
 function secretLetter(){
  if(state.delivered)return secretReply()
- const {tune,route}=postalRecord
+ const tune=melody,route=routeOrder
  const ticket='<div class="ticket9">'+trainNames.map((name,i)=>'<span><b>'+(route.indexOf(i)+1)+'</b> '+name+'</span>').join('')+'</div>'
  const text='<i>“Pip, the postbox has a second lock. Let each note choose a journey between two stops. Send me the way the engine moved.”</i><div class="score9">'+tune.map(n=>n+1).join(' · ')+'</div>'+ticket+'<small>POSTAL COMPASS</small><div class="rose9">↑ 2<br>1 ← &nbsp; ✦ &nbsp; → 3<br>↓ 4</div>'
  panel('The seventh delivery',text,[[view==='mail'?'Continue':'Try the postbox',()=>{
@@ -725,60 +722,9 @@ $('#hint').onclick=()=>{
 const slots=Array.from({length:4},()=>{let b=document.createElement('button');b.className='slot';$('#bag').append(b);return b})
 const pieces=state.pieces
 const fitted=state.fitted??={}
-const framesShown=[2,3,5,7]
-const exposure=route=>route.map((_,i)=>Number(framesShown.includes(route.indexOf(i)+1)))
-const goalWindows=exposure(routeOrder),dawnWindows=exposure(routeOrder.slice().reverse())
 if(D.final)pieces.final=dawnWindows.slice()
-const waterPath=[0,5,10,11,6,1,2,7,12,13,8,3,4,9,14]
-function toggle(a,i){for(let j=0;j<9;j++)if(Math.abs(i%3-j%3)+Math.abs((i/3|0)-(j/3|0))<=1)a[j]^=1}
-function fresh(id){
- if(id==='photos')return [0,1,2,3]
- if(id==='pipes')return [3,1,2,1,2,1,3,1,1,1,1,3,2,3,1]
- if(id==='light')return [0,1,2,0,2,0,1,1,0]
- if(id==='final'){if(state.dusk)return goalWindows.slice();let a=goalWindows.slice();for(let i of [0,1,3,5,6,8])toggle(a,i);return a}
- if(id==='train')return [0]
- return []
-}
+const fresh=id=>freshPieces(id,state.dusk)
 let pick=-1,pressed=-1,pressTime=-Infinity,pressView=''
-const trainNames=['Start','Oak','Mill','Well','Pier','Barn','Hill','Pine','Home']
-function ports(i,a){
- let n=waterPath.indexOf(i),d=j=>[-5,1,5,-1].indexOf(j-i)
- return [n?d(waterPath[n-1]):3,n===14?1:d(waterPath[n+1])].map(k=>(k+a[i])%4)
-}
-function sunTrace(a){
- const path=[],lines=[],entry=[],ends=[]
- function walk(i,d){
-  while(i>=0&&i<9&&!path.includes(i)){
-   entry.push(d);path.push(i)
-   if(a[i]%3!==2)d=(a[i]%3===0?3-d:5-d)%4
-   lines.push(d)
-   if((i%3===2&&d===1)||(i%3===0&&d===3)){if(d===1)ends.push(i);break}
-   i+=[-3,1,3,-1][d]
-  }
- }
- walk(0,1)
- const split=a[0]%3===2
- const branchStart=path.length
- if(split)walk(3,2)
- const follows=routeOrder.slice(1,5).every((v,i)=>path[branchStart+i]===v)
- return {path,lines,entry,split,ends,follows,ok:follows&&split&&path.length===9&&ends.includes(2)&&ends.includes(8)}
-}
-function trace(id,a){
- if(id==='light')return sunTrace(a)
- const w=5
- let path=[],lines=[],i=0,d=1
- while(i>=0&&i<w*3&&!path.includes(i)){
-  {
-   let pair=ports(i,a),from=(d+2)%4
-   if(!pair.includes(from))break
-   d=pair.find(k=>k!==from)
-  }
-  path.push(i);lines.push(d)
-  if((i%w===w-1&&d===1)||(i%w===0&&d===3))return {path,lines,ok:path.length===w*3&&i===14&&d===1}
-  i+=[-w,1,w,-1][d]
- }
- return {path,lines,ok:false}
-}
 function resetMechanism(){
  if(!view||(D[view]&&!secretActive()))return
  if(view==='mail'||view==='music'||view==='register'){
@@ -875,9 +821,9 @@ function operate(key){
  }else if(id==='train'){
   if(i===a.at(-2))a.pop()
   else if(i===8&&a.length!==8)return reject('Home is the last stop.')
-  else if(a.includes(i)||Math.abs(i%3-a.at(-1)%3)+Math.abs((i/3|0)-(a.at(-1)/3|0))!==1)return reject('Use an adjacent stop. Tap the previous stop to reverse.')
+  else if(a.includes(i)||!adjacent(i,a.at(-1)))return reject('Use an adjacent stop. Tap the previous stop to reverse.')
   else a.push(i)
-  ok=a.length===9&&a[melody[1]]===7&&a[melody[3]]===6&&a[4]===4&&i===8
+  ok=trainOk(a)
   if(!ok)say(i===8||a.length===9?'Ticket rejected · Check Pine and Hill against the lullaby.':a.length+' · '+trainNames[a.at(-1)],1800)
  }else if(id==='final'){
   toggle(a,i);ok=a.every((v,k)=>v===(state.dusk?dawnWindows[k]:goalWindows[k]))
@@ -993,12 +939,6 @@ const motifs={
  Low:'M12 34H36',Middle:'M12 34H36M12 23H36',High:'M12 34H36M12 23H36M12 12H36'
 }
 motifs.Hour=motifs.clock;motifs.Wren=motifs.bird
-function drawCard(c,s){
- fill(c,'#123a42')
- if(!motifs[s]||typeof Path2D==='undefined')return label(c,s,50,51,Math.min(50,161/s.length),'#ffe5ae')
- c.save();c.translate(20,3);c.scale(1.25,1.38);c.strokeStyle='#ffda87';c.lineWidth=2.8;c.lineJoin='round';c.lineCap='round';c.stroke(new Path2D(motifs[s]));c.restore()
- label(c,s,50,83,20,'#fff8db')
-}
 
 const targetNames={register:'Tower bells',lectern:'Register',chart:'Bell chart',bird:'Mica',rear:'Roof tiles',home:'Front door',mail:'Postbox',photos:'Family album',chair:'Armchair',recipe:'Stove',train:'Railway',pipes:'Sink',music:'Music box',quilt:'Pillow',light:'Mirror',drawers:'Desk',film:'Projector',final:'Model town',reels:'Film crates',clock:'Wall clock',shelf:'Bookshelf',frame:'Picture',window:'Window',atlas:'Painting',letters:'Letters',address:'House sign',ledger:'Ledger',desk:'Desk',chest:'Music box',up:'Stairs'}
 const hover=$('#hover')
@@ -1217,7 +1157,7 @@ function socket(parent,id,item,x,y,z,r){
  const g=parts(parent,id,item,x,y,z)
  disk(g,gold,0,0,0,r,.04)
  disk(g,navy,0,0,.028,r*.82,.035)
- let face=art(g,0,0,.053,r*1.45,r*1.45,c=>{
+ art(g,0,0,.053,r*1.45,r*1.45,c=>{
  fill(c,'#193b46')
  if(typeof Path2D!=='undefined'){
  c.scale(2,2);c.strokeStyle='#ffdf92';c.lineWidth=3
@@ -1368,7 +1308,6 @@ const activeMachine={
  final:[town,0,.32,0,.22,1.25,4.55]
 }
 function paintParts(ease,now){
- const active=view||''
  winding.visible=!!fitted.Winder
  winding.rotation.z=ease(winding.rotation.z,-(state.wound||0)*pi)
  sunRay.visible=!!D.light
@@ -1552,7 +1491,7 @@ for(let i=0;i<6;i++){
  const body=group(g,0,-.22,0)
  cyl(body,gold,0,-.34,0,.17,.62,.4,20);cyl(body,0xc98b3a,0,-.66,0,.41,.07,.43,20)
  ball(body,dark,0,-.72,0,.07)
- const plate=art(g,0,-1.42,.2,.44,.44,c=>{fill(c,'#193b46');label(c,symbols[i],50,54,58,'#ffdf92')},false,true)
+ art(g,0,-1.42,.2,.44,.44,c=>{fill(c,'#193b46');label(c,symbols[i],50,54,58,'#ffdf92')},false,true)
  belfry.push(body)
 }
 // The keeper's name appears beneath the bells as it is rung.
@@ -1591,7 +1530,7 @@ function paintTower(ease,now){
  lectern.visible=focus?.id!=='register'
  const age=now-pressTime,a=pieces.register||[]
  belfry.forEach((g,i)=>{g.rotation.x=ease(g.rotation.x,pressView==='register'&&pressed===i&&age<420?.38:0)})
- rungSlots.forEach((m,i)=>m.material=ringFaces[D.register?[2,4,5,1][i]+1:(a[i]??-1)+1])
+ rungSlots.forEach((m,i)=>m.material=ringFaces[D.register?bellOrder[i]+1:(a[i]??-1)+1])
  gear.rotation.z=D.register?ease(gear.rotation.z,-pi/6):0
 }
 function prologueEnd(){

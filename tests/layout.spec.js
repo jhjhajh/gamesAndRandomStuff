@@ -1,0 +1,76 @@
+import {test,expect,driver,seed,chapterOne} from './helpers.js'
+import AxeBuilder from '@axe-core/playwright'
+
+// The interface must fit and never stack on itself, from a small phone held
+// sideways to a wide laptop, in every mode: room, close look, puzzle, panel.
+const sizes={
+  'laptop 1440×900':[1440,900],'laptop 1280×720':[1280,720],'tablet 820×1180':[820,1180],
+  'phone 390×844':[390,844],'small phone 360×640':[360,640],'phone sideways 844×390':[844,390]
+}
+const parts=['#brand','h1','#tracker','nav','footer','#action','#message','.bar','#lidToggle','#zoomBar']
+
+async function problems(page){
+  return page.evaluate(parts=>{
+    const W=innerWidth,H=innerHeight,boxes=[],out=[]
+    for(const sel of parts)for(const el of document.querySelectorAll(sel)){
+      const s=getComputedStyle(el),r=el.getBoundingClientRect()
+      if(el.closest('[hidden]')||s.display==='none'||s.visibility==='hidden'||!r.width||!r.height)continue
+      if(el.closest('dialog'))continue
+      if(r.left<-.5||r.top<-.5||r.right>W+.5||r.bottom>H+.5)out.push(sel+' leaves the screen')
+      boxes.push([sel,r])
+    }
+    for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+      const [a,A]=boxes[i],[b,B]=boxes[j]
+      if(a==='#brand'&&b==='h1')continue
+      const x=Math.min(A.right,B.right)-Math.max(A.left,B.left),y=Math.min(A.bottom,B.bottom)-Math.max(A.top,B.top)
+      if(x>1&&y>1)out.push(a+' overlaps '+b)
+    }
+    const d=document.querySelector('dialog[open]')
+    if(d){const r=d.getBoundingClientRect();if(r.top<0||r.bottom>H||r.left<0||r.right>W)out.push('dialog leaves the screen')}
+    return out
+  },parts)
+}
+
+for(const [name,[width,height]] of Object.entries(sizes)){
+  test('layout holds · '+name,async({page,baseURL},info)=>{
+    test.skip(info.project.name!=='laptop','one pass covers every size')
+    await page.setViewportSize({width,height})
+    const g=driver(page,info)
+    const check=async mode=>expect(await problems(page),mode+' at '+name).toEqual([])
+    await seed(page,{room:1,done:{mail:true,enter:true},notes:{rear:['',''],address:['',''],chair:['','']},items:['Reel']})
+    await page.goto(baseURL);await g.idle()
+    await check('room')
+    await g.press('Family album');await check('close look')
+    await g.click(page.locator('#action'));await g.idle()
+    await expect(g.status()).toBeVisible();await check('puzzle with message')
+    await g.press('Journal');await check('journal');await g.press('Continue')
+    await g.press('Menu');await check('menu');await g.press('Continue')
+    await g.press('Object');await g.press('Room')
+    await g.press('Hint');await check('hint');await g.press('Keep looking')
+  })
+}
+
+test('tower puzzle fits a small phone',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','sized explicitly')
+  await page.setViewportSize({width:360,height:640})
+  const g=driver(page,info)
+  await seed(page,{room:8,done:Object.fromEntries(chapterOne.map(k=>[k,true])),dusk:true})
+  await page.goto(baseURL);await g.idle()
+  await g.press('Tower bells');await g.click(page.locator('#action'));await g.idle()
+  expect(await problems(page)).toEqual([])
+  for(let i=0;i<6;i++)expect(await page.evaluate(k=>window.bellweather.locate(k),'tile'+i),'bell '+i+' can be tapped').not.toBeNull()
+})
+
+test('no accessibility violations in the room, a puzzle and a panel',async({page,baseURL},info)=>{
+  const g=driver(page,info)
+  await seed(page,{room:1,done:{mail:true,enter:true},items:['Reel']})
+  await page.goto(baseURL);await g.idle()
+  const audit=async mode=>{
+    const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).exclude('#world').analyze()
+    expect(violations.map(v=>v.id+': '+v.nodes.map(n=>n.target.join(' ')).join(', ')),mode).toEqual([])
+  }
+  await audit('room')
+  await g.press('Family album');await g.click(page.locator('#action'));await g.idle()
+  await audit('puzzle')
+  await g.press('Journal');await audit('journal panel')
+})

@@ -1,6 +1,6 @@
 import {defineConfig} from '@playwright/test'
 export default defineConfig({
-  testDir:'tests',timeout:900000,expect:{timeout:15000},workers:2,
+  testDir:'tests',testMatch:'**/*.spec.js',timeout:900000,expect:{timeout:15000},workers:2,
   reporter:[['list'],['html',{open:'never'}]],
   use:{reducedMotion:process.env.MOTION?'no-preference':'reduce',
     actionTimeout:15000, navigationTimeout:45000,

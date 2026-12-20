@@ -1,4 +1,5 @@
 import {test,expect,driver,seed,chapterOne} from './helpers.js'
+import {solutions as S} from '../games/bellweather/puzzles.js'
 
 const finished=Object.fromEntries(chapterOne.map(k=>[k,true]))
 
@@ -21,7 +22,7 @@ test('Chapter II prologue in the clock tower',async({page,baseURL},info)=>{
   await expect(g.status()).toHaveClass(/wrong/)
   for(let i=0;i<4;i++)await g.press('Undo')
   await expect(g.button('Undo')).toBeDisabled()
-  await g.tiles(2,4,5,1)
+  await g.tiles(...S.register)
   await expect(page.locator('dialog h2')).toHaveText('Chapter II · The Register')
   await g.press('To be continued')
   await expect(page.locator('#tracker')).toContainText('Prologue complete')
