@@ -10,7 +10,9 @@ export default defineConfig({
     proxy:process.env.TEST_PROXY?{server:process.env.TEST_PROXY}:undefined
   },
   projects:[
-    {name:'laptop',use:{viewport:{width:1440,height:900}}},
-    {name:'phone',use:{viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2}}
+    {name:'laptop',testIgnore:'**/visual.spec.js',use:{viewport:{width:1440,height:900}}},
+    {name:'phone',testIgnore:'**/visual.spec.js',use:{viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2}},
+    // Pixel snapshots use the software renderer, which draws the same frame every run.
+    {name:'visual',testMatch:'**/visual.spec.js',use:{viewport:{width:1280,height:800},launchOptions:{executablePath:process.env.CHROME_BIN,args:['--disable-webgl']}}}
   ]
 })

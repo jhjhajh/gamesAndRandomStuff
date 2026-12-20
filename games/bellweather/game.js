@@ -581,10 +581,11 @@ function nextStep(){
 }
 function updateProgress(){
  const [title,,i]=nextStep()
- const count=chapterOne.filter(k=>D[k]).length
- tracker.innerHTML='<span class="pips" aria-hidden="true">'+chapterOne.map(k=>'<i'+(D[k]?' class="on"':'')+'></i>').join('')+'</span><span class="next"><small>Next · '+count+'/9</small><strong>'+title+'</strong><small>'+rooms[i]+'</small></span>'
+ // After the finale the tracker follows the Chapter II prologue instead.
+ const list=D.final?['register','dial']:chapterOne,count=list.filter(k=>D[k]).length,part=D.final?'Prologue':'Chapter I'
+ tracker.innerHTML='<span class="pips" aria-hidden="true">'+list.map(k=>'<i'+(D[k]?' class="on"':'')+'></i>').join('')+'</span><span class="next"><small>Next · '+count+'/'+list.length+'</small><strong>'+title+'</strong><small>'+rooms[i]+'</small></span>'
  document.body?.classList?.toggle('dusk',!!state.dusk)
- tracker.title='Chapter progress';tracker.setAttribute('aria-label','Chapter progress '+count+' of 9. '+title+' · '+rooms[i])
+ tracker.title='Progress';tracker.setAttribute('aria-label',part+' progress '+count+' of '+list.length+'. '+title+' · '+rooms[i])
 }
 function prize(id){
  const item=games[id][4]
@@ -789,6 +790,7 @@ function start(id){
  if(id==='mail'&&D.final)return secretLetter()
  if(D[id])return id==='final'?finish():panel(games[id][0],evidence(id)+(id==='light'||id==='film'?'':games[id][5]),[['Return']])
  if(id==='drawers'&&!D.light)return write('ledger',...clues.ledger)
+ if(id==='dial'&&!D.register)return say('The hands are locked fast. The register comes first.',3000)
  let missing=(needs[id]||[]).filter(k=>!held(k))
  if(missing.length)return say('Missing · '+missing.join(' + '),3000)
  view=id;pick=-1;zoom=1;dirty=true
@@ -1017,7 +1019,7 @@ const points=[
 })
 function marks(placed){
  for(let {o,id,b,p} of points){
- let visible=showTags&&!view&&!drag&&(id!=='address'||cos(az)>.3)&&(id!=='rear'||cos(az)<-.25)&&!(id==='chair'&&state.room!==2)
+ let visible=showTags&&!view&&!drag&&(D.register||id!=='dial'&&id!=='timetable')&&(id!=='address'||cos(az)>.3)&&(id!=='rear'||cos(az)<-.25)&&!(id==='chair'&&state.room!==2)
  for(let a=o;visible&&a;a=a.parent)visible=a.visible
  if(!visible){b.hidden=true;continue}
  let v=p.clone().applyMatrix4(o.matrixWorld).project(cam)

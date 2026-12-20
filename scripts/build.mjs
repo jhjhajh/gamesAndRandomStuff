@@ -23,7 +23,10 @@ for (const game of games){
   assert(html.includes(code)&&!/<(?:script|link|img) [^>]*(?:src|href)=/.test(html))
   for(const f of game.licenses||[])html+='\n<!--'+read(f).replaceAll('--','—')+'-->'
   writeFileSync('dist/'+game.slug+'.html',html)
-  console.log(game.slug,Buffer.byteLength(html),'bytes')
+  const bytes=Buffer.byteLength(html),budget=game.budget||420000
+  console.log(game.slug,bytes,'bytes of',budget)
+  // A single self-contained page should stay quick to load on a phone.
+  assert(bytes<=budget,game.slug+' is '+bytes+' bytes, over its '+budget+' byte budget')
 }
 
 // Export a static gallery and a portable manifest for a separate portfolio.

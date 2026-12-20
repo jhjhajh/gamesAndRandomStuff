@@ -11,6 +11,9 @@ test('Chapter II prologue in the clock tower',async({page,baseURL},info)=>{
   await g.press('Wall clock');await g.click(page.locator('#action'));await g.idle()
   await expect(page.locator('h1')).toHaveText('Clock tower')
   await expect(page.locator('#brand')).toContainText('Chapter II')
+  // Prologue progress replaces Chapter I's, and the clock waits for the bells.
+  await expect(page.locator('#tracker')).toContainText('0/2')
+  await expect(page.getByRole('button',{name:'Tower clock'})).toHaveCount(0)
   for(const name of ['Register','Bell chart']){
     await g.press(name);await g.click(page.locator('#action'))
     await expect(page.locator('dialog')).toBeVisible()
