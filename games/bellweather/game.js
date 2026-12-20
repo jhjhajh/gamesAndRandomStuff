@@ -742,7 +742,8 @@ function notes(){
  const ids=all.filter(id=>!D[match[id]])
  const old=all.filter(id=>D[match[id]])
  const archive=()=>panel('Filed clues','',[['Return',notes],...old.map(id=>[N[id][0],()=>readNote(id)])])
- panel('Clue book',ids.length?'':D.final?'':'No open leads.',[['Close'],...(!D.final?[[games[goal()][0]+' · Compare clues',()=>compare(goal())]]:[]),...(D.final?[[state.delivered?'Secret reply':'The seventh delivery',secretLetter]]:[]),...ids.map(id=>[N[id][0],()=>readNote(id)]),...(old.length?[['Filed clues',archive]]:[]),['Grandpa’s postcard',intro]])
+ // The current lead comes first, so it carries the primary style; Close sits last.
+ panel('Clue book',ids.length?'':D.final?'':'No open leads.',[...(!D[goal()]?[[games[goal()][0]+' · Compare clues',()=>compare(goal())]]:[]),...(D.final?[[state.delivered?'Secret reply':'The seventh delivery',secretLetter]]:[]),...ids.map(id=>[N[id][0],()=>readNote(id)]),...(old.length?[['Filed clues',archive]]:[]),['Grandpa’s postcard',intro],['Close']])
 }
 function readNote(id){
  const [title,body]=N[id]
