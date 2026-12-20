@@ -187,7 +187,7 @@ function frameLoop(now=performance.now()){
  az=ease(az,az+Math.atan2(sin(dest-az),cos(dest-az)))
  const tilt=mechanism?mechanism[5]:view==='mail'||view==='photos'?.04:focus?focus.tilt:.51
  if(!arrival)pitch=ease(pitch,tilt)
- const size=mechanism?mechanism[6]:view==='mail'?1.46:view==='photos'?4.6:focus?focus.width:outside()?11.6:10.96
+ const size=mechanism?mechanism[6]:view==='mail'?1.9:view==='photos'?4.6:focus?focus.width:outside()?11.6:10.96
  const margin=focus?(h<560?110:205):pad+(w<721&&h>560?135:46)
  const extent=Math.max(size*h/Math.max(140,h-margin),(view==='photos'?6.7:focus?size*1.08:12.85)*h/w)
  if(!arrival)span=ease(span,extent/(view?1:zoom))
@@ -1515,7 +1515,7 @@ for(let i=0;i<12;i++)box(gear,dark,1.12*sin(i*pi/6),1.12*cos(i*pi/6),0,.22,.22,.
 targets.register=[bells,0,2.2,.4,pi/2,.12,7.4]
 targets.lectern=[lectern,0,1.3,0,.95,.62,1.9]
 targets.chart=[chart,0,0,0,.02,.06,2.2]
-activeMachine.register=[bells,0,2.35,.3,pi/2,.08,7.2]
+activeMachine.register=[bells,0,2.45,.3,pi/2,.08,6.2]
 for(const [o,id,x,y,z] of [[bells,'register',0,4,0],[lectern,'lectern',0,1.9,0],[chart,'chart',0,.95,0]]){
  const b=document.createElement('button');b.className='spot';b.hidden=true
  b.onclick=()=>tap(id);$('#destinations').append(b)

@@ -4,7 +4,7 @@ import {test as base,expect} from '@playwright/test'
 export const test=base.extend({
   page:async({page,baseURL},use)=>{
     if(new URL(baseURL).hostname==='games.invalid'){
-      await page.route(baseURL,r=>r.fulfill({path:'dist/bellweather.html',contentType:'text/html'}))
+      await page.route(baseURL,r=>r.fulfill({path:process.env.GAME_HTML||'dist/bellweather.html',contentType:'text/html'}))
     }
     await page.addInitScript(()=>{window.__BW_TEST__=true})
     const errors=[]
