@@ -13,6 +13,8 @@ export default defineConfig({
     {name:'laptop',testIgnore:'**/visual.spec.js',use:{viewport:{width:1440,height:900}}},
     {name:'phone',testIgnore:'**/visual.spec.js',use:{viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2}},
     // Pixel snapshots use the software renderer, which draws the same frame every run.
-    {name:'visual',testMatch:'**/visual.spec.js',use:{viewport:{width:1280,height:800},launchOptions:{executablePath:process.env.CHROME_BIN,args:['--disable-webgl']}}}
+    // Baselines come from this repo's Linux container; on CI (another Chromium build)
+    // they only run when asked with VISUAL=1, in a step that may not fail the build.
+    ...(process.env.CI&&!process.env.VISUAL?[]:[{name:'visual',testMatch:'**/visual.spec.js',use:{viewport:{width:1280,height:800},launchOptions:{executablePath:process.env.CHROME_BIN,args:['--disable-webgl']}}}])
   ]
 })
