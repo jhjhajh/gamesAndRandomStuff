@@ -36,7 +36,6 @@ test('mute interrupts scheduled notes, persists, and re-enables',async({page,bas
   await expect(button('Enable sound')).toBeVisible()
   expect((await probe()).active).toBe(0)
   await page.reload()
-  await button('Object icons').click()
   await button('Journal').click()
   await button('Close').click()
   expect(await probe()).toEqual({starts:0,active:0})
@@ -67,7 +66,7 @@ test('Chapter I and secret ending through visible controls',async({page,baseURL}
   const clue=async name=>{
     await step(name);await click(page.locator('#action'))
     await expect(page.locator('dialog')).toBeVisible()
-    await press('Close');await step('‹ Room')
+    await press('Close');await step('Room')
   }
   const start=async name=>{
     console.log(info.project.name,name)
@@ -93,7 +92,6 @@ test('Chapter I and secret ending through visible controls',async({page,baseURL}
   await page.reload()
   await ready()
   await expect(button('Enable sound')).toBeVisible()
-  await press('Object icons')
   await clue('House sign');await rotate();await clue('Roof tiles');await rotate()
   await start('Postbox')
   await post([3,3]);await press(/Undo/);await press(/Undo/)
@@ -141,10 +139,13 @@ test('Chapter I and secret ending through visible controls',async({page,baseURL}
   const play=()=>mobile?xy(316,479):xy(953,513)
   await press('Reel');await hub();await press('Bulb');await (mobile?xy(85,478):xy(508,510))
   await press('Belt');await (mobile?xy(305,478):xy(932,510))
+  // The lever becomes clickable on the frame after the belt is fitted.
+  if(!mobile)await expect.poll(async()=>{await page.mouse.move(953,513);return page.locator('#hover').textContent()}).toBe('Play film')
+  else await page.waitForTimeout(1500)
   await play();await expect(page.getByRole('status')).toContainText('Thread all six')
   await hub();await grid(mobile?[137,195,253]:[608,720,832],mobile?[451,508]:[459,568],[3,0,1,4,5,2])
   await play();await done(8);await step('✓ Projector')
-  await capture('Wall projection');await step('‹ Room')
+  await capture('Wall projection');await step('Room')
   await walk('Study');await walk('Workshop');await start('Clock tower')
   const roofs=ids=>grid(mobile?[97,195,293]:[532,720,908],mobile?[349,424,499]:[263,406,550],ids)
   await roofs([0,1,3,5,6,8]);await expect(page.getByRole('status')).toContainText('Dusk restored')

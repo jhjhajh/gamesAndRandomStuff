@@ -1,7 +1,7 @@
 import {batch} from './batch.js'
 import * as T from './three.js'
 import {software} from './software.js'
-const $=s=>document.querySelector(s),canvas=$('#world'),sky=$('#sky'),pi=Math.PI,sin=Math.sin,cos=Math.cos
+const $=s=>document.querySelector(s),canvas=$('#world'),pi=Math.PI,sin=Math.sin,cos=Math.cos
 let seed=9234
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const scene=new T.Scene,cam=new T.OrthographicCamera(-1,1,1,-1,.1,100),V=T.Vector3
@@ -213,9 +213,9 @@ function frameLoop(now=performance.now()){
  if(low!==fast)resolution(low)
  renderer.render(scene,cam);pins()
 }
-const msg=$('#message'),guide=$('#guide'),dlg=$('dialog'),back=$('#back'),header=$('header')
+const msg=$('#message'),dlg=$('dialog'),back=$('#back'),header=$('header')
 let timer,audio,muted=storage.getItem('quiet')==='yes'
-function say(t,ms=4300){clearTimeout(timer);msg.classList.remove('reward');msg.hidden=!t;msg.textContent=t;if(t&&view&&t===games[view]?.[1])ms=10000;guide.hidden=!!t||!!view||!!focus;if(t)timer=setTimeout(()=>say(''),ms)}
+function say(t,ms=4300){clearTimeout(timer);msg.classList.remove('reward');msg.hidden=!t;msg.textContent=t;if(t&&view&&t===games[view]?.[1])ms=10000;if(t)timer=setTimeout(()=>say(''),ms)}
 function soundIcon(){$('#sound').innerHTML='<svg><path d="M3 9h4l5-5v16l-5-5H3Z"/><path d="'+(muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>';$('#sound').title=muted?'Enable sound':'Mute sound'}
 const voices=new Set()
 function applySound(off){
@@ -523,7 +523,8 @@ function nextStep(){
 function updateProgress(){
  const [title,,i]=nextStep()
  const count=Object.keys(games).filter(k=>D[k]).length
- tracker.innerHTML='<span>CHAPTER I &nbsp; '+count+'/9</span><strong>'+title+'</strong><small>'+rooms[i]+'</small>'
+ tracker.innerHTML='<span class="pips" aria-hidden="true">'+Object.keys(games).map(k=>'<i'+(D[k]?' class="on"':'')+'></i>').join('')+'</span><span class="next"><small>Next · '+count+'/9</small><strong>'+title+'</strong><small>'+rooms[i]+'</small></span>'
+ document.body?.classList?.toggle('dusk',!!state.dusk)
  tracker.title='Chapter progress';tracker.setAttribute('aria-label','Chapter progress '+count+' of 9. '+title+' · '+rooms[i])
 }
 function prize(id){
@@ -552,8 +553,7 @@ function updateMode(){
  const close=!!focus||!!view
  header.hidden=close;back.hidden=!close;tracker.hidden=close
  action.hidden=!focus||!!view;zoomBar.hidden=!!view
- back.textContent=view?'‹ Object':'‹ Room'
- $('#guide').hidden=close||!msg.hidden
+ back.textContent=view?'Object':'Room'
  $('#destinations').hidden=close
  $('#zoomReset').textContent=Math.round(zoom*100)+'%'
  updateProgress()
@@ -585,7 +585,7 @@ function stepBack(){
  if(view&&focus){view='';moving.length=0;dirty=true;zoom=1;say('');updateMode()}
  else closeBoard()
 }
-function closeBoard(){view='';focus=null;dirty=true;zoom=1;moving.length=0;say('');guide.textContent='Drag to rotate · Tap to inspect';updateMode()}
+function closeBoard(){view='';focus=null;dirty=true;zoom=1;moving.length=0;say('');updateMode()}
 back.onclick=stepBack
 function setZoom(value){
  if(view)return
@@ -610,7 +610,6 @@ function go(i){
  bag();save();if(i)say(entering?'House key used · Front door unlocked':i===1?'Tap a doorway or stairs · Rotate for more exits':rooms[i],1800)
 }
 function map(){if(view||focus)closeBoard();else if(outside())angle=.54;else angle=cos(az)>0?3.92:.75;dirty=true}
-$('#map').onclick=map
 const kit={
  'House key':['Key','Front door · Garden','mail','<circle cx="17" cy="16" r="10"/><path d="M24 23 43 42m-9-9 6-6m0 12 5-5"/>'],
  Reel:['Reel','Projector · Attic','photos','<circle cx="23" cy="23" r="19"/><circle cx="23" cy="23" r="3"/><circle cx="13" cy="20" r="4"/><circle cx="29" cy="14" r="4"/><circle cx="26" cy="33" r="4"/><path d="M22 42h23"/>'],
@@ -818,9 +817,6 @@ function filmReady(){return state.flipped&&pieces.film?.join('')===weave.join(''
 function reject(message){tone(124,.16);say(message,2300)}
 function clickFeedback(x,y){
  if(!muted){if(window.navigator?.userActivation?.isActive)window.navigator.vibrate?.(9);tone(580,.035,0,.036);tone(190,.055,.026,.035)}
- if(reduce||!document.body?.appendChild)return
- const b=document.createElement('i');b.className='tapRing';b.style.left=x+'px';b.style.top=y+'px'
- document.body.appendChild(b);setTimeout(()=>b.remove(),360)
 }
 window.addEventListener('click',e=>{if(e.target.closest?.('button')&&e.target.closest('button')!==$('#sound'))clickFeedback(e.clientX,e.clientY)})
 function operate(key){
@@ -925,7 +921,7 @@ function tap(id){
  say('Drag to look around · Tap a doorway to travel')
 }
 canvas.onpointercancel=()=>{fingers.clear();drag=null;dirty=true}
-canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&!travelling&&!drag.blocked;drag=null;dirty=true;if(click){let k=identify(e.clientX,e.clientY);if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
+canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);drag=null;dirty=true;if(click){let k=identify(e.clientX,e.clientY);if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
 function rotate(i){if(view)return stepBack();if(focus){focus.yaw=targets[focus.id][4]+i*.56;dirty=true;return}cameraMoving();angle+=i*pi/2;dirty=true;tone(180,.21)}
 document.querySelectorAll('.turn').forEach((b,i)=>b.onclick=()=>rotate(i?1:-1))
 window.addEventListener('keydown',e=>{if(dlg.open)return;if(arrival)return arrive();if(e.key==='Escape')stepBack();if(e.key==='+'||e.key==='=')setZoom(zoom*1.2);if(e.key==='-')setZoom(zoom/1.2);if(e.key==='ArrowRight')rotate(1);if(e.key==='ArrowLeft')rotate(-1);if(e.key==='j')localNotes();if(e.key==='i')inventory();if(e.key==='l')toggleTags();if(e.key==='m')map()})
@@ -985,15 +981,9 @@ function drawCard(c,s){
 }
 
 const targetNames={bird:'Mica',rear:'Roof tiles',home:'Front door',mail:'Postbox',photos:'Family album',chair:'Armchair',recipe:'Stove',train:'Railway',pipes:'Sink',music:'Music box',quilt:'Pillow',light:'Mirror',drawers:'Desk',film:'Projector',final:'Clock tower',reels:'Film crates',clock:'Wall clock',shelf:'Bookshelf',frame:'Picture',window:'Window',atlas:'Painting',letters:'Letters',address:'House sign',ledger:'Ledger',desk:'Desk',chest:'Music box',up:'Stairs'}
-const inspectButton=$('#inspect'),hover=$('#hover')
-let showTags=false
-function toggleTags(){
- showTags=!showTags;document.body?.classList?.toggle('scanning',showTags);storage.setItem('bell-tags',showTags?'on':'off');dirty=true
- inspectButton.setAttribute('aria-pressed',String(showTags))
- say(showTags?'Object icons on':'Object icons off',1350)
-}
-inspectButton.onclick=toggleTags
-inspectButton.setAttribute('aria-pressed',String(showTags))
+const hover=$('#hover')
+let showTags=true
+function toggleTags(){showTags=!showTags;dirty=true;say(showTags?'Markers shown':'Markers hidden',1350)}
 const points=[
  [house,'address',0,2.62,1.75],[bird,'bird',0,1.6,0],[mail,'mail',0,2.65,0],[house,'rear',0,2,-1.8],
  [photos,'photos',0,1,0],[clock,'clock',0,.83,0],[chair,'chair',0,1.7,0],

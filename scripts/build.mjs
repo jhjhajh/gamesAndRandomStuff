@@ -19,7 +19,7 @@ for (const game of games){
   }catch(e){document.body.append('Please open in a modern browser with gzip support.');console.error(e)}})()`
   let html=read('index.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')
     .replace(/url\(([^()]+\.(webp|woff2))\)/g,(_,name,ext)=>'url(data:'+(ext==='webp'?'image/webp':'font/woff2')+';base64,'+readFileSync(dir+name).toString('base64')+')')
-    .replace('<script type=module src="game.js"></script>',()=>'<script>'+loader+'</script>')
+    .replace('<script type="module" src="game.js"></script>',()=>'<script>'+loader+'</script>')
   assert(html.includes(code)&&!/<(?:script|link|img) [^>]*(?:src|href)=/.test(html))
   for(const f of game.licenses||[])html+='\n<!--'+read(f).replaceAll('--','—')+'-->'
   writeFileSync('dist/'+game.slug+'.html',html)
