@@ -165,3 +165,39 @@ test('Chapter I and secret ending through visible controls',async({page,baseURL}
   await expect(page.locator('#tracker')).toContainText('0/9')
   expect(errors).toEqual([])
 })
+
+test('Chapter II prologue in the clock tower',async({page,baseURL},info)=>{
+  const mobile=info.project.name==='phone'
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  // Start from a save where Chapter I is complete.
+  const done=Object.fromEntries(['mail','enter','photos','pipes','music','train','light','drawers','film','final'].map(k=>[k,true]))
+  await page.addInitScript(s=>{if(!sessionStorage.seeded){localStorage.setItem('bellweather-1',s);localStorage.setItem('quiet','yes');sessionStorage.seeded=1}},
+    JSON.stringify({room:7,done,notes:{},pieces:{},items:[],started:true,physical:true,v8:true,linked:true,fitted:{},dusk:true,turned:true}))
+  await page.goto(baseURL)
+  const button=name=>page.getByRole('button',{name,exact:typeof name==='string'})
+  const click=async target=>mobile?target.tap():target.click()
+  const press=name=>click(button(name))
+  const ready=()=>expect(page.locator('#world')).toHaveAttribute('aria-busy','false')
+  const step=async name=>{await press(name);await ready()}
+  const xy=async (x,y)=>mobile?page.touchscreen.tap(x,y):page.mouse.click(x,y)
+  await expect(page.locator('#tracker')).toContainText('Climb the clock tower')
+  await step('Wall clock');await click(page.locator('#action'))
+  await expect(page.locator('h1')).toHaveText('Clock tower')
+  await expect(page.locator('#brand')).toContainText('Chapter II')
+  for(const name of ['Register','Bell chart']){
+    await step(name);await click(page.locator('#action'))
+    await expect(page.locator('dialog')).toBeVisible()
+    await press('Close');await step('Room')
+  }
+  await step('Tower bells');await click(page.locator('#action'));await ready()
+  const bells=ids=>Promise.all([]).then(async()=>{for(const i of ids)await xy(mobile?60+54*i:460+104*i,mobile?395:355)})
+  await bells([0,0,0,0])
+  await expect(page.getByRole('status')).toContainText('out of tune')
+  await press('Undo');await press('Undo');await press('Undo');await press('Undo')
+  await bells([2,4,5,1])
+  await expect(page.locator('dialog h2')).toHaveText('Chapter II · The Register')
+  await press('To be continued')
+  await expect(page.locator('#tracker')).toContainText('Prologue complete')
+  expect(errors).toEqual([])
+})

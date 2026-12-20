@@ -129,6 +129,9 @@ body:has(#action:not([hidden])) #message{bottom:calc(var(--foot) + 132px)}
 #message.reward strong{display:block;font-weight:600}
 #message.reward small{display:block;font-size:12px;color:var(--brass-soft)}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}}
+#message.wrong{background:#7a3328;animation:nudge .32s ease-in-out}
+@keyframes nudge{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.coach .turn{background:var(--brass);color:#fff;animation:beckon 2s ease-in-out infinite}
 
 /* Zoom, only when looking closely */
 #zoomBar{display:none;position:fixed;right:var(--side-r);top:50%;translate:0 -50%;flex-direction:column;border-radius:999px;background:var(--glass);box-shadow:var(--shadow);overflow:hidden}

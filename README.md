@@ -4,6 +4,11 @@
 
 [![The floating house at 17 Wren Lane](games/bellweather/cover.jpg)](https://solstice-observatory-escape.jhjhajh.chatgpt.site/)
 
+## Chapters
+
+- **Chapter I, A Letter for Nobody**: nine linked puzzles across the house, plus a secret seventh delivery.
+- **Chapter II prologue, The Register**: after the finale, the workshop clock leads up into the clock tower. Read the register, ring the keeper's name on the bells, and find out who is being written back in.
+
 ## Design
 
 The interface stays quiet so the island can be the colourful part. It uses one paper surface, one ink colour and one brass accent, set in Fraunces and DM Sans. These games were the reference points:
@@ -32,7 +37,7 @@ npm run test:live
 
 Hooks are opt-in per clone. Pre-commit checks whitespace, catalog paths and JavaScript syntax. Pre-push builds the gallery and runs Playwright against the standalone files using the software renderer. To remove the local hook setting, run `git config --local --unset core.hooksPath`.
 
-The tests open fresh browser contexts at 1440 × 900 with mouse input and 390 × 844 with touch. They cover audio connections, mute persistence, nine mechanisms, tool rewards, both endings and restart. The standalone suite serves the built HTML through a Playwright route. The live suite opens the public URL in games.json. Both use the game UI and reset only their own test saves. Puzzle solutions appear in tests/game.spec.js.
+The tests open fresh browser contexts at 1440 × 900 with mouse input and 390 × 844 with touch. They cover audio connections, mute persistence, nine mechanisms, tool rewards, both endings, restart and the Chapter II prologue in the clock tower. The standalone suite serves the built HTML through a Playwright route. The live suite opens the public URL in games.json. Both use the game UI and reset only their own test saves. Puzzle solutions appear in tests/game.spec.js.
 
 Use `MOTION=1 npm test` to exercise full motion, or `SOFTWARE=1 npm test` to test the non-WebGL fallback. Default runs request reduced motion. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
 
