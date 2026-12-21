@@ -4,6 +4,23 @@
 
 [![The floating house at 17 Wren Lane](games/bellweather/cover.jpg)](https://solstice-observatory-escape.jhjhajh.chatgpt.site/)
 
+## Chapters
+
+- **Chapter I, A Letter for Nobody**: nine linked puzzles across the house, plus a secret seventh delivery.
+- **Chapter II prologue, The Register**: after the finale, the workshop clock leads up into the clock tower. Ring the keeper's name on the bells to open the register. Then every clock in town stops, and you restart the tower at the minute the day was lost.
+
+## Design
+
+The interface stays quiet so the island can be the colourful part. It uses one paper surface, one ink colour and one brass accent, set in Fraunces and DM Sans. These games were the reference points:
+
+- **Monument Valley** and **Alto's Odyssey**: a flat gradient sky and almost no HUD.
+- **The Room**: a journal and hints in one corner, tools in a single tray.
+- **A Little to the Left** and **Unpacking**: soft paper panels and short, plain copy.
+
+The HUD has two clusters. The top left shows where you are and what's next, with brass dots for solved puzzles. The top right holds the journal, hint, sound and menu. Turning and tools sit at the bottom. Object markers are always shown, and the next objective is marked in brass. Press L to hide them.
+
+All styles live in `games/bellweather/style.css`, starting with the tokens in `:root`.
+
 ## Build and test
 
 Use Node 24 with npm. Run these from the repository root.
@@ -20,7 +37,22 @@ npm run test:live
 
 Hooks are opt-in per clone. Pre-commit checks whitespace, catalog paths and JavaScript syntax. Pre-push builds the gallery and runs Playwright against the standalone files using the software renderer. To remove the local hook setting, run `git config --local --unset core.hooksPath`.
 
-The tests open fresh browser contexts at 1440 × 900 with mouse input and 390 × 844 with touch. They cover audio connections, mute persistence, nine mechanisms, tool rewards, both endings and restart. The standalone suite serves the built HTML through a Playwright route. The live suite opens the public URL in games.json. Both use the game UI and reset only their own test saves. Puzzle solutions appear in tests/game.spec.js.
+`npm run check` lints the code for real bugs (ESLint), checks syntax and runs the puzzle unit tests in tests/unit. The unit tests prove each answer is the only one that works and that hints are built from the puzzle data, not copied in. All answers live in games/bellweather/puzzles.js.
+
+The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 × 844 with touch. Through a small test hook (`window.bellweather`, on only in tests) they wait for the scene to settle and tap parts by name at points the scene confirms are uncovered, so they do not depend on pixel guesses.
+
+| File | Covers |
+| --- | --- |
+| chapter1.spec.js | A full playthrough of Chapter I, both endings and restart |
+| prologue.spec.js | The clock tower prologue and its locks |
+| keyboard.spec.js | Solving a puzzle with only the keyboard |
+| layout.spec.js | No overlapping or clipped HUD at six sizes, and axe WCAG 2 A/AA checks |
+| saves.spec.js | Old, damaged and impossible saves, and blocked storage |
+| audio.spec.js | Audio connections and mute persistence |
+| monkey.spec.js | Seeded random play: no errors, and the save stays valid and loads (`MONKEY_SEED`, `MONKEY_STEPS`) |
+| visual.spec.js | Pixel snapshots of key screens with the software renderer |
+
+Update snapshots on purpose with `npx playwright test --project=visual --update-snapshots`. CI runs them as an advisory step, since its Chromium can draw text slightly differently. `npm run shots` saves every puzzle close-up at both sizes to screenshots/ for a quick visual review. The build fails if the single-file game grows past its size budget.
 
 Use `MOTION=1 npm test` to exercise full motion, or `SOFTWARE=1 npm test` to test the non-WebGL fallback. Default runs request reduced motion. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
 

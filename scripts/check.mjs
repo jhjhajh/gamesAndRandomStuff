@@ -13,3 +13,4 @@ for(const game of JSON.parse(readFileSync('games.json'))){
 for(const file of execFileSync('git',['ls-files','-co','--exclude-standard','-z'],{encoding:'utf8'}).split('\0')){
   if(/\.m?js$/.test(file)&&existsSync(file))execFileSync(process.execPath,['--check',file],{stdio:'inherit'})
 }
+execFileSync(process.execPath,['--test','tests/unit/puzzles.test.js'],{stdio:['ignore','ignore','inherit']})

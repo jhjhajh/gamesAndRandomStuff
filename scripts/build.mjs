@@ -19,11 +19,14 @@ for (const game of games){
   }catch(e){document.body.append('Please open in a modern browser with gzip support.');console.error(e)}})()`
   let html=read('index.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')
     .replace(/url\(([^()]+\.(webp|woff2))\)/g,(_,name,ext)=>'url(data:'+(ext==='webp'?'image/webp':'font/woff2')+';base64,'+readFileSync(dir+name).toString('base64')+')')
-    .replace('<script type=module src="game.js"></script>',()=>'<script>'+loader+'</script>')
+    .replace('<script type="module" src="game.js"></script>',()=>'<script>'+loader+'</script>')
   assert(html.includes(code)&&!/<(?:script|link|img) [^>]*(?:src|href)=/.test(html))
   for(const f of game.licenses||[])html+='\n<!--'+read(f).replaceAll('--','—')+'-->'
   writeFileSync('dist/'+game.slug+'.html',html)
-  console.log(game.slug,Buffer.byteLength(html),'bytes')
+  const bytes=Buffer.byteLength(html),budget=game.budget||420000
+  console.log(game.slug,bytes,'bytes of',budget)
+  // A single self-contained page should stay quick to load on a phone.
+  assert(bytes<=budget,game.slug+' is '+bytes+' bytes, over its '+budget+' byte budget')
 }
 
 // Export a static gallery and a portable manifest for a separate portfolio.
@@ -38,12 +41,12 @@ writeFileSync('dist/index.html',`<!doctype html><html lang="en"><meta charset="u
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Games by Jia Hui</title>
 <style>
-body{background:#f9f5e9;color:#143e43;margin:0 auto;width:min(92%,1040px);font:18px/1.55 system-ui;padding:6vh 0}
+body{background:#faf6ee;color:#1f2b33;margin:0 auto;width:min(92%,1040px);font:18px/1.55 system-ui;padding:6vh 0}
 h1,h2{font:normal clamp(42px,6vw,72px)/1 Georgia;margin:.28em 0 .6em;letter-spacing:-.04em}
 h2{font-size:clamp(32px,5vw,52px)}small{font:bold 13px system-ui;letter-spacing:.14em;text-transform:uppercase}
-article{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:5%;padding:32px 0;border-top:1px solid #143e4336}
-img{width:100%;border-radius:22px}a{display:inline-block;background:#154849;color:white;padding:12px 22px;border-radius:30px;text-decoration:none;font-weight:600}
-a:hover,a:focus-visible{background:#944324}@media(max-width:720px){article{display:block}img{margin-bottom:20px}}
+article{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:5%;padding:32px 0;border-top:1px solid #1f2b331f}
+img{width:100%;border-radius:22px}a{display:inline-block;background:#1f2b33;color:white;padding:12px 22px;border-radius:30px;text-decoration:none;font-weight:600}
+a:hover,a:focus-visible{background:#b5772f}@media(max-width:720px){article{display:block}img{margin-bottom:20px}}
 </style><main><small>Jia Hui / Portfolio</small><h1>Games</h1>
 ${catalog.map(g=>`<article><img alt="" src="${g.cover}"><div><small>${escape(g.chapter||'Browser game')}</small>
 <h2>${escape(g.title)}</h2><p>${escape(g.description)}</p>
