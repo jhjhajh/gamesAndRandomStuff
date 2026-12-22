@@ -1,13 +1,17 @@
 # Games and Random Stuff
 
-[Play The Town That Forgot](https://solstice-observatory-escape.jhjhajh.chatgpt.site/) · Chapter I, A Letter for Nobody
+[Play The Town That Forgot](https://solstice-observatory-escape.jhjhajh.chatgpt.site/) · an escape game in three chapters
 
 [![The floating house at 17 Wren Lane](games/bellweather/cover.jpg)](https://solstice-observatory-escape.jhjhajh.chatgpt.site/)
 
 ## Chapters
 
 - **Chapter I, A Letter for Nobody**: nine linked puzzles across the house, plus a secret seventh delivery.
-- **Chapter II prologue, The Register**: after the finale, the workshop clock leads up into the clock tower. Ring the keeper's name on the bells to open the register. Then every clock in town stops, and you restart the tower at the minute the day was lost.
+- **Prologue, The Register**: after the finale, the workshop clock leads up into the clock tower. Ring the keeper's name on the bells to open the register. Then every clock in town stops, and you restart the tower at the minute the day was lost.
+- **Chapter II, The Evening Local**: punch a ticket, seat four forgetful passengers, answer a signal lamp and set the levers.
+- **Chapter III, Tomorrow**: balance a broken bridge, turn the engine and give the driver back his name. The story ends here.
+
+Eight story pages are hidden across the chapters. They solve nothing and are kept in the journal.
 
 ## Design
 
@@ -17,7 +21,11 @@ The interface stays quiet so the island can be the colourful part. It uses one p
 - **The Room**: a journal and hints in one corner, tools in a single tray.
 - **A Little to the Left** and **Unpacking**: soft paper panels and short, plain copy.
 
-The HUD has two clusters. The top left shows where you are and what's next, with brass dots for solved puzzles. The top right holds the journal, hint, sound and menu. Turning and tools sit at the bottom. Object markers are always shown, and the next objective is marked in brass. Press L to hide them.
+The HUD has two clusters. The top left shows where you are and what's next, with brass dots for solved puzzles. The top right holds the journal, hint, sound and menu. Turning and tools sit at the bottom. Objects wear a small dot, and the tracker shows only what the chapter is about. The next step is named and marked in brass when the player asks for it through the hint button, which glows after two and a half minutes without progress. Press L for object labels.
+
+Each puzzle should need its clue. The unit tests check that every answer is unique and that the railway cannot be guessed on a coin toss.
+
+`journey.js` holds the words, scenery and machines of Chapters II and III. `ambience.js` makes each room's background sound and the theme in code, with no audio files.
 
 All styles live in `games/bellweather/style.css`, starting with the tokens in `:root`.
 
@@ -45,6 +53,7 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | --- | --- |
 | chapter1.spec.js | A full playthrough of Chapter I, both endings and restart |
 | prologue.spec.js | The clock tower prologue and its locks |
+| journey.spec.js | Chapters II and III to the end, guidance on request, story pages and the story scenes |
 | keyboard.spec.js | Solving a puzzle with only the keyboard |
 | layout.spec.js | No overlapping or clipped HUD at six sizes, and axe WCAG 2 A/AA checks |
 | saves.spec.js | Old, damaged and impossible saves, and blocked storage |

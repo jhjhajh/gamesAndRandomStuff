@@ -1,7 +1,9 @@
 import {batch} from './batch.js'
 import * as T from './three.js'
 import {software} from './software.js'
-import {routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder,timetable,lostTime} from './puzzles.js'
+import {ambience} from './ambience.js'
+import * as J from './journey.js'
+import {switches,routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder,timetable,lostTime} from './puzzles.js'
 const $=s=>document.querySelector(s),canvas=$('#world'),pi=Math.PI,sin=Math.sin,cos=Math.cos
 let seed=9234
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -54,6 +56,11 @@ for(let [r,z,c] of [[1.51,0,navy],[1.43,.07,gold],[1.37,.1,wood],[1.29,.13,light
 art(win,0,0,.18,2.46,2.46,c=>{
  let g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,'#69b3dc');g.addColorStop(.64,'#ffe3a1');g.addColorStop(1,'#fff');fill(c,g);dot(c,65,36,11,'#fffadb')
  for(let i=0;i<3;i++){c.fillStyle=['#acb8cc','#7a98af','#4a758a'][i];c.beginPath();c.moveTo(0,100);for(let x=0;x<112;x+=10)c.lineTo(x,40+rand()*23+i*14);c.lineTo(110,100);c.fill()}
+},false,true)
+const duskSky=art(win,0,0,.185,2.46,2.46,c=>{
+ let g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,'#3e4c6e');g.addColorStop(.6,'#c98f8d');g.addColorStop(1,'#f3c08c');fill(c,g);dot(c,34,58,8,'#ffe2a8')
+ for(let i=0;i<9;i++)dot(c,12+i*37%80,10+i*23%34,.8,'#fff3d0')
+ for(let i=0;i<3;i++){c.fillStyle=['#75739b','#4d5580','#2d3860'][i];c.beginPath();c.moveTo(0,100);for(let x=0;x<112;x+=10)c.lineTo(x,60+i*11+8*sin(x*.09*(i+1)+i));c.lineTo(110,100);c.fill()}
 },false,true)
 for(let x of [-.48,.48])box(win,wood,x,0,.21,.058,2.28,.065)
 box(win,wood,0,0,.22,2.51,.065,.08)
@@ -173,16 +180,22 @@ window.addEventListener('resize',resize);resize()
 function frameLoop(now=performance.now()){
  requestAnimationFrame(frameLoop)
  // Ambient motion runs at a low frame rate and rests after 45 s without input, to spare batteries.
- if(!dirty&&!arrival&&(reduce||focus||dlg.open||now-ambientTime<(gpu?48:105)||now-lastInput>45000))return
+ if(!dirty&&!arrival&&!show&&!(journey.busy(view,D)&&now-ambientTime>45)&&(reduce||focus||dlg.open||now-ambientTime<(gpu?48:105)||now-lastInput>45000))return
  ambientTime=now
  breeze(now)
  const dt=now-lastFrame;lastFrame=now
  const blend=reduce?1:1-Math.exp(-Math.min(220,Math.max(12,dt))/59)
  dirty=false
+ if(show){
+  dirty=true;show.start??=now
+  const t=show.skip?1:Math.min(1,(now-show.start)/show.time)
+  show.draw(t)
+  if(t===1){const done=show.done;show=null;document.body.classList.remove('cinema');done?.()}
+ }
  function ease(a,b){if(Math.abs(a-b)<.001)return b;dirty=true;return a+(b-a)*blend}
  let mechanism=activeMachine[view]
  if(view==='music'&&!state.wound)mechanism=[chest,0,.56,.35,.63,.24,2.5]
- let target=mechanism?mechanism[0].localToWorld(new V(...mechanism.slice(1,4))):view==='mail'?mail.localToWorld(new V(0,1.65,.5)):focus?focus.at:new V(0,outside()?1.95:1.91,0)
+ let target=mechanism?mechanism[0].localToWorld(new V(...mechanism.slice(1,4))):view==='mail'?mail.localToWorld(new V(0,1.65,.5)):focus?focus.at:new V(0,outside()?1.95:portrait()?1.6:1.91,0)
  let dest=mechanism?mechanism[4]:view==='mail'?.33:view==='photos'?pi/2:focus?focus.yaw:angle
  if(arrival){
   const t=Math.min(1,(now-depart)/6200),f=t*t*(3-2*t)
@@ -190,11 +203,11 @@ function frameLoop(now=performance.now()){
   span=6+8*f;pitch=.15+f*.36
  }
  az=ease(az,az+Math.atan2(sin(dest-az),cos(dest-az)))
- const tilt=mechanism?mechanism[5]:view==='mail'||view==='photos'?.04:focus?focus.tilt:.51
+ const tilt=mechanism?mechanism[5]:view==='mail'||view==='photos'?.04:focus?focus.tilt:portrait()&&!outside()?.7:.51
  if(!arrival)pitch=ease(pitch,tilt)
  const size=mechanism?mechanism[6]:view==='mail'?1.9:view==='photos'?4.6:focus?focus.width:outside()?11.6:10.96
  const margin=focus?(h<560?110:205):pad+(w<721&&h>560?135:46)
- const extent=Math.max(size*h/Math.max(140,h-margin),(view==='photos'?6.7:focus?size*1.08:12.85)*h/w)
+ const extent=Math.max(size*h/Math.max(140,h-margin),(view==='photos'?6.7:view==='seats'?8.5:focus?size*1.08:portrait()?11.9:12.85)*h/w)
  if(!arrival)span=ease(span,extent/(view?1:zoom))
  center.lerp(target,blend);if(center.distanceTo(target)>.001)dirty=true
  cameraMoving(!arrival&&((view==='music'&&Math.abs(lid.rotation.x-(state.wound&&!state.lidClosed?-2.02:0))>.01)||Math.abs(Math.sin((dest-az)/2))>.002||Math.abs(pitch-tilt)>.003||center.distanceTo(target)>.006||Math.abs(span-extent/(view?1:zoom))>.01))
@@ -202,13 +215,18 @@ function frameLoop(now=performance.now()){
  cam.position.copy(center).addScaledVector(dir,23);cam.lookAt(center)
  cam.translateY(-span*(w<721&&h>560?0:pad*.37)/h)
  cam.top=span/2;cam.bottom=-cam.top;cam.right=span*w/h/2;cam.left=-cam.right;cam.updateProjectionMatrix()
- left.visible=!outside()&&sin(az)>-.02;right.visible=!outside()&&cos(az)>-.02
- gate.visible=state.room===1;south.visible=!outside()&&cos(az)<.02;east.visible=!outside()&&sin(az)<.02
+ const walls=!open()
+ left.visible=walls&&sin(az)>-.02;right.visible=walls&&cos(az)>-.02
+ gate.visible=state.room===1;south.visible=walls&&cos(az)<.02;east.visible=walls&&sin(az)<.02
  if(state.room===4){chair.visible=focus?.id!=='drawers';mirror.visible=focus?.id!=='drawers'}
  bed.visible=focus?.id!=='music'
  hall.visible=state.room===1&&focus?.id!=='photos'
- paintParts(ease,now);paintTower(ease,now)
- hand.rotation.z=ease(hand.rotation.z,state.done.final?-3:0)
+ paintParts(ease,now);paintTower(ease,now);paintJourney(ease,now)
+ // Once the day is mended the wall clock keeps the player's own time.
+ {const d=new Date;hand.rotation.z=ease(hand.rotation.z,D.name?-(d.getHours()%12+d.getMinutes()/60)*pi/6:D.final?-3:0);if(D.name)minHand.rotation.z=-d.getMinutes()*pi/30}
+ duskSky.visible=!!state.dusk&&!D.name
+ viaduct.visible=arrival||!state.room&&trainHere!==null&&cos(az)>.1
+ if(!arrival){viaduct.position.set(0,1.1,-7.4);if(trainHere!==null)local.position.x=trainHere}
  pickable=[];scene.traverseVisible(o=>{if(o.isMesh&&o.raycast===T.Mesh.prototype.raycast)pickable.push(o)})
  const shadowKey=[state.room,view,focus?.id,left.visible,right.visible,!!D.music].join('/')
  if(gpu&&lastShadow!==shadowKey){renderer.shadowMap.needsUpdate=true;lastShadow=shadowKey}
@@ -219,16 +237,19 @@ function frameLoop(now=performance.now()){
  renderer.render(scene,cam);pins()
  if(cursorKey)placeCursor()
 }
+// Phones held upright look down a little more, so a room fills the tall screen.
+const portrait=()=>w<721&&h>w*1.25
 const msg=$('#message'),dlg=$('dialog'),back=$('#back'),header=$('header')
 let timer,audio,muted=storage.getItem('quiet')==='yes'
 function say(t,ms=4300){clearTimeout(timer);msg.classList.remove('reward','wrong');msg.hidden=!t;msg.textContent=t;if(t&&view&&t===games[view]?.[1])ms=10000;if(t)timer=setTimeout(()=>say(''),ms)}
 function soundIcon(){$('#sound').innerHTML='<svg><path d="M3 9h4l5-5v16l-5-5H3Z"/><path d="'+(muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>';$('#sound').title=muted?'Enable sound':'Mute sound'}
 const voices=new Set()
+let stopSounds=()=>{}
 function applySound(off){
  muted=off
  if(off){
   for(const {o,g} of voices){g.disconnect();try{o.stop()}catch{}}
-  voices.clear()
+  voices.clear();stopSounds()
  }
  soundIcon()
  $('#sound').setAttribute('aria-label',muted?'Enable sound':'Mute sound')
@@ -249,6 +270,12 @@ function tone(f,d=.19,lag=0,volume=.085){
  let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+lag
  const voice={o,g};voices.add(voice);o.onended=()=>{voices.delete(voice);g.disconnect()}
  o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+d)
+}
+// Short scenes. A tap or a key skips to the end; reduced motion goes straight there.
+let show=null
+function play(time,draw,done){
+ hover.hidden=true;document.body.classList.add('cinema')
+ show={time,draw,done,skip:reduce};dirty=true
 }
 function chime(){[392,493.88,587.33,784].forEach((n,i)=>tone(n,.85,i*.11))}
 function panel(title,body,buttons){
@@ -344,13 +371,13 @@ let state=(()=>{try{const s=JSON.parse(storage.getItem('bellweather-1')||'null')
 state.notes??={};state.pieces??={};state.items=Array.isArray(state.items)?state.items:[]
 // A save can only place you in a room you could have reached: indoors needs the
 // front door, the workshop the film, the tower the finale.
-{const r=state.room,d=state.done;if(!(Number.isInteger(r)&&r>=0&&r<=8)||r>0&&!d.enter||r===7&&!d.film||r===8&&!d.final)state.room=0}
+{const r=state.room,d=state.done;if(!(Number.isInteger(r)&&r>=0&&r<=12)||r>0&&!d.enter||r===7&&!d.film||r===8&&!d.final||r===9&&!d.dial||r===10&&!d.ticket||r===11&&!d.lamp||r===12&&!d.levers)state.room=0}
 if(!state.physical){
  for(let id of ['pipes','music','train','final','film','drawers','light'])delete state.pieces[id]
  state.physical=true;state.fitted={}
  for(let [k,id] of Object.entries({Winder:'music',Prism:'light',Bulb:'film',Reel:'film',Belt:'film'}))if(state.done[id])state.fitted[k]=true
 }
-const rooms=['Front garden','Entrance hall','Living room','Kitchen','Study','Bedroom','Attic','Workshop','Clock tower'],outside=()=>!state.room
+const rooms=['Front garden','Entrance hall','Living room','Kitchen','Study','Bedroom','Attic','Workshop','Clock tower',...J.roomNames],outside=()=>!state.room,open=()=>J.openAir.includes(state.room)
 const zones=rooms.map(()=>group()),board=group(scene,0,7,0),moving=[]
 const [garden,hall,living,kitchen,study,bedroom,attic,shop]=zones
 function sign(p,id,x,y,z,s,w=1.65,a=0){
@@ -479,7 +506,7 @@ const clues={
  address:['17 Wren Lane','The first digit tells the postman which tile to start on, counting from the left. An odd last digit sends him left, an even one right. The tiles loop like a clock.'],
  window:['The tower','Every other rooftop has a weather vane. The tower has a great brass ear. Grandpa said it listened for names.'],
  recipe:['Recipe card','Blue inlet · What has feathers but no string?<br>Brass outlet · Where did the finch build its home?<br>Use their places in the family album, counting from one.<br><br><i>Grandpa hummed the postal code between two whistles. Inlet first, outlet last. The lid tells you how to play the whole tune.</i>'],
- quilt:['The conductor’s ticket','The second note of the finished lullaby marks Pine’s stop number. The fourth note marks Hill’s. Start counts as one. Every station once, Home last. The Pier is halfway.'],
+ quilt:['The conductor’s ticket','The second note of the finished lullaby marks Pine’s stop number. The fourth note marks Hill’s. Start counts as one. Every station once, Home last. The Pier is halfway. Short cuts run at a slant between some stations. Not every train takes them.'],
  chair:['A slipped photograph','“We stamped the wing with the first number that opened the postbox. That is its place on the wall. The egg and kite are two places apart, with the egg earlier. The nest came after the kite.”'],
  frame:['Planetarium ticket','On the solstice the sun passes through the study mirror. Grandpa always covered it with a cloth when the postman came.'],
  shelf:['Maintenance log','“The tower keeps one day in reserve. If we ever lose a day, pull the emergency brake. Never wind it back twice.”'],
@@ -487,20 +514,24 @@ const clues={
  lectern:['The register','A great book chained to the lectern. Every name in Bellweather is written in it, and every one is crossed out but yours.<br><br>A brass tag hangs from the chain. <i>“The book opens only for its keeper. The keeper carries every name in town, door to door, every Thursday.”</i>'],
  timetable:['Evening local timetable','A pencilled card tucked behind the dial.<div class="ticket9"><span><b>Departs Start</b><br>'+timetable.start[0]+':'+String(timetable.start[1]).padStart(2,'0')+'</span><span><b>Between stops</b><br>'+timetable.gap+' minutes</span><span><b>The bridge</b><br>'+timetable.bridge+' minutes past the Pier</span></div><i>“Set the tower to the minute we lost, and pull the chain.”</i>'],
  chart:['Bell-ringer’s chart','Each bell sounds a letter. Ring a name from left to right.<div class="ticket9"><span><b>☀</b> P</span><span><b>✦</b> A</span><span><b>●</b> M</span><span><b>▲</b> S</span><span><b>◆</b> I</span><span><b>■</b> C</span></div>'],
- ledger:['Grandpa’s ledger','The last entry is in invisible ink. Align the standing mirror to uncover the order of the drawers.']
+ ledger:['Grandpa’s ledger','The last entry is in invisible ink. Align the standing mirror to uncover the order of the drawers.'],
+ ...J.clues,...J.stories
 }
+// Story pages solve nothing and are worth finding anyway.
+const stories=['letters','atlas','window','shelf','frame',...Object.keys(J.stories)],pages=()=>stories.filter(id=>N[id]).length
 const games={
  mail:['Postbox','Trace the tiles from the house number.','1 2 3 4',delivery.join(''),'House key','A key drops out with a note. “Pip, I left the door unlocked. If it’s locked again, it’s already tomorrow.”'],
  photos:['Family album','Arrange the frames using the slipped photo and the postbox.','Kite Egg Nest Wing',album.join(''),'Reel','A film reel slips from the last frame. On the tin, “For the child in the empty chair.”'],
  pipes:['Kitchen cistern','Connect all pipes. Set both pressure dials using the recipe card.',null,null,'Winder','The water lifts a little brass winder out of the drain. The kettle rattles on the stove.'],
  music:['Bedtime song','Wind the box. Read the lid before playing.','1 2 3 4 5',melody.join(''),'Prism','The lid lifts. A glass prism splits the light into seven little rainbows.'],
  train:['The pocket line','Match the pillow ticket to the lullaby. Tap the previous stop to reverse.','Hill Mill Pier Orchard','12320','Bulb','The engine rolls into its depot. A projector bulb rests in the coal car.'],
- light:['Sun relay','Tap the diamond to split the beam. Follow the first five stops with the lower ray. Light every facet and both receivers.',null,null,null,'Ink shines through. “Open one per row. Read the return train’s three stamped stations in order, from top drawer to bottom.”'],
- drawers:['Secret drawers','Leave three drawers open. Read the illuminated ledger.','Hour Wren Tide','2110','Belt','A leather drive belt. Beside it, a receipt for seven years of clock repairs, all dated today.'],
+ light:['Sun relay','Tap the diamond to split the beam. Follow the first five stops with the lower ray. Light every facet and both receivers.',null,null,null,'Ink shines through. “Open one per row. Pull three in the order the return train meets its stamped stations, working down the desk. A wrong pull shuts them all.”'],
+ drawers:['Secret drawers','Pull three drawers in the right order. Read the illuminated ledger.','Hour Wren Tide','2110','Belt','A leather drive belt. Beside it, a receipt for seven years of clock repairs, all dated today.'],
  film:['Attic projector','Orient the left reel and thread the rollers. Check the service sheet on the crates.','1 2 3 4','0000',null,'The film flickers. Grandpa pulls a lever beneath the hall clock. “The houses stand where the stations stood. At dusk, count from Start. At dawn, count from Home along the return route. Light only the four numbered stops in each frame. Count the departure as one.”'],
  dial:['Tower clock','Set the hands to the minute the day was lost, then pull the chain.',null,null,null,'The pendulum catches and the tower starts to tick.'],
  register:['Tower bells','Ring the keeper’s name. The chart on the wall gives each bell its letter.',null,bellOrder.join(''),null,'The book falls open at a page that was not there before.'],
- final:['Bellweather','Match the two journeys in the film. Each roof toggles itself and adjacent roofs, never diagonals.',null,null,null,'The last train whistles. A cylinder begins to play.']
+ final:['Bellweather','Match the two journeys in the film. Each roof toggles itself and adjacent roofs, never diagonals.',null,null,null,'The last train whistles. A cylinder begins to play.'],
+ ...J.games
 }
 const needs={music:['Winder'],light:['Prism'],film:['Reel','Bulb','Belt']}
 // Keep discoveries in older saves consistent with the revised mechanisms.
@@ -511,21 +542,34 @@ for(const id of Object.keys(N)){
 const tips={
  mail:['Read both sides of the house.','Start at the first tile. Step left and wrap around to the far end.','Press '+delivery.map(n=>n+1).join(', ')+'.'],
  photos:['Look in the living room armchair.','The first catch fixes Wing in frame two. Only one pair of frames two places apart remains.','Egg, Wing, Kite, Nest. Tap two frames to swap.'],
- pipes:['The recipe refers to pictures in the hall.','Flight means Wing. Home means Nest. Their frame numbers set the valves.','Snake down column one, up two, down three, up four and down five. Set left to 2 and right to 4.'],
+ pipes:['The recipe refers to pictures in the hall.','Flight means Wing. Home means Nest. Their frame numbers set the valves.','Most of the pipe is sound. Turn the joints the water has not reached until it snakes down column one, up two, down three, up four and down five. Set left to 2 and right to 4.'],
  music:['The stove recipe describes a six-note tune.','Put the four postbox digits between the inlet and outlet numbers. Reverse all six.','Wind the box and play '+melody.map(n=>n+1).join(', ')+'.'],
  train:['Find the ticket under the pillow.','The lullaby places Hill third and Pine fourth. The Pier is fifth.','Go down twice, right, up twice, right, down twice.'],
  light:['Compare the mirror with the railway in your clue book.','Split at Start. Send one ray straight across. The lower ray follows the first five stops before turning east.','From reset tap each facet in reading order 2, 1, 0 / 2, 2, 0 / 2, 0, 0 times.'],
- drawers:['Read the illuminated ledger and examine the stamped railway map.','Follow the numbered stops backwards. Find Mill, Pier and Hill in that order.','Sun, star, moon. Open upper right, middle left and lower right.'],
+ drawers:['Read the illuminated ledger and examine the stamped railway map.','Follow the numbered stops backwards. Find Mill, Pier and Hill in that order.','Sun, star, moon. Pull upper right, then middle left, then lower right.'],
  film:['Check the attic crates. The desk doubles as a threading guide.','Read the drawer sides from top to bottom. Right starts a column low. Left starts high.','Point the left arrow down. Thread lower left, upper left, upper middle, lower middle, lower right, upper right. Press PLAY.'],
  dial:['Read the timetable behind the dial, then your railway ticket in the journal.','The Pier is the fifth stop. Count from Start to the Pier, then add the minutes to the bridge.','Set '+lostTime[0]+':'+String(lostTime[1]).padStart(2,'0')+'. Turn the hour knob '+lostTime[0]+' times and the minute knob '+lostTime[1]/5+' time'+(lostTime[1]/5===1?'':'s')+', then pull the chain.'],
  register:['Read the register on the lectern, then the chart on the wall.','The keeper delivers the post every Thursday. You met them in the garden.','Mica. Ring ● ◆ ■ ✦, the second, fifth, sixth and third bells from the left.'],
- final:['Compare the numbered film with the railway map.','At dusk light Well, Hill, Pier and Mill. At dawn replace Well with Barn. Use the lower rows to correct the row above.','From reset at dusk press top left, top middle, middle left, middle right and both bottom corners. From reset at dawn press all three roofs in each outer column.']
+ final:['Compare the numbered film with the railway map.','At dusk light Well, Hill, Pier and Mill. At dawn replace Well with Barn. Use the lower rows to correct the row above.','From reset at dusk press top left, top middle, middle left, middle right and both bottom corners. From reset at dawn press all three roofs in each outer column.'],
+ ...J.tips
 }
 const chapterOne=['mail','photos','pipes','music','train','light','drawers','film','final']
-const goal=()=>D.final?(D.register?'dial':'register'):!D.mail?'mail':!D.photos?'photos':!D.pipes?'pipes':!D.music?'music':!D.train?'train':!D.light?'light':!D.drawers?'drawers':!D.film?'film':'final'
-const locations={mail:0,photos:1,pipes:3,music:5,train:2,light:4,drawers:4,film:6,final:7,register:8,dial:8}
-function write(id,title,body){if(!useful[id])return say(body.replaceAll('<br>',' '),5300)
- const fresh=!N[id];N[id]=[title,body];save();dirty=true;updateProgress()
+const chapters=[
+ {name:'Chapter I',title:'A Letter for Nobody',list:chapterOne},{name:'Prologue',title:'The Register',list:['register','dial']},
+ {name:'Chapter II',title:'The Evening Local',list:['ticket','seats','lamp','levers']},{name:'Chapter III',title:'Tomorrow',list:['weights','rings','name']}
+]
+const chapter=()=>chapters.find(c=>c.list.some(k=>!D[k]))||chapters.at(-1),finished=()=>!!D.name
+// What the chapter is about. Where to look next is only shown when asked for.
+const quest=()=>finished()?'It is tomorrow':{register:'Open the keeper’s register',dial:'Set the tower going',ticket:'Board the evening local',seats:'Help the passengers remember',lamp:'Answer the light on the line',levers:'Clear the road to the bridge',weights:'Mend the bridge',rings:'Turn the engine',name:'Remember his name'}[goal()]||(!D.enter?'Find a way inside':!D.film?'Learn what Grandpa left behind':'Find the day the town lost')
+const goal=()=>D.dial?J.journeyIds.find(k=>!D[k])||'name':D.final?(D.register?'dial':'register'):!D.mail?'mail':!D.photos?'photos':!D.pipes?'pipes':!D.music?'music':!D.train?'train':!D.light?'light':!D.drawers?'drawers':!D.film?'film':'final'
+const locations={mail:0,photos:1,pipes:3,music:5,train:2,light:4,drawers:4,film:6,final:7,register:8,dial:8,...J.locations}
+function write(id,title,body){
+ if(stories.includes(id)){
+  const fresh=!N[id];N[id]=[title,body];save();dirty=true;progressed()
+  return panel(title,'<span class="stamp">Story page · '+pages()+' of '+stories.length+'</span><br><br>'+body+(fresh&&pages()===stories.length?'<br><br><b>Every page found.</b> They tell one story if you read them in order.':''),[['Close'],['Story pages',storyPages]])
+ }
+ if(!useful[id])return say(body.replaceAll('<br>',' '),5300)
+ const fresh=!N[id];N[id]=[title,body];save();dirty=true;if(fresh)progressed();updateProgress()
  panel(title,body,[['Close']]);if(fresh)say('Saved to clue book',1800)}
 function intro(){panel('A Letter for Nobody','<i>Dear Pip,<br>I’ve left the front door unlocked. Come home before the last train leaves. And whatever happens, don’t let them take down the clock.<br><br>Grandpa</i><br><br>Grandpa died seven years ago. This postcard was stamped this morning.',[['Explore the garden',()=>{state.started=true;save();closeBoard();if(!state.turned)document.body?.classList?.add('coach');say('Drag the island, or use the arrows below, to look behind the house.',6500)} ]])}
 // The hidden compartment uses the original catches without rewriting the house code.
@@ -558,7 +602,7 @@ function enterSecret(key){
  syncPhysical();dirty=true;save()
 }
 function finish(){panel('The missing day','“Pip, that morning the storm took the bridge with your train still on it. I turned the tower back one day. You made it home. But the town has been waking up on that same morning ever since.”',[['Listen closer',()=>panel('The second voice','My own voice comes through the static. “Grandpa, let them have tomorrow. Take me out of the clock’s register. As long as one person remembers me, I can find my way back.”',[['Turn the cylinder',()=>panel('Chapter I complete','<b>Bonus unlocked · The seventh delivery</b><br><br>A fresh postcard slides out of the model post office. It’s in my handwriting.<br><br><i>Dear Pip, this is the seventh time you’ve come home. This time, ask Mica who keeps sending the letters.</i><br><br>The post office lights up across the clouds.',[[state.delivered?'Read secret reply':'Bonus · The seventh delivery',secretLetter],['Climb the clock tower',()=>{closeBoard();travel(8)}],['Keep exploring',closeBoard],['Replay recording',finish]])]])]])}
-const actions={dial:'Set the clock',register:'Ring the bells',mail:'Try the catches',photos:'Arrange photos',pipes:'Turn the pipes',train:'Run the train',light:'Align mirrors',drawers:'Check drawers',music:'Play the keys',film:'Repair projector',final:'Light the town',bird:'Talk to Mica'}
+const actions={dial:'Set the clock',register:'Ring the bells',mail:'Try the catches',photos:'Arrange photos',pipes:'Turn the pipes',train:'Run the train',light:'Align mirrors',drawers:'Check drawers',music:'Play the keys',film:'Repair projector',final:'Light the town',bird:'Talk to Mica',...J.actions}
 const targets={
  mail:[mail,0,1.68,0,.46,.23,2.8],bird:[bird,0,.76,0,.56,.19,2.6],rear:[house,0,2,-1.72,pi,.12,3.4],
  address:[house,0,2.55,1.75,.08,.12,3.4],photos:[photos,0,0,0,1.47,.11,6.6],
@@ -570,34 +614,46 @@ const targets={
  drawers:[desk,0,.94,.4,1.67,.58,4.9],train:[train,0,.28,0,.38,1,4.8],
  shelf:[shelf,0,1.9,0,.15,.15,4.3],window:[win,0,0,0,1.42,.1,3.8],frame:[frame,0,0,0,1.5,.08,2.6]
 }
-const objectiveText={dial:'Restart the tower clock',register:'Open the register',mail:'Open the postbox',photos:'Restore the family album',pipes:'Fix the sink',music:'Wind the music box',train:'Run the railway',light:'Aim the mirror',drawers:'Unlock the desk',film:'Repair the projector',final:'Light the model town'}
-const related={dial:'timetable',register:'lectern',mail:'rear',photos:'chair',pipes:'recipe',music:'recipe',train:'quilt',drawers:'light',film:'reels'}
+const objectiveText={dial:'Restart the tower clock',register:'Open the register',mail:'Open the postbox',photos:'Restore the family album',pipes:'Fix the sink',music:'Wind the music box',train:'Run the railway',light:'Aim the mirror',drawers:'Unlock the desk',film:'Repair the projector',final:'Light the model town',...J.objectives}
+const related={...J.related,dial:'timetable',register:'lectern',mail:'rear',photos:'chair',pipes:'recipe',music:'recipe',train:'quilt',drawers:'light',film:'reels'}
 const tracker=$('#tracker'),action=$('#action'),zoomBar=$('#zoomBar')
-function nextStep(){
+const lookFor={address:'Read the house number',rear:'Look behind the house',chair:'Check the armchair',recipe:'Check the stove',quilt:'Look under the pillow',reels:'Check the film crates',lectern:'Read the register',timetable:'Read the timetable',...J.lookFor}
+// The one thing to do next: an unread clue first, then the puzzle it belongs to.
+function aim(){
  const id=goal()
- if(!D.mail&&N.rear&&!N.address)return ['Read the house number','Front plaque',0]
- if(!D.mail&&!N.rear)return ['Find the postbox code','Look behind the house',0]
- if(D.dial)return ['Prologue complete','Chapter II is on its way',8]
- if(D.register)return [N.timetable?'Restart the tower clock':'Read the timetable','Tower clock',8]
- if(D.final)return state.room===8?[N.lectern?'Ring the keeper’s name':'Read the register','Tower bells',8]:['Climb the clock tower','Wall clock · Workshop',7]
+ if(id==='mail'&&N.rear&&!N.address)return 'address'
+ const k=related[id]
+ return k&&!N[k]&&!D[k]&&lookFor[k]?k:id
+}
+function nextStep(){
  if(D.mail&&!D.enter)return ['Unlock the front door','House key ready',0]
- let k=related[id]
- if(k&&!N[k]&&['photos','pipes','music','train'].includes(id))
- return [{photos:'Check the armchair',pipes:'Check the stove',music:'Check the stove',train:'Look under the pillow'}[id],'Find a clue',foundAt[k]]
- return [objectiveText[id],N[k]?'Clue saved':'Explore',locations[id]]
+ if(finished())return ['Walk through the town','The story is complete',state.room]
+ const id=aim(),room=id===goal()?locations[id]:foundAt[id]
+ if(room===8&&state.room!==8&&D.final&&!D.dial)return ['Climb the clock tower','Wall clock · Workshop',7]
+ return [lookFor[id]||objectiveText[id],id===goal()?'Ready to solve':'Find a clue',room]
+}
+// Guidance is given once for each step, when the player asks for it.
+const stepKey=()=>D.mail&&!D.enter?'enter':aim(),guided=()=>state.nudge===stepKey()&&!finished()
+let stuckFor=0
+function progressed(){stuckFor=0;document.body.classList.remove('stuck')}
+function nudge(){
+ state.nudge=stepKey();state.hints=(state.hints||0)+1;progressed();save();closeBoard()
+ const [title,,room]=nextStep()
+ say(title+' · '+rooms[room],5000)
 }
 function updateProgress(){
- const [title,,i]=nextStep()
- // After the finale the tracker follows the Chapter II prologue instead.
- const list=D.final?['register','dial']:chapterOne,count=list.filter(k=>D[k]).length,part=D.final?'Prologue':'Chapter I'
- tracker.innerHTML='<span class="pips" aria-hidden="true">'+list.map(k=>'<i'+(D[k]?' class="on"':'')+'></i>').join('')+'</span><span class="next"><small>Next · '+count+'/'+list.length+'</small><strong>'+title+'</strong><small>'+rooms[i]+'</small></span>'
+ const {name:part,list}=chapter(),count=list.filter(k=>D[k]).length,[title,,i]=nextStep(),help=guided()
+ tracker.innerHTML='<span class="pips" aria-hidden="true">'+list.map(k=>'<i'+(D[k]?' class="on"':'')+'></i>').join('')+'</span><span class="next"><small>'+(help?'Next':part)+' · '+count+'/'+list.length+'</small><strong>'+(help?title:quest())+'</strong>'+(help?'<small>'+rooms[i]+'</small>':'')+'</span>'
+ document.body.classList.toggle('morning',finished())
+ document.body.classList.toggle('storm',state.room===12&&!finished())
+ document.body.classList.toggle('marks',!!state.marks)
  document.body?.classList?.toggle('dusk',!!state.dusk)
- tracker.title='Progress';tracker.setAttribute('aria-label',part+' progress '+count+' of '+list.length+'. '+title+' · '+rooms[i])
+ tracker.title='Progress';tracker.setAttribute('aria-label',part+' progress '+count+' of '+list.length+'. '+(help?title+' · '+rooms[i]:quest()))
 }
 function prize(id){
  const item=games[id][4]
  if(item)return [(held(item)?'In your bag':'Used')+' · '+item,kit[item][1]]
- return {register:['Register opened','Chapter II prologue'],dial:['Clock restarted','The evening local is coming'],light:['Journal · Illuminated ledger','Desk drawers · Study'],film:['Workshop unlocked','Journal · Dusk and dawn film'],final:['Recording unlocked','Bonus · The seventh delivery']}[id]
+ return {register:['Register opened','Chapter II prologue'],dial:['Clock restarted','The evening local is coming'],light:['Journal · Illuminated ledger','Desk drawers · Study'],film:['Workshop unlocked','Journal · Dusk and dawn film'],final:['Recording unlocked','Bonus · The seventh delivery'],...J.prizes}[id]
 }
 function reward(id){
  const [title,where]=prize(id),item=games[id][4]
@@ -606,9 +662,10 @@ function reward(id){
  msg.innerHTML=(item?icon(item):'<span aria-hidden="true">✦</span>')+'<div><strong>'+title+'</strong><small>'+where+'</small></div>'
 }
 tracker.onclick=()=>{
- let [title,what,i]=nextStep()
- let id=related[goal()]
- panel('Chapter progress','<b>'+title+'</b><br>'+rooms[i]+' · '+what+'<br><br>'+[...chapterOne,...(D.final?['register','dial']:[])].map(k=>'<span class="row">'+(D[k]?'✓ ':'○ ')+games[k][0]+(D[k]?'<small class="earned">'+prize(k).join(' · ')+'</small>':'')+'</span>').join(''),[['Return'],...(D.final?[['Replay ending',finish]]:id&&N[id]?[['Read related clue',()=>readNote(id)]]:[]),['Clue book',notes]])
+ const {name,title,list}=chapter(),left=list.filter(k=>!D[k]).length,row=k=>'<span class="row">✓ '+games[k][0]+'<small class="earned">'+prize(k).join(' · ')+'</small></span>'
+ const now=guided()?nextStep():null
+ panel('Chapter progress','<b>'+name+' · '+title+'</b><br>'+quest()+(now?'<br><small>'+now[0]+' · '+rooms[now[2]]+'</small>':'')+'<br><br>'+chapters.slice(0,chapters.indexOf(chapter())+1).flatMap(c=>c.list).filter(k=>D[k]).map(row).join('')+(left?'<span class="row">○ '+left+' still to find</span>':'')+'<span class="row">Story pages · '+pages()+' of '+stories.length+'</span>',
+  [['Return'],...(finished()?[['Read the ending again',endName]]:now?[]:[['Show me where to look',nudge]]),...(D.final?[['Replay Chapter I ending',finish]]:[]),['Clue book',notes]])
 }
 function updateMode(){
  cameraMoving()
@@ -645,6 +702,7 @@ function useFocus(){
  const id=focus.id
  if(id==='bird')return !state.started?intro():D.final?secretLetter():write(id,...clues[id])
  if(id==='clock'&&state.room===7&&D.final)return travel(8)
+ if(id==='grandpa'&&finished())return endName()
  if(id==='clock'&&D.film&&state.room!==7)return travel(7)
  if(games[id])return start(id)
  if(clues[id])write(id,...clues[id])
@@ -671,14 +729,15 @@ function distance(){const [a,b]=[...fingers.values()];return Math.hypot(a.client
 function go(i){
  const entering=i>0&&!D.enter;if(entering){if(!D.mail)return say('The door is locked. Try the red postbox.');if(selected!=='House key')return say('Select the house key first.');D.enter=true;state.items=state.items.filter(x=>x!=='House key')}
  if(i===7&&!D.film)return say('The attic projector hides the release.')
- closeBoard();state.room=i;angle=i?.75:.54;zones.forEach((g,j)=>g.visible=j===i)
- for(let [o,list] of [[floor,[0,1,2,3,4,5,6,7,8]],[photos,[1]],[chair,[2,4,5]],[desk,[4]],[win,[2,3,4,5,6,7]],[frame,[2,4]],[clock,[1,7]],[shelf,[2,4,6]],[chest,[5]],[rug,[1,2,4,5,7]]])o.visible=list.includes(i)
- left.children[0].material=mats.get([blue,blue,teal,blue,navy,teal,wood,navy,dark][i])
- for(const p of passages)p.visible=i!==8
+ closeBoard();state.room=i;angle=i===10?.42:i===12||i===9?.5:i?.75:.54;zones.forEach((g,j)=>g.visible=j===i)
+ for(let [o,list] of [[floor,[0,1,2,3,4,5,6,7,8,11]],[photos,[1]],[chair,[2,4,5]],[desk,[4]],[win,[2,3,4,5,6,7,11]],[frame,[2,4]],[clock,[1,7]],[shelf,[2,4,6]],[chest,[5]],[rug,[1,2,4,5,7,11]]])o.visible=list.includes(i)
+ left.children[0].material=mats.get([blue,blue,teal,blue,navy,teal,wood,navy,dark,blue,blue,wood,blue][i])
+ for(const p of passages)p.visible=i<8
  right.children[0].material=left.children[0].material
  $('h1').textContent=i?rooms[i]:'A Letter for Nobody'
- $('#brand span').textContent=i===8?'Chapter II · Prologue':'Chapter I'
- bag();save();if(i)say(entering?'House key used · Front door unlocked':i===1?'Tap a doorway or stairs · Rotate for more exits':rooms[i],1800)
+ $('#brand span').textContent=i===8?'Prologue':i===12?'Chapter III':i>8?'Chapter II':finished()?'Epilogue':'Chapter I'
+ sounds.room(i)
+ bag();save();if(i){if(entering)say('House key used · Front door unlocked',1800);else if(i===1&&!D.photos)say('Tap a doorway or stairs · Rotate for more exits',2200)}
 }
 function map(){if(view||focus)closeBoard();else if(outside())angle=.54;else angle=cos(az)>0?3.92:.75;dirty=true}
 const kit={
@@ -689,8 +748,8 @@ const kit={
  Bulb:['Bulb','Projector · Attic','train','<path fill="#ffd978" d="M18 33C17 26 10 25 10 16a14 14 0 0 1 28 0c0 9-7 10-8 17Z"/><path d="M18 37h12m-10 5h8M24 31V19l-4-4m4 4 5-5"/>'],
  Belt:['Belt','Projector · Attic','drawers','<ellipse cx="24" cy="23" rx="19" ry="14"/><path d="M5 23v7c0 17 38 17 38 0v-7M18 37v5m12-5v5"/>']
 }
-const useful={timetable:'Tower clock',lectern:'Tower bells',chart:'Tower bells',address:'Postbox',rear:'Postbox',recipe:'Music box',quilt:'Model railway',chair:'Family album',light:'Desk drawers',ledger:'Standing mirror',reels:'Projector',clock:'Workshop',film:'Workshop',bird:'Postbox'}
-const foundAt={timetable:8,lectern:8,chart:8,address:0,rear:0,recipe:3,quilt:5,chair:2,light:4,ledger:4,reels:6,clock:1,film:6,bird:0}
+const useful={...J.useful,timetable:'Tower clock',lectern:'Tower bells',chart:'Tower bells',address:'Postbox',rear:'Postbox',recipe:'Music box',quilt:'Model railway',chair:'Family album',light:'Desk drawers',ledger:'Standing mirror',reels:'Projector',clock:'Workshop',film:'Workshop',bird:'Postbox'}
+const foundAt={...J.foundAt,timetable:8,lectern:8,chart:8,address:0,rear:0,recipe:3,quilt:5,chair:2,light:4,ledger:4,reels:6,clock:1,film:6,bird:0}
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 48 48" class="tool">'+kit[k][3]+'</svg>'
 const held=k=>state.items.includes(k)
 const acquired=()=>Object.keys(kit).filter(k=>D[kit[k][2]])
@@ -715,13 +774,13 @@ function sketch(id){
 const links={
  mail:['rear','address'],photos:['mail','chair'],pipes:['photos','recipe'],
  music:['mail','pipes','recipe'],train:['music','quilt'],light:['train'],
- drawers:['light','train'],film:['drawers','reels'],final:['film','train'],register:['lectern','chart'],dial:['timetable','train']
+ drawers:['light','train'],film:['drawers','reels'],final:['film','train'],register:['lectern','chart'],dial:['timetable','train'],...J.links
 }
 function evidence(id){
  const names=['Kite','Egg','Nest','Wing']
  const stamps={2:'☀ Sun',4:'★ Star',6:'☾ Moon'}
  const strip=a=>'<div class="marks10">'+a.map(n=>'<b>'+n+'</b>').join('')+'</div>'
- if(!D[id]&&!N[id])return '<div class="missing10">'+({timetable:'Tower clock',lectern:'Tower lectern',chart:'Tower wall',rear:'Back of the house',address:'House plaque',chair:'Armchair',recipe:'Kitchen stove',quilt:'Bedroom pillow',reels:'Attic crates'}[id]||games[id]?.[0])+' · undiscovered</div>'
+ if(!D[id]&&!N[id])return '<div class="missing10">'+({timetable:'Tower clock',lectern:'Tower lectern',chart:'Tower wall',rear:'Back of the house',address:'House plaque',chair:'Armchair',recipe:'Kitchen stove',quilt:'Bedroom pillow',reels:'Attic crates'}[id]||J.names[id]||games[id]?.[0])+' · undiscovered</div>'
  let content
  if(id==='train')content='<div class="ticket9">'+trainNames.map((n,i)=>'<span><b>'+(routeOrder.indexOf(i)+1)+'</b> '+n+(stamps[i]?'<br><em>'+stamps[i]+'</em>':'')+'</span>').join('')+'</div>'
  else if(id==='mail')content=strip(delivery.map(n=>n+1))
@@ -730,7 +789,7 @@ function evidence(id){
  else if(id==='music')content=strip(melody.map(n=>n+1))
  else if(id==='drawers')content='<div class="draw10">'+Array.from({length:6},(_,i)=>'<span class="'+(drawersOpen.includes(i)?'open10':'')+'"></span>').join('')+'</div>'
  else if(id==='film')content=strip(framesShown)+games.film[5]
- else content=N[id]?.[1]||games[id][5]
+ else content=(D[id]?J.evidence(id):'')+(N[id]?.[1]||games[id][5])
  return '<section class="fact10"><small>'+ (games[id]?.[0]||N[id][0])+'</small>'+content+'</section>'
 }
 function compare(id){
@@ -742,13 +801,17 @@ function localNotes(){
  return notes()
 }
 function notes(){
- const match={timetable:'dial',lectern:'register',chart:'register',address:'mail',bird:'mail',rear:'mail',quilt:'train',recipe:'music',ledger:'light',chair:'photos',light:'drawers',reels:'film',clock:'film',film:'final'}
+ const match={...J.solves,timetable:'dial',lectern:'register',chart:'register',address:'mail',bird:'mail',rear:'mail',quilt:'train',recipe:'music',ledger:'light',chair:'photos',light:'drawers',reels:'film',clock:'film',film:'final'}
  const all=Object.keys(N).filter(id=>useful[id]).reverse()
  const ids=all.filter(id=>!D[match[id]])
  const old=all.filter(id=>D[match[id]])
  const archive=()=>panel('Filed clues','',[['Return',notes],...old.map(id=>[N[id][0],()=>readNote(id)])])
  // The current lead comes first, so it carries the primary style; Close sits last.
- panel('Clue book',ids.length?'':D.final?'':'No open leads.',[...(!D[goal()]?[[games[goal()][0]+' · Compare clues',()=>compare(goal())]]:[]),...(D.final?[[state.delivered?'Secret reply':'The seventh delivery',secretLetter]]:[]),...ids.map(id=>[N[id][0],()=>readNote(id)]),...(old.length?[['Filed clues',archive]]:[]),['Grandpa’s postcard',intro],['Close']])
+ panel('Clue book',ids.length?'':'No open leads.',[...(!D[goal()]&&links[goal()].length?[[games[goal()][0]+' · Compare clues',()=>compare(goal())]]:[]),...(pages()?[['Story pages · '+pages()+' of '+stories.length,storyPages]]:[]),...(D.final?[[state.delivered?'Secret reply':'The seventh delivery',secretLetter]]:[]),...ids.map(id=>[N[id][0],()=>readNote(id)]),...(old.length?[['Filed clues',archive]]:[]),['Grandpa’s postcard',intro],['Close']])
+}
+function storyPages(){
+ const found=stories.filter(id=>N[id])
+ panel('Story pages',found.map(id=>'<section class="fact10"><small>'+N[id][0]+'</small><span>'+N[id][1]+'</span></section>').join('')+(found.length<stories.length?'<div class="missing10">'+(stories.length-found.length)+' still out there</div>':''),[['Close'],['Clue book',notes]])
 }
 function readNote(id){
  const [title,body]=N[id]
@@ -772,11 +835,13 @@ function bag(){
 }
 $('#inventory').onclick=inventory
 $('#notes').onclick=localNotes
-$('#menu').onclick=()=>panel('The Town That Forgot',D.final?'Chapter II · Prologue · The Evening Local':'Chapter I · A Letter for Nobody',[['Continue'],['Chapter progress',()=>tracker.onclick()],['Clues',notes],['Controls',()=>panel('Controls','Drag or use the arrows to turn. Pinch or scroll to zoom. Tap a marker to look closer, then use the button below. The brass marker is your next step. Choose a tool, then tap the matching socket.<br><br>Keys · ← → turn · J journal · I tools · L markers · Esc back<br>In a puzzle · arrows move the ring · Enter presses',[['Close']])],['Replay arrival',()=>{go(0);arrival=viaduct.visible=true;depart=performance.now();document.body.classList.toggle('arriving',true)}],['Restart chapter',()=>panel('Clear chapter progress?','Your discoveries will be erased.',[['Cancel'],['Start over',reset]])]])
+$('#menu').onclick=()=>panel('The Town That Forgot',chapter().name+' · '+chapter().title,[['Continue'],['Chapter progress',()=>tracker.onclick()],['Clues',notes],[state.marks?'Hide object labels':'Show object labels',toggleTags],['Controls',()=>panel('Controls','Drag or use the arrows to turn. Pinch or scroll to zoom. Tap a dot or an object to look closer, then use the button below. Stuck? The hint button can mark your next step. Choose a tool, then tap the matching socket.<br><br>Keys · ← → turn · J journal · I tools · L labels · Esc back<br>In a puzzle · arrows move the ring · Enter presses',[['Close']])],['Replay arrival',()=>{go(0);arrival=true;viaduct.position.set(0,1.2,6.2);depart=performance.now();document.body.classList.toggle('arriving',true)}],['Restart chapter',()=>panel('Clear chapter progress?','Your discoveries will be erased.',[['Cancel'],['Start over',reset]])]])
 $('#hint').onclick=()=>{
- if(D.final&&(view==='mail'||D.dial))return state.delivered?secretReply():panel('The seventh delivery','The music box tells you which journeys matter. Look at the spaces between stops.',[['Keep looking'],['More guidance',()=>panel('Directions','Number the eight moves starting at 1. For each note, find that move and turn its compass direction into a postbox key.',[['Try it'],['Show solution',()=>panel('Secret code','North, north, south, east, south, south. Press 2 · 2 · 4 · 3 · 4 · 4.',[['Close']])]])]])
- let id=view||(focus&&games[focus.id]?focus.id:goal()),[a,b,c]=tips[id]
- panel(games[id][0],rooms[locations[id]]+' · '+a,[['Keep looking'],['More guidance',()=>panel('Guidance',b,[['Try it'],['Show solution',()=>panel('Solution',c,[['Close']])]])]])
+ if(finished()&&!view&&!focus)return endName()
+ if(D.final&&view==='mail')return state.delivered?secretReply():panel('The seventh delivery','The music box tells you which journeys matter. Look at the spaces between stops.',[['Keep looking'],['More guidance',()=>panel('Directions','Number the eight moves starting at 1. For each note, find that move and turn its compass direction into a postbox key.',[['Try it'],['Show solution',()=>panel('Secret code','North, north, south, east, south, south. Press 2 · 2 · 4 · 3 · 4 · 4.',[['Close']])]])]])
+ let id=view||(focus&&games[focus.id]&&!D[focus.id]?focus.id:goal()),[a,b,c]=tips[id]
+ progressed()
+ panel(games[id][0],rooms[locations[id]]+' · '+a,[['Keep looking'],...(view||guided()?[]:[['Mark it in the room',nudge]]),['More guidance',()=>{state.hints=(state.hints||0)+1;save();panel('Guidance',b,[['Try it'],['Show solution',()=>panel('Solution',c,[['Close']])]])}]])
 }
 const slots=Array.from({length:4},()=>{let b=document.createElement('button');b.className='slot';$('#bag').append(b);return b})
 const pieces=state.pieces
@@ -796,14 +861,14 @@ function resetMechanism(){
 }
 function start(id){
  if(id==='mail'&&D.final)return secretLetter()
- if(D[id])return id==='final'?finish():panel(games[id][0],evidence(id)+(id==='light'||id==='film'?'':games[id][5]),[['Return']])
+ if(D[id])return id==='final'?finish():id==='name'?endName():panel(games[id][0],evidence(id)+(id==='light'||id==='film'?'':games[id][5]),[['Return']])
  if(id==='drawers'&&!D.light)return write('ledger',...clues.ledger)
  if(id==='dial'&&!D.register)return say('The hands are locked fast. The register comes first.',3000)
  let missing=(needs[id]||[]).filter(k=>!held(k))
  if(missing.length)return say('Missing · '+missing.join(' + '),3000)
  view=id;pick=-1;zoom=1;dirty=true
  pieces[id]??=fresh(id)
- updateMode();save()
+ updateMode();save();journey.start(id)
  $('#notes').animate?.([{scale:'1',boxShadow:'0 0 0 0 #ffd477'},{scale:'1.13',boxShadow:'0 0 0 4px #ffd477'},{scale:'1',boxShadow:'0 0 0 7px transparent'}],950)
  const pending=(needs[id]||[]).filter(k=>!fitted[k])
  say(pending.length?'Select a tool in the bag, then tap its socket.':id==='final'&&state.dusk?'Dawn · Match the second frame':games[id][1],4100)
@@ -843,6 +908,7 @@ function clickFeedback(x,y){
 window.addEventListener('click',e=>{if(e.target.closest?.('button')&&e.target.closest('button')!==$('#sound'))clickFeedback(e.clientX,e.clientY)})
 function operate(key){
  let id=view,a=pieces[id]
+ if(slam&&id==='drawers'&&a.length>=3)return
  if(secretActive())return enterSecret(key)
  if(D[id])return
  if(id==='music'&&state.wound&&key==='tile5')return
@@ -860,6 +926,7 @@ function operate(key){
  if(!key.startsWith('tile'))return say(games[id][1])
  if(msg.textContent===games[id][1])say('')
  let i=Number(key.slice(4)),ok=false
+ if(J.journeyIds.includes(id))return operateJourney(id,i,a)
  pressed=i;pressView=id;pressTime=performance.now()
  if(id==='film'&&i===7){
   state.flipped=!state.flipped;dirty=true;save();tone(340)
@@ -902,9 +969,13 @@ function operate(key){
    if(!ok)return reject('The pendulum swings once and stops · Check the time')
   }
  }else if(id==='drawers'){
-  let k=a.indexOf(i);if(k>=0)a.splice(k,1);else a.push(i)
-  ok=a.length===3&&a.every(n=>drawersOpen.includes(n))
-  if(!ok&&a.length>=3)reject(new Set(a.map(n=>n>>1)).size!==3||a.length>3?'Leave just one drawer open per row.':'Check the emblem order in the ledger.')
+  const k=a.indexOf(i);if(k>=0)a.splice(k,1);else a.push(i)
+  ok=a.join('')===drawersOpen.join('')
+  if(!ok&&a.length>=3){
+   dirty=true;save();clearTimeout(slam)
+   slam=setTimeout(()=>{a.length=0;tone(92,.2);dirty=true;save()},420)
+   return reject('A catch springs. All three drawers slide shut.')
+  }
  }else{
   let solution=games[id][3]
   if(a.length>=solution.length)a.length=0
@@ -914,17 +985,22 @@ function operate(key){
   else say('')
  }
  dirty=true;syncPhysical();save()
- if(!ok)return
- D[id]=true
+ if(ok)solved(id)
+}
+let slam=0
+function solved(id){
+ D[id]=true;progressed()
  let [title,,,,item,body]=games[id]
  state.items=state.items.filter(k=>!needs[id]?.includes(k))
  if(item)state.items.push(item)
- N[id]=[({light:'Illuminated ledger',film:'Dusk and dawn film'})[id]||title,body];bag();save();chime()
+ N[id]=[({light:'Illuminated ledger',film:'Dusk and dawn film'})[id]||title,body];bag();save();id==='final'?0:chime()
  setTimeout(()=>{
-  if(view===id)closeBoard()
-  if(id==='final'){if(dlg.open)dlg.close();finish();return}
+  if(view===id&&id!=='final')closeBoard()
+  if(id==='final'){if(dlg.open)dlg.close();return townWakes()}
   if(id==='register'){if(dlg.open)dlg.close();prologueEnd();return}
-  if(id==='dial'){if(dlg.open)dlg.close();clockEnd();return}
+  if(id==='dial'){if(dlg.open)dlg.close();return trainArrives()}
+  if(id==='levers'){if(dlg.open)dlg.close();return toTheBridge()}
+  if(id==='name'){if(dlg.open)dlg.close();return crossing()}
   reward(id)
   if(item){
    slots[state.items.indexOf(item)]?.animate?.([{transform:'scale(1.25)',background:'#be8234'},{transform:'scale(1)'}],750)
@@ -932,6 +1008,7 @@ function operate(key){
  },480)
 }
 function tap(id){
+ if(show){show.skip=true;dirty=true;return}
  if(arrival)return arrive()
  if(id==='lid'&&state.wound)return toggleLid()
  if(view==='music'&&state.lidClosed)return say('Open the lid to play.')
@@ -944,12 +1021,13 @@ function tap(id){
  if(id==='home')return travel(1)
  if(id==='gardenGate')return travel(0)
  if(id==='up')return travel(5)
+ if(id.startsWith('to'))return travel(Number(id.slice(2)))
  if(id==='door')return travel(exits[state.room][0])
  if(id.startsWith('exit'))return travel(exits[state.room][Number(id.slice(4))])
 
  if(games[id])return start(id)
  if(clues[id])return write(id,...clues[id])
- say('Drag to look around · Tap a doorway to travel')
+ say('Drag to look around · Tap a dot to look closer')
 }
 canvas.onpointercancel=()=>{fingers.clear();drag=null;dirty=true}
 canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);drag=null;dirty=true;if(click){let k=identify(e.clientX,e.clientY);if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
@@ -957,12 +1035,13 @@ function turned(){if(!state.turned){state.turned=true;save()}document.body?.clas
 function rotate(i){if(view)return stepBack();turned();if(focus){focus.yaw=targets[focus.id][4]+i*.56;dirty=true;return}cameraMoving();angle+=i*pi/2;dirty=true;tone(180,.21)}
 document.querySelectorAll('.turn').forEach((b,i)=>b.onclick=()=>rotate(i?1:-1))
 window.addEventListener('keydown',e=>{if(dlg.open)return;if(arrival)return arrive()
+ if(show){show.skip=true;dirty=true;return}
  if(view&&/^Arrow/.test(e.key)){e.preventDefault();return moveCursor(...{ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key])}
  if(view&&cursorKey&&(e.key==='Enter'||e.key===' ')&&document.activeElement===document.body){e.preventDefault();const p=screenPoint(cursorKey);if(p)clickFeedback(p.x,p.y);tap(cursorKey);return}
 if(e.key==='Escape')stepBack();if(e.key==='+'||e.key==='=')setZoom(zoom*1.2);if(e.key==='-')setZoom(zoom/1.2);if(e.key==='ArrowRight')rotate(1);if(e.key==='ArrowLeft')rotate(-1);if(e.key==='j')localNotes();if(e.key==='i')inventory();if(e.key==='l')toggleTags();if(e.key==='m')map()})
 // Four cutaway walls. Only the far pair is shown from any camera angle.
 const south=group(scene,0,0,4,pi),east=group(scene,4,0,0,-pi/2)
-const exits=[[],[2,3,4],[1,3,4],[1,2,5],[1,7,2],[1,6,3],[5,1,4],[4,1,6],[7,7,7]]
+const exits=[[],[2,3,4],[1,3,4],[1,2,5],[1,7,2],[1,6,3],[5,1,4],[4,1,6],[7,7,7],[],[],[10,10,10],[]]
 const labels=[]
 function pin(parent,point,number,face){
  const el=document.createElement('button')
@@ -976,6 +1055,8 @@ function travel(i){
  if(!Number.isInteger(i)||i===state.room)return
  if(i===7&&!D.film)return say('Locked · Look for the attic projector.')
  if(i===8&&!D.final)return say('The tower is sealed until the town remembers.')
+ if(i===10&&!D.ticket)return say('The carriage door is locked. You need a punched ticket.')
+ if(i===11&&!D.lamp)return say('Nothing out there but dark, and a light that keeps blinking.')
  tone(262,.24);tone(392,.28,.09)
  go(i)
 }
@@ -1012,14 +1093,14 @@ motifs.Hour=motifs.clock;motifs.Wren=motifs.bird
 
 const targetNames={dial:'Tower clock',timetable:'Timetable',register:'Tower bells',lectern:'Register',chart:'Bell chart',bird:'Mica',rear:'Roof tiles',home:'Front door',mail:'Postbox',photos:'Family album',chair:'Armchair',recipe:'Stove',train:'Railway',pipes:'Sink',music:'Music box',quilt:'Pillow',light:'Mirror',drawers:'Desk',film:'Projector',final:'Model town',reels:'Film crates',clock:'Wall clock',shelf:'Bookshelf',frame:'Picture',window:'Window',atlas:'Painting',letters:'Letters',address:'House sign',ledger:'Ledger',desk:'Desk',chest:'Music box',up:'Stairs'}
 const hover=$('#hover')
-let showTags=true
-function toggleTags(){showTags=!showTags;dirty=true;say(showTags?'Markers shown':'Markers hidden',1350)}
+function toggleTags(){state.marks=!state.marks;save();updateProgress();dirty=true;say(state.marks?'Object labels shown':'Object labels hidden',1350)}
 const points=[
  [house,'address',0,2.62,1.75],[bird,'bird',0,1.6,0],[mail,'mail',0,2.65,0],[house,'rear',0,2,-1.8],
  [photos,'photos',0,1,0],[clock,'clock',0,.83,0],[chair,'chair',0,1.7,0],
  [sink,'pipes',0,2.45,0],[stove,'recipe',0,2.4,0],[train,'train',0,.74,0],
  [bed,'quilt',0,1.8,-1.6],[chest,'music',0,1.15,0],[mirror,'light',0,3,0],
- [desk,'drawers',0,1.48,.5],[projector,'film',0,2.15,0],[attic,'reels',2.68,1.37,1.55],[town,'final',0,2.95,0]
+ [desk,'drawers',0,1.48,.5],[projector,'film',0,2.15,0],[attic,'reels',2.68,1.37,1.55],[town,'final',0,2.95,0],
+ [win,'window',0,1.3,.2],[shelf,'shelf',0,3.5,.4],[frame,'frame',0,.7,.1]
 ].map(([o,id,x,y,z])=>{
  const b=document.createElement('button');b.className='spot';b.hidden=true
  b.onclick=()=>tap(id);$('#destinations').append(b)
@@ -1027,39 +1108,42 @@ const points=[
 })
 function marks(placed){
  for(let {o,id,b,p} of points){
- let visible=showTags&&!view&&!drag&&(D.register||id!=='dial'&&id!=='timetable')&&(id!=='address'||cos(az)>.3)&&(id!=='rear'||cos(az)<-.25)&&!(id==='chair'&&state.room!==2)
+ let visible=!view&&!drag&&!show&&!(N[id]&&stories.includes(id))&&(id!=='grandpa'||!D.name)&&(D.register||id!=='dial'&&id!=='timetable')&&(id!=='address'||cos(az)>.3)&&(id!=='rear'||cos(az)<-.25)&&!(id==='chair'&&state.room!==2)
  for(let a=o;visible&&a;a=a.parent)visible=a.visible
  if(!visible){b.hidden=true;continue}
- let v=p.clone().applyMatrix4(o.matrixWorld).project(cam)
+ // A dot sits on the object itself; a label hangs above it.
+ const t=targets[id],dotted=!state.marks&&!(guided()&&id===aim())&&t
+ let v=(dotted?new V(t[1],t[2],t[3]).applyMatrix4(t[0].matrixWorld):p.clone().applyMatrix4(o.matrixWorld)).project(cam)
  let x=Math.max(50,Math.min(w-50,(1+v.x)*w/2)),y=(1-v.y)*h/2
  const low=h-(h<560?66:142),high=w<721&&h>560?157:67
  y=Math.max(high,Math.min(low,y))
  let pos=[0,-44,44,-88,88].map(k=>y+k).find(k=>k>=high&&k<=low&&!placed.some(([X,Y])=>Math.abs(X-x)<65&&Math.abs(Y-k)<42))
  if(pos===undefined){b.hidden=true;continue}
  placed.push([x,pos]);b.hidden=false
- const done=D[id]||N[id];b.dataset.important=String(!done&&id===(related[goal()]&&!N[related[goal()]]?related[goal()]:goal()))
+ const done=D[id]||N[id];b.dataset.important=String(!done&&guided()&&(id===aim()||id==='clock'&&state.room===7&&D.final&&!D.dial))
  const label=(done?'✓ ':'')+targetNames[id]
  if(b.title!==label){
    b.title=label;b.setAttribute('aria-label',label);b.setAttribute('data-done',done?'yes':'no')
    b.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="'+motifs[id]+'"/></svg>'
   }
- b.style.transform='translate(-50%,-100%) translate('+Math.round(x)+'px,'+Math.round(pos)+'px)'
+ b.style.transform='translate(-50%,-50%) translate('+Math.round(x)+'px,'+Math.round(dotted?pos:pos-17)+'px)'
  }
 }
 
 function pins(){
  if(focus||view)return
  const placed=[]
- for(const {el,parent,point,number,face} of labels){
+ for(const {el,parent,point,number,face,gate:way} of labels){
   const room=state.room
-  const visible=(number!==-1||room===1)&&!view&&(face===garden?!room&&cos(az)>.28:face===hall?room===1&&sin(az)>.1:room&&face.visible&&parent.visible)
+  if(way){el.hidden=room!==way.from||!!show||way.to===9&&!D.dial||way.from===0&&cos(az)<.1;if(el.hidden)continue}
+  const visible=!!way||!show&&(number!==-1||room===1)&&!view&&(face===garden?!room&&cos(az)>.28:face===hall?room===1&&sin(az)>.1:room&&face.visible&&parent.visible)
   el.hidden=!visible
   if(!visible)continue
-  const i=number===-1?0:face===hall?5:face===garden?1:exits[room][number]
-  el.dataset.important=String(!D.final&&i===nextStep()[2])
-  if(el.dataset.room!==String(i)||i===7){
+  const i=way?way.to:number===-1?0:face===hall?5:face===garden?1:exits[room][number]
+  el.dataset.important=String(guided()&&i===nextStep()[2])
+  if(el.dataset.room!==String(i)||[7,10,11].includes(i)){
    el.dataset.room=i
-   el.textContent=(i===7&&!D.film?'◇ ':'')+rooms[i]
+   el.textContent=(i===7&&!D.film||i===10&&!D.ticket||i===11&&!D.lamp?'◇ ':'')+rooms[i]
   }
   let v=point.clone().applyMatrix4(parent.matrixWorld).project(cam)
   let x=Math.max(61,Math.min(w-61,(1+v.x)*w/2)),y=Math.max(w<721&&h>560?177:80,(1-v.y)*h/2)
@@ -1089,6 +1173,7 @@ for(let [wall,index] of [[south,1],[east,2]]){
  ball(passage,gold,.56,1.49,.27,.1)
  pin(passage,[0,3.7,0],index,wall);passages.push(passage)
  let cabinet=group(wall,-1.79,0,.53,0,index===1?'atlas':'letters')
+ const page=index===1?'atlas':'letters',spot=document.createElement('button');spot.className='spot';spot.hidden=true;spot.onclick=()=>tap(page);$('#destinations').append(spot);points.push({o:cabinet,id:page,b:spot,p:new V(0,2.6,0)})
  box(cabinet,wood,0,.7,0,2.92,1.34,.84)
  box(cabinet,oak,0,1.41,0,3.08,.14,.98)
  for(let j of [-1,1])for(let i of [0,1]){
@@ -1110,9 +1195,28 @@ disk(gate,gold,0,2.15,.22,.49)
 disk(gate,navy,0,2.15,.26,.4)
 ball(gate,gold,.68,1.34,.27,.115)
 pin(gate,[0,3.24,.1],-1,south)
+// One railway carriage, lit from inside.
+function carriageCar(p,x,j){
+ const car=group(p,x,0,0)
+ box(car,navy,0,.42,0,4,.24,1.54)
+ box(car,j===0?teal:0xa64034,0,1.25,0,3.86,1.55,1.45)
+ for(let s of [-1,1]){
+  for(let k of [-1.36,-.46,.46,1.36]){
+   box(car,wood,k,1.45,s*.74,.8,.85,.05)
+   box(car,light,k,1.45,s*.78,.68,.73,.045)
+   box(car,oak,k,1.56,s*.81,.7,.04,.03)
+  }
+  box(car,gold,0,.83,s*.74,3.89,.07,.07)
+  for(let k of [-1.3,1.3]){disk(car,navy,k,.21,s*.62,.38,.2);disk(car,gold,k,.21,s*.74,.17,.06)}
+ }
+ box(car,navy,0,2.1,0,4.09,.21,1.76)
+ box(car,blue,0,2.24,0,3.94,.16,1.45)
+ if(!j){box(car,gold,1.96,1.25,0,.09,1.36,1.3);ball(car,cream,2.1,1.39,0,.22)}
+ return car
+}
 // Flowering cliff edge, overhanging roof, dormer and gilded joinery
-for(let i=0;i<4;i++){
- let side=group(garden,0,0,0,i*pi/2)
+function cliff(ground){for(let i=0;i<4;i++){
+ let side=group(ground,0,0,0,i*pi/2)
  for(let j=0;j<11;j++){
  let x=j*.78-3.9
  let m=mesh(side,new T.DodecahedronGeometry(.7,0),[0x48556b,0x606580,0x747893][j%3],x,-.45,3.8)
@@ -1120,7 +1224,8 @@ for(let i=0;i<4;i++){
  ball(side,[0x63973d,0x80b54d,0x9fbd51][j%3],x,.07,4.01,.58,.24,.42)
  if(j%3===0)for(let k=0;k<5;k++)ball(side,k%2?0x47874b:0x88b54a,x+.09*sin(k*4),.03-k*.2,4.4,.125,.2,.092)
  }
-}
+}}
+cliff(garden)
 for(let j of [-1,1]){
  box(house,wood,j*1.14,3.84,1.95,2.82,.14,.19).rotation.z=-j*.53
  box(house,gold,j*1.14,3.89,2.06,2.81,.04,.028).rotation.z=-j*.53
@@ -1283,6 +1388,10 @@ function stamp(kind){return c=>{
  }}
 const engine=group(train,0,0,0,0,'train')
 box(engine,0xb94024,0,.14,0,.47,.19,.24);box(engine,navy,-.13,.28,0,.21,.16,.24);cyl(engine,gold,.14,.28,0,.055,.19)
+for(const [a,b] of switches){
+ const at=i=>[(i%3-1)*1.17,((i/3|0)-1)*.78],[x,z]=at(a),[X,Z]=at(b),way=group(train,(x+X)/2,.016,(z+Z)/2,Math.atan2(z-Z,X-x))
+ for(const k of [-.05,.05])box(way,dark,0,.006,k,Math.hypot(X-x,Z-z),.03,.03)
+}
 for(let i=0;i<9;i++){
  let x=(i%3-1)*1.17,z=((i/3|0)-1)*.78
  for(let k of [-1,1]){
@@ -1290,9 +1399,9 @@ for(let i=0;i<9;i++){
  if(i<6)box(train,dark,x+k*.065,.018,z+.39,.026,.03,.77)
  }
  let g=parts(train,'train',i,x,.075,z)
- let stop=box(g,gold,0,0,0,.91,.089,.54)
- nameplate(g,trainNames[i],0,.05,0,.83,.45,true)
- if([2,4,6].includes(i))art(g,.396,.061,.192,.201,.201,stamp(({2:1,4:2,6:0})[i]),true)
+ let stop=box(g,gold,0,0,0,.78,.089,.45)
+ nameplate(g,trainNames[i],0,.05,0,.71,.37,true)
+ if([2,4,6].includes(i))art(g,.34,.061,.16,.19,.19,stamp(({2:1,4:2,6:0})[i]),true)
  railStops.push({g,stop})
 }
 const optical=group(mirror,0,2,.145,0,'light')
@@ -1315,11 +1424,12 @@ const branch=box(optical,light,-.41,.31,.145,.024,.213,.02)
 branch.name=splitter.name
 box(optical,light,-.66,.41,.14,.21,.017,.02)
 const jewel=mesh(optical,new T.OctahedronGeometry(.146),0x62eeee,-.85,.41,.16)
+box(desk,dark,0,.46,.1,2.1,.9,.9)
 for(let i=0;i<6;i++){
- const x=i%2?1.48:-1.48,y=.751-(i/2|0)*.284
+ const x=i%2?.51:-.51,y=.751-(i/2|0)*.284
  let g=parts(desk,'drawers',i,x,y,.55)
- box(g,wood,0,0,-.23,.804,.272,.53)
- box(g,oak,0,0,.048,.76,.247,.032)
+ box(g,wood,0,0,-.23,.98,.272,.53)
+ box(g,oak,0,0,.048,.95,.25,.032)
  ball(g,gold,0,0,.09,.061)
  art(g,i%2?.22:-.22,0,.073,.233,.233,stamp([0,1,2,1,2,0][i]))
  pulls.push(g)
@@ -1373,7 +1483,7 @@ const activeMachine={
  music:[chest,0,.82,0,.63,1.12,2.55],
  train:[train,0,.08,0,.22,1.42,4.12],
  light:[mirror,0,2,.2,.73,.035,2.66],
- drawers:[desk,0,.66,.6,pi/2,.035,4.12],
+ drawers:[desk,0,.52,.6,pi/2,.035,2.34],
  film:[projector,0,1.03,.45,.22,.09,3.24],
  final:[town,0,.32,0,.22,1.25,4.55]
 }
@@ -1391,7 +1501,7 @@ function paintParts(ease,now){
   g.visible=!fitted[k]
   g.scale.setScalar(selected===k?1.2:1)
  }
- if(outside())catches.forEach((m,i)=>{
+ if(!state.room)catches.forEach((m,i)=>{
   const lit=view==='mail'&&down&&pressed===i
   m.parent.position.z=ease(m.parent.position.z,lit?.444:.465)
   m.material=mats.get(lit?light:navy)
@@ -1461,7 +1571,8 @@ function paintParts(ease,now){
  phasePlate.forEach((m,i)=>m.visible=i===Number(state.dusk))
  const a=pieces.final||fresh('final')
  townLights.forEach(({g,lantern,pane},i)=>{
- lantern.material=pane.material=mats.get(a[i]?light:navy)
+ const lit=lightWave===null?a[i]:routeOrder.indexOf(i)<=lightWave
+ lantern.material=pane.material=mats.get(lit?light:navy)
  g.position.y=ease(g.position.y,down&&pressed===i?-.12:0)
  })
  }
@@ -1471,30 +1582,14 @@ function paintParts(ease,now){
 const viaduct=group(scene,0,1.2,6.2),local=group(viaduct,0,.13,0)
 for(let z of [-.52,.52])box(viaduct,navy,0,0,z,70,.09,.12)
 for(let j=-40;j<=40;j++)box(viaduct,wood,j*.68,-.1,0,.21,.12,1.65)
-for(let j=0;j<3;j++){
- let car=group(local,-j*4.15,0,0)
- box(car,navy,0,.42,0,4,.24,1.54)
- box(car,j===0?teal:0xa64034,0,1.25,0,3.86,1.55,1.45)
- for(let s of [-1,1]){
-  for(let k of [-1.36,-.46,.46,1.36]){
-   box(car,wood,k,1.45,s*.74,.8,.85,.05)
-   box(car,light,k,1.45,s*.78,.68,.73,.045)
-   box(car,oak,k,1.56,s*.81,.7,.04,.03)
-  }
-  box(car,gold,0,.83,s*.74,3.89,.07,.07)
-  for(let k of [-1.3,1.3]){disk(car,navy,k,.21,s*.62,.38,.2);disk(car,gold,k,.21,s*.74,.17,.06)}
- }
- box(car,navy,0,2.1,0,4.09,.21,1.76)
- box(car,blue,0,2.24,0,3.94,.16,1.45)
- if(!j){box(car,gold,1.96,1.25,0,.09,1.36,1.3);ball(car,cream,2.1,1.39,0,.22)}
-}
+for(let j=0;j<3;j++)carriageCar(local,-j*4.15,j)
 const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 // The arrival clock starts on the first drawn frame, so slow devices still see the whole ride.
-let arrival=!state.started&&!state.done.mail&&!reduce,depart=0,ambientTime=0,ambientTick=-1
+let arrival=!state.started&&!state.done.mail&&!reduce,depart=0,ambientTime=0
 viaduct.visible=arrival
 function arrive(){
  if(!arrival)return
- arrival=false;dirty=true;viaduct.visible=false;document.body?.classList?.toggle('arriving',false)
+ arrival=false;dirty=true;document.body?.classList?.toggle('arriving',false)
  intro()
 }
 $('#skip').onclick=arrive
@@ -1539,14 +1634,17 @@ function breeze(now){
   trees.forEach((g,i)=>g.rotation.z=.046*sin(t*1.27+i))
   minHand.rotation.z=-Math.floor(t)*pi/30
   pend.rotation.z=.19*sin(t*pi)
-  if(!muted&&audio&&Math.floor(t)!==ambientTick){
-   ambientTick=Math.floor(t)
-   if(state.room===1||state.room===7)tone(analogTick(),.06,0,.016)
-   else if(ambientTick%6===0){tone([988,392,330,587,494,262,294,196,175][state.room],1.8,0,.013);tone(659,1.2,.29,.009)}
-  }
+  journey.ambient(t,{room:state.room,D})
  }
 }
-function analogTick(){return ambientTick%2?790:586}
+// Sound and gentle help follow the clock, not the frame rate, and rest when the player does.
+const sounds=ambience({tone,context:()=>audio,muted:()=>muted})
+stopSounds=sounds.stop
+setInterval(()=>{
+ if(document.hidden||arrival||performance.now()-lastInput>45000)return
+ sounds.tick(state.room,{lullaby:D.music?melody.map(i=>[262,294,330,392,440][i]*2):null,storm:!D.name})
+ if(!dlg.open&&!show&&!finished()&&!guided()&&++stuckFor===150){document.body.classList.add('stuck');say('Need a nudge? The lamp at the top can help.',5000)}
+},1000)
 
 
 // ── Chapter II prologue · the clock tower ──────────────────────────
@@ -1630,20 +1728,78 @@ function paintTower(ease,now){
  if(D.dial&&!reduce){pendulum.rotation.z=.22*sin(now*.0032);dirty=true}
 }
 function clockEnd(){
- panel('The evening local','The pendulum catches. Somewhere below, gears that have waited seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>From the garden comes a whistle. The evening local is crossing the bridge, on time.<br><br>A carriage door opens. Footsteps on the platform. A voice you have not heard since you were small.<br><br><i>“Pip? You kept my clock running.”</i>',[['To be continued',closeBoard],['Read it again',clockEnd]])
+ panel('The evening local','The pendulum catches. Somewhere below, gears that have waited seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>From the garden comes a whistle. The evening local is crossing the bridge, on time.<br><br>A carriage door opens. Footsteps on the platform. A voice you have not heard since you were small.<br><br><i>“Pip? You kept my clock running.”</i>',[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard],['Read it again',clockEnd]])
 }
 function prologueEnd(){
- panel('Chapter II · The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip · returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa ·</i><br><br>Below you, every clock in town stops at once. The tower falls silent.',[['Look around',closeBoard],['Read it again',prologueEnd]])
+ panel('The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip · returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa ·</i><br><br>Below you, every clock in town stops at once. The tower falls silent.',[['Look around',closeBoard],['Read it again',prologueEnd]])
+}
+
+// ── Chapters II and III ────────────────────────────────────────────
+// Where the train stands behind the garden, or null when it is somewhere else.
+let trainHere=D.name||D.dial&&!D.ticket?5.4:null,lightWave=null
+const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
+const mat=c=>{if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return mats.get(c)}
+const journey=J.build({T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,zones:zones.slice(9),car:carriageCar,cliff,
+ c:{navy,blue,wood,oak,dark,gold,light,cream,teal,red:0xb94024,steel:0x9aa7ad,dim:0x5a4a2c}})
+Object.assign(targets,journey.targets);Object.assign(activeMachine,journey.machines);Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
+for(const [o,id,x,y,z] of journey.spots){
+ const b=document.createElement('button');b.className='spot';b.hidden=true
+ b.onclick=()=>tap(id);$('#destinations').append(b)
+ points.push({o,id,b,p:new V(x,y,z)})
+}
+for(const gate of [...journey.gates,{parent:garden,point:[-3.2,3.6,-3.6],from:0,to:9}]){pin(gate.parent,gate.point,0,null);labels.at(-1).gate=gate}
+function paintJourney(ease,now){
+ if(state.room<9)return
+ journey.paint(ease,now,{room:state.room,D,view,focus:focus?.id,pieces,pick,az,again:()=>{dirty=true},
+  beep:([a,b])=>tone(640,(b-a)*.28,0,.03),
+  seen(){if(N.flashes)return;N.flashes=clues.flashes;progressed();save();say('Your journal has the flashes written down.',4000)}})
+}
+function operateJourney(id,i,a){
+ const result=journey.operate(id,i,a,{tone,pick:v=>v===undefined?pick:(pick=v)})
+ dirty=true;save()
+ if(typeof result==='string')return reject(result)
+ if(result)return solved(id)
+ const note=journey.progress(id,a);if(note)say(note,2200)
+}
+// The town lights up along the railway, then the last train passes behind the house.
+function townWakes(){
+ let last=-1
+ play(3600,t=>{
+  lightWave=Math.floor(t*11);const step=Math.min(8,lightWave)
+  if(step>last){last=step;tone([262,294,330,392,440,523,587,659,784][step],1.1,0,.06)}
+ },()=>{
+  lightWave=null;go(0);trainHere=-26
+  whistle();play(6400,t=>{trainHere=-26+58*t},()=>{trainHere=null;finish()})
+ })
+}
+function whistle(){for(const f of [587,740,880]){tone(f,.35,0,.03);tone(f,1.1,.45,.03)}}
+const rollIn=t=>5.4-34*(1-t)**3
+function trainArrives(){go(0);whistle();play(5200,t=>{trainHere=rollIn(t)},clockEnd)}
+function toTheBridge(){
+ go(10);whistle()
+ play(2600,()=>{},()=>{go(12);bridgeStart()})
+}
+function bridgeStart(){
+ panel('Chapter III · Tomorrow','The rails stop at the water. Rain, a broken bridge, and an engine turned the wrong way with nothing written on her side.<br><br>The driver climbs down. He is exactly as tall as you remember, which is wrong, because you have grown.<br><br><i>“Pip,” he says. “I’ve been trying to get you home on this train for seven years. I never once thought to ask you to help.”</i>',[['Step down']])
+}
+function crossing(){
+ go(12);whistle()
+ play(5200,t=>{journey.setCross(t*t*1.15);const sky=document.body.classList;sky.toggle('morning',t>.45);sky.toggle('storm',t<=.45)},()=>{journey.setCross(0);go(0);trainHere=rollIn(0);play(4200,t=>{trainHere=rollIn(t)},endName)})
+}
+function endName(){
+ panel('Wren','He reads the plate twice, the way you read a postcard.<br><br><i>“Wren,” he says. “That’s me, isn’t it? It’s on the front of the house.”</i><br><br>The clock forgets every name it hears spoken. In seven years, nobody had thought to write his down.',[['Sit with him',()=>
+  panel('The day he kept','<i>“I turned the tower back one day so your train would never reach the water. It worked. But a day has to come from somewhere, and I took the next one.<br><br>It was the day you were meant to say goodbye to me. I thought I was sparing you that. I was only keeping you there.”</i><br><br>The rain has stopped. The train is slowing down.',[['Say goodbye',()=>
+   panel('Tomorrow','You say it. It takes a long time, and then it is said.<br><br>In the morning there is no postcard. Mica does not come up the path. You worry for a moment, and then you work it out and start to laugh.<br><br>The post only comes on Thursdays. It is Friday.'+(pages()===stories.length?'<br><br>You put the eight pages in order on the kitchen table. On the back of the last one, in your own handwriting: <i>Dear Pip, you can stop writing now.</i>':'')+'<br><br><small>The End · Story pages '+pages()+' of '+stories.length+(state.delivered?' · Secret delivery found':'')+(state.hints?'':' · No hints used')+'</small>',[['Walk through the town',closeBoard],['Read it again',endName]])]])]])
 }
 
 // Test hook. Playwright sets window.__BW_TEST__ before load to drive the game
 // through real pointer events at positions the scene reports, not guessed pixels.
 if(window.__BW_TEST__)window.bellweather={
- idle:()=>!dirty&&!travelling&&!arrival,
+ idle:()=>!dirty&&!travelling&&!arrival&&!show,
  where:()=>({room:state.room,view,focus:focus?.id||'',cursor:cursorKey}),
  save:()=>JSON.parse(JSON.stringify(state)),
  locate:screenPoint
 }
-if(state.started||D.mail)viaduct.visible=arrival=false
+if(state.started||D.mail)arrival=false
 else if(reduce)intro()
 go(state.room);frameLoop()
