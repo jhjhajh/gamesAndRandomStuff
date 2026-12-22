@@ -214,7 +214,10 @@ export function build(k){
  stub(table,pi,1.3,1.55,.05);stub(table,pi/3,1.3,1.55,.05)
  const rings=[[1.28,.88,0x315677],[.86,.47,0x23595a],[.45,0,0xa54423]].map(([r,inner,color],i)=>{
   const g=parts(table,'rings',i,0,.06+i*.05,0);cyl(g,C.gold,0,0,0,r,.05,r,40);cyl(g,color,0,.01,0,r-.03,.05,r-.03,40)
-  stub(g,pi,inner,r,.05);stub(g,pi/3,inner,r,.05);return keep(g)
+  stub(g,pi,inner,r,.05);stub(g,pi/3,inner,r,.05)
+  // All the slices of a disc meet at its centre, where a tap could slip through.
+  if(i===2)hits.push([g,.03,.04,.02,.46,.05,.42])
+  return keep(g)
  })
  const scale=group(bridge,2,.12,1.7,0,'weights')
  box(scale,C.wood,0,.08,-.5,1.1,.16,.7);box(scale,C.wood,0,1.35,-.5,.2,2.5,.2);disk(scale,C.gold,0,2.55,-.36,.16,.08)
