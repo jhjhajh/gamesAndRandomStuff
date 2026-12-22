@@ -41,6 +41,16 @@ body.dusk{
   radial-gradient(55% 40% at 80% 82%,rgba(255,206,150,.55),transparent 70%),
   linear-gradient(180deg,#3e4c6e 0%,#8a7b8f 48%,#e7b48b 100%);
 }
+body.storm{
+ background:
+  radial-gradient(60% 40% at 70% 20%,rgba(120,140,170,.45),transparent 70%),
+  linear-gradient(180deg,#26324a 0%,#46546c 52%,#7d8796 100%);
+}
+body.morning{
+ background:
+  radial-gradient(60% 50% at 78% 14%,rgba(255,236,190,.95),transparent 70%),
+  linear-gradient(180deg,#a9d3e6 0%,#d9ecea 46%,#fbeccd 100%);
+}
 [hidden]{display:none!important}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:-.02em;margin:0}
@@ -67,8 +77,8 @@ header{position:fixed;top:var(--edge);left:var(--side);max-width:min(380px,calc(
 #brand{margin:0 0 2px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
 #brand span{color:var(--brass-ink);margin-left:.5em}
 h1{font-size:clamp(24px,2.4vw,34px);line-height:1.1;color:var(--ink);text-shadow:0 1px 0 rgba(255,255,255,.5)}
-body.dusk header h1,body.dusk #brand{color:#fff7ea;text-shadow:0 1px 8px rgba(30,30,60,.4)}
-body.dusk #brand span{color:var(--brass-soft)}
+body:is(.dusk,.storm):not(.morning) header h1,body:is(.dusk,.storm):not(.morning) #brand{color:#fff7ea;text-shadow:0 1px 8px rgba(30,30,60,.4)}
+body:is(.dusk,.storm):not(.morning) #brand span{color:var(--brass-soft)}
 
 #tracker{
  pointer-events:auto;margin-top:12px;display:flex;align-items:center;gap:12px;
@@ -147,6 +157,7 @@ body:has(#action:not([hidden])) #message{bottom:calc(var(--foot) + 132px)}
 .destination:before{content:"";position:absolute;inset:-7px -2px}
 .destination[data-important=true]{background:var(--ink);color:var(--paper)}
 
+/* Objects wear a small dot until the player asks for labels or for help. */
 .spot{width:34px;height:34px;padding:0;color:var(--ink);background:var(--paper)}
 .spot svg{width:22px;height:22px;stroke-width:2.6}
 .spot:before{content:"";position:absolute;inset:-6px}
@@ -155,6 +166,12 @@ body:has(#action:not([hidden])) #message{bottom:calc(var(--foot) + 132px)}
 .spot[data-important=true]{background:var(--brass);color:#fff;animation:beckon 2.4s ease-in-out infinite}
 @media(hover:hover){.spot:hover{background:#fff;color:var(--ink)}}
 @keyframes beckon{50%{box-shadow:0 0 0 7px rgba(181,119,47,.18),var(--shadow)}}
+body:not(.marks) .spot:not([data-important=true],:hover,:focus-visible){background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body:not(.marks) .spot:not([data-important=true],:hover,:focus-visible) svg{opacity:0}
+body:not(.marks) .spot:not([data-important=true],:hover,:focus-visible):after{left:50%;top:50%;bottom:auto;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;transform:none;background:var(--paper);border:3px solid var(--ink);box-shadow:0 1px 5px rgba(31,43,51,.35)}
+body:not(.marks) .spot[data-done=yes]:not(:hover,:focus-visible):after{opacity:.45}
+.stuck #hint{background:var(--brass);color:#fff;animation:beckon 2s ease-in-out infinite}
+.cinema :is(nav,header,footer,#destinations,#message,.bar,#lidToggle,#action,#tracker,#zoomBar){display:none!important}
 #destinations[inert]{opacity:0;pointer-events:none}
 .working #destinations{display:none}
 #world[aria-busy=true]{cursor:progress}

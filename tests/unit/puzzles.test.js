@@ -47,13 +47,14 @@ test('lullaby is the postbox code between inlet and outlet, reversed',()=>{
   assert.deepEqual(P.melody,[P.pressure[0]-1,...P.delivery,P.pressure[1]-1].reverse())
 })
 
-test('the pocket line has exactly one valid route',()=>{
-  const routes=[]
+test('the pocket line offers eight ways home and accepts exactly one',()=>{
+  const routes=[];let all=0
   const walk=path=>{
-    if(path.length===9)return P.trainOk(path)&&routes.push(path)
-    for(let j=0;j<9;j++)if(!path.includes(j)&&P.adjacent(path.at(-1),j))walk([...path,j])
+    if(path.length===9){if(path[8]===8){all++;if(P.trainOk(path))routes.push(path)}return}
+    for(let j=0;j<9;j++)if(!path.includes(j)&&(j!==8||path.length===8)&&P.adjacent(path.at(-1),j))walk([...path,j])
   }
   walk([0])
+  assert.equal(all,8,'a guess is one in eight')
   assert.deepEqual(routes,[P.routeOrder])
   assert.deepEqual([0,...P.solutions.train],P.routeOrder)
 })
@@ -106,4 +107,46 @@ test('tower clock shows when the evening local reached the bridge',()=>{
   const a=P.freshPieces('dial');for(const k of P.solutions.dial)if(k<2)a[k]=(a[k]+1)%12
   assert.deepEqual(a,P.dialAnswer)
   assert.equal(P.solutions.dial.at(-1),2,'pull the chain last')
+})
+
+// ── Chapters II and III ──
+const every=(n,k)=>Array.from({length:k**n},(_,m)=>Array.from({length:n},(_,i)=>Math.floor(m/k**i)%k))
+
+test('evening ticket: the stamped stations are Mill, Pier and Hill, between Start and Home',()=>{
+  assert.deepEqual(P.ticketHoles.map(i=>P.trainNames[i]),['Start','Mill','Pier','Hill','Home'])
+  assert.equal(every(9,2).filter(a=>P.journeyOk('ticket',a)).length,1)
+})
+
+test('passengers: the clipboard allows one seating, and it spells the lane',()=>{
+  const [Wilf,Rosa,Edda,Nils,Pip]=[0,1,2,3,4]
+  const fits=a=>{const at=who=>a.indexOf(who);return at(Nils)-at(Rosa)===2&&at(Edda)===at(Rosa)+1&&at(Pip)===4&&Math.abs(at(Wilf)-at(Pip))>1}
+  assert.deepEqual(permutations([0,1,2,3,4]).filter(fits),[P.seating])
+  assert.equal(P.keeperName,'WREN')
+  assert.ok(game.includes("'17 • WREN'"),'the name is on the front of the house')
+})
+
+test('signal lamp: every letter on the wheels has its own code',()=>{
+  assert.equal(new Set([...P.letters].map(c=>P.morse[c])).size,8)
+  for(const c of P.signalWord+P.keeperName)assert.ok(P.letters.includes(c))
+})
+
+test('levers: the road can be set, but never without a detour',()=>{
+  const seen=new Map([['00000',0]]),queue=[[0,0,0,0,0]]
+  while(queue.length){const a=queue.shift();for(let i=0;i<5;i++)if(P.leverFree(a,i)){const b=a.slice();b[i]^=1;if(!seen.has(b.join(''))){seen.set(b.join(''),seen.get(a.join(''))+1);queue.push(b)}}}
+  assert.equal(seen.get(P.leverGoal.join('')),9)
+  const a=P.freshPieces('levers');for(const i of P.solutions.levers){assert.ok(P.leverFree(a,i),'lever '+(i+1));a[i]^=1}
+  assert.deepEqual(a,P.leverGoal)
+})
+
+test('bridge scale: one way to hang every case',()=>assert.equal(every(5,3).filter(P.weightsOk).length,1))
+
+test('known routes solve the new machines and none starts solved',()=>{
+  const move={ticket:(a,i)=>{a[i]^=1},lamp:(a,i)=>{a[i]=(a[i]+1)%8},name:(a,i)=>{a[i]=(a[i]+1)%8},weights:(a,i)=>{a[i]=(a[i]+1)%3},rings:P.turnRing}
+  for(const [id,step] of Object.entries(move)){
+    const a=P.freshPieces(id);assert.ok(!P.journeyOk(id,a),id)
+    for(const i of P.solutions[id])step(a,i)
+    assert.ok(P.journeyOk(id,a),id)
+  }
+  const s=P.freshPieces('seats');for(let k=0;k<P.solutions.seats.length;k+=2){const [i,j]=P.solutions.seats.slice(k);[s[i],s[j]]=[s[j],s[i]]}
+  assert.ok(P.journeyOk('seats',s))
 })

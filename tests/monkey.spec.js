@@ -12,6 +12,8 @@ for(const [name,state] of [
   ['new game',{room:0,done:{}}],
   ['late game',{room:7,done:Object.fromEntries(chapterOne.slice(0,9).map(k=>[k,true])),dusk:true,items:['Prism']}],
   ['tower',{room:8,done:Object.fromEntries(chapterOne.map(k=>[k,true])),dusk:true}],
+  ['carriage',{room:10,done:Object.fromEntries([...chapterOne,'register','dial','ticket'].map(k=>[k,true])),dusk:true}],
+  ['bridge',{room:12,done:Object.fromEntries([...chapterOne,'register','dial','ticket','seats','lamp','levers'].map(k=>[k,true])),dusk:true}],
 ]){
   test('random play keeps the game sound · '+name,async({page,baseURL},info)=>{
     test.skip(info.project.name!=='laptop','one viewport is enough for random play')
@@ -26,7 +28,7 @@ for(const [name,state] of [
       expect(s,'save after step '+step).toBeTruthy()
       expect(s.done&&typeof s.done,'done map').toBe('object')
       expect(Array.isArray(s.items),'items list').toBe(true)
-      expect(s.room>=0&&s.room<=8,'room '+s.room).toBe(true)
+      expect(s.room>=0&&s.room<=12,'room '+s.room).toBe(true)
     }
     for(let step=0;step<STEPS;step++){
       const roll=rand()

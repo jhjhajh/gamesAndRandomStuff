@@ -32,3 +32,13 @@ test('clock tower at dusk',async({page,baseURL},info)=>{
   await page.goto(baseURL);await settle(page,g)
   await expect(page).toHaveScreenshot('tower.png',shot)
 })
+
+test('the station and the bridge',async({page,baseURL},info)=>{
+  const g=driver(page,info),done=k=>Object.fromEntries([...chapterOne,...k].map(k=>[k,true]))
+  await seed(page,{room:9,done:done(['register','dial']),dusk:true})
+  await page.goto(baseURL);await settle(page,g)
+  await expect(page).toHaveScreenshot('station.png',shot)
+  await page.evaluate(d=>{const s=JSON.parse(localStorage.getItem('bellweather-1'));localStorage.setItem('bellweather-1',JSON.stringify({...s,room:12,done:d}))},done(['register','dial','ticket','seats','lamp','levers']))
+  await page.reload();await settle(page,g)
+  await expect(page).toHaveScreenshot('bridge.png',shot)
+})

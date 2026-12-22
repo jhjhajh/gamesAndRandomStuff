@@ -61,6 +61,23 @@ test('tower puzzle fits a small phone',async({page,baseURL},info)=>{
   for(let i=0;i<6;i++)expect(await page.evaluate(k=>window.bellweather.locate(k),'tile'+i),'bell '+i+' can be tapped').not.toBeNull()
 })
 
+test('new machines fit a small phone',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','sized explicitly')
+  await page.setViewportSize({width:360,height:640})
+  const g=driver(page,info),before=[...chapterOne,'register','dial']
+  const list=[['ticket','Ticket machine',9,9],['seats','Passengers',10,5],['lamp','Signal repeater',10,4],['levers','Lever frame',11,5],['weights','Bridge scale',12,5],['rings','Turntable',12,3],['name','Nameplate',12,4]]
+  await page.goto(baseURL)
+  for(const [i,[id,name,room,parts]] of list.entries()){
+    const done=Object.fromEntries([...before,...list.slice(0,i).map(l=>l[0])].map(k=>[k,true]))
+    await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({room,done,pieces:{},items:[],notes:{},physical:true,v8:true,linked:true,fitted:{},started:true,turned:true,dusk:true}))
+    await page.reload();await g.idle()
+    await g.press(name);await g.click(page.locator('#action'));await g.idle()
+    expect(await problems(page),id).toEqual([])
+    const at=await page.evaluate(n=>Array.from({length:n},(_,i)=>window.bellweather.locate('tile'+i)),parts)
+    for(const [k,p] of at.entries())expect(p,id+' part '+k+' can be tapped').not.toBeNull()
+  }
+})
+
 test('no accessibility violations in the room, a puzzle and every panel',async({page,baseURL},info)=>{
   const g=driver(page,info)
   await seed(page,{room:1,done:{mail:true,enter:true},items:['Reel']})
