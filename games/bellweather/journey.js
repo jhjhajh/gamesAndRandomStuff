@@ -13,6 +13,8 @@ export const rooms=[
  {name:'Signal box',part:'Chapter II',angle:.75,props:['floor','win'],wall:0x7a3f37,exits:[CARRIAGE],needs:'lamp',locked:'Nothing out there but dark, and a light that keeps blinking.',bed:['bandpass',380,.9,.024]},
  {name:'The bridge',part:'Chapter III',open:true,angle:.5,needs:'levers',bed:['lowpass',640,.5,.058]}
 ]
+// Where the signs lead. build() says where each of them stands, in the same order. Once the line is clear the train stands at the bridge.
+export const roads=[{from:STATION,to:CARRIAGE},{from:STATION,to:0},{from:CARRIAGE,to:STATION},{from:CARRIAGE,to:BOX,when:D=>!D.levers},{from:CARRIAGE,to:BRIDGE,when:D=>D.levers},{from:BRIDGE,to:BOX}]
 export const chapters=[
  {name:'Chapter II',title:'The Evening Local',list:['ticket','seats','lamp','levers']},{name:'Chapter III',title:'Tomorrow',list:['weights','rings','name']}
 ]
@@ -111,6 +113,9 @@ export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,zones,car,cliff,c:C}=k
  const pi=Math.PI,[station,carriage,cabin,bridge]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g}
  const {plate,board,written,person,friend,lampPost,fingerpost,letterFaces,wheels}=props(k),{can}=k
+ // Things that move together when one of them is touched.
+ const together=list=>{for(const g of list)g.userData.poke.mates=list;return list}
+ const answers=(m,sound,words)=>{m.userData.poke={sound,turn:0,words};return m}
 
  // Station: a platform on its own small cliff, with the train waiting behind it.
  cliff(station)
@@ -146,7 +151,11 @@ export function build(k){
 
  // Carriage: two long walls, and only the far one is drawn.
  box(carriage,C.dark,0,-.2,0,9,.34,4.5);box(carriage,C.gold,0,-.02,0,9.04,.05,4.54);box(carriage,0x8c3f36,0,.03,0,8.9,.06,4.4);box(carriage,0xb35a45,0,.065,.45,8.7,.02,1.1)
- for(const x of [-3.2,3.2])for(const z of [-1.6,1.6]){disk(carriage,C.navy,x,-.55,z,.5,.3);disk(carriage,C.gold,x,-.55,z*1.12,.2,.06)}
+ const running=together([-3.2,3.2].flatMap(x=>[-1.6,1.6].map(z=>{
+  const g=can(group(carriage,x,-.55,z),'cogs',0,D=>D.seats&&!D.lamp?'Round and round they go.':'Four wheels. All present.'),out=Math.sign(z);g.userData.poke.step=1.6
+  disk(g,C.navy,0,0,0,.5,.3);for(const i of [0,1,2])box(g,C.gold,0,0,out*.16,.82,.07,.02).rotation.z=i*pi/3
+  disk(g,C.gold,0,0,out*.19,.2,.06);return g
+ })))
  const view=paint(c=>{
   const g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,'#33406a');g.addColorStop(.6,'#a88296');g.addColorStop(1,'#f0b98a');fill(c,g)
   for(let i=0;i<3;i++){c.fillStyle=['#5e6288','#414a72','#262f50'][i];c.beginPath();c.moveTo(0,100);for(let x=0;x<=100;x+=2)c.lineTo(x,58+i*11+(9-i*2)*Math.sin((x/100*(i+1)+i*.3)*pi*2));c.lineTo(100,100);c.fill()}
@@ -155,8 +164,12 @@ export function build(k){
  const wall=(z,face,seats)=>{
   const w=group(carriage,0,0,z,face)
   box(w,0x23595a,0,.72,0,8.9,1.36,.12);box(w,C.teal,0,3.1,0,8.9,.6,.12);box(w,C.wood,0,1.43,.06,8.9,.1,.16);box(w,C.gold,0,2.82,.05,8.9,.05,.12);box(w,C.wood,0,3.42,.02,9,.14,.22)
-  for(let i=0;i<6;i++)box(w,C.teal,(i-2.5)*1.66,2.12,0,.34,1.4,.12)
-  for(let i=0;i<5;i++){const m=mesh(w,new T.PlaneGeometry(1.34,1.36),view,(i-2)*1.66,2.12,.01);if(seats){box(w,C.gold,(i-2)*1.66,3.1,.07,.5,.44,.03);plate(w,String(i+1),(i-2)*1.66,3.1,.09,.43,.37).userData.as=()=>'part/seats/tile'+i}m.name=''}
+  together([0,1,2,3,4,5].map(i=>{
+   const x=(i-2.5)*1.66,g=can(group(w,x,2.8,.13),'cloth',.09,'Somebody has ironed these.');box(w,C.teal,x,2.12,0,.34,1.4,.12)
+   for(const [y,top,h,foot,color] of [[-.3,.29,.6,.11,C.cream],[-.6,.12,.07,.12,C.gold],[-.8,.11,.4,.2,C.cream]])cyl(g,color,0,y,0,top,h,foot,8).scale.z=.4
+   return g
+  }))
+  for(let i=0;i<5;i++){const m=mesh(w,new T.PlaneGeometry(1.34,1.36),view,(i-2)*1.66,2.12,.01);if(seats){box(w,C.gold,(i-2)*1.66,3.1,.07,.5,.44,.03);plate(w,String(i+1),(i-2)*1.66,3.1,.09,.43,.37).userData.as=()=>'part/seats/tile'+i}m.name='';answers(m,'glass',D=>D.seats&&!D.lamp?'The hills go by, one after another.':'The hills are standing still, and so is the train.')}
   return w
  }
  const far=wall(-2.1,0,true),near=wall(2.1,pi,false)
@@ -214,33 +227,40 @@ export function build(k){
  // A signal box is mostly windows. Two of its walls look down the line at night.
  const boxWalls=k.walls(cabin),[,,boxS,boxE]=boxWalls
  const nights=[],days=[]
- function outlook(p,x,w,panes,lamps){
+ function outlook(p,x,w,panes,lamps,words){
   box(p,C.navy,x,2.62,.08,w+.3,2.36,.12);box(p,C.oak,x,1.4,.24,w+.44,.1,.42)
-  for(const day of [0,1])(day?days:nights).push(keep(art(p,x,2.62,.15,w,2.06,c=>{
+  for(const day of [0,1])(day?days:nights).push(keep(answers(art(p,x,2.62,.15,w,2.06,c=>{
    const g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,day?'#7fbfdd':'#3d4266');g.addColorStop(.75,day?'#ffe9b8':'#b7838d');fill(c,g)
    if(!day)for(let i=0;i<26;i++)dot(c,(i*37+9)%100,(i*23)%52,.28+i%3*.12,'#fbeedd')
    for(let i=0;i<2;i++){c.fillStyle=(day?['#8fb0a8','#5d8f7a']:['#5b5279','#34385c'])[i];c.beginPath();c.moveTo(0,100);for(let j=0;j<=12;j++)c.lineTo(j*8.4,62+i*17+9*Math.sin(j*(1.7+i)+x));c.lineTo(100,100);c.fill()}
-   if(!day)lamps.forEach(([a,b,s])=>{c.fillStyle=s;c.beginPath();c.ellipse(a,b,1.7/Math.max(1,c.shape),1.7,0,0,pi*2);c.fill()})})))
+   if(!day)lamps.forEach(([a,b,s])=>{c.fillStyle=s;c.beginPath();c.ellipse(a,b,1.7/Math.max(1,c.shape),1.7,0,0,pi*2);c.fill()})}),'glass',words)))
   for(let i=1;i<panes;i++)box(p,C.wood,x-w/2+i*w/panes,2.62,.18,.09,2.06,.06)
   box(p,C.wood,x,2.62,.18,w,.08,.06)
  }
- const allClear=disk(boxS,0x4fdc86,1.35,2.41,.165,.13,.02);allClear.castShadow=false;allClear.userData.mend='signal';keep(allClear)
- outlook(boxS,-.1,6.6,5,[[16,86,'#ffd884'],[21,89,'#ffd884'],[25,85,'#ffd884'],[72,60,'#e8563a']]);outlook(boxE,1.45,3.9,3,[[58,58,'#6fd08c'],[30,90,'#ffd884']])
- box(boxE,C.oak,-2.55,2.5,.3,1.6,.08,.44);for(let i=0;i<3;i++){const x=-3.05+i*.5;box(boxE,C.navy,x,2.73,.32,.26,.36,.26);disk(boxE,[C.red,0x4fae72,C.light][i],x,2.73,.46,.09,.03);cyl(boxE,C.navy,x,2.98,.32,.02,.14,.15,4)}
- for(let i=0;i<2;i++){const x=-2.9+i*.62;rod(boxE,C.oak,[x,1.3,.32],[x+.06,2.36,.28],.025);box(boxE,[C.red,0x4fae72][i],x+.24,2.08,.3,.4,.42,.02)}
+ // It covers the red light painted on the window. A tap goes through it, to the window.
+ const allClear=keep(art(boxS,1.35,2.41,.165,.46,.46,c=>{const g=c.createRadialGradient(50,50,0,50,50,50);for(const [at,color] of [[0,'#eafff0'],[.17,'#62ee95'],[.22,'#4fdc8680'],[1,'#4fdc8600']])g.addColorStop(at,color);fill(c,g)}))
+ allClear.material.transparent=true;allClear.raycast=()=>{};allClear.userData.mend='signal'
+ outlook(boxS,-.1,6.6,5,[[16,86,'#ffd884'],[21,89,'#ffd884'],[25,85,'#ffd884'],[72,60,'#e8563a']],D=>D.name?'By daylight you can see the whole line.':D.levers?'The light at the far end has gone green.':'A red light, a long way down the line.')
+ outlook(boxE,1.45,3.9,3,[[58,58,'#6fd08c'],[30,90,'#ffd884']],D=>D.name?'Fields, all the way to the town.':'Somebody has left a lamp on out there.')
+ box(boxE,C.oak,-2.55,2.5,.3,1.6,.08,.44)
+ const shelf=can(group(boxE,-2.55,2.54,.32),'metal',.05,'Three lamps, all of them polished.');for(let i=0;i<3;i++){const x=(i-1)*.5;box(shelf,C.navy,x,.19,0,.26,.36,.26);disk(shelf,[C.red,0x4fae72,C.light][i],x,.19,.14,.09,.03);cyl(shelf,C.navy,x,.44,0,.02,.14,.15,4)}
+ together([C.red,0x4fae72].map((color,i)=>{const g=can(group(boxE,-2.84+i*.62,2.46,.28),'cloth',.2,D=>D.levers?'Green is for go. At last.':'Red is for stop. It has been red for a while.');rod(g,C.oak,[-.06,-1.16,.04],[0,-.1,0],.025);box(g,color,.18,-.38,.02,.4,.42,.02);return g}))
+ const bracket=group(boxWalls[1],-.1,2.95,.12);box(bracket,C.wood,0,0,0,.3,.42,.06);box(bracket,C.navy,0,.08,.16,.07,.07,.34)
+ const bell=can(group(bracket,0,.04,.28),'bell',.34,D=>D.levers?'Two rings. The line is clear.':'One ring means “is anybody there?”');cyl(bell,C.gold,0,-.2,0,.1,.26,.2,16);ball(bell,C.gold,0,-.07,0,.1);ball(bell,C.navy,0,-.35,0,.05);rod(bell,C.cream,[0,-.36,0],[0,-.72,0],.018);ball(bell,C.red,0,-.74,0,.05)
 
  // The bridge: a quay, a gap in the rails, and an engine with no name.
  for(let i=0;i<13;i++)box(bridge,[0x7a4a35,0x8a553c,0x6f4231][i%3],i*.65-3.9,.02,1.72,.63,.2,4.9)
  box(bridge,C.navy,0,-.2,1.72,8.46,.26,4.96)
  for(const x of [-3.9,-2,0,2,3.9])for(const z of [-.5,4])cyl(bridge,C.dark,x,-1,z,.14,1.9,.14,8)
  box(bridge,0x565b6b,-1.5,-.12,-2.1,5.5,.5,2.4);box(bridge,0x565b6b,4.05,-.12,-2.1,.9,.5,2.4)
- const water=[];for(let i=0;i<7;i++)water.push(keep(box(bridge,[0x27466a,0x2f5578,0x3a688a][i%3],(i-3)*1.5,-1.55+.05*(i%2),.4,1.52,.18,9.6)))
+ const water=[];for(let i=0;i<7;i++)water.push(keep(can(box(bridge,[0x27466a,0x2f5578,0x3a688a][i%3],(i-3)*1.5,-1.55+.05*(i%2),.4,1.52,.18,9.6),'splash',.06,'Cold. It goes down further than it looks.')))
+ together(water)
  const track=(p,x,w)=>{for(const z of [-.36,.36])box(p,C.steel,x,.2,z,w,.08,.08);for(let i=0;i<w/.42-.5;i++)box(p,C.dark,x-w/2+.2+i*.42,.14,0,.18,.06,1.1)}
  const rails=group(bridge,0,0,-2.1);track(rails,-3.82,.86);track(rails,.76,.98);track(rails,4.05,.9)
  cyl(bridge,0x565b6b,-1.55,-.12,-2.1,1.86,.5,1.86,40)
  const turner=keep(group(bridge,-1.55,0,-2.1));cyl(turner,C.navy,0,.13,0,1.8,.05,1.8,40);cyl(turner,C.gold,0,.115,0,1.86,.04,1.86,40);track(turner,0,3.5)
- const draw=keep(group(bridge,3.6,.12,-2.1));box(draw,C.wood,-1.18,-.06,0,2.36,.16,1.5);const deck=group(draw,0,-.1,0);track(deck,-1.18,2.36)
- const engine=keep(group(bridge,-1.55,.24,-2.1))
+ const draw=keep(can(group(bridge,3.6,.12,-2.1),'wood',.03,D=>D.weights?'The bridge is down, and it means to stay down.':'The bridge is up. It will not come down for a guess.'));box(draw,C.wood,-1.18,-.06,0,2.36,.16,1.5);const deck=group(draw,0,-.1,0);track(deck,-1.18,2.36)
+ const engine=keep(can(group(bridge,-1.55,.24,-2.1),'horn',.01,D=>D.name?'She answers to Wren now.':'A good engine. All she needs is a name.'))
  const barrel=cyl(engine,C.teal,.35,.92,0,.46,2.1,.46,20);barrel.rotation.z=pi/2
  box(engine,C.navy,0,.38,0,3.3,.2,.96);box(engine,C.teal,-1.12,1.02,0,1,1.24,1);box(engine,C.navy,-1.12,1.72,0,1.2,.12,1.16);box(engine,C.light,-1.12,1.32,.51,.5,.4,.03)
  cyl(engine,C.navy,1.05,1.6,0,.15,.56,.12,14);cyl(engine,C.gold,1.05,1.9,0,.2,.08);cyl(engine,C.gold,.35,1.45,0,.14,.24,.16,14)
@@ -295,12 +315,7 @@ export function build(k){
   ticket:[machine,0,.74,.38,.12,.2,1.86],seats:[bench5,0,1.05,.6,0,.05,5,8.5],lamp:[repeater,0,1.45,.3,.35,.03,1.95],levers:[frame,0,1.22,.5,.35,.12,4.6,4.2],
   weights:[scale,0,1.3,0,0,.06,4.2],rings:[table,0,.1,0,0,1.42,3.3],name:[nameplate,0,0,.05,0,.03,1.55]
  }
- const gates=[
-  {parent:station,point:[0,3.05,-3],from:STATION,to:CARRIAGE},{parent:station,point:[-3.25,3.1,2.55],from:STATION,to:0},
-  {parent:carriage,point:[4.32,2.1,-.62],from:CARRIAGE,to:STATION},
-  {parent:carriage,point:[-4.32,2.1,-.62],from:CARRIAGE,to:BOX,when:before},{parent:carriage,point:[-4.32,2.1,-.62],from:CARRIAGE,to:BRIDGE,when:after},
-  {parent:bridge,point:[-3.2,2.9,-.35],from:BRIDGE,to:BOX}
- ]
+ const gates=[[station,0,3.05,-3],[station,-3.25,3.1,2.55],[carriage,4.32,2.1,-.62],[carriage,-4.32,2.1,-.62],[carriage,-4.32,2.1,-.62],[bridge,-3.2,2.9,-.35]]
 
  // ── Machines in motion ────────────────────────────────────────────
  let watch=0,beepOn=false,down=-Infinity,cross=0,green=true,turned=null,turnAt=0
@@ -335,12 +350,13 @@ export function build(k){
    return ''
   },
   ambient(t,s){
-   if(s.room===CARRIAGE&&s.D.seats&&!s.D.lamp){view.offset.x=(t*.09)%1}
+   // The signal box is at the far left, so that is the way she goes, from whichever side you look.
+  if(s.room===CARRIAGE&&s.D.seats&&!s.D.lamp){view.offset.x=(near.visible?t:-t)*.09%1;for(const g of running)g.rotation.z=t*1.6}
    if(s.room===BRIDGE&&!s.D.name)water.forEach((m,i)=>m.position.y=-1.55+.1*Math.sin(t*1.7+i*1.3))
   },
   paint(ease,now,s){
    const {room,D,view:open,focus,pieces,pick,az}=s,P=id=>D[id]?solved[id]:pieces[id]||freshPieces(id)
-   allClear.visible=!!D.levers&&green
+   allClear.visible=!!D.levers&&green;allClear.scale.setScalar(D.name?.5:1)
    if(room===STATION){const a=P('ticket');holes.forEach((m,i)=>m.material=mat(a[i]?C.light:C.navy))}
    if(room===CARRIAGE){
     far.visible=Math.cos(az)>-.02;near.visible=!far.visible

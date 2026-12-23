@@ -41,12 +41,12 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await page.goto(baseURL);await g.idle()
   await walk('Post office')
   await expect(title).toContainText('Friday’s Post');await shut('Squeeze inside')
-  await g.capture('Post office');expect(await mended()).toEqual({})
+  await g.capture('Post office');await expect.poll(mended).toEqual({})
 
   // The drawer is shut and the mill is locked until there is something to carry.
   await g.press('The mill, locked');await expect(g.status()).toContainText('no stamps on them')
   expect(await inSight('Stamp drawer')).toBe(false)
-  await says('Mica','There was one')
+  await says('Mica','He did not ask my route book')
   await says('Seven years of letters','leans a little further')
   await g.read('Parcel','one child’s mitten')
   await g.read('Route book','Nobody lives at the Well')
@@ -58,7 +58,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await g.tiles(...S.sorting)
   // The button does what it says.
   await expect(title).toHaveText('Thursdays only');await about('mica','This is a Friday','Open the stamp drawer');await at('stamps');await solved(1)
-  expect(await mended()).toEqual({'stamp drawer':1})
+  await expect.poll(mended).toEqual({'stamp drawer':1})
 
   await says('Mica','Is this what they are like')
   await g.read('Rate card','a penny a stop from Home')
@@ -71,7 +71,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await expect(title).toHaveText('Next stop, the Mill');await about('sideDoor','holds the door','To the mill')
   await expect(heading).toHaveText('The mill')
   await expect(title).toContainText('Wilf overslept');await shut('Look at the bits');await at('gears')
-  await g.capture('The mill');expect(await mended()).toEqual({})
+  await g.capture('The mill');await expect.poll(mended).toEqual({})
 
   // The oven is behind the dough until the mill has turned.
   expect(await inSight('Oven')).toBe(false)
@@ -83,7 +83,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await hears('That’s toast',...swaps(fresh.gears(),gearOther).flat())
   await g.tiles(...swaps(gearOther,gearAnswer).flat())
   await expect(title).toHaveText('Out of tins');await about('baking','runs out of tins','Look in the oven');await at('oven');await solved(3)
-  expect(await mended()).toEqual({'landing window':1,smoke:4})
+  await expect.poll(mended).toEqual({'landing window':1,smoke:4})
   expect(await inSight('The dough')).toBe(false)
   await says('Wilf','I was not thinking')
 
@@ -95,25 +95,25 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await expect(title).toHaveText('The man who snores');await about('letter','Yes, I am ill','Continue')
   await about('hook','There is a key in this envelope','Continue')
   // Rosa is only at the gate while she is talking.
-  await expect(title).toHaveText('Rosa');expect(await who()).toEqual(['Rosa','Wilf'])
+  await expect(title).toHaveText('Rosa');await expect.poll(who).toEqual(['Rosa','Wilf'])
   await about('gate','coming on the Friday boat','Continue')
   await expect(title).toContainText('End of Chapter IV');await about('gate','I would have liked to be asked','Stay a while')
-  await expect(heading).toHaveText('The mill');expect(await who()).toEqual(['Wilf'])
+  await expect(heading).toHaveText('The mill');await expect.poll(who).toEqual(['Wilf'])
   await g.capture('The bread is out')
 
   // The finished chapter loads again as it was left, and every way out has something to tap.
   await page.reload();await g.idle()
   for(const id of ids)expect((await g.save()).done[id],id).toBe(true)
-  expect(await mended()).toEqual({'landing window':1,smoke:4,bread:1,key:1})
+  await expect.poll(mended).toEqual({'landing window':1,smoke:4,bread:1,key:1})
   await says('Wilf','Take one for the walk')
   // The letter can be read again. The key is in the envelope until it has been, and then back on its hook.
   await g.press('Oven');await expect(g.note.locator('.why')).toContainText('across the way out')
-  await g.press('Read it again');await story('Yes, I am ill');expect((await mended()).key).toBeUndefined()
+  await g.press('Read it again');await story('Yes, I am ill');await expect.poll(async()=>(await mended()).key).toBeUndefined()
   for(const button of ['Continue','Continue','Continue','Stay a while'])await shut(button)
-  expect((await mended()).key).toBe(1)
+  await expect.poll(async()=>(await mended()).key).toBe(1)
   await g.press('Back')
   await walk('Post office');await says('Mica','I have the door')
-  expect(await mended()).toEqual({'stamp drawer':1,'Mica at the door':1})
+  await expect.poll(mended).toEqual({'stamp drawer':1,'Mica at the door':1})
   await walk('The mill');await walk('Post office');await walk('Front garden');await walk('Post office')
   await walk('The harbour')
 })
@@ -140,9 +140,9 @@ test('letters, stamps and gears are carried to their places',async({page,baseURL
 
   // The number on a beam lights up when the gears at its two ends fit.
   const fitting=a=>beams.filter((_,i)=>touching(a,i)).length
-  await visit(14,2);await start('Mill gears','gears');expect(await lit('fits')).toBe(fitting(fresh.gears()))
+  await visit(14,2);await start('Mill gears','gears');await expect.poll(()=>lit('fits')).toBe(fitting(fresh.gears()))
   await g.drag('tile0','tile5')
-  const order=await pieces('gears');expect(order).toEqual([5,2,4,0,3,1]);expect(await lit('fits')).toBe(fitting(order))
+  const order=await pieces('gears');expect(order).toEqual([5,2,4,0,3,1]);await expect.poll(()=>lit('fits')).toBe(fitting(order))
   // The numbers on the beams answer too, but a gear cannot go there.
   await g.drag('tile5','tile7');await g.tiles(8);expect(await pieces('gears')).toEqual(order)
   for(const [a,b] of swaps(order,gearAnswer))await g.drag('tile'+a,'tile'+b)

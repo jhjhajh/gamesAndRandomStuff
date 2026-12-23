@@ -1,4 +1,5 @@
 import {test,expect,driver,seed,chapterOne} from './helpers.js'
+import {story} from './answers.js'
 
 // Pixel snapshots of key screens. The tolerance is small (600px) so a changed
 // label or marker fails; the software renderer is deterministic. Update them on purpose with
@@ -41,4 +42,13 @@ test('the station and the bridge',async({page,baseURL},info)=>{
   await page.evaluate(d=>{const s=JSON.parse(localStorage.getItem('bellweather-1'));localStorage.setItem('bellweather-1',JSON.stringify({...s,room:12,done:d}))},done(['register','dial','ticket','seats','lamp','levers']))
   await page.reload();await settle(page,g)
   await expect(page).toHaveScreenshot('bridge.png',shot)
+})
+
+test('the harbour and the square',async({page,baseURL},info)=>{
+  const g=driver(page,info),save=(room,id)=>({room,done:Object.fromEntries(story.slice(0,story.indexOf(id)).map(k=>[k,true])),dusk:true,seen:{[room]:true}})
+  await seed(page,save(15,'stars'));await page.goto(baseURL);await settle(page,g)
+  await expect(page).toHaveScreenshot('harbour.png',shot)
+  await page.evaluate(s=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),...s})),save(18,'calendar'))
+  await page.reload();await settle(page,g)
+  await expect(page).toHaveScreenshot('square.png',shot)
 })

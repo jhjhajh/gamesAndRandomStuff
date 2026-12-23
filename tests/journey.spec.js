@@ -37,10 +37,10 @@ test('Chapters II and III, from the station to the last page',async({page,baseUR
   await read('The driver')
   await start('Nameplate');await g.tiles(...S.name)
   await expect(title).toHaveText('Wren');await g.about('address','on the front of the house','Sit with him')
-  await expect(title).toHaveText('The day he kept');expect(await g.who()).toContain('Grandpa')
+  await expect(title).toHaveText('The day he kept');await expect.poll(g.who).toContain('Grandpa')
   await g.about('cab','The rain has stopped','Say goodbye')
   // He is not in the cab after that.
-  await expect(title).toHaveText('Tomorrow');await g.idle();expect(await g.who()).not.toContain('Grandpa')
+  await expect(title).toHaveText('Tomorrow');await g.idle();await expect.poll(g.who).not.toContain('Grandpa')
   await expect(page.locator('dialog')).toContainText('You found 3 of 8 story pages')
   await expect(page.locator('dialog')).toContainText('You never asked for a hint.')
   await g.about('mail','It is Friday','Stay a while')

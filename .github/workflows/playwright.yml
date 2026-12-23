@@ -4,19 +4,19 @@ on:
 permissions:
   contents: read
 jobs:
-  # A trial: every test in the engines of Safari and Firefox.
-  play:
+  try:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        size: [laptop, phone]
-        browser: [webkit, firefox]
-        part: [1, 2, 3]
-    name: ${{ matrix.size }}, ${{ matrix.browser }}, part ${{ matrix.part }}
+        run:
+          - {name: low water, tests: saturday, grep: from low water to the Friday boat}
+          - {name: empty square, tests: spareday, grep: from the empty square to the last page}
+          - {name: strings, tests: spareday, grep: the strings and the windows are worked by hand}
+    name: ${{ matrix.run.name }}
     env:
-      BROWSER: ${{ matrix.browser }}
+      MOTION: 1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,6 +26,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npx playwright test --project=${{ matrix.size }} --shard=${{ matrix.part }}/3
+      - run: npx playwright test --project=laptop --repeat-each=2 --global-timeout=2100000 ${{ matrix.run.tests }} -g "${{ matrix.run.grep }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report ${{ matrix.run.name }}
+          path: playwright-report/
+          retention-days: 7

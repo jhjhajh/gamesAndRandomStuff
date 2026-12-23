@@ -115,10 +115,10 @@ box(shelf,dark,0,1.71,-.32,2.48,3.38,.1)
 for(let x of [-1.23,1.23])box(shelf,wood,x,1.72,0,.14,3.4,.84)
 for(let y of [.19,.99,1.79,2.59,3.39]){box(shelf,wood,0,y,0,2.62,.13,.89);box(shelf,oak,0,y+.06,0,2.67,.055,.92)}
 for(let j of [0,1,3])for(let i=0;i<10;i++)book(shelf,-1+i*.22,.28+j*.8,.09,Math.floor(rand()*5),.195,.41+rand()*.25)
-let books=[]
-for(let i=0;i<4;i++){let b=book(shelf,-.82+i*.54,1.88,.11,i,.4,.58);b.name='book'+i;books.push(b);art(b,0,.29,.218,.26,.26,c=>{fill(c,'#172945');symbol(c,['star','circle','up','diamond'][i],50,50,58,'#ffe5ab')})}
-pot(shelf,-.73,3.48,0,.41)
-let globe=group(shelf,.46,3.53,0)
+// Four volumes of one log. They carry the same clock, because four different marks would look like a code.
+for(let i=0;i<4;i++){const b=can(book(shelf,-.82+i*.54,1.88,.11,i,.4,.58),'wood',.07);b.name='book'+i;art(b,0,.29,.218,.26,.26,c=>{fill(c,'#172945');symbol(c,'circle',50,50,66,'#ffe5ab');symbol(c,'circle',50,50,52,'#172945');line(c,'#ffe5ab',5,50,50,50,34);line(c,'#ffe5ab',5,50,50,62,50)})}
+can(pot(shelf,-.73,3.48,0,.41),'leaf',.06)
+const globe=can(group(shelf,.46,3.53,0),'metal',.12)
 cyl(globe,gold,0,.04,0,.26,.08);ball(globe,0x339995,0,.43,0,.37)
 mesh(globe,new T.TorusGeometry(.43,.027,8,42),gold,0,.43,0)
 for(let i=0;i<11;i++)ball(globe,0xb5c273,.335*cos(i*2.4),.41+.14*sin(i),.335*sin(i*2.4),.087,.124,.08)
@@ -259,7 +259,7 @@ function lay(){
   aside.style.maxHeight=''
   const flat=page.offsetLeft<w*.35
   if(flat&&view&&page===aside){const [size,wide]=bounds(),foot=h-aside.offsetTop-aside.offsetHeight;aside.style.maxHeight=Math.max(h*.24,h-clear.t-foot-Math.min(size*w/wide,h*.62)-14)+'px'}
-  if(flat)clear.b=Math.min(clear.b,page.offsetTop-6)
+  if(flat)clear.b=Math.min(clear.b,page.offsetTop-6-(view&&page===aside?Math.max(0,tallest-page.offsetHeight):0))
   else clear.r=page.offsetLeft-6
  }
  const style=document.documentElement.style
@@ -544,6 +544,7 @@ function sight(x,y){
  ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},cam)
  return ray.intersectObjects(pickable,false).find(({object:o})=>(o.userData.baked||!(o.layers.mask&2))&&!o.material.transparent)?.object
 }
+const aids=id=>!!links[view]?.includes(id)&&id in clues&&!games[id]
 const bulk=o=>o.userData.bulk??=new T.Box3().setFromObject(o).getSize(new V).length()
 // What a tap means: the thing under it, or else the nearest one within a finger's width.
 function pointed(x,y,touch){
@@ -551,8 +552,8 @@ function pointed(x,y,touch){
  // A thing that answers for itself gives way only to something smaller, and it is never a way out.
  // Anything else solid can still be a near miss, but walking off needs the closest aim.
  const fits=(k,r=0)=>view?partKey.test(k):acts(k)&&(thing?leads(k)===undefined&&bulk(targets[real(k)][0])<bulk(thing):!seen||r<12||leads(k)===undefined)
- // Someone standing beside an open puzzle can still be spoken to.
- if(fits(id)||view&&id&&speaks(id))return id
+ // Someone standing beside an open puzzle can still be spoken to, and its own clues can be read from there.
+ if(fits(id)||view&&id&&(speaks(id)||aids(id)))return id
  // A finger is wide, but a thing it lands on squarely gives way only to a part right beside it.
  for(const r of !touch?[7]:thing||acts(id)?[11]:[11,22])for(let i=0;i<8;i++){const k=identify(x+r*cos(i*pi/4),y+r*sin(i*pi/4));if(fits(k,r))return k}
  return acts(id)&&!thing?id:''
@@ -970,19 +971,34 @@ const kept=()=>$('#notes').animate?.([{scale:'1',boxShadow:'0 0 0 0 #ffd477'},{s
 // A line that helps with a puzzle can be spoken too, if its chapter lists it in `said`. It is kept as well.
 const speaks=id=>id in clues&&!games[id]&&(J.said.includes(id)||!useful[id]&&!stories.includes(id))
 function speak(id){
- const [title,line]=clues[id],text=typeof line==='function'?line(D):line
- if(useful[id]){
-  if(!N[id]){progressed();kept()}
-  N[id]=[title,text];save();updateProgress();if(view&&!D[view])bench()
- }
+ const text=useful[id]?learn(id):wordsOf(id)
  say(text,Math.max(3600,1500+text.length*58),targets[id][0])
 }
-// An open puzzle keeps its instruction and every clue found for it at hand.
-function bench(){
- const id=view,[found,missing]=[true,false].map(k=>(links[id]||[]).filter(i=>!!(D[i]||N[i])===k)),open=state.folded!==id
- sheet('<button class="fold" aria-expanded="'+open+'">'+games[id][0]+'</button>',!open?'':'<div class="instruction">'+games[id][1]+'</div>'+helpList(id)+found.map(evidence).join('')
-  +(missing.length?'<div class="missing10">'+['One clue','Two clues','Three clues','Four clues','Five clues'][missing.length-1]+' still to find.</div>':''),open&&state.help?.[id]?helpMore(id):[])
+const wordsOf=id=>{const line=clues[id][1];return typeof line==='function'?line(D):line}
+// Keep a clue. If its puzzle is open, it is written on the card there and then.
+function learn(id){
+ const text=wordsOf(id)
+ if(!N[id]){progressed();kept()}
+ N[id]=[clues[id][0],text];save();updateProgress();if(view&&!D[view])bench(id)
+ return text
+}
+// An open puzzle keeps its instruction and every clue found for it at hand. `fresh` is the one found just now.
+let tallest=0
+function bench(fresh){
+ const id=view,all=links[id]||[],missing=all.filter(i=>!D[i]&&!N[i]),n=missing.length,near=missing.filter(i=>(foundAt[i]??locations[i])===state.room).length,open=state.folded!==id
+ const card=shown=>sheet('<button class="fold" aria-expanded="'+open+'">'+games[id][0]+'</button>',!open?'':'<div class="instruction">'+games[id][1]
+  +(n?'<div class="missing10">'+['','One clue','Two clues','Three clues','Four clues','Five clues'][n]+' still to find'+(near===n?' in this room':near?', '+(near>1?near:'one')+' of them in this room':n>1?' in other rooms':' in another room')+'.</div>':'')+'</div>'
+  +helpList(id)+shown.map(evidence).join(''),open&&state.help?.[id]?helpMore(id):[])
+ // The paper is as tall as all the clues need from the start, so that finding one moves nothing in the scene.
+ tallest=0;if(open&&n){card(all);tallest=aside.offsetHeight}
+ const found=all.filter(i=>!missing.includes(i));card(found)
  aside.querySelector('.fold').onclick=fold
+ const at=found.indexOf(fresh);if(at>=0){const news=aside.querySelectorAll('.fact10')[at];news.classList.add('new10');reveal(news)}
+}
+// On a small screen the newest thing can start below the edge of the paper.
+function reveal(o){
+ const a=o?.getBoundingClientRect(),b=aside.getBoundingClientRect()
+ if(a?.bottom>b.bottom-14)aside.scrollTop+=a.top-b.top-16
 }
 function fold(){state.folded=state.folded===view?'':view;save();bench()}
 function intro(){panel('A Letter for Nobody','<i>Dear Pip,<br>I’ve left the front door unlocked. Come home before the last train leaves. And whatever happens, don’t let them take down the clock.<br><br>Grandpa</i><br><br>Grandpa died seven years ago. This postcard was stamped this morning.',[[state.started?'Close':'Explore the garden',()=>{if(state.started)return;state.started=true;save();closeBoard();if(!state.turned)document.body?.classList?.add('coach');say('Drag to look around the house. Tap anything to see it up close.',6500)} ]],[],'tale')}
@@ -1049,7 +1065,7 @@ function nextStep(){
  if(D.mail&&!D.enter)return ['Unlock the front door',0]
  if(finished())return ['Walk through the town',state.room]
  const id=aim(),room=id===goal()?locations[id]:foundAt[id]
- if(room===8&&state.room!==8&&D.final&&!D.dial)return ['Climb the clock tower',7]
+ if(room===8&&state.room!==8&&D.final&&!D.dial)return ['Climb the clock tower',state.room===7?8:7]
  return [lookFor[id]||objectiveText[id],room]
 }
 // Guidance is given once for each step, when the player asks for it.
@@ -1062,7 +1078,7 @@ const helpWith=()=>D.final&&view==='mail'?'secret':view&&!D[view]?view:focus&&ga
 function helpSteps(id){
  if(id==='enter')return ['Get into the house.','You have the key. Tap the front door.']
  const [title,room]=nextStep(),what=objectiveText[id]||'Answer the seventh delivery'
- return [what+'.',(title===what?'':title+' first. ')+(room===state.room?'It is in this room, under the brass pin. If you cannot see the pin, turn the room.':'Go to the '+rooms[room].replace(/^The /,'').toLowerCase()+'.'),...tips[id]]
+ return [what+'.',(title===what?'':title+' first. ')+(room===state.room?'It is in this room, under the brass pin.':'Go to the '+rooms[room].replace(/^The /,'').toLowerCase()+'. The brass sign shows which way to leave.')+' If you cannot see it, turn the room.',...tips[id]]
 }
 // Inside the puzzle, what and where are already clear.
 const helpFrom=id=>id===view||id==='secret'?2:0
@@ -1079,13 +1095,11 @@ function ask(id,upTo){
  state.help[id]=Math.min(all.length,upTo||Math.max(helpFrom(id),state.help[id]||0)+1)
  if(state.help[id]>1){state.hints=(state.hints||0)+1;if(id!=='secret')state.nudge=stepKey()}
  progressed();save();updateProgress();showHelp(id)
- // On a small screen the newest step can start below the edge of the paper.
- const step=aside.querySelector('.help li:last-child')?.getBoundingClientRect(),edge=aside.getBoundingClientRect()
- if(step?.bottom>edge.bottom-14)aside.scrollTop+=step.top-edge.top-16
+ reveal(aside.querySelector('.help li:last-child'))
 }
 function showHelp(id){
  if(id===view){state.folded='';return bench()}
- sheet(games[id]?.[0]||(id==='enter'?'Front door':'The seventh delivery'),helpList(id),[...helpMore(id),['Close',()=>sheet('')]])
+ sheet(games[id]?.[0]||(id==='enter'?'Front door':'The seventh delivery'),helpList(id),[...helpMore(id),...(D.name&&state.help?.[id]>1&&nextStep()[1]!==state.room?[['Town map',townMap]]:[]),['Close',()=>sheet('')]])
 }
 function nudge(){closeBoard();const id=helpWith();ask(id,Math.max(2,state.help?.[id]||0))}
 function updateProgress(){
@@ -1095,7 +1109,7 @@ function updateProgress(){
  tracker.innerHTML='<span class="pips" aria-hidden="true">'+list.map(k=>'<i'+(D[k]?' class="on"':'')+'></i>').join('')+'</span><span class="next"><strong>'+(help?title:quest())+'</strong>'+(whereTo?'<small>'+whereTo+'</small>':'')+'</span>'
  $('#brand').textContent=finished()?'Epilogue':part
  // Each place has its own sky once the town has its days back.
- const place=info()?.sky,sky=(typeof place==='function'?place(D):place)||(D.name?'morning':state.room===12?'storm':state.dusk?'dusk':'')
+ const place=info()?.sky,sky=(typeof place==='function'?place(D):place)||(D.name?J.sky(D)||'morning':state.room===12?'storm':state.dusk?'dusk':'')
  for(const name of ['morning','storm','dusk','low','evening','spare','night'])document.body.classList.toggle(name,sky===name)
  document.body.classList.toggle('marks',!!state.marks);document.body.classList.toggle('line',!state.room&&!!(D.name||D.dial&&!D.ticket))
  tracker.title='Progress';tracker.setAttribute('aria-label',part+', '+count+' of '+list.length+' done. '+(help?title:quest())+(whereTo?'. '+whereTo:''))
@@ -1275,10 +1289,14 @@ function proof(id){
   :id==='music'?strip(melody.map(n=>n+1)):id==='drawers'?'<div class="draw10">'+Array.from({length:6},(_,i)=>'<span class="'+(drawersOpen.includes(i)?'open10':'')+'"></span>').join('')+'</div>'
   :id==='film'?strip(framesShown):D[id]?J.evidence(id):''
 }
-const outcome=id=>id!=='film'&&N[id]?.[1]||games[id][5]
+const outcome=id=>id!=='film'&&N[id]?.[1]||(games[id]?games[id][5]:wordsOf(id))
 // In a list of clues the drawing is enough where there is one from the house.
 const drawnOnly=['train','mail','photos','pipes','music','drawers']
-const evidence=id=>'<section class="fact10"><small>'+(games[id]?.[0]||N[id][0])+'</small><div>'+proof(id)+(drawnOnly.includes(id)?'':'<div>'+outcome(id)+'</div>')+'</div></section>'
+// A chapter can say what an earlier answer means for one of its own puzzles.
+const evidence=id=>{
+ const [title,words=drawnOnly.includes(id)?'':outcome(id)]=J.recalls[view]?.[id]||[]
+ return '<section class="fact10"><small>'+(title||games[id]?.[0]||clues[id][0])+'</small><div>'+proof(id)+(words?'<div>'+words+'</div>':'')+'</div></section>'
+}
 function notes(){
  const all=Object.keys(N).filter(id=>useful[id]).reverse()
  const ids=all.filter(id=>!D[solves[id]])
@@ -1326,7 +1344,10 @@ $('#menu').onclick=()=>panel(titled(chapter().name+', '+chapter().title,'The Tow
 ])
 // The lamp opens the hints at the step reached so far, and a second press goes one further. The answer has its own button.
 $('#hint').onclick=()=>{
- if(finished()&&!view&&!focus)return theEnd()
+ if(finished()&&!view){
+  const left=pageSet().length-pages()
+  return sheet('Nothing left to solve',left?(left>1?left+' story pages are':'One story page is')+' still hidden somewhere.':'You found every story page as well.',[...(left?[['Story pages',storyPages]]:[]),['Read the ending again',theEnd],['Close',()=>sheet('')]])
+ }
  if(D.final&&view==='mail'&&state.delivered)return secretReply()
  const id=helpWith(),n=Math.max(helpFrom(id),state.help?.[id]||0),open=!aside.hidden&&!!aside.querySelector('.help')
  n<=helpFrom(id)||open&&n<4&&n<helpSteps(id).length?ask(id):showHelp(id)
@@ -1527,6 +1548,7 @@ function tap(id){
  if(arrival)return arrive()
  if(id==='lid'&&state.wound)return toggleLid()
  if(id)misses=0
+ if(aids(id)&&!speaks(id)){tone(280,.12);return learn(id)}
  // A close-up answers for its own parts. Anything else in sight works as it does from across the room.
  if((view||focus)&&(!id||own(id))){
   if(view==='music'&&state.lidClosed&&id)return say('Open the lid to play.')
@@ -1541,7 +1563,7 @@ function tap(id){
 const noises={
  wood:[[196,.09],[131,.08,.03]],glass:[[1568,.3,0,.03],[2093,.22,.05,.02]],metal:[[784,.5,0,.05],[1175,.35,.01,.03]],cloth:[[110,.13,0,.05]],
  plates:[[1760,.14,0,.025],[1976,.12,.06,.025],[1661,.16,.13,.025]],toy:[[523,.12,0,.05],[784,.18,.1,.05]],fire:[[92,.1,0,.05],[165,.05,.09,.04],[78,.1,.17,.05]],
- hum:[[98,.5,0,.05],[147,.5,0,.03]],weight:[[147,1.1,0,.06],[220,.8,0,.03]],horn:[[147,.7,0,.05],[220,.7,.02,.04],[294,.5,.05,.02]],cogs:[0,1,2,3].map(i=>[330-i*18,.05,i*.09,.05]),leaf:[[349,.05,0,.02],[415,.05,.05,.02],[370,.05,.1,.02]]
+ hum:[[98,.5,0,.05],[147,.5,0,.03]],weight:[[147,1.1,0,.06],[220,.8,0,.03]],horn:[[147,.7,0,.05],[220,.7,.02,.04],[294,.5,.05,.02]],cogs:[0,1,2,3].map(i=>[330-i*18,.05,i*.09,.05]),bell:[[1047,1,0,.05],[2093,.5,.01,.02],[1047,1,.3,.03]],splash:[[523,.05,0,.03],[349,.08,.06,.03],[440,.06,.15,.02]],leaf:[[349,.05,0,.02],[415,.05,.05,.02],[370,.05,.1,.02]]
 }
 // Everyone in the room hops when something works and shakes their head when it does not.
 const people=[]
@@ -1622,7 +1644,7 @@ function shake(now){
 let misses=0
 function missed(){tone(150,.05,0,.03);if(++misses%4===0)say(focus?'Press Back, or zoom out, to step away.':'Drag to look around. Tap anything you want to see up close.',3600)}
 canvas.onpointercancel=()=>{fingers.clear();letGo();dirty=true}
-canvas.onpointerup=e=>{fingers.delete(e.pointerId);if(dlg.open)return letGo();let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);if(drag?.m&&!focus&&!view)rest();drag=null;dirty=true;drop();if(click){let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');const free=!k&&!view&&!show&&!arrival;if(free&&poke(e.clientX,e.clientY)){ripple(e.clientX,e.clientY,true);return}ripple(e.clientX,e.clientY,!!k);if(free&&focus&&sight(e.clientX,e.clientY))return missed();if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
+canvas.onpointerup=e=>{fingers.delete(e.pointerId);if(dlg.open)return letGo();let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);if(drag?.m&&!focus&&!view)rest();drag=null;dirty=true;drop();if(click){let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');const free=!k&&!view&&!show&&!arrival;if(free&&poke(e.clientX,e.clientY)){ripple(e.clientX,e.clientY,true);return}ripple(e.clientX,e.clientY,!!k);if(free&&focus&&sight(e.clientX,e.clientY))return missed();if(k){clickFeedback(e.clientX,e.clientY);if(focus&&!view&&own(k))poke(e.clientX,e.clientY)}tap(k)}}
 // A phone gives a finger's near miss to the closest button. Beside a label, what lies under the finger is what was meant.
 let stray=false
 $('#destinations').addEventListener('pointerdown',e=>{
@@ -1728,12 +1750,14 @@ function marks(placed){
  if(!visible){b.hidden=true;continue}
  let v=p.clone().applyMatrix4(o.matrixWorld).project(cam)
  let x=Math.max(50,Math.min(w-50,(1+v.x)*w/2)),y=(1-v.y)*h/2
- const low=h-(h<560?66:142),high=w<721&&h>560?157:67
+ const low=h-(h<560?66:142),high=w<721&&h>560?100:67
  y=Math.max(high,Math.min(low,y))
- let pos=[0,-44,44,-88,88].map(k=>y+k).find(k=>k>=high&&k<=low&&!placed.some(([X,Y])=>Math.abs(X-x)<65&&Math.abs(Y-k)<42))
+ // A thing that is done gives up its pin when there is no room close by.
+ const done=D[id]||N[id],pos=[0,-44,44,-88,88].slice(0,done?3:5).map(k=>y+k).find(k=>k>=high&&k<=low&&!placed.some(([X,Y,W])=>Math.abs(X-x)<W+25&&Math.abs(Y-k)<42))
  if(pos===undefined){b.hidden=true;continue}
- placed.push([x,pos]);b.hidden=false
- const done=D[id]||N[id];b.dataset.important=String(!done&&guided()&&(id===aim()||id==='clock'&&state.room===7&&D.final&&!D.dial))
+ const asks=!done&&guided()&&id===aim()||id==='clock'&&asked(leads(id))
+ if(state.marks||asks)placed.push([x,pos,40])
+ b.hidden=false;b.dataset.important=String(asks)
  const label=targetNames[id]+(done?', done':'')
  if(b.title!==label){
    b.title=label;b.setAttribute('aria-label',label);b.setAttribute('data-done',done?'yes':'no')
@@ -1748,7 +1772,8 @@ const shows=o=>!o||o.visible&&shows(o.parent)
 const offered=({to,when})=>(!info(to)?.shown||!!D[info(to).shown])&&(!when||!!when(D))
 function pins(){
  if(focus||view)return
- const placed=[]
+ // Middle, foot and half width of everything that can be seen, to keep clear of. The tracker comes first.
+ const t=tracker.getBoundingClientRect(),placed=[[t.left+t.width/2,t.top+t.height/2+17,t.width/2]]
  for(const {el,parent,point,number,face,gate:way} of labels){
   const room=state.room
   if(way){el.hidden=room!==way.from||!!show||!shows(parent)||!offered(way);if(el.hidden)continue}
@@ -1756,16 +1781,16 @@ function pins(){
   el.hidden=!visible
   if(!visible)continue
   const i=way?way.to:number===-1?0:face===hall?5:face===garden?1:exits[room][number]
-  el.dataset.important=String(guided()&&i===nextStep()[1])
+  el.dataset.important=String(asked(i))
   if(el.dataset.room!==String(i)||i===7||i>=FIRST){
    el.dataset.room=i
    const shut=locked(i);el.innerHTML=(shut?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6ZM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>':'')+rooms[i]
    el.setAttribute('aria-label',rooms[i]+(shut?', locked':''))
   }
-  let v=point.clone().applyMatrix4(parent.matrixWorld).project(cam)
-  let x=Math.max(61,Math.min(w-61,(1+v.x)*w/2)),y=Math.max(w<721&&h>560?177:80,(1-v.y)*h/2)
-  while(placed.some(([px,py])=>Math.abs(px-x)<112&&Math.abs(py-y)<47))y+=48
-  placed.push([x,y])
+  const v=point.clone().applyMatrix4(parent.matrixWorld).project(cam),half=el.offsetWidth/2
+  let x=Math.max(half+8,Math.min(w-half-8,(1+v.x)*w/2)),y=Math.max(w<721&&h>560?112:80,(1-v.y)*h/2)
+  while(placed.some(([X,Y,W])=>Math.abs(X-x)<W+half+6&&Math.abs(Y-y)<47))y+=48
+  if(state.marks||asked(i))placed.push([x,y,half])
   el.style.transform='translate(-50%,-100%) translate('+Math.round(x)+'px,'+Math.round(y)+'px)'
  }
  marks(placed)
@@ -1939,12 +1964,17 @@ const plates=[[right,1.72,3.99,.25],...passages.map(p=>[p.parent,1.59,3.95,.25])
 const unfinished=i=>Object.keys(locations).some(id=>locations[id]===i&&!D[id]&&!early(id))||Object.keys(foundAt).some(id=>foundAt[id]===i&&!N[id]&&solves[id]&&!D[solves[id]])
 // The front door is the one lock that opens with a key and not with a puzzle's name.
 const barred=n=>locked(n)||n===1&&!D.mail
-const nextRooms=i=>[...exits[i],...(i===1?[0,5,...(D.film?[7]:[])]:i===0?[1]:i===7&&D.final?[8]:[]),...labels.filter(l=>l.gate?.from===i&&offered(l.gate)).map(l=>l.gate.to)].filter(n=>!barred(n))
-let bright=new Set
+// The signs are known from the start. The scenery they stand in may not be built yet.
+const roads=[{from:0,to:9},{from:0,to:13},{from:8,to:17},...J.roads]
+const nextRooms=i=>[...exits[i],...(i===1?[0,5,...(D.film?[7]:[])]:i===0?[1]:i===7&&D.final?[8]:[]),...roads.filter(r=>r.from===i&&offered(r)).map(r=>r.to)].filter(n=>!barred(n))
+// `firstStep` is the exit to take from here for each room that can be reached.
+let bright=new Set,firstStep=new Map
 function wayfind(){
- bright=new Set;const seen=new Set([state.room]);let edge=nextRooms(state.room).map(n=>[n,n])
- while(edge.length)edge=edge.flatMap(([n,first])=>{if(seen.has(n))return [];seen.add(n);if(unfinished(n))bright.add(first);return nextRooms(n).map(m=>[m,first])})
+ bright=new Set;firstStep=new Map([[state.room]]);let edge=nextRooms(state.room).map(n=>[n,n])
+ while(edge.length)edge=edge.flatMap(([n,first])=>{if(firstStep.has(n))return [];firstStep.set(n,first);if(unfinished(n))bright.add(first);return nextRooms(n).map(m=>[m,first])})
 }
+// Whoever asked where to go sees which way to leave, in every room on the way.
+const asked=to=>to!==undefined&&guided()&&to===firstStep.get(nextStep()[1])
 // Doors stand ajar with the next room's light behind them, open further under the pointer, and stay shut while locked.
 let hot=null
 const doorTo=d=>d.to??leads(d.id),inSight=d=>shows(d.id==='clock'?clock:d.way.parent),doorway10=to=>doors.find(d=>doorTo(d)===to&&inSight(d)),shut=(d,to=doorTo(d))=>to===undefined||locked(to)||d.id==='home'&&!D.enter||!offered({to,when:d.when})
@@ -2498,11 +2528,11 @@ function raise(n){
  for(const [o,id,x,y,z] of m.spots){
   points.push(mark(o,id,x,y,z))
  }
- for(const gate of m.gates)doorway(gate)
+ m.gates.forEach((at,k)=>doorway(modules[n].roads[k],...at))
  scene.updateMatrixWorld();for(const d of tools.doors.splice(0))fitDoor(d)
 }
-function doorway(gate){pin(gate.parent,gate.point,0,null);labels.at(-1).gate=gate}
-doorway({parent:garden,point:[2.55,3.3,1.25],from:0,to:9});doorway({parent:garden,point:[2.55,2.5,1.25],from:0,to:13});doorway({parent:hatch,point:[0,.56,.1],from:8,to:17})
+function doorway(road,parent,...point){pin(parent,point,0,null);labels.at(-1).gate=road}
+doorway(roads[0],garden,2.55,3.3,1.25);doorway(roads[1],garden,2.55,2.5,1.25);doorway(roads[2],hatch,0,.56,.1)
 function paintJourney(ease,now){
  here()?.paint(ease,now,{room:state.room,D,was,still:reduce,view,focus:focus?.id,look:gaze?.id||'',pieces,pick,az,again:()=>{dirty=true},stir:()=>stir(now),
   beep:([a,b])=>tone(640,(b-a)*.28,0,.03)})
@@ -2534,7 +2564,8 @@ function watch(id){
  const [object,x,y,z,yaw,tilt,width,wide]=at
  gaze={id,at:object.localToWorld(new V(x,y,z)),yaw,tilt,width,wide};comeRound(yaw);dirty=true
 }
-const theEnd=()=>tell(J.scenes[J.ids.at(-1)])
+// The ending is told where it happened.
+const theEnd=()=>{const id=J.ids.at(-1);if(state.room!==locations[id])go(locations[id]);tell(J.scenes[id])}
 function townMap(){
  panel('Town map',drawMap(state.room,i=>rooms[i],locked),[['Stay here']])
  dlg.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{const to=Number(b.dataset.room);dlg.close();if(to!==state.room)travel(to)})
@@ -2632,14 +2663,19 @@ if(window.__BW_TEST__)window.bellweather={
  },
  // Everything a tap could land on right now, with a point that reaches it, clear of its neighbours if there is one.
  reach:touch=>{
-  const found=new Map,clean=new Set,p=new V
+  const found=new Map,clean=new Set,p=new V,free=(x,y)=>[canvas,null].includes(document.elementFromPoint(x,y))
+  // A phone hands a tap right beside a button to the button.
+  const good=(key,x,y)=>pointed(x,y,touch)===key&&(!touch||[-13,13].every(d=>free(x+d,y+d)&&free(x+d,y-d)))&&!!clean.add(key)
   for(const m of pickable){
    if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
    m.geometry.boundingBox.getCenter(p).applyMatrix4(m.matrixWorld).project(cam)
-   const x=(1+p.x)*w/2,y=(1-p.y)*h/2;if(x<1||y<1||x>w-1||y>h-1||document.elementFromPoint(x,y)!==canvas)continue
+   const x=(1+p.x)*w/2,y=(1-p.y)*h/2;if(x<1||y<1||x>w-1||y>h-1||!free(x,y))continue
    const key=identify(x,y);if(!key||clean.has(key))continue
-   const good=pointed(x,y,touch)===key;if(good)clean.add(key)
-   if(good||!found.has(key))found.set(key,{key,x,y,is:real(key),acts:acts(key),says:speaks(key),leads:leads(key),own:!!(view||focus)&&own(key)})
+   if(good(key,x,y)||!found.has(key))found.set(key,{key,x,y,is:real(key),acts:acts(key),says:speaks(key),aids:aids(key),leads:leads(key),own:!!(view||focus)&&own(key)})
+  }
+  for(const f of found.values()){
+   const {key,x,y}=f
+   for(let n=0;!clean.has(key)&&n<64;n++){const r=14*(1+(n>>3)),a=n*pi/4,X=x+r*cos(a),Y=y+r*sin(a);if(X>1&&Y>1&&X<w-1&&Y<h-1&&good(key,X,Y))Object.assign(f,{x:X,y:Y})}
   }
   return [...found.values()]
  }

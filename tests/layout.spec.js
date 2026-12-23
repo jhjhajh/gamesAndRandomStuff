@@ -7,17 +7,17 @@ const sizes={
   'laptop 1440×900':[1440,900],'laptop 1280×720':[1280,720],'tablet 820×1180':[820,1180],
   'phone 390×844':[390,844],'small phone 360×640':[360,640],'phone sideways 844×390':[844,390]
 }
-const parts=['#brand','h1','#tracker','nav','footer','#note','#message','.bar']
+const parts=['#brand','h1','#tracker','nav','footer','#note','#message','.bar','#destinations button']
 
 async function problems(page){
   return page.evaluate(parts=>{
     const W=innerWidth,H=innerHeight,boxes=[],out=[]
     for(const sel of parts)for(const el of document.querySelectorAll(sel)){
       const s=getComputedStyle(el),r=el.getBoundingClientRect()
-      if(el.closest('[hidden]')||s.display==='none'||s.visibility==='hidden'||!r.width||!r.height)continue
+      if(el.closest('[hidden]')||s.display==='none'||s.visibility==='hidden'||s.opacity==='0'||!r.width||!r.height)continue
       if(el.closest('dialog'))continue
       if(r.left<-.5||r.top<-.5||r.right>W+.5||r.bottom>H+.5)out.push(sel+' leaves the screen')
-      boxes.push([sel,r])
+      boxes.push([el.title||el.getAttribute('aria-label')||sel,r])
     }
     for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
       const [a,A]=boxes[i],[b,B]=boxes[j]
@@ -54,6 +54,23 @@ for(const [name,[width,height]] of Object.entries(sizes)){
     await g.press('Close')
   })
 }
+
+test('signs and pins keep clear of the title, the buttons and each other',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','this test sets its own sizes')
+  const g=driver(page,info),{J}=await import('../games/bellweather/chapters.js')
+  await seed(page,{room:1,marks:true,dusk:true,seen:Object.fromEntries(Array.from({length:19},(_,i)=>[i,true])),done:Object.fromEntries([...chapterOne,'register','dial',...J.ids.slice(0,J.ids.indexOf('lanterns'))].map(k=>[k,true]))})
+  await page.goto(baseURL)
+  for(const [width,height] of [[1000,477],[390,844],[360,640]]){
+    await page.setViewportSize({width,height})
+    for(const room of [1,8,12,15,17]){
+      await page.evaluate(i=>window.bellweather.visit(i),room)
+      for(let side=0;side<4;side++){
+        await g.idle();expect(await problems(page),['room',room,'side',side,'at',width].join(' ')).toEqual([])
+        await page.keyboard.press('ArrowRight')
+      }
+    }
+  }
+})
 
 test('tower puzzle fits a small phone',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='laptop','sized explicitly')

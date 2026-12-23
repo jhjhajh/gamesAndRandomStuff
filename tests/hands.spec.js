@@ -153,20 +153,57 @@ test('a clue is read where it lies, and joins the puzzle it belongs to',async({p
   expect((await g.where()).view).toBe('seats')
 })
 
-test('furniture with nothing to hide still answers',async({page,baseURL},info)=>{
+test('a clue in sight is noted without leaving the puzzle',async({page,baseURL},info)=>{
+  const g=await open(page,baseURL,info,14,'gears','Mill gears',{seen:{14:true}})
+  await expect(g.note).toContainText('One clue still to find in this room')
+  await g.hit('chalk')
+  expect((await g.where()).view,'the gears stay open').toBe('gears')
+  await expect(g.note).toContainText('Sails quick, stone slow');await expect(g.note).not.toContainText('still to find')
+})
+
+test('the paper grows with every clue, and the puzzle stays under the finger',async({page,baseURL},info)=>{
+  const g=await open(page,baseURL,info,17,'keys','Cabinet',{seen:{17:true}}),cabinet=()=>page.evaluate(()=>window.bellweather.point('keys')),[x,y]=await cabinet()
+  for(const [name,words,left] of [['Edda','I have counted','Three clues still to find in this room'],['Rosa','I’ll go last','Two clues'],['Wilf','flour on my hands','One clue'],['Nils','only just found it','']]){
+    await g.press(name)
+    await expect(g.note).toContainText(words)
+    if(left)await expect(g.note).toContainText(left);else await expect(g.note).not.toContainText('still to find')
+    const now=await cabinet();expect(Math.hypot(now[0]-x,now[1]-y),'the cabinet, after '+name).toBeLessThan(1)
+  }
+})
+
+// Each room as it is when its puzzle is next.
+for(const [name,room,next] of [['kitchen',3,'photos'],['carriage',10,'seats'],['signal box',11,'levers'],['bridge',12,'weights']])test('furniture with nothing to hide still answers: '+name,async({page,baseURL},info)=>{
   const g=driver(page,info)
-  await seed(page,{room:3,done:{mail:true,enter:true}})
+  await seed(page,{room,done:before(next),dusk:room>7,seen:{[room]:true}})
   await page.goto(baseURL);await g.idle()
+  expect((await g.where()).room).toBe(room)
   const spots=await page.evaluate(()=>{
-    const found={};for(let y=90;y<innerHeight-90;y+=9)for(let x=9;x<innerWidth;x+=9)if(document.elementFromPoint(x,y)?.id==='world'&&!window.bellweather.means(x,y)){const k=window.bellweather.pokes(x,y);if(k)found[k]??=[x,y]}
+    const found={};for(let y=90;y<innerHeight-90;y+=9)for(let x=9;x<innerWidth;x+=9)if(document.elementFromPoint(x,y)?.id==='world'&&!window.bellweather.means(x,y)){const k=window.bellweather.pokes(x,y);if(k)found[k.replace(/\d+$/,'')]??=[x,y]}
     return Object.values(found)
   })
   expect(spots.length).toBeGreaterThan(1)
-  await g.at(...spots[0])
-  await expect.poll(()=>page.evaluate(()=>window.bellweather.shaking()+(matchMedia('(prefers-reduced-motion: reduce)').matches?1:0))).toBeGreaterThan(0)
-  await expect(g.status(),'and there is something to say about it').not.toBeEmpty()
-  expect(await g.where()).toMatchObject({view:'',focus:''})
-  await expect(page.locator('dialog')).toBeHidden()
+  for(const spot of spots){
+    await g.at(...spot)
+    await expect.poll(()=>page.evaluate(()=>window.bellweather.shaking()+(matchMedia('(prefers-reduced-motion: reduce)').matches?1:0))).toBeGreaterThan(0)
+    await expect(g.status(),'and there is something to say about it').not.toBeEmpty()
+    expect(await g.where()).toMatchObject({view:'',focus:''})
+    await expect(page.locator('dialog')).toBeHidden()
+    await g.idle()
+  }
+})
+
+test('a book gives when it is touched, and the page stays open',async({page,baseURL},info)=>{
+  const g=driver(page,info)
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await seed(page,{room:4,done:{mail:true,enter:true,photos:true,pipes:true,music:true,train:true}})
+  await page.goto(baseURL);await g.idle();await g.look('Bookshelf')
+  await expect(g.note).toContainText('Maintenance log')
+  const p=await page.evaluate(()=>window.bellweather.locate('book1'))
+  await g.at(p.x,p.y)
+  // Asked in the same breath, because the book stands still again after half a second.
+  expect(await page.evaluate(()=>window.bellweather.shaking())).toBe(1)
+  await g.idle();expect(await g.where()).toMatchObject({focus:'shelf'})
+  await expect(g.note).toContainText('Maintenance log')
 })
 
 // The first thing anyone sees, and every room after it, must not be cut off by the window.

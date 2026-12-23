@@ -112,6 +112,20 @@ test('the house lights a window for every repair',async({page,baseURL},info)=>{
   }
 })
 
+test('the pile in the post office goes down as the town gets its letters',async({page,baseURL},info)=>{
+  const g=await begin(page,baseURL,info,{room:13,done:{}})
+  const pile='Seven years of letters',inSight=()=>page.evaluate(n=>!!window.bellweather.find(n),pile)
+  for(const [id,sky,words] of [['shadow','morning','leans a little further'],['drum','evening','You can see the door again'],['calendar','night','You can see the door again'],['','morning','']]){
+    const done=id?before(id):{...before('calendar'),calendar:true}
+    await page.evaluate(done=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),room:13,done})),done)
+    await page.reload();await g.idle()
+    await expect(page.locator('body'),'the sky before '+(id||'nothing')).toHaveClass(new RegExp('\\b'+sky+'\\b'))
+    if(words){await g.press(pile);await expect(g.status()).toContainText(words)}
+    else for(let side=0;side<4;side++){expect(await inSight(),'every letter is gone').toBe(false);await g.press('Rotate right')}
+    await g.press('Front garden');await expect(page.locator('h1')).toHaveText('Front garden')
+  }
+})
+
 test('help comes one step at a time, and waits where it was',async({page,baseURL},info)=>{
   const g=await begin(page,baseURL,info,{room:3,done:before('music'),items:['Winder']})
   const steps=()=>g.note.locator('.help li')

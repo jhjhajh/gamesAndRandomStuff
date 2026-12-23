@@ -27,6 +27,7 @@ export const rooms=[
  {name:'The light',part:'Chapter V',round:true,angle:.75,props:['floor'],wall:0xc99287,exits:[HARBOUR],shown:'ropes',needs:'ropes',locked:'Nobody climbs the Hill until the boat is afloat.',sky:'evening',bed:['lowpass',240,.6,.03],tick:clockwork,
   arrive:[[titled('On the Hill','The light'),'“Three hundred and sixty-five weeks,” says Edda. “One whole year, made entirely of Thursdays. I have been over it twice. Sit down. Don’t touch that.”','Sit down',{look:'counting'}]]}
 ]
+export const roads=[{from:HARBOUR,to:13},{from:HARBOUR,to:DOME}]
 export const chapters=[{name:'Chapter V',title:'Low Water',list:ids}]
 export const quests={buoys:'Open the channel',ropes:'Free Nils’s boat',stars:'Find north for Edda',shadow:'Light the harbour'}
 
@@ -35,7 +36,7 @@ export const quests={buoys:'Open the channel',ropes:'Free Nils’s boat',stars:'
 const svg=(box,wide,body,beside)=>'<svg viewBox="'+box+'" aria-hidden="true" style="'+(beside?'float:right;margin:3px 0 5px 14px;width:'+wide+'px':'display:block;margin:8px auto;width:min(100%,'+wide+'px)')+';height:auto;stroke:none">'+body+'</svg>'
 const page=html=>'<div style="display:flow-root">'+html+'</div>'
 const path=p=>'M'+p.map(([x,y])=>x.toFixed(1)+' '+y.toFixed(1)).join('L')+'Z'
-const wren=svg('-12 -10 124 124',118,'<circle cx="50" cy="52" r="60" fill="#ffe6a6"/><path fill="#2c3350" d="'+brass.map((_,k)=>path(shadow(k,0))).join('')+'"/>',true)
+const wren=wide=>svg('-12 -10 124 124',wide,'<circle cx="50" cy="52" r="60" fill="#ffe6a6"/><path fill="#2c3350" d="'+brass.map((_,k)=>path(shadow(k,0))).join('')+'"/>',true)
 const finch=names=>svg('-8 6 116 90',230,'<rect x="-8" y="6" width="116" height="90" rx="6" fill="#1b2c48"/>'
  +lines.map(l=>'<path d="M'+l.map(i=>stars[i].join(' ')).join('L')+'" stroke="#ffd884" stroke-width="1.3"/>').join('')
  +stars.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="5.2" fill="#fff3d0"/><text x="'+x+'" y="'+(y+2.6)+'" font-size="7.4" font-weight="600" text-anchor="middle" fill="#1b2c48">'+names[i]+'</text>').join(''))
@@ -50,7 +51,7 @@ export const clues={
   +sea(3,(i,x,y)=>i===4?number(x,y,2):i===1||i===6?rockMark(x,y):'',true)
   +'I put a stake in wherever I found clear water. The number on it is how many rocks lie in the squares touching it, corners included.<br><br>Please don’t guess. I had another boat once.”')],
  almanac:['The almanac',page('The Finch has a page to itself. <i>One line, never lifted, never drawn twice. The brightest star rises first. Where there is an arrow, follow it.</i><br><br>Edda has pencilled underneath. <i>There are twenty ways to do it. Any of them will do.</i>')],
- lights:['Harbour lights',page(wren+'Boats know each harbour by the picture in its light.<br><br><b>The Pier.</b> A wren, tail up, looking to the right.')],
+ lights:['Harbour lights',page(wren(118)+'Boats know each harbour by the picture in its light.<br><br><b>The Pier.</b> A wren, tail up, looking to the right.')],
  // People. What they say follows the day, a line for each tap.
  nilsPier:['Nils',D=>D.shadow?nilsSays('“I tied her up myself. Please don’t look at the knots.”','“Otto wants to know what the rocks are for. I said I’d find out.”')
   :D.ropes?nilsSays('“She floats! I’d go out for the Friday boat now, but I can’t see the end of this one.”','“I shouted into the fog this morning and something shouted back. It was a cow.”')
@@ -72,7 +73,7 @@ export const games={
  buoys:['The channel','Put a buoy over every rock. A second tap marks clear water.',null,null,null,'Seven rocks, seven buoys. The tide has turned.'],
  ropes:['The moorings','Swap the knots round until no rope crosses another.',null,null,null,'Ten ropes, and none of them crosses another. The boat sat up.'],
  stars:['The star chart','Draw the Finch in one line. Start at the brightest star.',null,null,null,'Edda checks the Finch against the sky and writes down where north is. “It was where I left it,” she says.'],
- shadow:['The light','Turn the brass until the shadow matches the picture in the book. All three pieces are on one shaft.',null,null,null,'A wren with its tail up. Every boat on the coast knows which harbour that is.']
+ shadow:['The light','Turn the brass until the shadow matches the book. All three pieces share one shaft.',null,null,null,'A wren with its tail up. Every boat on the coast knows which harbour that is.']
 }
 // Letters for the stars in the order the known answer reaches them, for the last hint.
 const order=[...new Set(finchLine)],letter=i=>'ABCDEFGHIJK'[order.indexOf(i)]
@@ -90,6 +91,8 @@ export const whys={
  shadow:'The wren in the book looks right, with its tail up and its feet down. The legs carry the other two round with them, so they come first.'
 }
 export const links={buoys:['soundings'],ropes:[],stars:['almanac'],shadow:['lights']}
+// In front of the lamp only the picture counts, and all of it has to fit on a phone.
+export const recalls={shadow:{lights:['The Pier',wren(92)+'A wren, tail up, looking to the right.']}}
 export const related={buoys:'soundings',stars:'almanac',shadow:'lights'}
 // What has to happen first, and what they say until then. The boat brings the tide up over the stakes,
 // so nobody can be left counting rocks they no longer see.
@@ -118,8 +121,8 @@ export const scenes={
  ropes:[['The one with the boat','<i>“Every Thursday I left your rope ready on the quay, in case the clock let go. I never got the knots right. I am sorry about the rope. There is a key in here. You will lose it, so tie it to something. W.”</i>','Continue',{look:'afloat'}],
   ['The one with the boat','Nils laughs. Then he walks up to the bridge to look at the lifebelt. “Those knots are terrible,” he says when he comes back. “He must have done them in the dark.”<br><br>He looks at the fog. “She’ll want a light,” he says. “That’s Edda.”','Go up to the light',{to:DOME,stay:'Stay a while',look:'afloat'}]],
  shadow:[
-  ['The one who counts things','<i>“You will have the number by now. I would be glad if you did not tell Rosa. There is one more day than there should be. You will work out where I put it. The key is part of the answer. W.”</i>','Continue',{look:'counting'}],
-  ['The one who counts things','“Rosa told me,” says Edda. “Yesterday, on the stairs.”<br><br>She writes something down. “He took Friday. The tower keeps a spare, and it wasn’t Friday. So it’s still up there.”','Turn the light',{to:HARBOUR,look:'counting',film:'boat'}],
+  ['The one who counts things','<i>“You will have the number by now. I would be glad if you did not tell Rosa. There is one more day than there should be. You will work out where I put it. The key is part of the answer. W.”</i>','Continue',{look:'thrown'}],
+  ['The one who counts things','“Rosa told me,” says Edda. “Yesterday, on the stairs.”<br><br>She writes something down. “The tower keeps one day spare, for accidents. He could have used that. He took Friday instead.” She looks across at the clock tower. “So the spare one is still in there.”','Turn the light',{to:HARBOUR,look:'counting',film:'boat'}],
   ['The Friday boat','A horn, close by. The Friday boat comes in on a Saturday with every lamp lit.<br><br>Ines comes up the plank with one suitcase and a small boy asleep on her shoulder.','Continue',{look:'landing'}],
   ['The Friday boat','“You’re late,” says Rosa.<br><br>“I came every Friday,” says Ines. “There was only ever fog.” She has a proper look at her mother. “You’re exactly the same.”','Continue',{look:'late'}],
   ['The Friday boat','The boy wakes up and wants to know who everybody is. Rosa tells him, out loud, every name. Then she has to ask him his.<br><br>“Otto,” he says.','Continue',{look:'awake'}],
@@ -146,7 +149,7 @@ export function build(k){
  const smooth=(a,b,v)=>{const t=max(0,min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
 
  // The harbour bed: a trench with water left in it, a low berth along the quay, and ribbed sand with pools in it.
- const X0=-.2,CELL=.76,Z0=2.65,low=-.24,LEVEL=[-.38,-.31,-.05]
+ const X0=-.2,CELL=.76,Z0=2.65,low=-.24,LEVEL=[-.38,-.17,-.05]
  const cellX=i=>X0-(4.5-Math.floor(i/5))*CELL,cellZ=i=>Z0-(i%5+.5)*CELL
  const pools=[[.75,-1.72,.62,.3,.3],[-.8,-2.16,.46,.2,-.1],[3.5,-.95,.5,.3,1.2],[-2.45,-2.2,.75,.26,.05],[3.35,.25,.42,.26,.5]]
  const pooled=(x,z)=>max(...pools.map(([X,Z,r,d,a])=>{const u=x-X,v=z-Z;return 1-smooth(1.15,1.8,hypot((u*cos(a)-v*sin(a))/r,(u*sin(a)+v*cos(a))/d))}))
@@ -498,9 +501,9 @@ export function build(k){
  const looks={
   berth:[harbour,1.35,.55,-.1,.42,.3,4.2],fogbound:[harbour,-1.4,.55,.2,1.2,.34,7.4],afloat:[harbour,1.7,.9,-1.1,.2,.26,3.4],
   landing:[harbour,-1.6,1.05,-2.4,.5,.3,4.2],late:[quay,-.4,.7,.12,.5,.24,2.3],awake:[quay,-.4,.62,.2,.5,.24,2.2],pocket:[quay,-.92,.62,.12,.5,.22,1.8],
-  counting:[edda,0,.85,0,.55,.2,2.4]
+  counting:[edda,.1,.7,.1,.55,.42,2.3],thrown:machines.shadow
  }
- const gates=[{parent:quay,point:[-2.2,3.05,-.3],from:HARBOUR,to:13},{parent:quay,point:[3.52,2.95,-.5],from:HARBOUR,to:DOME}]
+ const gates=[[quay,-2.2,3.05,-.3],[quay,3.52,2.95,-.5]]
 
  // ── In motion ──────────────────────────────────────────────────────
  // `film` names the short scene that is running and `reel` says how far it has got.
