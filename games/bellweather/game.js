@@ -353,7 +353,7 @@ function redraw(now){
 const machine=()=>view==='music'&&!state.wound?[chest,0,.56,.35,.63,.24,2.5]:activeMachine[view]
 function bounds(){
  const m=machine(),eye=gaze||focus||shot
- return m?[m[6],m[7]||m[6]*1.08]:eye?[eye.width,eye.wide||eye.width*1.08]:[wild(state.room)?11.6:10.96,Math.max(portrait()?12.1:12.85,girth())]
+ return m?[m[6],m[7]||m[6]*1.08]:eye?[eye.width,eye.wide||eye.width*1.08]:[wild(state.room)?11.6:10.96,Math.max(portrait()?12.6:12.85,girth()*1.035)]
 }
 // How wide this place is from any side: twice the way from its middle to its farthest corner.
 const girths=[]
@@ -1271,7 +1271,10 @@ function go(i){
  welcome(i)
 }
 // The first visit opens with a few words. They stay unread until the last page is closed.
-function welcome(i){const words=info(i)?.arrive;if(words&&!state.seen?.[i])tell(words,to=>{state.seen={...state.seen,[i]:true};save();updateProgress();lead(to)})}
+function welcome(i){
+ if(i===8&&!state.seen?.[8]){state.seen={...state.seen,8:true};save();say('Grandpa’s own way to work: a passage under the lanes, and then a great many stairs.',5200)}
+ const words=info(i)?.arrive;if(words&&!state.seen?.[i])tell(words,to=>{state.seen={...state.seen,[i]:true};save();updateProgress();lead(to)})
+}
 // Where the last button of a story leads: a room by its number, a thing in this one by its name.
 const lead=to=>typeof to==='string'?approach(to):to&&go(to)
 const kit={
@@ -1603,7 +1606,7 @@ function tap(id){
 const noises={
  wood:[[196,.09],[131,.08,.03]],glass:[[1568,.3,0,.03],[2093,.22,.05,.02]],metal:[[784,.5,0,.05],[1175,.35,.01,.03]],cloth:[[110,.13,0,.05]],
  plates:[[1760,.14,0,.025],[1976,.12,.06,.025],[1661,.16,.13,.025]],toy:[[523,.12,0,.05],[784,.18,.1,.05]],fire:[[92,.1,0,.05],[165,.05,.09,.04],[78,.1,.17,.05]],
- hum:[[98,.5,0,.05],[147,.5,0,.03]],weight:[[147,1.1,0,.06],[220,.8,0,.03]],horn:[[147,.7,0,.05],[220,.7,.02,.04],[294,.5,.05,.02]],cogs:[0,1,2,3].map(i=>[330-i*18,.05,i*.09,.05]),bell:[[1047,1,0,.05],[2093,.5,.01,.02],[1047,1,.3,.03]],splash:[[523,.05,0,.03],[349,.08,.06,.03],[440,.06,.15,.02]],leaf:[[349,.05,0,.02],[415,.05,.05,.02],[370,.05,.1,.02]]
+ hum:[[98,.5,0,.05],[147,.5,0,.03]],weight:[[147,1.1,0,.06],[220,.8,0,.03]],horn:[[147,.7,0,.05],[220,.7,.02,.04],[294,.5,.05,.02]],cogs:[0,1,2,3].map(i=>[330-i*18,.05,i*.09,.05]),bell:[[1047,1,0,.05],[2093,.5,.01,.02],[1047,1,.3,.03]],baa:[0,1,2,3,4,5].map(i=>[i%2?340:372,.075,i*.055,.028-i*.003]),splash:[[523,.05,0,.03],[349,.08,.06,.03],[440,.06,.15,.02]],leaf:[[349,.05,0,.02],[415,.05,.05,.02],[370,.05,.1,.02]]
 }
 // Everyone in the room hops when something works and shakes their head when it does not.
 const people=[]
@@ -1684,7 +1687,7 @@ function knock(o){
 }
 function shake(now){
  if(!shaken.length)return
- const t=Math.min(1,(now-shookAt)/560)
+ const t=Math.min(1,(now-shookAt)/560/(shaken[0].g.userData.poke.slow||1))
  for(const {g,rest} of shaken){const {turn,step}=g.userData.poke;g.rotation.z=rest+(step?step*(1-(1-(reduce?1:t))**3):reduce?0:turn*sin(t*22)*(1-t)**2)}
  if(t<1)dirty=true
  else shaken=[]
@@ -2552,6 +2555,7 @@ for(const [id,{at:f,y,w,h,z},color] of [['to13',world.town.post,tints.red],['to1
 const evening=local({...make,batch},world.land);world.wilds.add(evening.root);evening.block(world.floor);fronts.push(evening.root)
 evening.leaf.updateWorldMatrix(true,true);fitDoor({leaf:evening.leaf,to:10,turn:-1.3,depth:.7})
 // The gate on the western footbridge has its bolt on the far side.
+fronts.push(...world.town.pets)
 const {wicket}=world.town;can(wicket.g,'wood',.012,(D,s)=>s.bolt?'It swings both ways now.':'It is bolted from the other side.');fronts.push(wicket.g)
 world.floor.solid([[wicket.x-.9,wicket.z],[wicket.x+.9,wicket.z]],wicket.y-.5,wicket.y+1.2,()=>!state.bolt,true)
 function paintWicket(ease){wicket.leaf.rotation.y=ease(wicket.leaf.rotation.y,state.bolt?1.75:0);wicket.bolt.position.x=ease(wicket.bolt.position.x,state.bolt?.95:1.2)}
@@ -2606,14 +2610,14 @@ rod(sunRay,light,[.8,2.42,.8],[-2.8,1.28,.2],.012)
 const minHand=group(clock,0,0,.47)
 box(minHand,navy,0,.195,0,.022,.39,.04)
 function breeze(now){
+ const t=now*.001;if(!reduce)renderer.time=t
  if(arrival){
   if(!depart)depart=now
-  const t=Math.min(1,(now-depart)/FLIGHT)
-  evening.put(evening.stops.start+4+t*t*92)
-  if(t>=1)arrive()
+  const flown=Math.min(1,(now-depart)/FLIGHT)
+  evening.put(evening.stops.start+4+flown**2*92)
+  if(flown>=1)arrive()
   dirty=true;return
  }
- const t=now*.001
  if(!reduce&&!focus&&!dlg.open){
   bird.position.y=.34+.23*Math.max(0,sin(t*3))**5
   bird.rotation.y=.48+.32*sin(t*1.5)
