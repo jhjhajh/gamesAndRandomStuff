@@ -30,7 +30,7 @@ Lists: `ids` (puzzles in order), `rooms`, `chapters` `[{name,title,list}]`, `sai
 - `arrive` panels for the first visit, in the same form as a scene.
 - `cosy` true for an open room that is warm inside, such as the carriage. The light behind its door is lamplight instead of sky.
 
-**scenes** `{puzzleId: [[title, html or function, button, way], ...]}` shown when solved and again on review. A function gets `{D, state, pages, total}`. The way is optional:
+**scenes** `{puzzleId: [[title, html or function, button, way], ...]}` shown when solved and again on review. If the page is reloaded before the last page is put away, the scene is told again. A function gets `{D, state, pages, total}`. The way is optional:
 - On the last page, a room number walks there and the id of a thing in this room opens it. A button must do what it says, so *Open the stamp drawer* opens the drawer.
 - `{to, stay, look}` does more. `to` is the same number or id. `stay` is the label of a second button that only closes the page. `look` is what the camera turns to while the page is open: a key of `looks` or of `targets`. Whoever is speaking, or whatever has just changed, should be in the picture.
 

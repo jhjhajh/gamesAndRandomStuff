@@ -52,6 +52,7 @@ Everything about the game is in `games/bellweather`.
 | props.js | People, signs, lamps and symbols that several chapters share |
 | map.js | The town map |
 | ambience.js | Background sound and the theme, made in code with no audio files |
+| rescue.js | Opens a save the game cannot draw by putting its half-done puzzles away |
 | batch.js, software.js | Merging still shapes for speed, and drawing without WebGL |
 | style.css | All styles, starting with the tokens in `:root` |
 
@@ -88,6 +89,7 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | keyboard.spec.js | Solving a puzzle with only the keyboard |
 | layout.spec.js | No overlapping or clipped HUD at six sizes, the town map, and axe WCAG 2 A/AA checks |
 | saves.spec.js | Old, damaged and impossible saves, and blocked storage |
+| robust.spec.js | Accidents that must not cost progress: double taps, two tabs, a full browser, a reload during a story |
 | audio.spec.js | Audio connections and mute persistence |
 | monkey.spec.js | Seeded random play: no errors, and the save stays valid and loads (`MONKEY_SEED`, `MONKEY_STEPS`) |
 | visual.spec.js | Pixel snapshots of key screens with the software renderer |
@@ -109,7 +111,7 @@ Upload the contents of dist/ under /games/ on your host. Link to /games/ for the
 
 For a custom layout, fetch /games/games.json. Each entry has a title, description, inline cover image, relative file name and public URL. Use file for self-hosted games or url for the published version. Use a modern browser with DecompressionStream support. The standalone file needs inline scripts and styles, plus data URLs for images and fonts.
 
-Progress lives in browser storage on the game origin. A different browser or host starts separately. Players sharing a browser profile and origin share a save. The game requires no backend.
+Progress lives in browser storage on the game origin. A different browser or host starts separately. Players sharing a browser profile and origin share a save. With two tabs open, the older one never writes over the newer game and catches up as soon as it is used. The game requires no backend.
 
 ## Add another game
 

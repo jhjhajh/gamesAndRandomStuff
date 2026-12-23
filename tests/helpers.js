@@ -23,7 +23,7 @@ export const test=base.extend({
     // A machine that draws slowly can take longer over one tap than a message stays up. Here they stay longer.
     if(info.project.name!=='visual')await page.addInitScript(()=>{const later=window.setTimeout.bind(window);window.setTimeout=(f,ms,...a)=>later(f,ms>=1000?ms*4:ms,...a)})
     await use(page)
-    expect(errors,'uncaught page errors').toEqual([])
+    if(!info.annotations.some(a=>a.type==='may fail to draw'))expect(errors,'uncaught page errors').toEqual([])
     expect(lost,'messages drawn off the screen').toEqual([])
     // A light that was merged into the scenery can change colour without anyone seeing it.
     const stale=page.isClosed()?[]:await page.evaluate(()=>window.bellweather?.stale?.()||[]).catch(()=>[])

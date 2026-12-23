@@ -2,6 +2,7 @@ import {batch} from './batch.js'
 import * as T from './three.js'
 import {software} from './software.js'
 import {ambience} from './ambience.js'
+import {rescue} from './rescue.js'
 import {J,FIRST,modules} from './chapters.js'
 import {titled,symbol,glyph,shapes,props,talker} from './props.js'
 import {furnish,can} from './rooms.js'
@@ -44,8 +45,16 @@ function caption(c,s,color,most=66){
  c.font='600 100px Fraunces,Georgia,serif'
  label(c,s,50,53,Math.min(most,88*Math.max(1,c.shape)/c.measureText(s).width*100),color)
 }
-let storage;try{storage=window.localStorage;storage.getItem("quiet")}catch{storage={getItem(){},setItem(){},removeItem(){}}}
-function save(){storage.setItem('bellweather-1',JSON.stringify(state))}
+let storage;try{storage=window.localStorage;storage.getItem('quiet')}catch{storage={getItem(){},setItem(){throw 0},removeItem(){}}}
+// `stored` is what this tab last loaded or saved. When something else is in its place, another tab has gone further, and that is never written over.
+let stored=storage.getItem('bellweather-1'),over=false,unsaved=false
+const behind=()=>{const now=storage.getItem('bellweather-1');return over||now!=null&&now!==stored}
+// A browser that is full, or keeps nothing, does not stop the game.
+function save(){
+ if(behind())return
+ const text=JSON.stringify(state)
+ try{storage.setItem('bellweather-1',text);stored=text;unsaved=false}catch{unsaved=true}
+}
 const floor=group()
 box(floor,navy,0,-.32,0,8.42,.49,8.42)
 box(floor,gold,0,-.18,0,8.45,.055,8.45)
@@ -230,6 +239,8 @@ function cameraMoving(value=true){
  if(value)hover.hidden=true
 }
 let lastInput=performance.now()
+// For something that keeps going by itself. It rests with everything else once nobody has touched the game for a while.
+const stir=now=>{if(now-lastInput<45000)dirty=true}
 for(const type of ['pointerdown','keydown','wheel'])window.addEventListener(type,()=>{lastInput=performance.now()},{capture:true,passive:true})
 // What is left of the screen for the thing itself: below the buttons, above the bag, beside the aside.
 const aside=$('#note'),dlg=$('dialog'),overlay=()=>!aside.hidden?aside:dlg.open&&dlg.className?dlg:null
@@ -256,8 +267,13 @@ function lay(){
 }
 function resize(){w=innerWidth;h=innerHeight;resolution(false);pad=h<580?66:128;lay()}
 window.addEventListener('resize',resize);resize()
+// Three drawings in a row that fail mean the save does not fit the game.
+let stumbles=0
 function frameLoop(now=performance.now()){
  requestAnimationFrame(frameLoop)
+ try{redraw(now)}catch(e){dirty=true;if(++stumbles===3)rescue();throw e}
+}
+function redraw(now){
  // Ambient motion runs at a low frame rate and rests after 45 s without input, to spare batteries.
  if(!dirty&&!arrival&&!show&&!(here()?.busy?.(view,D)&&now-ambientTime>45)&&(reduce||focus||dlg.open||now-ambientTime<(gpu?48:105)||now-lastInput>45000))return
  ambientTime=now
@@ -319,17 +335,17 @@ function frameLoop(now=performance.now()){
  duskSky.visible=!!state.dusk&&!D.name
  viaduct.visible=arrival||!state.room&&trainHere!==null&&cos(az)>.1
  cabby.visible=!!D.dial&&(!D.name||!!show||gaze?.id==='cab')
- if(gaze?.id==='cab'&&!reduce){waver.rotation.z=.22*sin(now*.009);dirty=true}
+ if(gaze?.id==='cab'&&!reduce){waver.rotation.z=.22*sin(now*.009);stir(now)}
  if(!arrival){viaduct.position.set(0,1.1,-7.4);if(trainHere!==null)local.position.x=trainHere}
  pickable=[];scene.traverseVisible(o=>{if(o.isMesh&&o.raycast===T.Mesh.prototype.raycast)pickable.push(o)})
- const shadowKey=[state.room,view,focus?.id,left.visible,right.visible,!!D.music].join('/')
+ const shadowKey=[state.room,view,focus?.id,left.visible,right.visible,!!D.music,pal.visible&&Math.min(1,(now-landed)/520)].join('/')
  if(gpu&&lastShadow!==shadowKey){renderer.shadowMap.needsUpdate=true;lastShadow=shadowKey}
  const movingCamera=!view&&(!!drag||Math.abs(Math.sin(az-angle))>.002)
  if(movingCamera&&dt>20&&dt<150)slowFrames++
  const low=movingCamera&&(!gpu||slowFrames>3)
  if(low!==fast)resolution(low)
  const still=emote(now)
- renderer.render(scene,cam);still();settle();pins();if(speaker)placeSpeech()
+ renderer.render(scene,cam);still();settle();pins();if(speaker)placeSpeech();stumbles=0
  if(cursorKey)placeCursor()
 }
 // The open puzzle, and what has to fit on the screen: height then width, in the world's own units.
@@ -392,6 +408,10 @@ $('#sound').onclick=()=>{
  if(!muted)tone(660,.18)
 }
 window.addEventListener('storage',e=>{if(e.key==='quiet')applySound(e.newValue==='yes')})
+// Coming back to a tab that was left behind picks up the newer game. A hidden tab makes no sound.
+const catchUp=()=>{if(!document.hidden&&behind())location.reload()}
+for(const type of ['focus','pointerdown'])window.addEventListener(type,catchUp,true)
+document.addEventListener('visibilitychange',()=>{catchUp();audio?.[document.hidden?'suspend':'resume']().catch(()=>{})})
 function tone(f,d=.19,lag=0,volume=.085){
  if(muted||!window.AudioContext)return
  audio??=new AudioContext()
@@ -421,10 +441,14 @@ function panel(title,body,buttons,rows=[],kind=''){
  }
  if(rows.length)fill('list',rows)
  fill('choices',buttons).firstChild.autofocus=true
- dlg.showModal();dlg.scrollTop=0;lay()
+ dlg.showModal();dlg.scrollTop=0;settleIn(dlg);lay()
 }
-dlg.addEventListener('close',lay)
-function reset(){storage.removeItem('bellweather-1');location.reload()}
+// A second tap in the same spot was meant for the button that was there before, so new ones wait a moment.
+function settleIn(box){box.dataset.new='';clearTimeout(box.wait);box.wait=setTimeout(()=>delete box.dataset.new,400)}
+// A story counts as told once its last page is put away. Until then `state.telling` brings it back after a reload.
+const told=()=>{if(state.telling){state.telling='';save()}}
+dlg.addEventListener('close',()=>{lay();if(!dlg.open&&dlg.className==='tale')told()})
+function reset(){over=true;storage.removeItem('bellweather-1');location.reload()}
 const ray=new T.Raycaster()
 // The name a player would be pointing at: a puzzle part inside a puzzle, otherwise the object.
 // A figure or a label can answer for a part it is not built into, through `userData.as`.
@@ -633,7 +657,9 @@ function carry(ease){
 const settle=()=>{for(const g of adrift)if(g.off){g.item.position.sub(g.off);g.off=null}}
 canvas.onpointerleave=()=>{hover.hidden=true;if(hot){hot=null;dirty=true}}
 // A tap can raise a paper under the finger. Without this, the click a touch screen sends next would press it.
-canvas.addEventListener('touchend',e=>e.preventDefault())
+canvas.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()})
+// A browser short of memory can drop the drawing and give it back later. Draw it again, shadows and all.
+canvas.addEventListener('webglcontextrestored',()=>{lastShadow='';dirty=true})
 canvas.onpointerdown=e=>{
  hover.hidden=true;canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e)
  if(fingers.size>1){pinch=distance();pinchValue=zoom;drag=null;drop();return}
@@ -870,9 +896,11 @@ const needs={music:['Winder'],light:['Prism'],film:['Reel','Bulb','Belt']}
 // What has to be done before a puzzle will start, and what it says until then.
 const waits={dial:[['register'],'The hands are locked fast. The register comes first.'],drawers:[['light']],...J.waits},early=id=>!!waits[id]?.[0].some(k=>!D[k])
 // Keep discoveries in older saves consistent with the revised mechanisms.
+const finds={light:'Illuminated ledger',film:'Dusk and dawn film'}
 for(const id of Object.keys(N)){
- if(clues[id])N[id]=clues[id].map(v=>typeof v==='function'?v(D):v)
- if(games[id]&&D[id])N[id]=[games[id][0],games[id][5]]
+ if(games[id]&&D[id])N[id]=[finds[id]||games[id][0],games[id][5]]
+ else if(clues[id])N[id]=clues[id].map(v=>typeof v==='function'?v(D):v)
+ else delete N[id]
 }
 // Two clues and the answer. Where to find each piece of evidence is the step before these.
 const tips={
@@ -910,7 +938,7 @@ function sheet(title,body='',links=[]){
   // A blank line is a lot of paper beside a puzzle.
   aside.innerHTML='<h2>'+title+'</h2><div class="words">'+body.replaceAll('<br><br>','<span class="gap"></span>')+'</div>'
   for(const [name,fn] of links){const b=document.createElement('button');b.textContent=name;b.onclick=fn;(aside.querySelector('.ways')||aside).append(b)}
-  aside.scrollTop=0
+  aside.scrollTop=0;settleIn(aside)
  }
  lay()
 }
@@ -1021,7 +1049,7 @@ const helpWith=()=>D.final&&view==='mail'?'secret':view&&!D[view]?view:focus&&ga
 function helpSteps(id){
  if(id==='enter')return ['Get into the house.','You have the key. Tap the front door.']
  const [title,room]=nextStep(),what=objectiveText[id]||'Answer the seventh delivery'
- return [what+'.',(title===what?'':title+' first. ')+(room===state.room?'It is in this room, under the brass pin.':'Go to the '+rooms[room].replace(/^The /,'').toLowerCase()+'.'),...tips[id]]
+ return [what+'.',(title===what?'':title+' first. ')+(room===state.room?'It is in this room, under the brass pin. If you cannot see the pin, turn the room.':'Go to the '+rooms[room].replace(/^The /,'').toLowerCase()+'.'),...tips[id]]
 }
 // Inside the puzzle, what and where are already clear.
 const helpFrom=id=>id===view||id==='secret'?2:0
@@ -1130,13 +1158,15 @@ function focusOn(id){
 // What the paper says about something that is not a puzzle ready to be worked.
 function read(id,fresh){
  if(!games[id])return id in clues&&write(id,...clues[id])
- if(D[id])return sheet(games[id][0],(fresh?reward(id):'')+'<p>'+outcome(id)+'</p>'+proof(id)+(whys[id]?'<p class="why">'+whys[id]+'</p>':''),fresh?[['Close',()=>sheet('')]]:id==='final'?[['Hear the recording again',finish]]:J.scenes[id]||id==='name'?[['Read it again',()=>id==='name'?endName():tell(J.scenes[id])]]:[])
+ if(D[id])return sheet(games[id][0],(fresh?reward(id):'')+'<p>'+outcome(id)+'</p>'+proof(id)+(whys[id]?'<p class="why">'+whys[id]+'</p>':''),fresh?[['Close',()=>sheet('')]]:id==='final'?[['Hear the recording again',finish]]:J.scenes[id]||endings[id]?[['Read it again',()=>ending(id)[1]()]]:[])
  if(id==='drawers')return write('ledger',...clues.ledger)
  if(early(id)){const why=waits[id][1];return sheet(games[id][0],typeof why==='function'?why(D):why)}
  const missing=needs[id].filter(k=>!held(k)).map(k=>'the '+k.toLowerCase())
  sheet(games[id][0],'Something is missing. It needs '+(missing.length>1?missing.slice(0,-1).join(', ')+' and '+missing.at(-1):missing[0])+'.')
 }
-function closeBoard(keep){view='';focus=null;dirty=true;zoom=1;moving.length=0;say('');updateMode(keep)}
+// Whatever is being carried goes back where it came from.
+function letGo(){drag=null;if(grip){grip.over=-1;grip.stops=null;grip.how={...grip.how,places:null};drop()}}
+function closeBoard(keep){letGo();view='';focus=null;dirty=true;zoom=1;moving.length=0;say('');updateMode(keep)}
 $('#undo').onclick=resetMechanism;back.onclick=closeBoard
 function setZoom(value){
  // Zooming out of a close-up leaves it.
@@ -1274,7 +1304,7 @@ const controls=()=>panel('Controls','<div class="table">'+[
  ['Turn','Drag, or ← and →'],['Look closer','Tap anything'],['Zoom','Pinch or scroll'],['Step back','Zoom out, or Esc'],
  ['Clue book','J'],['Tools','I'],['Show clues and puzzles','L'],['Inside a puzzle','Arrows move, Enter presses']
 ].map(([a,b])=>'<div class="row"><span>'+a+'</span><small>'+b+'</small></div>').join('')+'</div>',[['Close']])
-$('#menu').onclick=()=>panel(titled(chapter().name+', '+chapter().title,'The Town That Forgot'),'',[['Continue']],[
+$('#menu').onclick=()=>panel(titled(chapter().name+', '+chapter().title,'The Town That Forgot'),unsaved?'Your browser is not letting the game save. Keep this tab open.':'',[['Continue']],[
  ['Chapter progress',()=>tracker.onclick()],['Clue book',notes],...(D.name?[['Town map',townMap]]:[]),
  ['Show clues and puzzles',toggleTags,state.marks?'On':'Off'],['Controls',controls],
  ['Watch the arrival again',()=>{go(0);arrival=true;viaduct.position.set(0,1.2,6.2);depart=performance.now();document.body.classList.toggle('arriving',true);lay()}],
@@ -1317,7 +1347,7 @@ const fresh=id=>J.fresh[id]?.()??freshPieces(id)
 // Half a puzzle left by an older version may not fit this one. It starts afresh.
 for(const id in pieces)if(games[id]){
  const a=pieces[id],start=fresh(id)||[]
- if(!Array.isArray(a)||start.length>1&&a.length!==start.length||a.some(n=>!(n>-2&&n<40)))delete pieces[id]
+ if(!Array.isArray(a)||(start.length>1?a.length!==start.length:a.length<start.length)||a.some(n=>!(n>-2&&n<40)))delete pieces[id]
 }
 let pick=-1,pressed=-1,pressTime=-Infinity,pressView=''
 function resetMechanism(){
@@ -1447,22 +1477,24 @@ function operate(key){
  dirty=true;syncPhysical();save()
  if(ok)solved(id)
 }
-let slam=0,night=0
+let slam=0,night=0,warned=false
 function solved(id){
  D[id]=true;progressed();markDoors();feel(true)
  let [title,,,,item,body]=games[id]
  state.items=state.items.filter(k=>!needs[id]?.includes(k))
  if(item)state.items.push(item)
- N[id]=[({light:'Illuminated ledger',film:'Dusk and dawn film'})[id]||title,body];
+ N[id]=[finds[id]||title,body];
  // A scene speaks for itself. Anything else says at once what it gave, while the thing is still in front of you.
- const at=machine(),told=!!J.scenes[id]||['final','register','dial','levers','name'].includes(id)
+ const at=machine(),story=!!(J.scenes[id]||endings[id])
  if(view===id)updateMode();else bag()
+ if(story)state.telling=id
  save();id==='final'?0:id==='music'?lullaby():chime()
- if(!told){read(id,true);if(item)award(item,at&&onScreen(at))}
+ if(!story){read(id,true);if(item)award(item,at&&onScreen(at))}
  setTimeout(()=>{
   // The film plays on the wall behind the projector, so that is where to look.
   if(id==='film'&&view===id){focusOn(id);read(id,true);return feel(true)}
-  if(view===id&&id!=='final'){closeBoard(!told);feel(true)}
+  if(view===id&&id!=='final'){closeBoard(!story);feel(true)}
+  if(!story&&unsaved&&!warned){warned=true;say('Your browser is not letting the game save. Keep this tab open, or you will lose your place.',7000)}
   if(id==='final'){if(dlg.open)dlg.close();return townWakes()}
   if(id==='register'){if(dlg.open)dlg.close();registerEnd();return}
   if(id==='dial'){if(dlg.open)dlg.close();return trainArrives()}
@@ -1576,8 +1608,8 @@ function shake(now){
 // Tapping plain wall is part of looking, near or far. Only a run of misses earns a word of advice.
 let misses=0
 function missed(){tone(150,.05,0,.03);if(++misses%4===0)say(focus?'Press Back, or zoom out, to step away.':'Drag to look around. Tap anything you want to see up close.',3600)}
-canvas.onpointercancel=()=>{fingers.clear();drag=null;if(grip){grip.over=-1;grip.how={...grip.how,places:null};drop()}dirty=true}
-canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);if(drag?.m&&!focus&&!view)rest();drag=null;dirty=true;drop();if(click){let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');const free=!k&&!view&&!show&&!arrival;if(free&&poke(e.clientX,e.clientY)){ripple(e.clientX,e.clientY,true);return}ripple(e.clientX,e.clientY,!!k);if(free&&focus&&sight(e.clientX,e.clientY))return missed();if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
+canvas.onpointercancel=()=>{fingers.clear();letGo();dirty=true}
+canvas.onpointerup=e=>{fingers.delete(e.pointerId);if(dlg.open)return letGo();let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);if(drag?.m&&!focus&&!view)rest();drag=null;dirty=true;drop();if(click){let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');const free=!k&&!view&&!show&&!arrival;if(free&&poke(e.clientX,e.clientY)){ripple(e.clientX,e.clientY,true);return}ripple(e.clientX,e.clientY,!!k);if(free&&focus&&sight(e.clientX,e.clientY))return missed();if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
 // A phone gives a finger's near miss to the closest button. Beside a label, what lies under the finger is what was meant.
 let stray=false
 $('#destinations').addEventListener('pointerdown',e=>{
@@ -1592,9 +1624,15 @@ function rest(){const [home,q]=quarter(),n=Math.round(q);if(Math.abs(q-n)<.16){a
 function turned(){if(!state.turned){state.turned=true;save()}document.body?.classList?.remove('coach')}
 function rotate(i){if(view)return closeBoard();turned();if(focus){focus.yaw=targets[focus.id][4]+i*.56;dirty=true;return}cameraMoving();const [home,q]=quarter();angle=home+(i>0?Math.floor(q+.3)+1:Math.ceil(q-.3)-1)*pi/2;dirty=true;tone(180,.21)}
 document.querySelectorAll('.turn').forEach((b,i)=>b.onclick=()=>rotate(i?1:-1))
-window.addEventListener('keydown',e=>{if(dlg.open)return;if(arrival)return arrive()
+// A key held down counts once.
+window.addEventListener('keydown',e=>{if(e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation()}},true)
+window.addEventListener('keydown',e=>{if(dlg.open)return
+ // Shift, the volume keys and the browser's own shortcuts are not meant for the game.
+ if(e.ctrlKey||e.metaKey||e.altKey||e.key.length>1&&!/^(Enter|Escape|Arrow)/.test(e.key))return
+ if(arrival)return arrive()
  if(show){show.skip=true;dirty=true;return}
- if(view&&/^Arrow/.test(e.key)){e.preventDefault();return moveCursor(...{ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key])}
+ // Moving the ring takes the keyboard back from whichever button was pressed last.
+ if(view&&/^Arrow/.test(e.key)){e.preventDefault();document.activeElement?.blur?.();return moveCursor(...{ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key])}
  if(view&&cursorKey&&(e.key==='Enter'||e.key===' ')&&document.activeElement===document.body){e.preventDefault();const p=screenPoint(cursorKey);if(p)clickFeedback(p.x,p.y);tap(cursorKey);return}
 if(e.key==='Escape'){sheet('');closeBoard()}if(e.key==='+'||e.key==='=')setZoom(zoom*1.2);if(e.key==='-')setZoom(zoom/1.2);if(e.key==='ArrowRight')rotate(1);if(e.key==='ArrowLeft')rotate(-1);if(e.key==='j')notes();if(e.key==='i')inventory();if(e.key==='l')toggleTags();if(e.key==='m')map()})
 // Four cutaway walls. Only the far pair is shown from any camera angle.
@@ -2143,7 +2181,7 @@ function paintParts(ease,now){
   g.visible=!fitted[k]
   const want=g.visible&&held(k),beat=want&&view&&!reduce&&shows(g)
   g.children[0].material=mats.get(want?light:gold);g.scale.setScalar(beat?1+.08*sin(now*.006):1)
-  if(beat)dirty=true
+  if(beat)stir(now)
  }
  if(!state.room)catches.forEach((m,i)=>{
   const lit=view==='mail'&&down&&pressed===i
@@ -2192,7 +2230,7 @@ function paintParts(ease,now){
  let [from,to,along]=[a.at(-2)??a[0],a.at(-1),1]
  if(D.train&&!reduce){
   const n=routeOrder.length-1,t=now*.0008%(2*n),s=t<n?t:2*n-t,k=Math.min(n-1,Math.floor(s));[from,to]=t<n?[routeOrder[k],routeOrder[k+1]]:[routeOrder[k+1],routeOrder[k]];along=t<n?s-k:1-s+k
-  if(focus)dirty=true
+  if(focus)stir(now)
  }
  const p=railStops[from].g.position,q=railStops[to].g.position,x=p.x+(q.x-p.x)*along,z=p.z+(q.z-p.z)*along-.27
  engine.position.set(D.train?x:ease(engine.position.x,x),.12,D.train?z:ease(engine.position.z,z))
@@ -2422,7 +2460,7 @@ function paintTower(ease,now){
  knobs.forEach((g,i)=>g.rotation.z=ease(g.rotation.z,-(i?m:h)*pi/6))
  chain.position.y=ease(chain.position.y,2.3-(pressView==='dial'&&pressed===2&&age<420?.18:0))
  if(reduce)return
- if(D.dial){pendulum.rotation.z=.22*sin(now*.0032);dirty=true}
+ if(D.dial){pendulum.rotation.z=.22*sin(now*.0032);stir(now)}
  else pendulum.rotation.z=pressView==='dial'?swung(pressTime,pressed===2?.34:.1,.0042,900):0
 }
 function clockEnd(){tell([['The evening local','The pendulum catches. Gears that have not moved in seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>A whistle, from behind the house. The evening local has come in on time with every lamp lit.<br><br>Someone leans out of the cab and calls. You have not heard that voice since you were small.<br><br><i>“Pip? You kept my clock running.”</i>',null,{look:'cab'}]],null,[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard],['Read it again',clockEnd]])}
@@ -2467,7 +2505,8 @@ function operateJourney(id,i,a){
 function tell([[title,body,button,way],...rest],done=lead,ways){
  const {to,stay,look}=Object(way)===way?way:{to:way}
  if(dlg.open)dlg.close()
- panel(title,typeof body==='function'?body({D,state,pages:pages(),total:stories.length}):body,!rest.length&&ways||[[button||'Continue',()=>rest.length?tell(rest,done,ways):done?.(to)],...(stay&&done?[[stay,()=>done()]]:[])],[],'tale')
+ const last=(ways||[[button||'Continue',()=>done?.(to)],...(stay&&done?[[stay,()=>done()]]:[])]).map(([name,fn])=>[name,()=>{told();fn()}])
+ panel(title,typeof body==='function'?body({D,state,pages:pages(),total:stories.length}):body,rest.length?[[button||'Continue',()=>tell(rest,done,ways)]]:last,[],'tale')
  watch(look)
 }
 // Only what is in this room can be looked at. A story can also be read again from somewhere else.
@@ -2519,6 +2558,10 @@ function endName(){
   ['Tomorrow','You say it. It takes a long time, and then it is said.<br><br>In the morning there is no postcard. Mica does not come up the path. You worry for a moment, and then you work it out and start to laugh.<br><br>The post only comes on Thursdays. It is Friday.'+(lastPage()&&'<br><br>'+lastPage())+'<br><br><small>End of part one. You found '+pages(stories.slice(0,partOne))+' of '+partOne+' story pages'+(state.delivered?' and the secret delivery':'')+'.'+(state.hints?'':' You never asked for a hint.')+'</small>',null,{look:'mail'}]
  ],null,[['Go and find Mica',()=>{closeBoard();travel(13)}],['Stay a while',closeBoard],['Read it again',endName]])
 }
+
+// The room each story is told in, and how. A chapter's own stories are told where the puzzle is.
+const endings={final:[0,finish],register:[8,registerEnd],dial:[0,clockEnd],levers:[12,bridgeStart],name:[0,endName]}
+const ending=id=>endings[id]||[locations[id],()=>tell(J.scenes[id])]
 
 // Test hook. Playwright sets window.__BW_TEST__ before load to drive the game
 // through real pointer events at positions the scene reports, not guessed pixels.
@@ -2583,4 +2626,6 @@ if(window.__BW_TEST__)window.bellweather={
  }
 }
 if(reduce&&!state.started&&!D.mail)intro()
-go(state.room);frameLoop()
+go(state.room)
+if(D[state.telling]){const [room,end]=ending(state.telling);go(room);end()}
+frameLoop()
