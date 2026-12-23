@@ -125,14 +125,15 @@ test('nobody is up at the mill until the post comes',async({page,baseURL},info)=
   const {g,heading,who,mended}=chapter(page,info),stand=(...at)=>page.evaluate(at=>window.bellweather.stand(...at),at)
   const early=before.slice(0,-1),save=done=>({...state(0),done:Object.fromEntries(done.map(k=>[k,true]))})
   await seed(page,save(early));await page.goto(baseURL);await g.idle()
-  for(const [done,words] of [[early,'proving in the window'],[[...before,'sorting'],'no stamps on them']]){
+  for(const [done,words] of [[early,'left a bowl of dough to prove'],[[...before,'sorting'],'no stamps on them']]){
     await page.evaluate(s=>localStorage.setItem('bellweather-1',JSON.stringify(s)),save(done));await page.reload();await g.idle()
     await stand(-27,-22);await expect(heading).toHaveText('Bellweather')
-    // Walking into the yard says why nothing is open, and there is nothing to use.
-    await stand(-27,-29,Math.PI);await expect(g.status()).toContainText(words);await g.idle()
+    // Walking into the yard says why nothing is open. There is nothing to use, and only something to poke.
+    await stand(-26.4,-28.9,3,3);await expect(g.status()).toContainText(words);await g.idle()
     await expect(page.locator('#use')).toBeHidden()
     expect(await who()).not.toContain('Wilf');expect((await g.where()).room).toBe(0)
     for(const name of ['The dough','Wilf','Mill gears','Oven'])expect(await page.evaluate(n=>window.bellweather.find(n),name),name).toBeNull()
+    await g.at(...await page.evaluate(()=>window.bellweather.point('gears',-.4,-1,0)));await expect(g.status()).toContainText('taken the mill to bits')
   }
   await expect.poll(mended).not.toHaveProperty('smoke')
 })
@@ -198,7 +199,9 @@ test('every part of the four puzzles is big enough for a finger on a small phone
   const {g,start,visit}=chapter(page,info)
   await seed(page,state(13));await page.goto(baseURL);await g.idle()
   for(const [solved,room,name,count] of [[0,13,'Pigeonholes',HOLE+9],[1,13,'Stamp drawer',LETTER+4],[2,14,'Mill gears',6],[3,14,'Oven',SQUARE]]){
-    await visit(room,solved);await start(name,ids[solved])
+    // At the mill you walk up to it first. From the lane its middle lies right beside the card with the next step.
+    await visit(room,solved);if(room===14){await page.evaluate(n=>window.bellweather.face(n),name);await g.idle()}
+    await start(name,ids[solved])
     // How far each part reaches across and down, on a grid of points.
     const reach=await page.evaluate(()=>{
       const out={},step=5
