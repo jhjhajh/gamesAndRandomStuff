@@ -12,7 +12,7 @@ test('garden, journal and hint',async({page,baseURL},info)=>{
   await seed(page,{room:0,done:{},notes:{address:['17 Wren Lane','x']}})
   await page.goto(baseURL);await settle(page,g)
   await expect(page).toHaveScreenshot('garden.png',shot)
-  await g.press('Journal');await expect(page).toHaveScreenshot('journal.png',shot)
+  await g.press('Clue book');await expect(page).toHaveScreenshot('journal.png',shot)
   await g.press('Close');await g.press('Hint');await expect(page).toHaveScreenshot('hint.png',shot)
 })
 

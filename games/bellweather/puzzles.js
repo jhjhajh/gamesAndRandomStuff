@@ -139,7 +139,8 @@ const wheelTaps=(id,word)=>spell(word).flatMap((n,i)=>Array((n-freshPieces(id)[i
 
 // One known route through every puzzle, as taps. Shared by the unit tests and
 // the browser playthrough so neither can drift from the rules above.
-export const solutions={
+// Only the tests read these, so the build leaves them out.
+export const solutions=/* @__PURE__ */(()=>({
  mail:delivery,
  photos:[0,1,1,3,2,3],                       // swap pairs of frames
  pipeTurns:[0,0,0,1,1,3,1,0,0,0,0,0,1,0,1],  // quarter turns per joint
@@ -161,4 +162,4 @@ export const solutions={
  weights:[0,1,1,2,2,3,4,4],                   // deck → span tray → far tray
  rings:[0,0,1,2,2,2],
  name:wheelTaps('name',keeperName)
-}
+}))()

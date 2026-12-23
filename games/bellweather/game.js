@@ -165,9 +165,11 @@ let lid=group(chest,0,.83,-.52,0,'part/music/lid')
 box(lid,oak,0,.106,.52,1.98,.21,1.09)
 for(let x of [-.81,.81])box(lid,gold,x,.111,.52,.1,.23,1.11)
 box(lid,navy,0,.22,.52,1.45,.046,.65)
+const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+let arrival=false,depart=0,ambientTime=0
 let focus=null,zoom=1
 let view='' ,angle=.54,az=angle,pitch=.51,span=12,center=new V(0,1.58,0),dirty=true
-let w,h,pad,lastFrame=0,lastShadow='',fast=false,slowFrames=0
+let w,h,pad,lastFrame=0,lastShadow='',fast=false,slowFrames=0,shiftX=0,shiftY=0,clear={l:0,t:0,r:1,b:1}
 const gpu=!!renderer.isWebGLRenderer
 function resolution(moving){
  const budget=gpu?(moving?980000:2150000):(moving?225000:940000)
@@ -186,7 +188,29 @@ function cameraMoving(value=true){
 }
 let lastInput=performance.now()
 for(const type of ['pointerdown','keydown','wheel'])window.addEventListener(type,()=>{lastInput=performance.now()},{capture:true,passive:true})
-function resize(){w=innerWidth;h=innerHeight;resolution(false);pad=h<580?66:128;dirty=true}
+// What is left of the screen for the thing itself: below the buttons, above the bag, beside the aside.
+const aside=$('#note')
+function lay(){
+ const phone=w<721&&h>560,low=h<560
+ clear={l:0,r:w,t:low?54:phone?62:66,b:h-(low?58:phone?74:88)}
+ if(arrival){
+  // The title card stands beside the house, or under it on a tall screen.
+  const {right,top}=$('#arrival').getBoundingClientRect()
+  clear=w>h*1.1?{l:right,r:w,t:0,b:h}:{l:0,r:w,t:0,b:top}
+ }
+ if(!aside.hidden){
+  // Along the bottom, the paper takes what the puzzle leaves over.
+  aside.style.maxHeight=''
+  const flat=aside.offsetWidth>w*.55
+  if(flat&&view){const [size,wide]=bounds(),foot=h-aside.offsetTop-aside.offsetHeight;aside.style.maxHeight=Math.max(h*.24,h-clear.t-foot-Math.min(size*w/wide,h*.62)-14)+'px'}
+  if(flat)clear.b=Math.min(clear.b,aside.offsetTop-6)
+  else clear.r=aside.offsetLeft-6
+ }
+ const style=document.documentElement.style
+ style.setProperty('--mid',(clear.l+clear.r)/2+'px');style.setProperty('--low',h-clear.b+(aside.hidden?0:8)+'px')
+ dirty=true
+}
+function resize(){w=innerWidth;h=innerHeight;resolution(false);pad=h<580?66:128;lay()}
 window.addEventListener('resize',resize);resize()
 function frameLoop(now=performance.now()){
  requestAnimationFrame(frameLoop)
@@ -204,27 +228,27 @@ function frameLoop(now=performance.now()){
   if(t===1){const done=show.done;show=null;document.body.classList.remove('cinema');done?.()}
  }
  function ease(a,b){if(Math.abs(a-b)<.001)return b;dirty=true;return a+(b-a)*blend}
- let mechanism=activeMachine[view]
- if(view==='music'&&!state.wound)mechanism=[chest,0,.56,.35,.63,.24,2.5]
- let target=mechanism?mechanism[0].localToWorld(new V(...mechanism.slice(1,4))):view==='mail'?mail.localToWorld(new V(0,1.65,.5)):focus?focus.at:new V(0,outside()?1.95:portrait()?1.6:1.91,0)
- let dest=mechanism?mechanism[4]:view==='mail'?.33:view==='photos'?pi/2:focus?focus.yaw:angle
- if(arrival){
-  const t=Math.min(1,(now-depart)/6200),f=t*t*(3-2*t)
-  target.set(0,2,6*(1-f));dest=.22+.32*f
-  span=6+8*f;pitch=.15+f*.36
- }
+ const mechanism=machine()
+ let target=mechanism?mechanism[0].localToWorld(new V(...mechanism.slice(1,4))):focus?focus.at:new V(0,outside()?1.95:portrait()?1.6:1.91,0)
+ let dest=mechanism?mechanism[4]:focus?focus.yaw:angle
+ const ride=arrival?Math.min(1,(now-depart)/6200)**2*(3-2*Math.min(1,(now-depart)/6200)):1
+ if(arrival){dest=.2+.34*ride;pitch=.16+.35*ride}
  az=ease(az,az+Math.atan2(sin(dest-az),cos(dest-az)))
- const tilt=mechanism?mechanism[5]:view==='mail'||view==='photos'?.04:focus?focus.tilt:portrait()&&!outside()?.7:.51
+ const tilt=mechanism?mechanism[5]:focus?focus.tilt:portrait()&&!outside()?.7:.51
  if(!arrival)pitch=ease(pitch,tilt)
- const size=mechanism?mechanism[6]:view==='mail'?1.9:view==='photos'?4.6:focus?focus.width:outside()?11.6:10.96
- const margin=focus?(h<560?110:205):pad+(w<721&&h>560?135:46)
- const extent=Math.max(size*h/Math.max(140,h-margin),(view==='photos'?6.7:mechanism?.[7]?mechanism[7]:focus?size*1.08:portrait()?11.9:12.85)*h/w)
- if(!arrival)span=ease(span,extent/(view?1:zoom))
+ const [size,wide]=bounds()
+ // A whole room keeps its place in the middle until a paper is laid beside it.
+ const room=!focus&&!view&&aside.hidden&&!arrival,tall=h-pad-(w<721&&h>560?135:46),middle=h/2-(w<721&&h>560?0:pad*.37)
+ const {l,t:top,r,b}=room?{l:0,r:w,t:middle-tall/2,b:middle+tall/2}:clear
+ const extent=Math.max(size*h/Math.max(120,b-top),wide*h/(r-l)),want={x:(w/2-(l+r)/2)/h,y:((top+b)/2-h/2)/h}
+ // The ride starts a little way off and draws in, so the house is never cut off.
+ span=arrival?extent*(1.2-.13*ride):ease(span,extent/(view?1:zoom))
+ shiftX=arrival?want.x:ease(shiftX,want.x);shiftY=arrival?want.y:ease(shiftY,want.y)
  center.lerp(target,blend);if(center.distanceTo(target)>.001)dirty=true
- cameraMoving(!arrival&&((view==='music'&&Math.abs(lid.rotation.x-(state.wound&&!state.lidClosed?-2.02:0))>.01)||Math.abs(Math.sin((dest-az)/2))>.002||Math.abs(pitch-tilt)>.003||center.distanceTo(target)>.006||Math.abs(span-extent/(view?1:zoom))>.01))
+ cameraMoving(!arrival&&((view==='music'&&Math.abs(lid.rotation.x-(state.wound&&!state.lidClosed?-2.02:0))>.01)||Math.abs(Math.sin((dest-az)/2))>.002||Math.abs(pitch-tilt)>.003||center.distanceTo(target)>.006||Math.abs(span-extent/(view?1:zoom))>.01||Math.abs(shiftX-want.x)>.003||Math.abs(shiftY-want.y)>.003))
  let dir=new V(sin(az)*cos(pitch),sin(pitch),cos(az)*cos(pitch))
  cam.position.copy(center).addScaledVector(dir,23);cam.lookAt(center)
- cam.translateY(-span*(w<721&&h>560?0:pad*.37)/h)
+ cam.translateX(shiftX*span);cam.translateY(shiftY*span)
  cam.top=span/2;cam.bottom=-cam.top;cam.right=span*w/h/2;cam.left=-cam.right;cam.updateProjectionMatrix()
  const walls=!open()
  left.visible=walls&&sin(az)>-.02;right.visible=walls&&cos(az)>-.02
@@ -232,7 +256,7 @@ function frameLoop(now=performance.now()){
  if(state.room===4)mirror.visible=focus?.id!=='drawers'
  bed.visible=focus?.id!=='music'
  hall.visible=state.room===1&&focus?.id!=='photos'
- paintParts(ease,now);paintTower(ease,now);paintJourney(ease,now);shake(now)
+ paintParts(ease,now);paintTower(ease,now);paintJourney(ease,now);shake(now);carry(ease)
  // Once the day is mended the wall clock keeps the player's own time.
  {const d=new Date;hand.rotation.z=ease(hand.rotation.z,D.name?-(d.getHours()%12+d.getMinutes()/60)*pi/6:D.final?-3:0);if(D.name)minHand.rotation.z=-d.getMinutes()*pi/30}
  duskSky.visible=!!state.dusk&&!D.name
@@ -245,14 +269,48 @@ function frameLoop(now=performance.now()){
  if(movingCamera&&dt>20&&dt<150)slowFrames++
  const low=movingCamera&&(!gpu||slowFrames>3)
  if(low!==fast)resolution(low)
- renderer.render(scene,cam);pins()
+ renderer.render(scene,cam);settle();pins();if(speaker)placeSpeech()
  if(cursorKey)placeCursor()
+}
+// The open puzzle, and what has to fit on the screen: height then width, in the world's own units.
+const machine=()=>view==='music'&&!state.wound?[chest,0,.56,.35,.63,.24,2.5]:activeMachine[view]
+function bounds(){
+ const m=machine(),room=outside()?11.6:10.96
+ return m?[m[6],m[7]||m[6]*1.08]:focus?[focus.width,focus.width*1.08]:[room,Math.max(portrait()?11.9:12.85,girth())]
+}
+// How wide this place is from any side: twice the way from its middle to its farthest corner.
+const girths=[]
+function girth(){
+ return girths[state.room]??=(()=>{
+  let far=0;const p=new V;scene.updateMatrixWorld()
+  zones[state.room].traverse(o=>{
+   if(!o.isMesh||!o.geometry.attributes.position)return
+   if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
+   const {min,max}=o.geometry.boundingBox
+   for(let i=0;i<8;i++){p.set(i&1?max.x:min.x,i&2?max.y:min.y,i&4?max.z:min.z).applyMatrix4(o.matrixWorld);far=Math.max(far,Math.hypot(p.x,p.z))}
+  })
+  return 2*far
+ })()
 }
 // Phones held upright look down a little more, so a room fills the tall screen.
 const portrait=()=>w<721&&h>w*1.25
 const msg=$('#message'),dlg=$('dialog'),back=$('#back'),header=$('header')
 let timer,audio,muted=storage.getItem('quiet')==='yes'
-function say(t,ms=4300){clearTimeout(timer);msg.classList.remove('reward','wrong');msg.hidden=!t;msg.textContent=t;if(t&&view&&t===games[view]?.[1])ms=10000;if(t)timer=setTimeout(()=>say(''),ms)}
+// A few words at the foot of the screen, or over the head of `speaker` when someone says them.
+let speaker=null
+function say(t,ms=4300,who=null){
+ clearTimeout(timer);speaker=null
+ msg.className=who?'speech':'';msg.hidden=!t
+ if(who){msg.innerHTML=t;const box=new T.Box3().setFromObject(who);speaker={who,up:new V((box.min.x+box.max.x)/2,box.max.y,(box.min.z+box.max.z)/2).sub(who.getWorldPosition(new V))};dirty=true}
+ else msg.textContent=t
+ if(t)timer=setTimeout(()=>say(''),ms)
+}
+function placeSpeech(){
+ const v=speaker.who.getWorldPosition(new V).add(speaker.up).project(cam),x=(1+v.x)*w/2,y=(1-v.y)*h/2,W=msg.offsetWidth,H=msg.offsetHeight
+ const left=Math.max(14,Math.min(w-W-14,x-W/2)),top=Math.max(clear.t,Math.min(h-H-70,y-H-14))
+ msg.style.transform='translate('+Math.round(left)+'px,'+Math.round(top)+'px)'
+ msg.style.setProperty('--tail',Math.max(18,Math.min(W-18,x-left))+'px')
+}
 function soundIcon(){$('#sound').innerHTML='<svg><path d="M3 9h4l5-5v16l-5-5H3Z"/><path d="'+(muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>';$('#sound').title=muted?'Enable sound':'Mute sound'}
 const voices=new Set()
 let stopSounds=()=>{}
@@ -308,9 +366,10 @@ function panel(title,body,buttons,rows=[]){
 function reset(){storage.removeItem('bellweather-1');location.reload()}
 const ray=new T.Raycaster()
 // The name a player would be pointing at: a puzzle part inside a puzzle, otherwise the object.
+// A figure or a label can answer for a part it is not built into, through `userData.as`.
 function keyOf(o){
  let id=''
- for(;o;o=o.parent){if(!o.visible)return '';if(!id&&o.name)id=o.name}
+ for(;o;o=o.parent){if(!o.visible)return '';id||=o.userData.as?.()||o.name}
  if(!id)return ''
  if(id.startsWith('part/')){let [,room,k]=id.split('/');return room===view||k==='lid'&&focus?.id==='music'&&state.wound?k:room}
  if(id.startsWith('catch'))return view==='mail'?'tile'+id.slice(5):'mail'
@@ -365,45 +424,162 @@ function placeCursor(){
  ring.hidden=!p
  if(p)ring.style.transform='translate('+p.x+'px,'+p.y+'px)'
 }
-function identify(x,y){
+function identify(x,y,past){
  ray.layers.enable(1);ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},cam)
  for(let {object:o} of ray.intersectObjects(pickable,false)){
+  if(past&&within(o,past))continue
   const k=keyOf(o);if(k)return k
   // Anything solid is in the way. Glass and light are not.
   if(!o.material.transparent)return ''
  }
  return ''
 }
+const within=(o,g)=>{for(;o;o=o.parent)if(o===g)return true;return false}
 // Some things answer for something bigger, and some lead to another room.
 const real=id=>id==='desk'||id==='ledger'?'drawers':id.startsWith('book')?'shelf':id==='chest'?'music':id
-const leads=id=>id==='home'?1:id==='gardenGate'?0:id==='up'?5:/^to\d/.test(id)?+id.slice(2):id==='door'?exits[state.room][0]:/^exit\d/.test(id)?exits[state.room][+id.slice(4)]:undefined
+const leads=id=>id==='home'?1:id==='clock'?(state.room===1&&D.film?7:state.room===7&&D.final?8:undefined):id==='gardenGate'?0:id==='up'?5:/^to\d/.test(id)?+id.slice(2):id==='door'?exits[state.room][0]:/^exit\d/.test(id)?exits[state.room][+id.slice(4)]:undefined
 const acts=id=>!!id&&(!!targets[real(id)]||leads(id)!==undefined)
 // The part, or the thing, that belongs to the close-up already open.
 const own=id=>partKey.test(id)||real(id)===(view||focus?.id)
 // What a tap means: the thing under it, or else the nearest one within a finger's width.
 function pointed(x,y,touch){
  const id=identify(x,y),fits=k=>view?partKey.test(k):acts(k)
- if(fits(id))return id
+ // Someone standing beside an open puzzle can still be spoken to.
+ if(fits(id)||view&&id&&speaks(id))return id
  for(const r of touch?[11,22]:[7])for(let i=0;i<8;i++){const k=identify(x+r*cos(i*pi/4),y+r*sin(i*pi/4));if(fits(k))return k}
  return acts(id)?id:''
 }
 let pickable=[];let drag=null
+// ── Dragging ───────────────────────────────────────────────────────
+// Inside a puzzle a drag belongs to the piece under the finger. `holds` says how each puzzle's
+// pieces move: carried somewhere, traced in one line, turned about a centre or rolled. A drag
+// on anything else counts as a tap, so a shaky finger still works. docs/chapters.md lists the kinds.
+let grip=null,gliding=false
+const adrift=[]
+const holds={
+ photos:{carry:i=>photos.children[i]},
+ train:{trace:a=>a.at(-1),only:(i,a)=>i===a.at(-2)||adjacent(i,a.at(-1))&&!a.includes(i)&&(i!==8||a.length===8)},
+ film:{trace:a=>a.at(-1)??-1,only:(i,a)=>i<6&&!a.includes(i)},
+ music:{trace:()=>-1,only:i=>i<5},
+ dial:{turn:(i,o)=>i>1?null:within(o,[hourHand,minuteHand][i])?[dial,0,2.75,0]:[knobs[i],0,0,0],steps:12}
+}
+const onScreen=([o,x,y,z])=>{const v=o.localToWorld(new V(x,y,z)).project(cam);return [(1+v.x)*w/2,(1-v.y)*h/2]}
+const under=(x,y,past)=>{for(const [a,b] of [[0,0],[9,0],[-9,0],[0,9],[0,-9]]){const k=identify(x+a,y+b,past);if(k.startsWith('tile'))return +k.slice(4)}return -1}
+function grab(x,y,touch){
+ const key=view?pointed(x,y,touch):'';if(!partKey.test(key))return null
+ const free=key.startsWith('tile')&&!D[view]&&!(needs[view]||[]).some(k=>!fitted[k])&&!(view==='music'&&(!state.wound||state.lidClosed))
+ return {key,i:free?+key.slice(4):-1,how:free&&holds[view]||{},x,y,at:[x,y],over:-1,turned:0,done:0}
+}
+function press(key,[x,y]=grip?.at||[]){clickFeedback();if(x!==undefined)ripple(x,y,true);operate(key)}
+// Move a part on by n taps, as if only the last one happened.
+function step(i,n){
+ const a=pieces[view],hush={tone(){},tell(){},remember(){},pick:()=>-1}
+ for(let k=1;k<n;k++)if(view==='dial')a[i]=(a[i]+1)%12;else here().operate(view,i,a,hush)
+ press('tile'+i)
+}
+function pull(x,y){
+ const g=grip,{how,i}=g,a=pieces[view],count=n=>typeof n==='function'?n(i):n
+ if(!g.kind){
+  ray.setFromCamera({x:2*g.x/w-1,y:1-2*g.y/h},cam)
+  g.item=how.carry?.(i,a)
+  const centre=how.turn?.(i,ray.intersectObjects(pickable,false)[0]?.object)
+  g.kind=g.item?'carry':how.trace?'trace':centre?'turn':how.roll?'roll':'tap'
+  if(centre)g.centre=onScreen(centre)
+  g.stops=how.stops&&[[0,-1],...how.stops(i,a)]
+  if(g.kind==='carry'){if(pick>=0){pick=-1;syncPhysical()}adrift.splice(0,adrift.length,g);tone(330,.06,0,.04)}
+  else if(g.kind==='tap')return press(g.key)
+  else if(g.kind==='trace'&&i!==how.trace(a)&&(how.only?.(i,a)??true))press(g.key)
+ }
+ if(g.kind==='trace'){
+  // A quick finger skips over parts between two events, so look all along its path.
+  const [px,py]=g.at,n=Math.max(1,Math.ceil(Math.hypot(x-px,y-py)/9))
+  for(let k=1;k<=n;k++){
+   const j=under(px+(x-px)*k/n,py+(y-py)*k/n)
+   if(j<0||j===g.over||!view||D[view])continue
+   g.over=j;if(j===how.trace(pieces[view])||!(how.only?.(j,pieces[view])??true))continue
+   gliding=true;press('tile'+j,[x,y]);gliding=false
+  }
+ }
+ if(g.kind==='turn'){
+  const [cx,cy]=g.centre,angle=([x,y])=>Math.atan2(y-cy,x-cx)
+  if(Math.hypot(x-cx,y-cy)>9){const d=angle([x,y])-angle(g.at);g.turned+=Math.atan2(sin(d),cos(d))}
+  const n=count(how.steps),want=Math.round(g.turned/(2*pi/n)),by=want-g.done
+  if(by){g.done=want;step(i,(by%n+n)%n||n)}
+ }
+ if(g.kind==='roll'){
+  const n=count(how.roll),want=Math.round((g.y-y)/26),by=want-g.done
+  if(by){g.done=want;step(i,(by%n+n)%n||n)}
+ }
+ g.at=[x,y]
+ if(g.kind==='carry'){
+  g.dx=x-g.x;g.dy=y-g.y
+  const over=how.places||g.stops?-1:under(x,y,g.item);g.over=over===i?-1:over
+  // A ring on the place it would land.
+  const to=g.over>=0&&scene.getObjectByName('part/'+view+'/tile'+g.over),ring=$('#cursor');ring.hidden=!to
+  if(to){const [X,Y]=onScreen([to,0,0,0]);ring.style.transform='translate('+X+'px,'+Y+'px)'}
+ }
+ dirty=true
+}
+function drop(){
+ const g=grip;grip=null;if(!g?.kind)return
+ if(g.kind!=='carry')return
+ g.free=true;$('#cursor').hidden=true;dirty=true
+ const {how,i,at:[x,y]}=g
+ if(how.places){
+  const a=pieces[view],near=how.places.map(p=>{const [X,Y]=onScreen(p);return Math.hypot(X-x,Y-y)}),to=near.indexOf(Math.min(...near)),copy=a.slice()
+  let n=0;const hush={tone(){},tell(){},remember(){},pick:()=>-1}
+  while(how.at(copy,i)!==to&&n<9){here().operate(view,i,copy,hush);n++}
+  if(n&&n<9)step(i,n)
+ }else if(g.stops){
+  // Along a line it settles at the nearest stop. Some pieces move on the first tap, so only finish what is still picked.
+  const [,to]=g.stops.reduce((a,b)=>Math.abs(b[0]-g.along)<Math.abs(a[0]-g.along)?b:a)
+  if(to>=0){operate('tile'+i);if(view&&pick>=0)press('tile'+to,[x,y])}
+ }else if(g.over>=0){operate('tile'+i);if(view)press('tile'+g.over,[x,y])}
+ else tone(247,.06,0,.03)
+}
+// The carried piece stays under the finger, then glides home or to its new place.
+const lifted=new V
+function carry(ease){
+ for(const g of [...adrift]){
+  if(g.free){g.dx=ease(g.dx/99,0)*99;g.dy=ease(g.dy/99,0)*99;if(!g.dx&&!g.dy){adrift.splice(adrift.indexOf(g),1);continue}}
+  if(g.dx===undefined)continue
+  const {item,how,i}=g,k=span/h,home=item.position.clone()
+  if(how.axis){
+   // Only along its own line: as far as brings it nearest to the finger.
+   const [a,b]=[0,1].map(t=>item.parent.localToWorld(home.clone().addScaledVector(new V(...how.axis(i)),t)).project(cam)),sx=(b.x-a.x)*w/2,sy=(a.y-b.y)*h/2
+   let t=(g.dx*sx+g.dy*sy)/(sx*sx+sy*sy||1)
+   if(g.stops){const far=g.stops.map(s=>s[0]);t=Math.max(Math.min(...far),Math.min(Math.max(...far),t))}
+   if(!g.free)g.along=t
+   lifted.set(...how.axis(i)).multiplyScalar(t)
+  }else{
+   const e=cam.matrixWorld.elements,lift=g.free?0:.5
+   lifted.set(e[0],e[1],e[2]).multiplyScalar(g.dx*k).add(new V(e[4],e[5],e[6]).multiplyScalar(-g.dy*k)).add(new V(e[8],e[9],e[10]).multiplyScalar(lift))
+   lifted.add(item.getWorldPosition(new V));item.parent.worldToLocal(lifted).sub(home)
+  }
+  g.off=lifted.clone();item.position.add(g.off)
+ }
+}
+const settle=()=>{for(const g of adrift)if(g.off){g.item.position.sub(g.off);g.off=null}}
 canvas.onpointerleave=()=>hover.hidden=true
+// A tap can raise a paper under the finger. Without this, the click a touch screen sends next would press it.
+canvas.addEventListener('touchend',e=>e.preventDefault())
 canvas.onpointerdown=e=>{
  hover.hidden=true;canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e)
- if(fingers.size>1){pinch=distance();pinchValue=zoom;drag=null;return}
- drag={blocked:travelling,x:e.clientX,y:e.clientY,a:focus?focus.yaw:angle,m:false}
+ if(fingers.size>1){pinch=distance();pinchValue=zoom;drag=null;drop();return}
+ drag={blocked:travelling,x:e.clientX,y:e.clientY,a:focus?focus.yaw:angle,m:false,slop:e.pointerType==='touch'?11:6}
+ grip=grab(e.clientX,e.clientY,e.pointerType==='touch')
 }
 canvas.onpointermove=e=>{
  if(fingers.has(e.pointerId))fingers.set(e.pointerId,e)
  if(fingers.size>=2){setZoom(pinchValue*distance()/Math.max(1,pinch));return}
  if(drag){let dx=e.clientX-drag.x
- if(Math.hypot(dx,e.clientY-drag.y)>6)drag.m=true
- if(!view&&drag.m&&!arrival){if(focus){let base=focus.id==='film'&&D.film?pi/2:targets[focus.id][4];focus.yaw=Math.max(base-.67,Math.min(base+.67,drag.a-dx*2/w))}else{angle=drag.a-dx*5/w;if(Math.abs(dx)>w/8)turned()}dirty=true;canvas.style.cursor='grabbing'}}
+ if(Math.hypot(dx,e.clientY-drag.y)>drag.slop)drag.m=true
+ if(view){if(drag.m&&grip){canvas.style.cursor='grabbing';pull(e.clientX,e.clientY)}return}
+ if(drag.m&&!arrival){if(focus){let base=focus.id==='film'&&D.film?pi/2:targets[focus.id][4];focus.yaw=Math.max(base-.67,Math.min(base+.67,drag.a-dx*2/w))}else{angle=drag.a-dx*5/w;if(Math.abs(dx)>w/8)turned()}dirty=true;canvas.style.cursor='grabbing'}}
  else{
  const id=pointed(e.clientX,e.clientY),room=id?leads(id):undefined,mine=id&&(view||focus)&&own(id)
  canvas.style.cursor=id&&!(view&&mine&&!partKey.test(id))?'pointer':view?'default':'grab'
- const part=id==='lid'?$('#lidToggle').textContent:view==='film'?({tile6:'Play film',tile7:'Turn reel',Bulb:'Bulb',Belt:'Belt',Reel:'Reel'})[id]:null
+ const part=id==='lid'?(state.lidClosed?'Open the lid':'Close the lid'):view==='film'?({tile6:'Play film',tile7:'Turn reel',Bulb:'Bulb',Belt:'Belt',Reel:'Reel'})[id]:null
  const name=part||(mine?'':room!==undefined?rooms[room]+(locked(room)?', locked':''):targetNames[id])||''
  hover.hidden=!name||e.pointerType==='touch'
  if(!hover.hidden){hover.textContent=name;hover.style.left=Math.min(w-130,e.clientX+10)+'px';hover.style.top=Math.max(0,e.clientY-40)+'px'}
@@ -593,7 +769,7 @@ const tips={
  light:['Compare the mirror with the railway in your clue book.','Split at Start. Send one ray straight across. The lower ray follows the first five stops before turning east.','From reset tap each facet in reading order 2, 1, 0 / 2, 2, 0 / 2, 0, 0 times.'],
  drawers:['Read the illuminated ledger and examine the stamped railway map.','Follow the numbered stops backwards. Find Mill, Pier and Hill in that order.','Sun, star, moon. Pull upper right, then middle left, then lower right.'],
  film:['Check the attic crates. The desk doubles as a threading guide.','Read the drawer sides from top to bottom. Right starts a column low. Left starts high.','Point the left arrow down. Thread lower left, upper left, upper middle, lower middle, lower right, upper right. Press PLAY.'],
- dial:['Read the timetable behind the dial, then your railway ticket in the journal.','The Pier is the fifth stop. Count from Start to the Pier, then add the minutes to the bridge.','Set '+lostTime[0]+':'+String(lostTime[1]).padStart(2,'0')+'. Turn the hour knob '+lostTime[0]+' times and the minute knob '+lostTime[1]/5+' time'+(lostTime[1]/5===1?'':'s')+', then pull the chain.'],
+ dial:['Read the timetable behind the dial, then the railway map in your clue book.','The Pier is the fifth stop. Count from Start to the Pier, then add the minutes to the bridge.','Set '+lostTime[0]+':'+String(lostTime[1]).padStart(2,'0')+'. Turn the hour knob '+lostTime[0]+' times and the minute knob '+lostTime[1]/5+' time'+(lostTime[1]/5===1?'':'s')+', then pull the chain.'],
  register:['Read the register on the lectern, then the chart on the wall.','The keeper delivers the post every Thursday. You met them in the garden.','Mica. Ring the circle, the diamond, the square and the star.'],
  final:['Compare the numbered film with the railway map.','At dusk light Well, Hill, Pier and Mill. At dawn replace Well with Barn. Use the lower rows to correct the row above.','From reset at dusk press top left, top middle, middle left, middle right and both bottom corners. From reset at dawn press all three roofs in each outer column.'],
  ...J.tips
@@ -609,14 +785,46 @@ const quests={register:'Open the keeper’s register',dial:'Set the tower going'
 const quest=()=>finished()?'The town has its days back':quests[goal()]||(!D.enter?'Find a way inside':!D.film?'Learn what Grandpa left behind':'Find the day the town lost')
 const goal=()=>D.dial?J.ids.find(k=>!D[k])||J.ids.at(-1):D.final?(D.register?'dial':'register'):!D.mail?'mail':!D.photos?'photos':!D.pipes?'pipes':!D.music?'music':!D.train?'train':!D.light?'light':!D.drawers?'drawers':!D.film?'film':'final'
 const locations={mail:0,photos:1,pipes:3,music:5,train:2,light:4,drawers:4,film:6,final:7,register:8,dial:8,...J.locations}
-function write(id,title,body){
- if(stories.includes(id)){
-  const fresh=!N[id];N[id]=[title,body];save();dirty=true;progressed()
-  return panel(titled('Story page '+pages()+' of '+pageSet().length,title),body+(fresh&&pages()===pageSet().length?'<br><br><b>Every page found.</b> They tell one story if you read them in order.':''),[['Close'],['Story pages',storyPages]])
+// The paper beside whatever is being looked at. Links are quiet buttons under the words.
+function sheet(title,body='',links=[]){
+ aside.hidden=!title
+ if(title){
+  aside.innerHTML='<h2>'+title+'</h2><div class="words">'+body+'</div>'
+  for(const [name,fn] of links){const b=document.createElement('button');b.textContent=name;b.onclick=fn;aside.append(b)}
+  aside.scrollTop=0
  }
- if(!useful[id])return say(body.replaceAll('<br>',' '),5300)
- const fresh=!N[id];N[id]=[title,body];save();dirty=true;if(fresh)progressed();updateProgress()
- panel(title,body,[['Close']]);if(fresh)say('Saved to clue book',1800)}
+ lay()
+}
+// Keep a clue or a story page, and lay it beside the thing it was found on.
+function write(id,title,body){
+ if(typeof body==='function')body=body(D)
+ const story=stories.includes(id),fresh=!N[id]
+ N[id]=[title,body];save();if(fresh){progressed();kept()}
+ updateProgress()
+ if(!story)return sheet(title,body+(fresh?'<small class="kept">Kept in your clue book.</small>':''))
+ const all=pages()===pageSet().length
+ sheet(titled('Story page '+pages()+' of '+pageSet().length,title),body+(fresh&&all?'<br><br><b>Every page found.</b> They tell one story if you read them in order.':''),[['Story pages',storyPages]])
+}
+const kept=()=>$('#notes').animate?.([{scale:'1',boxShadow:'0 0 0 0 #ffd477'},{scale:'1.13',boxShadow:'0 0 0 4px #ffd477'},{scale:'1',boxShadow:'0 0 0 7px transparent'}],950)
+// People and things with nothing to keep answer on the spot. The camera stays where it is.
+// A line that helps with a puzzle can be spoken too, if its chapter lists it in `said`. It is kept as well.
+const speaks=id=>id in clues&&!games[id]&&(J.said.includes(id)||!useful[id]&&!stories.includes(id))
+function speak(id){
+ const [title,line]=clues[id],text=typeof line==='function'?line(D):line
+ if(useful[id]){
+  if(!N[id]){progressed();kept()}
+  N[id]=[title,text];save();updateProgress();if(view&&!D[view])bench()
+ }
+ say(text,Math.max(3600,1500+text.length*58),targets[id][0])
+}
+// An open puzzle keeps its instruction and every clue found for it at hand.
+function bench(){
+ const id=view,[found,missing]=[true,false].map(k=>(links[id]||[]).filter(i=>!!(D[i]||N[i])===k)),open=!state.folded
+ sheet('<button class="fold" aria-expanded="'+open+'">'+games[id][0]+'</button>',!open?'':'<div class="instruction">'+games[id][1]+'</div>'+found.map(evidence).join('')
+  +(missing.length?'<div class="missing10">'+(missing.length>1?missing.length+' clues':'One clue')+' still to find.</div>':''))
+ aside.querySelector('.fold').onclick=fold
+}
+function fold(){state.folded=!state.folded;save();bench()}
 function intro(){panel('A Letter for Nobody','<i>Dear Pip,<br>I’ve left the front door unlocked. Come home before the last train leaves. And whatever happens, don’t let them take down the clock.<br><br>Grandpa</i><br><br>Grandpa died seven years ago. This postcard was stamped this morning.',[['Explore the garden',()=>{state.started=true;save();closeBoard();if(!state.turned)document.body?.classList?.add('coach');say('Drag to look around the house. Tap anything to see it up close.',6500)} ]])}
 // The hidden compartment uses the original catches without rewriting the house code.
 state.delivery??=[]
@@ -632,7 +840,7 @@ function secretLetter(){
  const text='<i>“Pip, the postbox has a second lock. Let each note choose a journey between two stops. Send me the way the engine moved.”</i><div class="score9">'+tune.map(n=>n+1).join(' ')+'</div>'+ticket+'<small>Postal compass</small><div class="rose9">↑ 2<br>1 ← &nbsp; + &nbsp; → 3<br>↓ 4</div>'
  panel('The seventh delivery',text,[[view==='mail'?'Continue':'Try the postbox',()=>{
   if(view==='mail')return
-  go(0);focusOn('mail');view='mail';updateMode();dirty=true;say('You can open this letter again from the clue book.')
+  go(0);focusOn('mail');view='mail';updateMode();sheet('The seventh delivery',text)
  }],['Close']])
 }
 function enterSecret(key){
@@ -648,7 +856,6 @@ function enterSecret(key){
  syncPhysical();dirty=true;save()
 }
 function finish(){panel('The missing day','“Pip, that evening the storm took the bridge with your train still on it. I turned the tower back one day. You made it home. But the town has been waking up on that same morning ever since.”',[['Listen closer',()=>panel('The second voice','My own voice comes through the static. “Grandpa, let them have tomorrow. Take me out of the clock’s register. As long as one person remembers me, I can find my way back.”',[['Turn the cylinder',()=>panel('Chapter I complete','A fresh postcard slides out of the model post office. It’s in my handwriting.<br><br><i>Dear Pip, this is the seventh time you’ve come home. This time, ask Mica who keeps sending the letters.</i><br><br>The post office lights up across the clouds.',[[state.delivered?'Read the secret reply':'Read the seventh delivery',secretLetter],['Climb the clock tower',()=>{closeBoard();travel(8)}],['Keep exploring',closeBoard],['Replay recording',finish]])]])]])}
-const actions={dial:'Set the clock',register:'Ring the bells',mail:'Try the catches',photos:'Arrange photos',pipes:'Turn the pipes',train:'Run the train',light:'Align mirrors',drawers:'Check drawers',music:'Play the keys',film:'Repair projector',final:'Light the town',bird:'Talk to Mica',...J.actions}
 const targets={
  mail:[mail,0,1.68,0,.46,.23,2.8],bird:[bird,0,.76,0,.56,.19,2.6],rear:[house,0,2,-1.72,pi,.12,3.4],
  address:[house,0,2.55,1.75,.08,.12,3.4],photos:[photos,0,0,0,1.47,.11,6.6],
@@ -662,7 +869,7 @@ const targets={
 }
 const objectiveText={dial:'Restart the tower clock',register:'Open the register',mail:'Open the postbox',photos:'Restore the family album',pipes:'Fix the sink',music:'Wind the music box',train:'Run the railway',light:'Aim the mirror',drawers:'Unlock the desk',film:'Repair the projector',final:'Light the model town',...J.objectives}
 const related={...J.related,dial:'timetable',register:'lectern',mail:'rear',photos:'chair',pipes:'recipe',music:'recipe',train:'quilt',drawers:'light',film:'reels'}
-const tracker=$('#tracker'),action=$('#action'),zoomBar=$('#zoomBar')
+const tracker=$('#tracker')
 const lookFor={address:'Read the house number',rear:'Look behind the house',chair:'Check the armchair',recipe:'Check the stove',quilt:'Look under the pillow',reels:'Check the film crates',lectern:'Read the register',timetable:'Read the timetable',...J.lookFor}
 // The one thing to do next: an unread clue first, then the puzzle it belongs to.
 function aim(){
@@ -727,51 +934,46 @@ function updateMode(){
  syncPhysical()
  const close=!!focus||!!view
  header.hidden=close;back.hidden=!close;tracker.hidden=close
- action.hidden=!focus||!!view;zoomBar.hidden=!!view
+ if(!view)sheet('')
  $('#destinations').hidden=close
- $('#zoomReset').textContent=Math.round(zoom*100)+'%'
  updateProgress()
 }
 // Everything a puzzle needs before its parts will move.
 const ready=id=>games[id]&&!D[id]&&(id!=='drawers'||D.light)&&(id!=='dial'||D.register)&&!(needs[id]||[]).some(k=>!held(k))
-function approach(id){focusOn(id);if(ready(id))start(id)}
+// One tap does the whole thing: move in, then open the puzzle or read the clue.
+function approach(id){
+ here()?.touch?.(id)
+ if(speaks(id))return speak(id)
+ if(id==='bird'&&!state.started)return intro()
+ focusOn(id)
+ if(D.final&&(id==='mail'||id==='bird'))return secretLetter()
+ if(ready(id))return start(id)
+ read(id)
+}
 function focusOn(id){
  view='';moving.length=0
  const [object,x,y,z,yaw,tilt,width]=id==='film'&&D.film?[filmGlow,0,0,0,pi/2,.06,4.35]:targets[id]
  focus={id,at:object.localToWorld(new V(x,y,z)),yaw,tilt,width}
  zoom=1;dirty=true;hover.hidden=true;tone(280,.12);say('')
- const missing=(needs[id]||[]).filter(k=>!held(k))
- let verb=D[id]?'Review':actions[id]||'Examine'
- if(!D[id]&&missing.length)verb='Needs the '+missing.join(' and the ').toLowerCase()
- if(id==='drawers'&&!D.light)verb='Read ledger'
- if(id==='mail'&&D.final)verb=state.delivered?'Read the reply':'Open secret compartment'
- if(id==='clock'&&D.film)verb=state.room===7?(D.final?'Climb the tower':'Listen'):'Enter workshop'
- const name=targetNames[id]||games[id]?.[0]||clues[id]?.[0]
- action.innerHTML='<small>'+name+'</small><b>'+verb+'</b>'
  updateMode()
 }
-function useFocus(){
- if(!focus||view)return
- const id=focus.id
- if(id==='bird')return !state.started?intro():D.final?secretLetter():write(id,...clues[id])
- if(id==='clock'&&state.room===7&&D.final)return travel(8)
- if(id==='clock'&&D.film&&state.room!==7)return travel(7)
- if(games[id])return start(id)
- if(clues[id])write(id,...clues[id])
+// What the paper says about something that is not a puzzle ready to be worked.
+function read(id){
+ if(!games[id])return id in clues&&write(id,...clues[id])
+ if(D[id])return sheet(games[id][0],(id==='light'||id==='film'?'':games[id][5]+'<br>')+evidence(id),id==='final'?[['Hear the recording again',finish]]:J.scenes[id]||id==='name'?[['Read it again',()=>id==='name'?endName():tell(J.scenes[id])]]:[])
+ if(id==='drawers')return write('ledger',...clues.ledger)
+ if(id==='dial')return sheet(games[id][0],'The hands are locked fast. The register comes first.')
+ const missing=needs[id].filter(k=>!held(k)).map(k=>'the '+k.toLowerCase())
+ sheet(games[id][0],'Something is missing. It needs '+(missing.length>1?missing.slice(0,-1).join(', ')+' and '+missing.at(-1):missing[0])+'.')
 }
-$('#undo').onclick=resetMechanism;action.onclick=useFocus
 function closeBoard(){view='';focus=null;dirty=true;zoom=1;moving.length=0;say('');updateMode()}
-back.onclick=closeBoard
+$('#undo').onclick=resetMechanism;back.onclick=closeBoard
 function setZoom(value){
  // Zooming out of a close-up leaves it.
  if((view||focus)&&value<.82){fingers.clear();return closeBoard()}
  if(view){zoom=Math.min(1,value);return}
  zoom=Math.max(.8,Math.min(focus?2.2:2.5,value));dirty=true
- $('#zoomReset').textContent=Math.round(zoom*100)+'%'
 }
-$('#closer').onclick=()=>setZoom(zoom*1.2)
-$('#farther').onclick=()=>setZoom(zoom/1.2)
-$('#zoomReset').onclick=()=>setZoom(1)
 let coasting=0
 canvas.onwheel=e=>{
  e.preventDefault()
@@ -856,16 +1058,8 @@ function evidence(id){
  else content=(D[id]?J.evidence(id):'')+(N[id]?.[1]||games[id][5])
  return '<section class="fact10"><small>'+ (games[id]?.[0]||N[id][0])+'</small>'+content+'</section>'
 }
-function compare(id){
- const [found,missing]=[true,false].map(k=>links[id].filter(i=>!!(D[i]||N[i])===k))
- panel(games[id][0],'<div class="instruction">'+games[id][1]+'</div>'+found.map(evidence).join('')
-  +(missing.length?'<div class="missing10">'+(missing.length>1?missing.length+' clues':'One clue')+' still to find.</div>':''),[['Continue'],['All clues',notes]])
-}
-function localNotes(){
- const id=view||focus?.id
- if(id&&links[id]&&!D[id])return compare(id)
- return notes()
-}
+// Inside a puzzle the clue book button folds and unfolds the paper beside it.
+function localNotes(){return view&&!D[view]?fold():notes()}
 function notes(){
  const match={...J.solves,timetable:'dial',lectern:'register',chart:'register',address:'mail',bird:'mail',rear:'mail',quilt:'train',recipe:'music',ledger:'light',chair:'photos',light:'drawers',reels:'film',clock:'film',film:'final'}
  const all=Object.keys(N).filter(id=>useful[id]).reverse()
@@ -874,7 +1068,7 @@ function notes(){
  const row=id=>[N[id][0],()=>readNote(id),rooms[foundAt[id]]]
  const archive=()=>panel('Solved clues','',[['Clue book',notes]],old.map(row))
  panel('Clue book',ids.length?'':'No new clues.',[['Close']],[
-  ...(!D[goal()]&&links[goal()].length?[['Compare clues',()=>compare(goal()),games[goal()][0]]]:[]),...ids.map(row),
+  ...ids.map(row),
   ...(D.final?[[state.delivered?'The secret reply':'The seventh delivery',secretLetter,'Letter']]:[]),['Grandpa’s postcard',intro,'Letter'],
   ...(pages()?[['Story pages',storyPages,pages()+' of '+pageSet().length]]:[]),...(old.length?[['Solved clues',archive,old.length]]:[])])
 }
@@ -905,7 +1099,7 @@ const controls=()=>panel('Controls','<div class="table">'+[
 $('#menu').onclick=()=>panel(titled(chapter().name+', '+chapter().title,'The Town That Forgot'),'',[['Continue']],[
  ['Chapter progress',()=>tracker.onclick()],['Clue book',notes],...(D.name?[['Town map',townMap]]:[]),
  ['Show what you can tap',toggleTags,state.marks?'On':'Off'],['Controls',controls],
- ['Watch the arrival again',()=>{go(0);arrival=true;viaduct.position.set(0,1.2,6.2);depart=performance.now();document.body.classList.toggle('arriving',true)}],
+ ['Watch the arrival again',()=>{go(0);arrival=true;viaduct.position.set(0,1.2,6.2);depart=performance.now();document.body.classList.toggle('arriving',true);lay()}],
  ['Start again',()=>panel('Start again?','This clears everything you have found, in every chapter.',[['Keep my progress'],['Start again',reset]])]
 ])
 $('#hint').onclick=()=>{
@@ -932,18 +1126,11 @@ function resetMechanism(){
  pieces[view]=fresh(view);pick=-1;syncPhysical();save();dirty=true;say('Reset',800)
 }
 function start(id){
- if(id==='mail'&&D.final)return secretLetter()
- if(D[id])return id==='final'?finish():id==='name'?endName():J.scenes[id]?tell(J.scenes[id]):panel(games[id][0],evidence(id)+(id==='light'||id==='film'?'':games[id][5]),[['Return']])
- if(id==='drawers'&&!D.light)return write('ledger',...clues.ledger)
- if(id==='dial'&&!D.register)return say('The hands are locked fast. The register comes first.',3000)
- let missing=(needs[id]||[]).filter(k=>!held(k))
- if(missing.length)return say('This needs the '+missing.join(' and the ').toLowerCase()+'.',3000)
  view=id;pick=-1;zoom=1;dirty=true
  pieces[id]??=fresh(id)
- updateMode();save();here()?.start?.(id)
- $('#notes').animate?.([{scale:'1',boxShadow:'0 0 0 0 #ffd477'},{scale:'1.13',boxShadow:'0 0 0 4px #ffd477'},{scale:'1',boxShadow:'0 0 0 7px transparent'}],950)
- const pending=(needs[id]||[]).filter(k=>!fitted[k])
- say(pending.length?emptySocket:id==='final'&&state.dusk?'Now match the second frame, dawn.':games[id][1],4100)
+ updateMode();save();here()?.start?.(id,{tell});bench()
+ if((needs[id]||[]).some(k=>!fitted[k]))say(emptySocket,4100)
+ else if(id==='final'&&state.dusk)say('Now match the second frame, dawn.')
 }
 const emptySocket='A part is missing. Tap the empty socket to fit it.'
 function toggleLid(){
@@ -952,12 +1139,7 @@ function toggleLid(){
  dirty=true;syncPhysical();save();tone(state.lidClosed?220:440,.14)
  say(state.lidClosed?'The lid is closed. Your notes are kept.':'',1800)
 }
-$('#lidToggle').onclick=toggleLid
 function syncPhysical(){
- const toggle=$('#lidToggle')
- toggle.hidden=!state.wound||focus?.id!=='music'
- toggle.textContent=state.lidClosed?'Open lid':'Close lid'
- toggle.setAttribute('aria-expanded',String(!state.lidClosed))
  const order=pieces.photos||[0,1,2,3]
  frames.forEach(({print,pin},i)=>{
   print.material=frames[order[i]].mat
@@ -974,7 +1156,7 @@ function syncPhysical(){
  undo.disabled=!!view&&(['mail','music','register'].includes(view)&&!entry?.length)
 }
 function filmReady(){return state.flipped&&pieces.film?.join('')===weave.join('')}
-function reject(message){tone(124,.16);say(message,2600);void msg.offsetWidth;msg.classList.add('wrong');if(!muted&&window.navigator?.userActivation?.isActive)window.navigator.vibrate?.([12,40,12])}
+function reject(message){if(gliding)return;tone(124,.16);say(message,2600);void msg.offsetWidth;msg.classList.add('wrong');if(!muted&&window.navigator?.userActivation?.isActive)window.navigator.vibrate?.([12,40,12])}
 // A ring where the finger landed, so every tap is seen to arrive.
 function ripple(x,y,found){if(!reduce)$('#ripple').animate?.([.35,found?1.25:.8].map((s,i)=>({opacity:i?0:found?.95:.5,transform:'translate('+x+'px,'+y+'px) scale('+s+')'})),{duration:found?420:300,easing:'ease-out'})}
 function clickFeedback(x,y){
@@ -997,8 +1179,7 @@ function operate(key){
   if(key!=='tile5'&&key!=='Winder')return say('Turn the brass winder.')
   cameraMoving();state.wound=1;syncPhysical();save();dirty=true;tone(315);tone(515,.3,.24);return say('The lock lifts. Check the lid.')
  }
- if(!key.startsWith('tile'))return say(games[id][1])
- if(msg.textContent===games[id][1])say('')
+ if(!key.startsWith('tile'))return tone(150,.05,0,.03)
  let i=Number(key.slice(4)),ok=false
  if(J.ids.includes(id))return operateJourney(id,i,a)
  pressed=i;pressView=id;pressTime=performance.now()
@@ -1094,7 +1275,8 @@ function tap(id){
  // A close-up answers for its own parts. Anything else in sight works as it does from across the room.
  if((view||focus)&&(!id||own(id))){
   if(view==='music'&&state.lidClosed&&id)return say('Open the lid to play.')
-  return view?operate(id):id?useFocus():closeBoard()
+  // A near miss inside a puzzle costs nothing.
+  return view?id&&operate(id):id?approach(focus.id):closeBoard()
  }
  if(!id)return missed()
  const room=leads(id)
@@ -1133,8 +1315,8 @@ function shake(now){
 // Tapping plain wall is part of looking. Only a run of misses earns a word of advice.
 let misses=0
 function missed(){tone(150,.05,0,.03);if(++misses%4===0)say('Drag to look around. Tap anything you want to see up close.',3600)}
-canvas.onpointercancel=()=>{fingers.clear();drag=null;dirty=true}
-canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);drag=null;dirty=true;if(click){let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');if(!k&&!view&&!show&&!arrival&&poke(e.clientX,e.clientY)){ripple(e.clientX,e.clientY,true);return}ripple(e.clientX,e.clientY,!!k);if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
+canvas.onpointercancel=()=>{fingers.clear();drag=null;if(grip){grip.over=-1;grip.how={...grip.how,places:null};drop()}dirty=true}
+canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);drag=null;dirty=true;drop();if(click){let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');if(!k&&!view&&!show&&!arrival&&poke(e.clientX,e.clientY)){ripple(e.clientX,e.clientY,true);return}ripple(e.clientX,e.clientY,!!k);if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
 function turned(){if(!state.turned){state.turned=true;save()}document.body?.classList?.remove('coach')}
 function rotate(i){if(view)return closeBoard();turned();if(focus){focus.yaw=targets[focus.id][4]+i*.56;dirty=true;return}cameraMoving();angle+=i*pi/2;dirty=true;tone(180,.21)}
 document.querySelectorAll('.turn').forEach((b,i)=>b.onclick=()=>rotate(i?1:-1))
@@ -1600,6 +1782,8 @@ for(let i=0;i<9;i++){
  townLights.push({g,lantern,pane})
 }
 const activeMachine={
+ mail:[mail,0,1.65,.5,.33,.04,1.9],
+ photos:[photos,0,0,0,pi/2,.04,4.6,6.7],
  pipes:[sink,0,.8,.96,.51,.08,3.45],
  music:[chest,0,.82,0,.63,1.12,2.55],
  train:[train,0,.08,0,.22,1.42,4.12],
@@ -1703,17 +1887,15 @@ const viaduct=group(scene,0,1.2,6.2),local=group(viaduct,0,.13,0)
 for(let z of [-.52,.52])box(viaduct,navy,0,0,z,70,.09,.12)
 for(let j=-40;j<=40;j++)box(viaduct,wood,j*.68,-.1,0,.21,.12,1.65)
 for(let j=0;j<3;j++)carriageCar(local,-j*4.15,j)
-const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-// The arrival clock starts on the first drawn frame, so slow devices still see the whole ride.
-let arrival=!state.started&&!state.done.mail&&!reduce,depart=0,ambientTime=0
-viaduct.visible=arrival
+// A new game opens with the train. Its clock starts on the first drawn frame, so slow devices still see the whole ride.
+arrival=!state.started&&!state.done.mail&&!reduce
 function arrive(){
  if(!arrival)return
- arrival=false;dirty=true;document.body?.classList?.toggle('arriving',false)
+ arrival=false;document.body?.classList?.toggle('arriving',false);lay()
  intro()
 }
 $('#skip').onclick=arrive
-if(arrival)document.body?.classList?.toggle('arriving',true)
+if(arrival){document.body?.classList?.toggle('arriving',true);lay();document.fonts?.ready.then(lay)}
 const drapes=[]
 for(let s of [-1,1]){
  let curtain=group(win,s*1.35,1.29,.32)
@@ -1805,8 +1987,8 @@ const dial=group(wallsOf(8)[1],-.25,0,.22,0,'dial')
 disk(dial,dark,0,2.75,0,1.02,.12);disk(dial,gold,0,2.75,.07,.95,.05)
 art(dial,0,2.75,.11,1.8,1.8,c=>{fill(c,'#f6e7c4');for(let i=1;i<=12;i++)label(c,i,50+38*sin(i*pi/6),50-38*cos(i*pi/6),10,'#2b3440');for(let i=0;i<60;i++)if(i%5)dot(c,50+46*sin(i*pi/30),50-46*cos(i*pi/30),.6,'#8a7a62')},false,true)
 const hourHand=group(dial,0,2.75,.15),minuteHand=group(dial,0,2.75,.17)
-box(hourHand,navy,0,.24,0,.07,.5,.03);box(minuteHand,dark,0,.36,0,.045,.74,.03);disk(dial,gold,0,2.75,.2,.07,.05)
-const knobs=[0,1].map(k=>{const g=parts(dial,'dial',k,k?.55:-.55,1.5,.12);disk(g,gold,0,0,0,.17,.12);disk(g,dark,0,0,.07,.12,.03);art(g,0,-.3,.02,.5,.18,c=>{fill(c,'#193b46');caption(c,k?'MIN':'HOUR','#ffdf92')});return g})
+box(hourHand,navy,0,.24,0,.1,.5,.03);box(minuteHand,dark,0,.36,0,.045,.74,.03);disk(dial,gold,0,2.75,.2,.07,.05)
+const knobs=[0,1].map(k=>{const g=parts(dial,'dial',k,k?.55:-.55,1.5,.12);disk(g,gold,0,0,0,.17,.12);disk(g,dark,0,0,.07,.12,.03);box(g,light,0,.09,.09,.035,.1,.02);const as=()=>'part/dial/tile'+k;[hourHand,minuteHand][k].userData.as=as;art(dial,k?.55:-.55,1.2,.14,.5,.18,c=>{fill(c,'#193b46');caption(c,k?'MIN':'HOUR','#ffdf92')}).userData.as=as;return g})
 const chain=parts(dial,'dial',2,-1.1,2.3,.16)
 for(let i=0;i<7;i++)mesh(chain,new T.TorusGeometry(.045,.012,5,10),gold,0,-i*.08,0).rotation.y=i%2*pi/2
 ball(chain,gold,0,-.62,0,.09)
@@ -1870,7 +2052,7 @@ function raise(n){
  if(built[n])return
  const mine=zones.slice(FIRST).filter((_,k)=>J.rooms[k].module===n);for(const z of mine)z.visible=true
  const m=built[n]=modules[n].build({...tools,zones:mine})
- Object.assign(targets,m.targets);Object.assign(activeMachine,m.machines)
+ Object.assign(targets,m.targets);Object.assign(activeMachine,m.machines);Object.assign(holds,m.drags)
  for(const [o,id,x,y,z] of m.spots){
   points.push(mark(o,id,x,y,z))
  }
@@ -1881,7 +2063,7 @@ doorway({parent:garden,point:[2.55,3.3,1.25],from:0,to:9});doorway({parent:garde
 function paintJourney(ease,now){
  here()?.paint(ease,now,{room:state.room,D,view,focus:focus?.id,pieces,pick,az,again:()=>{dirty=true},
   beep:([a,b])=>tone(640,(b-a)*.28,0,.03),
-  seen(){if(N.flashes)return;N.flashes=clues.flashes;progressed();save();say('Your journal has the flashes written down.',4000)}})
+  seen(){if(N.flashes)return;N.flashes=clues.flashes;progressed();kept();save();if(view)bench();say('You wrote the flashes down.',4000)}})
 }
 function operateJourney(id,i,a){
  const machine=here(),result=machine.operate(id,i,a,{tone,tell,remember:k=>{state[k]=true},pick:v=>v===undefined?pick:(pick=v)})
@@ -1935,7 +2117,7 @@ function endName(){
 // through real pointer events at positions the scene reports, not guessed pixels.
 if(window.__BW_TEST__)window.bellweather={
  idle:()=>!dirty&&!travelling&&!arrival&&!show,
- where:()=>({room:state.room,view,focus:focus?.id||'',cursor:cursorKey}),
+ where:()=>({room:state.room,view,focus:focus?.id||'',cursor:cursorKey,zoom}),
  save:()=>JSON.parse(JSON.stringify(state)),
  locate:screenPoint,
  // The same for something known by its name, and what a tap at a point would mean.
@@ -1945,6 +2127,10 @@ if(window.__BW_TEST__)window.bellweather={
   return null
  },
  means:pointed,
+ // Where a point on a named object is on the screen, in the object's own units.
+ point:(name,x=0,y=0,z=0)=>onScreen([scene.getObjectByName(name),x,y,z]),
+ // The scene's outline on screen: [left, top, right, bottom].
+ frame:()=>{const p=new V,box=new T.Box3,f=[1e9,1e9,-1e9,-1e9];for(const m of pickable){if(within(m,viaduct))continue;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();box.copy(m.geometry.boundingBox);for(let i=0;i<8;i++){p.set(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z).applyMatrix4(m.matrixWorld).project(cam);const x=(1+p.x)*w/2,y=(1-p.y)*h/2;f[0]=Math.min(f[0],x);f[1]=Math.min(f[1],y);f[2]=Math.max(f[2],x);f[3]=Math.max(f[3],y)}}return f.map(Math.round)},
  pokes:(x,y)=>{const o=loose(x,y);return o&&o.userData.poke.sound+o.id},shaking:()=>shaken.length,
  knows:name=>Object.values(targetNames).includes(name.replace(/, (locked|done)$/,''))||rooms.includes(name.replace(/, locked$/,'')),
  // Where each room leads once the given puzzles are solved: by what stands in it, and by its labels.
@@ -1958,7 +2144,7 @@ if(window.__BW_TEST__)window.bellweather={
    const stands=new Set,says=new Set(labels.filter(l=>l.gate?.from===i&&offered(l.gate)).map(l=>l.gate.to))
    for(const root of [zones[i],left,right,south,east,...hung[i]||[]])root.traverse(o=>{
     if(!o.name||!there(o))return
-    const to=o.name==='clock'?(i===7?D.final?8:undefined:D.film?7:undefined):leads(o.name)
+    const to=leads(o.name)
     if(to!==undefined&&!locked(to))stands.add(to)
    })
    return {stands:[...stands],says:[...says].filter(n=>!locked(n))}
@@ -1976,6 +2162,5 @@ if(window.__BW_TEST__)window.bellweather={
   return [...found.values()]
  }
 }
-if(state.started||D.mail)arrival=false
-else if(reduce)intro()
+if(reduce&&!state.started&&!D.mail)intro()
 go(state.room);frameLoop()

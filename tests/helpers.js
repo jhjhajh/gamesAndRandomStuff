@@ -35,9 +35,11 @@ export function driver(page,info){
   const idle=()=>expect.poll(()=>page.evaluate(()=>window.bellweather?.idle()),{message:'scene settles'}).toBe(true)
   // Tap something in the scene by its name, turning the room until it comes into view.
   const look=async name=>{
-    for(let turn=0;turn<4;turn++){
+    for(let turn=0;turn<5;turn++){
       const p=await page.evaluate(n=>window.bellweather.find(n),name)
       if(p){await at(p.x,p.y);await idle();return}
+      // Out of sight from a close-up: step back first, then walk round the room.
+      const near=await where();if(near.view||near.focus){await click(button('Back'));await idle();continue}
       await click(button('Rotate right'));await idle()
     }
     throw new Error(name+' cannot be tapped from any side')
@@ -48,11 +50,34 @@ export function driver(page,info){
     if(scene)return look(name)
     await click(button(name));await idle()
   }
-  // Look at something and use it: read the clue, or start the puzzle.
-  const open=async name=>{
+  const note=page.locator('#note')
+  // Open a puzzle, or anything else that answers to one tap.
+  const open=press
+  // Read a clue where it lies, check what the paper says, and step back.
+  const read=async(name,text)=>{
     await press(name)
-    const action=page.locator('#action')
-    if(await action.isVisible()&&!await page.locator('dialog').isVisible()){await click(action);await idle()}
+    await expect(note).toBeVisible()
+    if(text)await expect(note).toContainText(text)
+    await press('Back')
+  }
+  // Drag from one part to another, as a finger or a mouse would. Points can be given as [x, y].
+  const drag=async(from,...to)=>{
+    const spot=async k=>typeof k==='string'?page.evaluate(k=>{const p=window.bellweather.locate(k);return p&&[p.x,p.y]},k):k
+    const path=[];for(const k of [from,...to]){const p=await spot(k);expect(p,'locate '+k).not.toBeNull();path.push(p)}
+    await page.evaluate(async([path,type])=>{
+      const canvas=document.querySelector('canvas'),fire=(name,[x,y])=>canvas.dispatchEvent(new PointerEvent(name,{pointerId:1,pointerType:type,isPrimary:true,bubbles:true,clientX:x,clientY:y,buttons:name==='pointerup'?0:1}))
+      canvas.setPointerCapture=()=>{}
+      fire('pointerdown',path[0])
+      for(let i=1;i<path.length;i++){
+        const [a,b]=path.slice(i-1,i+1),n=Math.max(1,Math.min(8,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/14)))
+        for(let k=1;k<=n;k++){
+          fire('pointermove',a.map((v,j)=>v+(b[j]-v)*k/n))
+          await new Promise(requestAnimationFrame)
+        }
+      }
+      fire('pointerup',path.at(-1))
+    },[path,mobile?'touch':'mouse'])
+    await idle()
   }
   // Tap a part of the scene by name, at a point the scene confirms is uncovered.
   const hit=async(...keys)=>{
@@ -68,5 +93,5 @@ export function driver(page,info){
   const save=()=>page.evaluate(()=>window.bellweather.save())
   const status=()=>page.getByRole('status')
   const capture=async name=>info.attach(name,{body:await page.screenshot(),contentType:'image/png'})
-  return {mobile,button,click,press,look,open,hit,tiles,idle,where,save,status,capture,at}
+  return {mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,where,save,status,capture,at}
 }

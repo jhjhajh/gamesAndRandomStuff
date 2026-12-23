@@ -8,11 +8,12 @@ import * as spareday from './spareday.js'
 
 export const FIRST=9                          // rooms 0 to 8 belong to game.js
 export const modules=[journey,friday,saturday,spareday]
-const words=['clues','stories','games','tips','links','related','actions','objectives','quests','lookFor','locations','foundAt','useful','solves','prizes','names','motifs','scenes','fresh']
+const words=['clues','stories','games','tips','links','related','objectives','quests','lookFor','locations','foundAt','useful','solves','prizes','names','motifs','scenes','fresh']
 const owner=id=>modules.findIndex(m=>m.ids.includes(id))
 export const J={
  ...Object.fromEntries(words.map(k=>[k,Object.assign({},...modules.map(m=>m[k]))])),
  ids:modules.flatMap(m=>m.ids),
+ said:modules.flatMap(m=>m.said||[]),
  rooms:modules.flatMap((m,module)=>m.rooms.map(r=>({...r,module}))),
  chapters:modules.flatMap(m=>m.chapters),
  owner,

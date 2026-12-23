@@ -11,13 +11,15 @@ A chapter is one file in `games/bellweather/` plus a rules file. `chapters.js` l
 
 ## Exports of `<chapter>.js`
 
-Tables keyed by id: `clues` `[title, html]`, `stories` `[title, html]`, `games` `[title, instruction, null, null, null, text kept in the journal once solved]`, `tips` `[where to look, how to think, the answer]`, `links` (clue ids shown beside a puzzle), `related` (puzzle to its main clue), `actions` (button verb), `objectives`, `quests` (short line for the tracker), `lookFor`, `locations` (puzzle to room number), `foundAt` (clue to room number), `useful` (clue to the name of its puzzle), `solves` (clue to puzzle id), `prizes` `[what happened, where next]`, `names` (label for every object), `motifs` (48×48 SVG path for every object), `scenes`, `fresh` (puzzle id to a function returning the starting array).
+Tables keyed by id: `clues` `[title, html]`, `stories` `[title, html]`, `games` `[title, instruction, null, null, null, text kept in the clue book once solved]`, `tips` `[where to look, how to think, the answer]`, `links` (clue ids shown beside a puzzle), `related` (puzzle to its main clue), `objectives`, `quests` (short line for the tracker), `lookFor`, `locations` (puzzle to room number), `foundAt` (clue to room number), `useful` (clue to the name of its puzzle), `solves` (clue to puzzle id), `prizes` `[what happened, where next]`, `names` (label for every object), `motifs` (48×48 SVG path for every object), `scenes`, `fresh` (puzzle id to a function returning the starting array).
+
+The words of a clue can be a function of the solved map, `mica:['Mica',D=>D.stamps?'…':'…']`, and are asked for once per tap. An id in neither `useful` nor `stories` is only talk: its words appear as a speech bubble over the object and the camera stays put. To have a line spoken and kept as a clue too, list its id in `said`.
 
 Words follow the rules in `docs/story.md`. Join things with a full stop or a new row, never with a dot or a dash. A heading can carry its chapter or place on a line above: `titled('Chapter IV','Friday’s Post')` from `props.js`.
 
 Panels have a few ready-made blocks: `<div class="marks10"><b>3</b><b>1</b></div>` for a row of answers, `<div class="ticket9"><span><b>P</b> Pier</span>…</div>` for a three-column key, `<div class="table"><div class="row"><span>Left</span><small>Right</small></div>…</div>` for a list with notes. Anything drawn can be an inline SVG.
 
-Lists: `ids` (puzzles in order), `rooms`, `chapters` `[{name,title,list}]`. Function: `evidence(id)` returns HTML for a solved puzzle.
+Lists: `ids` (puzzles in order), `rooms`, `chapters` `[{name,title,list}]`, `said` (optional). Function: `evidence(id)` returns HTML for a solved puzzle.
 
 **rooms** `{name, part, open, angle, shown, needs, locked, props, wall, exits, sky, bed, tick, arrive}`
 - `open` true for an island in the open air. Otherwise the room gets walls, and `props` picks from `'floor','win','rug'`, `wall` a colour name, `exits` `[n]` where its arched door leads. That door is on the right-hand far wall.
@@ -40,7 +42,7 @@ Called once, the first time the player walks in. `k.zones` are this chapter's em
 - `k.batch(T,roots,moving)` at the end merges still geometry into one mesh per root. Every group that moves, hides or changes material on its own must be in `roots` as well as `moving`, as `journey.js` does with `keep`.
 - Large invisible boxes on layer 1 (`.layers.set(1)`) make small parts easier to tap. They must not cover each other.
 
-Return `{spots, targets, machines, gates, operate, paint}` and optionally `start(id) busy(view,D) progress(id,a) ambient(t,s) film(id)`.
+Return `{spots, targets, machines, gates, drags, operate, paint}` and optionally `start(id,{tell}) busy(view,D) progress(id,a) ambient(t,s) film(id) touch(id)`.
 
 - `spots` `[object, id, x, y, z]` where the label sits.
 - `targets` `{id: [object, x, y, z, yaw, tilt, width]}` the close look.
@@ -48,9 +50,30 @@ Return `{spots, targets, machines, gates, operate, paint}` and optionally `start
 - `gates` `[{parent, point:[x,y,z], from, to, when}]` doorways to other rooms. `when(D)` is optional and says at which stage the way is open. The label is only a label: see the next section.
 - `operate(id, i, a, api)` applies tap `i` to the array `a`. Return true when solved, false when not, a string to refuse with a message. `api` has `tone(hz, seconds, delay, volume)`, `pick()` and `pick(i)` for the selected part (-1 for none), `tell(panels)`, `remember(key)`.
 - `paint(ease, now, s)` every drawn frame in this chapter's rooms. `s` has `room D view focus pieces pick az again()`. Call `ease(current, target)` for motion; it asks for more frames until it settles. **Do not ask for frames for ever**: the game draws only when something changes. Hide anything that would stand in front of a machine while `s.focus` is that machine.
+- `touch(id)` is called when the player taps something of yours, just before its words appear, so a person can turn round or a drawer can rattle.
 - `film(id)` returns `{time, draw(t)}` for a short scene before the panels. It is skipped with reduced motion, so `draw(1)` must leave everything in its final state.
 
 `pieces[id]` is the saved array. When `D[id]` is true, draw the solved state from the rules, because a save may not carry the pieces.
+
+## Hands on
+
+Things are moved, turned and traced where they are. A puzzle must play with taps, with a finger or mouse dragging, and with the keyboard.
+
+- **Everything that looks like part of a piece answers as that piece.** Labels, faces, handles and number plates count. What is not inside the piece's `parts` group gets `userData.as=()=>'part/<puzzle>/tile'+n`. It is a function because pieces move: the passengers answer for whichever seat they are in.
+- `drags` has one entry per puzzle and says how its pieces move:
+
+| Entry | What the finger does |
+| --- | --- |
+| `{carry:i=>group}` | Carries the piece. Dropped on part j, it is the same as tapping i and then j. Return null for a part that stays put. |
+| `… axis:i=>[x,y,z]` | Slides it along one line only, given in the piece's parent space. |
+| `… stops:(i,a)=>[[distance,tile],…]` | With `axis`: how far it can go each way, and the part a tap would use there. It settles at the nearest stop. |
+| `… places:[[object,x,y,z],…], at:(a,i)=>n` | For a piece that steps through places when tapped. Dropped near place n, it is tapped until `at(a,i)` is n. |
+| `{trace:a=>i, only:(i,a)=>bool}` | Runs across parts, and each new one is a tap. `trace(a)` is where the line has got to, or -1. `only` leaves out parts a stroke should ignore. |
+| `{turn:(i,mesh)=>[object,x,y,z], steps:n}` | Turns it round that centre, n steps to a full turn. |
+| `{roll:n}` | Pushes a wheel of n values up or down. |
+
+- `steps` and `roll` can be functions of the part when parts differ. A puzzle with no entry still works: a drag that starts on a part is a tap on it.
+- The piece itself must be a group that `paint` places. The game lifts it while it is held and lets it glide to wherever `paint` wants it afterwards.
 
 ## Finding things and getting about
 
@@ -60,10 +83,11 @@ Nothing is marked on screen until the player asks for it, so the scene has to do
 - A way that opens or moves with the story: set `userData.own=true` on its group and push `{arm:group, to, when:D=>…}` to `k.ways`. The carriage gates in `journey.js` do this.
 - No walk may be one way. From any room the player can reach, they can reach the next puzzle and its clues. `tests/explore.spec.js` proves it at every stage.
 - Solid things stop a tap. Nothing can be tapped through furniture, so keep clues in the open from at least one side.
-- One tap on a puzzle opens it. One tap on a clue moves in close and a second one reads it. From either, a tap on anything else in sight goes there.
+- One tap is enough. On a puzzle it moves in and opens it. On a clue it moves in and lays the words on a card beside the object. From either, a tap on anything else in sight goes there.
+- An open puzzle keeps its instruction and the clues found so far on that same card. The player can fold it away.
 - A locked door says so without saying where the key is.
 
-In a browser test, `g.press('Stove')` taps the object itself and turns the room to find it, `g.open('Stove')` also uses it, and `g.press('Back')` steps out to the room.
+In a browser test, `g.press('Stove')` taps the object itself and turns the room to find it. `g.read('Stove','some words')` does the same, checks the card and steps back. `g.open('Sink')` opens a puzzle, `g.tiles(3,1)` taps its parts, `g.drag('tile0','tile3')` drags one, and `g.press('Back')` steps out to the room.
 
 ## Checks
 
