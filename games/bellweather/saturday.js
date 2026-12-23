@@ -328,6 +328,7 @@ export function build(k){
   for(const s of [-.88,.88]){box(arch,C.wood,s,1.1,0,.14,2.3,.14);k.lantern(arch,DOME,s,1.6,.14,.08);k.lantern(arch,DOME,s,1.6,-.14,.08)}
   mesh(arch,new T.TorusGeometry(.88,.075,6,20,pi),C.wood,0,2.22,0);disk(arch,C.navy,0,2.62,0,.46,.09);disk(arch,C.gold,0,2.62,0,.49,.06)
   for(const j of [0,1]){const g=group(arch,0,2.62,0,j*pi);mesh(g,new T.CircleGeometry(.33,28),C.light,0,0,.05);mesh(g,new T.CircleGeometry(.26,28),C.navy,.12,.06,.055)}
+  can(arch,'wood',.008,'Ninety-one steps to the light. Somebody has scratched “nearly” into the post. It is not true.');world.town.pets.push(arch)
   k.batch(T,[arch],[]);world.floor.furnish(arch)
  }
 
@@ -527,7 +528,7 @@ export function build(k){
   // Before the chapter the bay is as it always was, and his boat is afloat in it. Afterwards the sea does what the story says.
   const up=shut?1:film==='ropes'?smooth(.12,.74,reel):D.ropes?1:0,goal=shut?0:LEVEL[D.ropes?2:D.buoys?1:0]
   flood=film==='ropes'?LEVEL[1]+(LEVEL[2]-LEVEL[1])*smooth(0,.6,reel):flood===undefined?goal:heavy(ease,flood,goal,.3)
-  if(world.tide!==flood){world.tide=flood;if(s.still)for(const b of world.town.boats)b.position.y=flood}
+  world.tide=flood
   const rock=film==='ropes'?.2*sin(reel*21)*smooth(.3,.7,reel)*(1-smooth(.62,1,reel)):0,swell=up*.012*sin(t*1.1),roll=LEAN*(1-up)+rock+swell*2,mix=(a,b)=>a+(b-a)*up
   heel.rotation.x=roll;boat.position.set(mix(-2.9,-2.1),max(rest(roll),sea()-.53+swell),mix(.35,-1.2));boat.rotation.y=mix(.4,.06)
   // Once she floats he is on board, up at the bow, looking for the other boat.

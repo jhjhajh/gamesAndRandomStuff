@@ -24,8 +24,8 @@ Panels have a few ready-made blocks: `<div class="marks10"><b>3</b><b>1</b></div
 Lists: `ids` (puzzles in order), `rooms`, `chapters` `[{name,title,list}]`, `roads` `[{from,to,when}]` (the ways between rooms that have a sign and no arched door; `when(D)` is optional and says at which stage the way is open), `said` (optional). Functions, both optional: `evidence(id)` returns HTML for a solved puzzle, and `sky(solved)` names the sky over the house and every room that has none of its own.
 
 **rooms** `{name, part, open, angle, shown, needs, locked, props, wall, exits, sky, bed, tick, arrive}`
-- `open` true for an island in the open air. Otherwise the room gets walls, and `props` picks from `'floor','win','rug'`, `wall` a colour name, `exits` `[n]` where its arched door leads. That door is on the right-hand far wall. A room with `round:true` brings its own walls and its own sign over the door, as the light does.
-- `angle` starting turn in radians. `shown` and `needs` are puzzle ids: when a doorway label appears, and when it opens. `locked` is said when it does not.
+- `open` true for a place in the open air, which stands in the town: see *Out in the town*. Otherwise the room gets walls, and `props` picks from `'floor','win','rug'`, `wall` a colour name, `exits` `[n]` where its arched door leads. That door is on the right-hand far wall. A room with `round:true` brings its own walls and its own sign over the door, as the light does.
+- `angle` starting turn in radians. `shown` and `needs` are puzzle ids: when a doorway label appears, and when it opens. `locked` is said when it does not. Out of doors nothing is locked, so there it is what Pip thinks on walking in before the chapter has come that far. It can be a function of the solved map.
 - `sky` one of `morning low evening spare night`, or a function of the solved map. Leave it out to share the sky of the town. `bed` `[filter, Hz, Q, level]` for the background sound.
 - `arrive` panels for the first visit, in the same form as a scene.
 - `cosy` true for an open room that is warm inside, such as the carriage. The light behind its door is lamplight instead of sky.
@@ -38,14 +38,13 @@ The last page of a chapter has `titled('End of Chapter IV', …)` for a heading,
 
 ## `build(k)`
 
-Called once, the first time the player walks in. `k.zones` are this chapter's empty rooms, in order. A room is about 8.4 units square with y up and the ground near y = 0.1. The camera is orthographic and looks down from the corner; the player turns the room a quarter at a time.
+Called once, the first time the player walks in. `k.zones` are this chapter's empty rooms, in order. A room is about 8.4 units square with y up and the ground near y = 0.1. It is seen from outside, over a corner, like an open doll's house, and the player turns it a quarter at a time. A place in the open air is walked round instead.
 
-`k` gives `group box cyl disk ball rod art paint fill dot line label mesh parts mat batch cliff rand luggage T c` (see the top of `game.js` for signatures) and `left right floor` for indoor rooms, plus `walls(zone)`, which is `[west, north, south, east]`: a group on each wall, for whatever hangs there or stands against it. It hides with its wall, so nothing floats when the room is turned. x runs along the wall from -4 to 4, z comes out into the room, and the panelling is at z = 0.02 above y = 1.2 and z = 0.2 below. West and north are the walls a player sees first (the arched door is on the north one at x = 1.72). South and east are the half they find by turning the room, and they start bare, so furnish them. Put all four groups in the `roots` of `k.batch`. `props(k)` from `props.js` gives `plate board written person friend lampPost letterFaces wheels`.
+`k` gives `group box cyl disk ball rod art paint fill dot line label mesh parts mat batch rand luggage world pip T c` (see the top of `game.js` for signatures) and `left right floor` for indoor rooms, plus `walls(zone)`, which is `[west, north, south, east]`: a group on each wall, for whatever hangs there or stands against it. It hides with its wall, so nothing floats when the room is turned. x runs along the wall from -4 to 4, z comes out into the room, and the panelling is at z = 0.02 above y = 1.2 and z = 0.2 below. West and north are the walls a player sees first (the arched door is on the north one at x = 1.72). South and east are the half they find by turning the room, and they start bare, so furnish them. Put all four groups in the `roots` of `k.batch`. `props(k)` from `props.js` gives `plate board written person friend lampPost letterFaces wheels`.
 
 - `group(parent,x,y,z,angle,id)`: give an object its id here to make it tappable.
 - Lettering is Fraunces and is drawn at build time. `label` keeps its proportions on a picture of any shape, and `plate` or `caption(ctx, text, colour)` fills a sign. Never type a symbol such as a star or an arrow head, because phones may show an emoji. Use `symbol(ctx, name, x, y, size, colour)` on a picture and `glyph(name)` in a panel, both from `props.js`.
 - `parts(parent,puzzle,n,x,y,z)`: a tappable part, reported as `tileN`. Keep part numbers in the same order as the puzzle's array where you can.
-- `cliff(zone)`: the flowering rock edge for open rooms.
 - `k.batch(T,roots,moving)` at the end merges still geometry into one mesh per root. Every group that moves or hides must be in `roots` as well as `moving`, as `journey.js` does with `keep`. A single mesh that changes colour goes in `moving`. Miss one and it still changes, but on a copy nobody sees. Every browser test ends by asking `window.bellweather.stale()` for parts like that.
 - Large invisible boxes on layer 1 (`.layers.set(1)`) make small parts easier to tap. They must not cover each other.
 
@@ -62,6 +61,23 @@ Return `{spots, targets, machines, gates, drags, operate, paint}` and optionally
 - `film(id, {tone})` returns `{time, draw(t)}` for a short scene. It is asked with the id of a puzzle that was just solved, before its story, and with the `film` of a page. It is skipped with reduced motion, so `draw(1)` must leave everything in its final state. Draw its first moment as soon as it is asked for, or the end of it shows for one frame.
 
 `pieces[id]` is the saved array. When `D[id]` is true, draw the solved state from the rules, because a save may not carry the pieces.
+
+## Out in the town
+
+The town is one piece of land and Pip walks on it. `outdoors.js` says where each outdoor place is.
+
+| Table | Says |
+| --- | --- |
+| `places` | Where a place stands: `[x, y, z, reach]`. The chapter's zone sits there, so build round its own middle. Inside `reach` the title shows its name. |
+| `stops` | Where Pip stands after a story has moved there: `[x, z, turn, height]`. Whoever walks in stays where they are. |
+| `covered` | Where no grass grows and less light falls, because something stands on it: `[x, z, width, depth, how dark]`. |
+
+- `k.world.ground(x,z)` is the height of the land in the town's own units. A level patch for something new goes into `pads` in `land.js`, a lane into `paths`.
+- **Nobody walks through the furniture.** Everything in the chapter's own zone is solid by itself, for as long as it is visible. For anything built outside it, `k.world.floor.furnish(group)` does the same. What is flat enough can be stood on. A step may be .46 high, up or down. In a browser test `window.bellweather.stranded()` lists every place Pip could get into and never out of. It has to come back empty.
+- **Everybody can come by at any time.** Long before the chapter opens Pip can stand in the middle of it. `paint` then gets `s.shut`: hide the people and whatever only belongs to the story, and leave a place that makes sense without them. What is there may answer a poke and must not give anything away. `s.far` is how far away Pip is.
+- A door on a house is where it stands in the town. Pip comes in through it and goes out through it. If the camera would end up in a hedge, give the door a `view`: the side it should stand on, in radians.
+- `userData.poke` of anything that answers takes a few more fields out here: `close` (how near Pip has to be before it answers, 4.5 unless you say so), `name` (then the button for people who steer with keys or a thumb works on it), `sit` (a function that returns `[x, top of the seat, z, turn, lean]`) and `front` (the side the camera takes when Pip sits there).
+- Out here a wall in front of the camera is seen through, so a view never has to be kept clear. Still, look at every puzzle from where Pip will be standing.
 
 ## Hands on
 
@@ -92,7 +108,7 @@ A tap that changes nothing in the room feels like a form. Whatever the player do
 - **People react.** Anyone made with `person()` or `friend()` from `props.js` hops when something is solved and shakes their head at a wrong answer. For any other living thing, give its group `userData.own=true` and push it onto `k.people`. Move it only in `paint`; the game adds the hop on top.
 - **Furniture has something to say.** `k.can(group, sound, turn, words)` makes a thing answer a poke with a sound, a small swing in radians and a short line, which can be a function of the solved map (and of `state`, for something that is not a puzzle, like `state.delivered`). Somebody with more to say gets `talker()` from `props.js`, which gives the next line at each tap. The sounds are listed at `noises` in `game.js`. The line is only ever talk, so it must not sound like a clue.
 - **A move says what it did.** `progress(id, a)` returns a few words after each move when the picture alone is not enough: which stops a ray passes, how the scale leans. Say what happened, not whether it was right.
-- **Mica comes along** in the first thirteen rooms and has a line for each puzzle (`remarks` in `game.js`). Later chapters place their own Mica.
+- **Mica comes along** from the front door until the end of Chapter III, on foot and on the wing, and has a line for each puzzle (`remarks` in `game.js`). Later chapters place their own Mica.
 
 ## Finding things and getting about
 
@@ -110,7 +126,7 @@ Nothing is marked on screen until the player asks for it, so the scene has to do
 - An open puzzle keeps its instruction and the clues found so far on that same card. The player can fold it away.
 - A locked door says so without saying where the key is.
 
-In a browser test, `g.press('Stove')` taps the object itself and turns the room to find it. `g.read('Stove','some words')` does the same, checks the card and steps back. `g.open('Sink')` opens a puzzle, `g.tiles(3,1)` taps its parts, `g.drag('tile0','tile3')` drags one, and `g.press('Back')` steps out to the room. `g.about('gate','some words','Continue')` checks that a story page looks at `gate`, that the page does not cover it, and turns the page. `g.who()` lists the people in the room: `friend()` names them, and anyone else needs `userData.who='Name'`.
+In a browser test, `g.press('Stove')` taps the object itself and turns the room to find it, or out of doors walks up to it. `g.poke('wood','some words')` taps whatever makes that sound. `g.read('Stove','some words')` does the same, checks the card and steps back. `g.open('Sink')` opens a puzzle, `g.tiles(3,1)` taps its parts, `g.drag('tile0','tile3')` drags one, and `g.press('Back')` steps out to the room. `g.about('gate','some words','Continue')` checks that a story page looks at `gate`, that the page does not cover it, and turns the page. `g.who()` lists the people in the room: `friend()` names them, and anyone else needs `userData.who='Name'`.
 
 ## Checks
 

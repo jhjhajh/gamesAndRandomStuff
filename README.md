@@ -1,6 +1,6 @@
 # Games and Random Stuff
 
-[Play The Town That Forgot](https://angjiahui.com/games/the-town-that-forgot), an escape game in six chapters. It runs in the browser on a laptop or a phone.
+[Play The Town That Forgot](https://angjiahui.com/games/the-town-that-forgot), an escape game in six chapters on a small island you can walk all over. It runs in the browser on a laptop or a phone.
 
 [![The floating house at 17 Wren Lane](games/bellweather/cover.jpg)](https://angjiahui.com/games/the-town-that-forgot)
 
@@ -16,11 +16,14 @@
 | Chapter V, Low Water | Mark the rocks, free the boat, redraw the stars and light the harbour. |
 | Chapter VI, The Spare Day | Set the chime drum, turn four keys, light the square and decide what day it is. |
 
-Fourteen story pages are hidden along the way. They solve nothing and are kept in the clue book. The whole story is in [docs/story.md](docs/story.md), so play first.
+Fourteen story pages are hidden along the way. They solve nothing and are kept in the clue book. Six lost letters lie about the island, addressed only by what a house looks like. The whole story is in [docs/story.md](docs/story.md), so play first.
 
 ## How it plays
 
-- Nothing is marked on screen. Tap whatever looks interesting and turn the room to see its other side. "Show clues and puzzles" in the menu, or L, marks everything.
+- The island is one place. Walk down any lane, over any hill and up to any door. What you can see from a hilltop you can get to, some of it only once a bridge is mended or a gate is open.
+- On a laptop, WASD or the arrow keys walk, Shift runs, dragging looks round and Space uses what is in front of you. On a phone there is a ring for the thumb. Or tap where you want to go, and Pip walks there.
+- Indoors a room stands in front of you like a doll's house. Turn it to see its other side.
+- Nothing is marked on screen. Tap whatever looks interesting. "Show clues and puzzles" in the menu, or L, marks everything.
 - A clue is read where it lies, and a puzzle is worked where it stands: by tapping, by dragging or with the keyboard.
 - A door with light behind it leads to something unfinished. Out of doors a small lamp does the same.
 - The lamp button gives help one step at a time: what to do, where to look, two clues, then the answer. It glows after two and a half minutes without progress.
@@ -29,6 +32,7 @@ Fourteen story pages are hidden along the way. They solve nothing and are kept i
 
 The scene carries the colour, so the interface is one paper surface, one ink and one brass accent, set in Fraunces and DM Sans. These games were the reference points:
 
+- **Breath of the Wild** and **A Short Hike**: the whole island in sight, and nothing in the way of walking to whatever catches your eye.
 - **Monument Valley** and **Alto's Odyssey**: a flat gradient sky and almost no HUD.
 - **The Room**: a clue book and hints in one corner, tools in a single tray.
 - **A Little to the Left** and **Unpacking**: soft paper panels and short, plain copy.
@@ -48,6 +52,12 @@ Everything about the game is in `games/bellweather`.
 | journey.js | Chapters II and III: words, scenery and machines |
 | friday.js, saturday.js, spareday.js | Chapters IV, V and VI, each with its own rules file |
 | chapters.js | The chapters in play order. docs/chapters.md explains how to write one. |
+| outdoors.js | The open air: which place is where, what stops your feet, the weather and the light |
+| land.js | The island itself: hills, coast, water, lanes and grass |
+| town.js, life.js | Houses, trees, lamps and the railway line, then the sheep, gulls, smoke and benches |
+| train.js | The evening train and its timetable |
+| walk.js | Pip, the camera behind them, and finding a way on foot |
+| post.js | Mica's six lost letters and what the front doors say |
 | rooms.js | The furniture of the house |
 | props.js | People, signs, lamps and symbols that several chapters share |
 | map.js | The town map |
@@ -55,6 +65,7 @@ Everything about the game is in `games/bellweather`.
 | rescue.js | Opens a save the game cannot draw by putting its half-done puzzles away |
 | gl.js | A small WebGL 2 renderer: shapes, lights, shadows and picking. It has the parts of three.js the game needs, under the same names |
 | batch.js | Merging still shapes for speed |
+| kit.js | Colours, small shapes and lettering everything else is made of |
 | style.css | All styles, starting with the tokens in `:root` |
 
 ## Build and test
@@ -85,6 +96,8 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | friday.spec.js, saturday.spec.js, spareday.spec.js | Chapters IV, V and VI to the end, by tap, by hand and on a small phone |
 | explore.spec.js | One look leads to the next without stepping back, every puzzle can be walked to at every stage, and nobody is in two rooms at once |
 | order.spec.js | The whole game solved in a shuffled order: nothing stays shut for good (`ORDER_SEED`) |
+| town.spec.js | Getting about: keys, thumb and taps, the gate on the footbridge, and hundreds of walks that all have to arrive |
+| post.spec.js | The lost letters, the doors they belong to, and sitting down |
 | hands.spec.js | Dragging, turning and threading, clues read in place, and furniture that answers |
 | feedback.spec.js | Repairs that last, parts that go into the bag, help one step at a time, doors and Mica |
 | keyboard.spec.js | Solving a puzzle with only the keyboard |

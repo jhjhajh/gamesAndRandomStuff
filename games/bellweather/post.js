@@ -37,7 +37,8 @@ export const heard=(D,[a,b=a,c=b])=>D.ropes?c:D.name?b:a
 
 export function post(k,world,{D,state,fronts,pip,pal,bird,say,panel,save,tone,redraw,idle}){
  const {T,group,scene,box,cyl,ball,batch}=k,{ground}=world,{porches,herd,wool,swing,benches,poles,form}=world.town,V=T.Vector3
- const mail=state.post??={},all=n=>letters.filter((_,i)=>mail[i]===n).length,paper=new T.MeshLambertMaterial({vertexColors:true})
+ const mail=state.post??={};for(const i in mail)if(mail[i]!==1&&(mail[i]!==2||i==='cap'))delete mail[i]
+ const all=n=>letters.filter((_,i)=>mail[i]===n).length,paper=new T.MeshLambertMaterial({vertexColors:true})
 
  // ── The letters ──
  const front=(p,x,y,z,tip=0)=>{const g=group(p,x,y,z);g.rotation.x=tip;box(g,0xfbf1d8,0,0,0,.44,.31,.03);box(g,C.red,.15,.085,.018,.08,.09,.01);for(const [y,w] of [[.03,.16],[-.03,.2],[-.09,.12]])box(g,0x6b7480,-.1+w/2-.1,y,.018,w,.014,.008);box(g,C.gold,0,0,-.018,.09,.09,.01)}

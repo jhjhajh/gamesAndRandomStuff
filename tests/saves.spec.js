@@ -40,6 +40,20 @@ test('starts from a save with parts that no longer fit',async({page,baseURL},inf
   expect((await g.save()).pieces).toEqual({music:[2,3]})
 })
 
+// Nobody edits a save by hand, but a browser can lose half of one.
+for(const [name,odd] of [['text everywhere',{at:'here',post:'all of it',valves:'9',fitted:'yes',help:7,seen:true,sides:3,berth:'the moon',delivery:{},notes:[],pieces:'gone'}],
+  ['far out at sea',{at:[4e6,-900,0,2],post:{0:5,1:'x',cap:2}}],['nowhere at all',{at:[null,1,2,3],post:[1,2,1]}]]){
+  test('starts from a save with things in it that make no sense: '+name,async({page,baseURL},info)=>{
+    const g=driver(page,info)
+    await load(page,baseURL,JSON.stringify({room:0,started:true,turned:true,physical:true,v8:true,linked:true,done:{mail:true,enter:true},items:[],...odd}))
+    await g.idle();await expect(page.locator('h1')).toHaveText('Front garden')
+    const {post}=await g.save();expect(Object.values(post).every(v=>v===1||v===2)).toBe(true);expect(post.cap).toBeUndefined()
+    // Pip stands in the garden, and can walk.
+    const spot=()=>page.evaluate(()=>window.bellweather.pip.at.toArray()),from=await spot();expect(Math.hypot(from[0]+28,from[2]-10)).toBeLessThan(9)
+    await page.keyboard.down('w');await expect.poll(async()=>{const to=await spot();return Math.hypot(to[0]-from[0],to[2]-from[2])}).toBeGreaterThan(.5);await page.keyboard.up('w')
+  })
+}
+
 const all=Object.entries(puzzles),third=Math.ceil(all.length/3)
 for(const [i,part] of ['first','second','last'].entries())test('a puzzle left half way is still half way when the game is opened again · '+part+' third',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='laptop','what is saved does not depend on the screen')

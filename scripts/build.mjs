@@ -1,4 +1,4 @@
-import {build} from 'esbuild'
+import {build,transform} from 'esbuild'
 import {gzipSync} from 'node:zlib'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -9,16 +9,22 @@ for (const game of games){
   const read=file=>readFileSync(dir+file,'utf8')
   const [tag,entry]=read('index.html').match(/<script type="module" src="([\w-]+\.js)"><\/script>/)
   const {outputFiles}=await build({entryPoints:[dir+entry],bundle:true,minify:true,write:false,format:'iife',target:'es2020'})
-  const code=gzipSync(outputFiles[0].contents,{level:9}).toString('base64')
+  // The styles are packed with the code. Only the fonts stay outside, because they are packed already.
+  const {code:css}=await transform(read('style.css'),{loader:'css',minify:true}),font=/@font-face\{[^}]*\}/g
+  assert(!outputFiles[0].text.includes('\0'))
+  const code=gzipSync(css.replace(font,'')+'\0'+outputFiles[0].text,{level:9}).toString('base64')
   const loader=`(async()=>{try{
     const data=Uint8Array.from(atob('${code}'),c=>c.charCodeAt(0))
     const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
+    const [css,js]=(await new Response(stream).text()).split('\\0')
+    document.querySelector('style').append(css)
+    document.body.hidden=false
     const script=document.createElement('script')
-    script.textContent=await new Response(stream).text()
+    script.textContent=js
     document.body.append(script)
     script.remove()
-  }catch(e){document.body.innerHTML='<p role="alert" style="position:fixed;inset:0;margin:auto;height:fit-content;max-width:19em;padding:24px;font-size:19px;line-height:1.5;text-align:center">This browser is too old for the game. Update it, or open this page in another one.</p>';console.error(e)}})()`
-  let html=read('index.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')
+  }catch(e){document.body.hidden=false;document.body.innerHTML='<p role="alert" style="position:fixed;inset:0;margin:auto;height:fit-content;max-width:19em;padding:24px;font-size:19px;line-height:1.5;text-align:center">This browser is too old for the game. Update it, or open this page in another one.</p>';console.error(e)}})()`
+  let html=read('index.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css.match(font).join('')+'</style>').replace('<body>','<body hidden>')
     .replace(/url\(([^()]+\.(webp|woff2))\)/g,(_,name,ext)=>'url(data:'+(ext==='webp'?'image/webp':'font/woff2')+';base64,'+readFileSync(dir+name).toString('base64')+')')
     .replace(tag,()=>'<script>'+loader+'</script>')
   assert(html.includes(code)&&!/<(?:script|link|img) [^>]*(?:src|href)=/.test(html))

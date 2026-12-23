@@ -726,6 +726,10 @@ canvas.onpointermove=e=>{
 }
 // A damaged or foreign save starts a fresh chapter rather than a blank page.
 let state=(()=>{try{const s=JSON.parse(storage.getItem('bellweather-1')||'null');if(s&&typeof s==='object'&&s.done&&typeof s.done==='object')return s}catch{}return null})()||{room:0,done:{},notes:{},pieces:{},items:[]}
+// It can be old, or somebody has had a go at it. Whatever is not the kind of thing it should be is let go.
+for(const k of ['notes','pieces','fitted','help','seen','sides','post'])if(state[k]?.constructor!==Object)delete state[k]
+for(const [k,n] of [['valves',2],['at',4],['delivery',0]])if(!Array.isArray(state[k])||n&&state[k].length!==n||!state[k].every(Number.isFinite))delete state[k]
+if(!['start','barn','bridge','home'].includes(state.berth))delete state.berth
 state.notes??={};state.pieces??={};state.items=Array.isArray(state.items)?state.items:[]
 // A save can only place you in a room you could have reached: indoors needs the
 // front door, the workshop the film, the tower the finale.
@@ -1270,6 +1274,8 @@ function go(i,cut){
  if(D.dial){const at=wild(i)?i===12&&!D.name?'bridge':'start':i!==11?'':D.levers&&!D.name?'bridge':from===10||!D.levers?'barn':'';if(at)state.berth=at}
  document.body.classList.toggle('wild',wild(i));evening.park(berth());updateSky(i!==from||!wild(from));$('h1').textContent=rooms[i]
  for(const wall of [left,right,south,east])wall.visible=!wild(i)
+ // What lies about in a room decides where Pip can stand, so the room is put in order first.
+ if(!wild(i))paintJourney((a,b)=>b,performance.now())
  gate.visible=i===1;arrived(cut&&wild(i)?-1:from);markDoors()
  sounds.room(i)
  bag();save();if(i){if(entering){say('The key turns, and the door swings open.');if(!state.turned)document.body.classList.add('coach')}else if(i===1&&!D.photos)say('Walk through a door, or tap it. The bright ones still need you.',4200)}
@@ -2129,8 +2135,8 @@ const cameBy=(from,i)=>{
 function arrived(from){
  const i=state.room,f=floorIn(i),stop=world.stops[i]
  if(wild(i)&&i===from&&pip.floor===f&&world.room(pip.at.x,pip.at.z,i)===i)return
- const saved=pip.floor?null:state.at,back=i!==from&&(cameBy(from,i)||wild(from)&&!wild(i)&&doors.find(d=>inSight(d)&&wild(doorTo(d)??-1)))
- if(saved&&wild(i))pip.put(f,...saved)
+ const spot=!pip.floor&&wild(i)&&state.at,saved=spot&&f.stand(...f.nearest(spot[0],spot[1],spot[3]))!==null&&spot,back=i!==from&&(cameBy(from,i)||wild(from)&&!wild(i)&&doors.find(d=>inSight(d)&&wild(doorTo(d)??-1)))
+ if(saved)pip.put(f,...saved)
  // Off the train, clear of the board and the ticket machine.
  else if(i===9&&from===10)pip.put(f,-29.1,29.5,.2,1.6)
  else if(back&&back.way&&back.id!=='up'){const {x,y,z,nx,nz}=threshold(back);pip.put(f,x+nx*1.15,z+nz*1.15,Math.atan2(nx,nz),Math.max(.3,y))}
@@ -2580,7 +2586,7 @@ for(const [id,{at:f,y,w,h,z},color] of [['to13',world.town.post,tints.red],['to1
 const evening=local({...make,batch},world.land);world.wilds.add(evening.root);evening.block(world.floor);fronts.push(evening.root)
 evening.leaf.updateWorldMatrix(true,true);fitDoor({leaf:evening.leaf,to:10,turn:-1.3,depth:.7})
 // The gate on the western footbridge has its bolt on the far side.
-fronts.push(...world.town.pets)
+fronts.push(...world.town.pets);world.town.pets=fronts
 const {wicket}=world.town;can(wicket.g,'wood',.012,(D,s)=>s.bolt?'It swings both ways now.':pip.at.z<wicket.z?unbolt():'It is bolted from the other side.');Object.assign(wicket.g.userData.poke,{name:'Gate',close:1.7});fronts.push(wicket.g)
 const lost=post({...make,batch,scene},world,{D,state,fronts,pip,pal,bird,say,panel,save:()=>{save();bag()},tone,redraw:()=>{dirty=true},idle:()=>onFoot()&&wild(state.room)&&!travelling&&msg.hidden})
 world.floor.solid([[wicket.x-.9,wicket.z],[wicket.x+.9,wicket.z]],wicket.y-.5,wicket.y+1.2,()=>!state.bolt,true)
