@@ -102,16 +102,29 @@ test('every place a puzzle needs can be walked to at every stage',async({page,ba
   }
 })
 
-test('asked once, the brass sign shows the way out of every room until the goal',async({page,baseURL},info)=>{
+test('everything out of doors can be walked up to',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','the ground is the same on every screen')
+  const g=driver(page,info)
+  await page.goto(baseURL)
+  // One stage in each chapter, and the town as it is at the very end. On the far side of the water before the bridge is mended, too.
+  for(const [room,goal] of [[0,'mail'],[9,'dial'],[12,'rings'],[0,'name'],[14,'gears'],[15,'oven'],[15,'ropes'],[18,'keys'],[18,'calendar'],[18,'']]){
+    const done=goal?before(goal):Object.fromEntries(order.map(k=>[k,true]))
+    await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({room,done,pieces:{},items:[],notes:{},physical:true,v8:true,linked:true,fitted:{},started:true,turned:true,dusk:true,seen:everySeen}))
+    await page.reload();await g.idle()
+    expect(await page.evaluate(()=>window.bellweather.stranded()),goal?'before '+goal:'at the end').toEqual([])
+  }
+})
+
+for(const [from,goal,where,...way] of [[6,'register','clock tower','Entrance hall','Workshop','Clock tower'],[4,'lanterns','square','Entrance hall','Front garden','The square'],[13,'stars','light','Bellweather','The light']])test('asked once, the brass sign shows the way out of every room until the '+where,async({page,baseURL},info)=>{
   const g=driver(page,info),heading=page.locator('h1'),sign=page.locator('#destinations [data-important=true]:not([hidden])')
-  await seed(page,{room:13,done:before('lanterns'),dusk:true,seen:everySeen})
-  // The square is two chapters on. None of its scenery has been built yet.
+  await seed(page,{room:from,done:before(goal),dusk:true,seen:everySeen})
+  // Some of these places are two chapters on. None of their scenery has been built yet.
   await page.goto(baseURL);await g.idle()
   await g.press('Hint');await g.press('Where is that?')
-  await expect(g.note).toContainText('Go to the square. The brass sign shows which way to leave.')
-  // Somebody who has lost the way altogether can open the map from there.
-  await g.press('Town map');await expect(page.locator('dialog h2')).toHaveText('Town map');await g.press('Stay here')
-  for(const next of ['Front garden','Entrance hall','Workshop','Clock tower','The clockworks','The square']){
+  await expect(g.note).toContainText(/Go to the [a-z ]+\. The brass sign shows which way\./)
+  // Somebody who has lost the way altogether can open the map from there, once there is more to it than the house.
+  if(order.indexOf(goal)>order.indexOf('dial')){await g.press('Town map');await expect(page.locator('dialog h2')).toHaveText('Town map');await g.press('Stay here')}
+  for(const next of way){
     for(let side=0;side<4&&!await sign.count();side++)await g.press('Rotate right')
     await expect(sign,'one sign on the way to '+next).toHaveCount(1)
     if(next==='Workshop'){

@@ -200,13 +200,15 @@ let was={}
 let view='',angle=.54,az=angle,pitch=.51,span=12,fov=24,follow=0,shot=null,center=new V(0,1.58,0),dirty=true
 let w,h,pad,lastFrame=0,lastShadow='',shiftX=0,shiftY=0,clear={l:0,t:0,r:1,b:1}
 // How many dots are drawn. It starts with plenty, goes down when frames take too long and up again when there is time to spare.
-let dots=2200000,slow=0,quick=0,sized=0
+// Tests ask for fewer, since nobody looks at most of their pictures.
+let dots=window.__BW_DOTS__||2200000,slow=0,quick=0,sized=0
 function resolution(){
  const ratio=Math.min(devicePixelRatio,2,Math.sqrt(dots/(w*h)))
  renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false)
 }
 // `took` is how long the last picture took, counted only while one follows straight on another.
 function pace(took,now){
+ if(window.__BW_DOTS__)return
  if(took>21)slow++;else if(took<13)quick++;else slow=Math.max(0,slow-1)
  if(slow>12&&dots>640000){dots*=.72;slow=quick=0;sized=now;resolution()}
  else if(quick>150&&now-sized>9000&&dots<5200000&&dots<w*h*Math.min(devicePixelRatio,2)**2){dots*=1.3;slow=quick=0;sized=now;resolution()}
@@ -279,6 +281,8 @@ function redraw(now){
  }
  function ease(a,b,k=blend){if(Math.abs(a-b)<.001)return b;dirty=true;return a+(b-a)*k}
  // Pip first, because outside the camera goes where Pip goes.
+ // A tall screen is narrow, so the camera stands further back.
+ pip.far=(portrait()?8.6:6.4)/closeness
  const mechanism=machine(),eye=gaze||focus||shot,walk=air&&!eye&&!view&&!show&&!arrival,foot=onFoot()
  const moved=pip.step(Math.min(.12,dt/1000),now,air?pip.az:az,!foot,walk);if(moved)dirty=true
  if(foot)roam(now,moved)
@@ -289,7 +293,9 @@ function redraw(now){
  follow=walk?cut?1:Math.min(1,follow+step/650):0
  const keen=walk&&!cut?blend+(1-blend)*follow*follow:pan
  if(leaving){dirty=true;if(leaving.door)target.lerp(leaving.door.way.getWorldPosition(new V),.4)}
- const dest=mechanism?mechanism[4]:eye?eye.yaw:walk?pip.az:angle,tilt=mechanism?mechanism[5]:eye?eye.tilt:walk?pip.pitch:portrait()&&!air?.7:.51,lens=walk?portrait()?60:50:eye?.lens||24
+ const dest=mechanism?mechanism[4]:eye?eye.yaw:walk?pip.az:angle,tilt=mechanism?mechanism[5]:eye?eye.tilt:walk?pip.pitch:portrait()&&!air?.7:.51
+ // The wider the lens, the closer the camera gets. Out of doors that keeps it out of the houses across the lane.
+ const lens=walk?portrait()?60:50:eye?.lens||(air?portrait()?44:30:24)
  if(arrival)fly(now)
  else{
   // A room turns a little as you come in, which shows that it can be turned.
@@ -333,7 +339,7 @@ function redraw(now){
   // Leaves and branches in front of what is being looked at let it show through.
   const k=canvas.width/w,near=mechanism||eye,[x,y]=near?[(clear.l+clear.r)/2,(clear.t+clear.b)/2]:onto(pip.head.clone())
   veiled=near?away*.62:0
-  world.common.hole=arrival?[0,0,0,0]:[x*k,canvas.height-y*k,near?veiled:pip.near-.9,(near?Math.hypot(w,h)*.62:h*(.21+pip.tight*1.4))*k]
+  world.common.hole=arrival?[0,0,0,0]:[x*k,canvas.height-y*k,near?veiled:pip.near-.9,(near?Math.hypot(w,h)*2:h*(.21+pip.tight*1.4))*k]
  }else{
   const key=[state.room,view,focus?.id,left.visible,right.visible,!!D.music,pal.visible&&Math.min(1,(now-landed)/520),pip.at.toArray().map(v=>v.toFixed(2)),pip.figure.visible].join('/')
   if(lastShadow!==key){sun.shades[0].stale=true;lastShadow=key}
@@ -428,7 +434,12 @@ function play(time,draw,done,still){
  show={time,draw,done,skip:reduce&&!still};dirty=true
 }
 // A chapter can have a short scene for a puzzle that was solved, or for a page of its story.
-function filmed(id,next){const f=here()?.film?.(id,{tone});f?play(f.time,f.draw,next):next()}
+// It can be seen the way one of the chapter's `looks` is.
+function filmed(id,next){
+ const f=here()?.film?.(id,{tone}),look=f&&here().looks?.[f.look];if(!f)return next()
+ if(look){const [o,x,y,z,yaw,tilt,width]=look;shot={at:o.localToWorld(new V(x,y,z)),yaw,tilt,width}}
+ play(f.time,f.draw,next)
+}
 function chime(){[392,493.88,587.33,784].forEach((n,i)=>tone(n,.85,i*.11))}
 // A sheet of paper: words, then a contents list, then what to do next.
 // A button is [name, action]. A list row is [name, action, note on the right].
@@ -534,7 +545,7 @@ function things(){
 function ahead(x,y){
  ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},cam)
  const hits=ray.intersectObjects(things(),false).filter(o=>o.distance>veiled);if(!hits.length||!wild(state.room))return hits
- const far=world.clear(ray.from,ray.way,hits.at(-1).distance);return hits.filter(o=>o.distance<far+1.2)
+ const far=veiled+world.clear(ray.from.clone().addScaledVector(ray.way,veiled),ray.way,hits.at(-1).distance-veiled);return hits.filter(o=>o.distance<far+1.2)
 }
 function identify(x,y,past){
  ray.layers.enable(1)
@@ -687,7 +698,7 @@ canvas.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()})
 // A browser short of memory can drop the drawing and give it back later. Draw it again, shadows and all.
 canvas.addEventListener('webglcontextrestored',()=>{lastShadow='';dirty=true})
 canvas.onpointerdown=e=>{
- hover.hidden=true;canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e)
+ hover.hidden=true;if(thumb===null)steering=false;canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,e)
  if(fingers.size>1){pinch=distance();pinchValue=zoomed();drag=null;drop();return}
  drag={blocked:travelling,x:e.clientX,y:e.clientY,at:[e.clientX,e.clientY],a:focus?focus.yaw:angle,m:false,slop:e.pointerType==='touch'?11:6}
  grip=grab(e.clientX,e.clientY,e.pointerType==='touch')
@@ -1116,7 +1127,7 @@ function ask(id,upTo){
 }
 function showHelp(id){
  if(id===view){state.folded='';return bench()}
- sheet(games[id]?.[0]||(id==='enter'?'Front door':'The seventh delivery'),helpList(id),[...helpMore(id),...(wild(state.room)&&state.help?.[id]>1&&nextStep()[1]!==state.room?[['Town map',townMap]]:[]),['Close',()=>sheet('')]])
+ sheet(games[id]?.[0]||(id==='enter'?'Front door':'The seventh delivery'),helpList(id),[...helpMore(id),...((D.dial||wild(state.room))&&state.help?.[id]>1&&nextStep()[1]!==state.room?[['Town map',townMap]]:[]),['Close',()=>sheet('')]])
 }
 function nudge(){closeBoard();const id=helpWith();ask(id,Math.max(2,state.help?.[id]||0))}
 function updateProgress(){
@@ -1217,9 +1228,10 @@ function letGo(){drag=null;if(grip){grip.over=-1;grip.stops=null;grip.how={...gr
 function closeBoard(keep){letGo();view='';focus=null;dirty=true;zoom=1;moving.length=0;say('');updateMode(keep)}
 $('#undo').onclick=resetMechanism;back.onclick=closeBoard
 // Out of doors zooming moves the camera nearer to Pip or further away.
-const zoomed=()=>wild(state.room)&&!view&&!focus?6.4/pip.far:zoom
+let closeness=1
+const zoomed=()=>wild(state.room)&&!view&&!focus?closeness:zoom
 function setZoom(value){
- if(wild(state.room)&&!view&&!focus){pip.far=Math.max(3,Math.min(15,6.4/value));dirty=true;return}
+ if(wild(state.room)&&!view&&!focus){closeness=Math.max(.43,Math.min(2.1,value));dirty=true;return}
  // Zooming out of a close-up leaves it.
  if((view||focus)&&value<.82){fingers.clear();return closeBoard()}
  if(view){zoom=Math.min(1,value);return}
@@ -1250,7 +1262,8 @@ function go(i){
  hung.forEach((walls,j)=>walls.forEach(g=>g.visible=j===i))
  for(const wall of [right,south,east])wall.children[0].material=left.children[0].material
  for(const m of flatWalls)m.visible=!place?.round
- if(i!==from){const off=i===9||i===12&&from!==11?i===9?'start':'bridge':i===11&&from===10?'barn':'';if(off&&D.dial)state.berth=off}
+ // Where the evening train waits: always where Pip can get back on, and at the station once people can walk.
+ if(D.dial){const at=wild(i)?i===12&&!D.name?'bridge':'start':i!==11?'':D.levers&&!D.name?'bridge':from===10||!D.levers?'barn':'';if(at)state.berth=at}
  document.body.classList.toggle('wild',wild(i));evening.park(berth());updateSky(i!==from||!wild(from));$('h1').textContent=rooms[i];arrived(from);markDoors()
  sounds.room(i)
  bag();save();if(i){if(entering){say('The key turns, and the door swings open.');if(!state.turned)document.body.classList.add('coach')}else if(i===1&&!D.photos)say('Walk through a door, or tap it. The bright ones still need you.',4200)}
@@ -1706,8 +1719,8 @@ window.addEventListener('keydown',e=>{if(dlg.open)return
  if(view&&cursorKey&&(e.key==='Enter'||e.key===' ')&&document.activeElement===document.body){e.preventDefault();const p=screenPoint(cursorKey);if(p)clickFeedback(p.x,p.y);tap(cursorKey);return}
  const way=strides[e.code],key=e.key.toLowerCase()
  // Setting off steps back from whatever is being looked at.
- if(way&&!view){e.preventDefault();document.activeElement?.blur?.();if(focus)closeBoard();if(!pip.keys.has(way)){pip.keys.add(way);dirty=true}return}
- if((key===' '||key==='enter')&&near&&document.activeElement===document.body){e.preventDefault();return use()}
+ if(way&&!view){e.preventDefault();document.activeElement?.blur?.();if(focus)closeBoard();if(!pip.keys.has(way)){pip.keys.add(way);steering=dirty=true}return}
+ if((key===' '||key==='enter')&&onFoot()&&document.activeElement===document.body){e.preventDefault();return use()}
  if(key==='escape'){sheet('');closeBoard()}
  if(key==='+'||key==='=')setZoom(zoomed()*1.2)
  if(key==='-')setZoom(zoomed()/1.2)
@@ -1738,11 +1751,13 @@ function afoot(i){
 let heading=null
 // Having got there on foot, Pip and the camera turn to the place itself.
 function admire(i){const {x,z}=zones[i].position;pip.face(x,z);pip.swing(Math.atan2(sin(Math.atan2(x-pip.at.x,z-pip.at.z)+pi-pip.az),cos(Math.atan2(x-pip.at.x,z-pip.at.z)+pi-pip.az)))}
+// What to say at a place that is not open yet. It can depend on how far the story has come.
+const refusal=i=>{const why=info(i)?.locked;return typeof why==='function'?why(D):why}
 // `fast` is for the map. Otherwise a way that can be walked is walked, and asking again skips it.
 function travel(i,fast){
  if(!Number.isInteger(i)||leaving||i===state.room&&!(wild(i)&&world.room(pip.at.x,pip.at.z,i)!==i))return
  const door=doorway10(i)
- const no=i>0&&!D.enter&&!D.mail?'Locked, and the key is not under the mat.':i===7&&!D.film?'Locked. The projector in the attic opens it.':i===8&&!D.final?'The tower has been locked since Thursday.':locked(i)?info(i).locked||'You cannot get there yet.':''
+ const no=i>0&&!D.enter&&!D.mail?'Locked, and the key is not under the mat.':i===7&&!D.film?'Locked. The projector in the attic opens it.':i===8&&!D.final?'The tower has been locked since Thursday.':locked(i)?refusal(i)||'You cannot get there yet.':''
  if(no){if(door)door.tried=performance.now();dirty=true;tone(104,.08,0,.06);tone(98,.09,.1,.05);return say(no)}
  if(!fast&&!reduce&&wild(state.room)&&!(heading===i&&pip.busy())){
   const to=afoot(i),far=to?Math.hypot(pip.at.x-to[0],pip.at.z-to[1]):0
@@ -2012,7 +2027,20 @@ function wayfind(){
 const asked=to=>to!==undefined&&guided()&&to===firstStep.get(nextStep()[1])
 // Doors stand ajar with the next room's light behind them, open further under the pointer, and stay shut while locked.
 let hot=null
-const doorTo=d=>d.to??leads(d.id),inSight=d=>shows(d.id==='clock'?clock:d.way.parent),doorway10=to=>doors.find(d=>doorTo(d)===to&&inSight(d)),shut=(d,to=doorTo(d))=>to===undefined||locked(to)||d.id==='home'&&!D.enter||!offered({to,when:d.when})
+// The ring under the thumb. Pushed past its rim, it makes Pip run.
+const ring=$('#stick');let thumb=null
+function lean(e){
+ const {left,top,width:size}=ring.getBoundingClientRect(),x=(e.clientX-left)/size*2-1,y=(e.clientY-top)/size*2-1,far=Math.hypot(x,y),k=Math.min(1,1/far)
+ pip.stick[0]=x*k;pip.stick[1]=y*k;pip.run=far>1.9;ring.firstElementChild.style.translate=x*k*32+'px '+y*k*32+'px';lastInput=performance.now();dirty=true
+}
+ring.onpointerdown=e=>{thumb=e.pointerId;ring.setPointerCapture(thumb);steering=true;if(aside.hidden===false)sheet('');lean(e)}
+ring.onpointermove=e=>{if(e.pointerId===thumb)lean(e)}
+ring.onpointerup=ring.onpointercancel=ring.onlostpointercapture=()=>{thumb=null;pip.stick.fill(0);pip.run=false;ring.firstElementChild.style.translate='';dirty=true}
+$('#skip').onclick=arrive
+$('#use').onclick=use
+const doorTo=d=>d.to??leads(d.id),inSight=d=>shows(d.id==='clock'?clock:d.way.parent),
+ // Several can lead to one room. Out of doors the one that stands in this part of town comes first.
+ doorway10=to=>{const all=doors.filter(d=>doorTo(d)===to&&inSight(d));return wild(state.room)&&all.find(d=>d.way&&within(d.way,zones[state.room]))||all[0]},shut=(d,to=doorTo(d))=>to===undefined||locked(to)||d.id==='home'&&!D.enter||!offered({to,when:d.when})
 function paintDoors(ease,now){
  for(const d of doors){
   const {leaf,way,wall,ground,spill}=d,here=inSight(d)
@@ -2060,10 +2088,11 @@ function threshold(d){
  return {x:e[12],y:e[13],z:e[14],nx:e[8]*turn,nz:e[10]*turn,half:(d.wide||1)*Math.hypot(e[0],e[2])/2}
 }
 // Pip comes in by the door that leads back to where they were. After a cut in the story it is the usual spot.
+// The signal box stands on the far side of the water, so until the bridge is mended only the train goes on from there.
 function arrived(from){
  const i=state.room,f=floorIn(i),stop=world.stops[i]
  if(wild(i)&&i===from&&pip.floor===f&&world.room(pip.at.x,pip.at.z,i)===i)return
- const saved=pip.floor?null:state.at,back=i!==from&&(doorway10(from)||wild(from)&&doors.find(d=>inSight(d)&&wild(doorTo(d)??-1)))
+ const saved=pip.floor?null:state.at,back=i!==from&&(from!==11||!!D.name)&&(doorway10(from)||wild(from)&&!wild(i)&&doors.find(d=>inSight(d)&&wild(doorTo(d)??-1)))
  if(saved&&wild(i))pip.put(f,...saved)
  // Off the train, clear of the board and the ticket machine.
  else if(i===9&&from===10)pip.put(f,-29.1,29.5,.2,1.6)
@@ -2071,8 +2100,10 @@ function arrived(from){
  else if(back){pip.put(f,-1.4,-1.2,1.2)}
  else if(stop)pip.put(f,...stop)
  else pip.put(f,1,1,Math.atan2(-1,-1),.5)
- pip.behind(wild(i)&&!saved&&back?.way?i&&i!==9?.5:-.6:pi);if(wild(i)){pip.pitch=.3;pip.step(.001,performance.now(),pip.az,true,true);district(pip.at.x,pip.at.z)}
+ pip.behind(wild(i)&&!saved&&back?.way?i&&i!==9?.5:-.6:pi);if(wild(i)){pip.pitch=.3;pip.step(.001,performance.now(),pip.az,true,true);district(pip.at.x,pip.at.z);remember()}
 }
+// Where Pip stands is part of the save.
+function remember(){const {x,y,z}=pip.at;state.at=[x,z,pip.yaw,y].map(v=>+v.toFixed(2))}
 // Pip goes up to a thing before using it. Indoors nothing is far away, so nobody has to wait for that.
 function beside(id){
  const [o,x,y,z,yaw,,width]=targets[id],c=o.localToWorld(new V(x,y,z)),r=Math.min(2.2,.75+width*.26)
@@ -2089,10 +2120,10 @@ function reach(id,then){
 let bumped=null,noted=0
 function roam(now,moved){
  if(!moved)return
- const {x,y,z}=pip.at
+ const {x,z}=pip.at
  if(wild(state.room)){
   district(x,z);unbolt(x,z)
-  if(now-noted>1500){noted=now;state.at=[x,z,pip.yaw,y].map(v=>+v.toFixed(2));save()}
+  if(now-noted>1500){noted=now;remember();save()}
  }
  const {yaw,pace:v}=pip;if(v<.4){return}
  let at=null
@@ -2112,11 +2143,12 @@ function district(x,z){
  const i=world.room(x,z,state.room)
  $('h1').textContent=i===undefined?'Bellweather':rooms[i]
  if(i===undefined||i===state.room){barredAt=-1;return}
- if(barred(i)){if(barredAt!==i){barredAt=i;const why=info(i).locked;if(why)say(why)}return}
+ if(barred(i)){if(barredAt!==i){barredAt=i;const why=refusal(i);if(why)say(why)}return}
  barredAt=-1;state.room=i;was={...D};angle=info(i)?.angle??.54;markDoors();sounds.room(i);bag();save();welcome(i)
 }
 // The nearest thing that can be used from here, with its name. The same key or button always uses it.
-let near=null
+// It is for whoever steers Pip. A finger or a mouse goes straight to the thing itself.
+let near=null,steering=false
 const hulls=new Map
 function hull(o){
  const at=o.getWorldPosition(new V);let k=hulls.get(o)
@@ -2125,7 +2157,7 @@ function hull(o){
 }
 function offer(){
  const chip=$('#use');let best=null,least=1.75
- if(onFoot()&&!travelling){
+ if(steering&&onFoot()&&!travelling){
   const {x,y,z}=pip.at,sx=sin(pip.yaw),sz=cos(pip.yaw),air=wild(state.room)
   const weigh=(id,c,far,at)=>{const l=Math.hypot(c.x-x,c.z-z)||1,cost=far+.55*(1-((c.x-x)*sx+(c.z-z)*sz)/l);if(far<1.55&&cost<least){least=cost;best={id,at}}}
   for(const id in targets){
@@ -2156,7 +2188,7 @@ function strollTo(x,y){
  return !!to&&pip.walk(to.x,to.z,null,.3,world.pull)
 }
 function use(){
- if(!near)return
+ if(!near){steering=true;offer();if(!near)return}
  const {id}=near;clickFeedback();id.startsWith('door')?travel(+id.slice(4)):(pip.halt(),tap(id))
 }
 // Mica flies beside Pip out of doors, and comes down when Pip stands about for a while.
@@ -2530,8 +2562,6 @@ function arrive(){
  arrival=false;follow=1;evening.park(berth());document.body?.classList?.toggle('arriving',false);lay()
  intro()
 }
-$('#skip').onclick=arrive
-$('#use').onclick=use
 if(arrival){document.body?.classList?.toggle('arriving',true);lay();document.fonts?.ready.then(lay)}
 const drapes=[]
 for(let s of [-1,1]){
@@ -2816,14 +2846,23 @@ const ending=id=>endings[id]||[locations[id],()=>tell(J.scenes[id])]
 
 // Test hook. Playwright sets window.__BW_TEST__ before load to drive the game
 // through real pointer events at positions the scene reports, not guessed pixels.
+const elsewhere=o=>wild(state.room)&&zones.some((z,i)=>i!==state.room&&wild(i)&&within(o,z)),onView=f=>scene.traverse(o=>{if(shows(o)&&!elsewhere(o))f(o)})
+// The rooms and doors that can be walked to in the open air, starting where one of the open places does.
+function onFootFrom(i){
+ const [x,z,,y]=world.stops[i],out=new Set([i]);paintJourney((_,to)=>to,performance.now())
+ for(const to of new Set([...mates(i),...doors.filter(d=>d.way&&inSight(d)).map(doorTo)])){
+  const at=to===undefined||barred(to)?null:afoot(to);if(at&&world.floor.route([x,z],at,y??1.5,.6,world.pull).left<1)out.add(to)
+ }
+ return out
+}
 if(window.__BW_TEST__)window.bellweather={
  idle:()=>!dirty&&!travelling&&!arrival&&!show&&!pip.busy(),
- where:()=>({room:state.room,view,focus:focus?.id||'',cursor:cursorKey,zoom}),
+ where:()=>({room:state.room,view,focus:focus?.id||'',cursor:cursorKey,zoom,wild:wild(state.room)}),
  // What a story page is looking at, where that is on the screen, and whether the page leaves it in sight.
  gaze:()=>{if(!gaze)return null;const v=gaze.at.clone().project(cam),x=(1+v.x)*w/2,y=(1-v.y)*h/2,b=dlg.getBoundingClientRect();return {id:gaze.id,x,y,clear:x>0&&y>0&&x<w&&y<h&&!(x>b.left&&x<b.right&&y>b.top&&y<b.bottom)}},
  // Who is in the room, and how many things with a tag can be seen in it.
- who:()=>{const out=new Set;scene.traverse(o=>{if(o.userData.who&&shows(o))out.add(o.userData.who)});return [...out].sort()},
- lit:tag=>{let n=0;scene.traverse(o=>{if(o.userData.tag===tag&&shows(o))n++});return n},
+ who:()=>{const out=new Set;onView(o=>{if(o.userData.who)out.add(o.userData.who)});return [...out].sort()},
+ lit:tag=>{let n=0;onView(o=>{if(o.userData.tag===tag)n++});return n},
  save:()=>JSON.parse(JSON.stringify(state)),world,pip,evening,
  // Puts Pip down somewhere in the open air.
  stand:(x,z,yaw=0,y=1.5)=>{pip.put(world.floor,x,z,yaw,y);pip.behind();pip.pitch=.3;pip.step(.001,performance.now(),pip.az,true,true);district(x,z);dirty=true;return [pip.at.x,pip.at.y,pip.at.z].map(v=>+v.toFixed(2))},
@@ -2837,6 +2876,15 @@ if(window.__BW_TEST__)window.bellweather={
   }
   const [x,z,c]=to;pip.put(world.floor,x,z,Math.atan2(c.x-x,c.z-z),c.y);pip.behind();pip.pitch=.3;pip.az+=turn;pip.step(.001,performance.now(),pip.az,true,true);district(pip.at.x,pip.at.z);dirty=true
   return true
+ },
+ // The things out of doors that nobody could walk up to, as the story stands now.
+ stranded:()=>{
+  const hub=mates(state.room).find(j=>!barred(j)),[x,z,,y]=world.stops[hub],out=[]
+  for(const id of Object.keys(targets)){
+   const o=targets[id][0],i=zones.findIndex(g=>within(o,g));if(!wild(i)||barred(i)||!linked(hub,i)||!shows(o)||!acts(id))continue
+   const [a,b]=beside(id),{left}=world.floor.route([x,z],[a,b],y??1.5,.6,world.pull);if(left>1.6)out.push(id+' in '+rooms[i]+', '+left.toFixed(1)+' short')
+  }
+  return out
  },
  // The scenes that play between two stories.
  film:name=>({wake:townWakes,arrive:trainArrives,ride:toTheBridge,cross:crossing})[name](),
@@ -2857,7 +2905,7 @@ if(window.__BW_TEST__)window.bellweather={
  solid:(x,y)=>!!sight(x,y),
  pokes:(x,y)=>{const o=!identify(x,y)&&loose(x,y);return o&&o.userData.poke.sound+o.id},shaking:()=>shaken.length,
  // What the repairs have changed for good, as it can be seen in the room right now.
- mended:()=>{const out={};scene.traverse(o=>{const k=o.userData.mend;if(k&&shows(o))out[k]=(out[k]||0)+1});return out},
+ mended:()=>{const out={};onView(o=>{const k=o.userData.mend;if(k)out[k]=(out[k]||0)+1});return out},
  // Anything recoloured after its shape was merged into the scenery, which nobody would see.
  stale:()=>{const out=[];scene.traverse(o=>{if(o.userData.baked&&o.userData.baked!==o.material){let n=o;while(n&&!n.name)n=n.parent;out.push(n?.name||'something')}});return out},
  unseen:()=>document.body.classList.contains('unseen'),
@@ -2866,7 +2914,7 @@ if(window.__BW_TEST__)window.bellweather={
  roads:done=>{
   for(const k of Object.keys(D))delete D[k]
   Object.assign(D,done);state.seen=Object.fromEntries(rooms.map((_,i)=>[i,true]))
-  const shell=[left,right,south,east,...hung.flat()],there=o=>!o||shell.includes(o)||o.visible&&there(o.parent)
+  const walks=new Map,shell=[left,right,south,east],there=o=>!o||shell.includes(o)||o.visible&&there(o.parent)
   return rooms.map((_,i)=>{
    if(barred(i))return null
    go(i);gate.visible=i===1
@@ -2876,6 +2924,11 @@ if(window.__BW_TEST__)window.bellweather={
     const to=leads(o.name)
     if(to!==undefined&&!barred(to))stands.add(to)
    })
+   // Out of doors the rest is on foot. Who can get to one open place can get to everything that one leads to.
+   if(wild(i)){
+    const hub=mates(i).find(j=>!barred(j));if(!walks.has(hub))walks.set(hub,onFootFrom(hub))
+    if(walks.get(hub).has(i))for(const to of walks.get(hub))if(to!==i)stands.add(to)
+   }
    return {stands:[...stands],says:[...says].filter(n=>!barred(n)),lit:[...bright]}
   })
  },
