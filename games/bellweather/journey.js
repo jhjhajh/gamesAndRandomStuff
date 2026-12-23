@@ -10,7 +10,7 @@ export const ids=['ticket','seats','lamp','levers','weights','rings','name']
 export const rooms=[
  {name:'Station',part:'Chapter II',open:true,angle:.5,shown:'dial',needs:'dial',bed:['lowpass',420,.4,.026]},
  {name:'Carriage',part:'Chapter II',open:true,angle:.42,needs:'ticket',locked:'The carriage door is locked. You need a punched ticket.',bed:['lowpass',170,.8,.050]},
- {name:'Signal box',part:'Chapter II',angle:.75,props:['floor','win','rug'],wall:'wood',exits:[CARRIAGE],needs:'lamp',locked:'Nothing out there but dark, and a light that keeps blinking.',bed:['bandpass',380,.9,.024]},
+ {name:'Signal box',part:'Chapter II',angle:.75,props:['floor','win'],wall:0x7a3f37,exits:[CARRIAGE],needs:'lamp',locked:'Nothing out there but dark, and a light that keeps blinking.',bed:['bandpass',380,.9,.024]},
  {name:'The bridge',part:'Chapter III',open:true,angle:.5,needs:'levers',bed:['lowpass',640,.5,.058]}
 ]
 export const chapters=[
@@ -182,6 +182,23 @@ export function build(k){
  const log=group(cabin,2.7,0,1.5,-.6,'logbook');box(log,C.wood,0,.5,0,1.2,1,.8);box(log,C.oak,0,1.03,0,1.3,.08,.9)
  const book=group(log,0,1.1,0,.15);box(book,C.red,0,0,0,.86,.06,.6);art(book,0,.035,0,.8,.55,c=>{fill(c,'#f3e2bd');line(c,'#8a5a31',.8,50,4,50,96);for(let j=0;j<8;j++)for(const x of [8,56])label(c,'19:05',x+16,12+j*11,8,'#5b4636')},true)
  const stove=group(cabin,3.15,0,-1.2);cyl(stove,C.navy,0,.6,0,.38,1.1,.42,14);cyl(stove,C.navy,0,2.6,0,.1,3,.1,10);box(stove,C.light,0,.5,.37,.3,.2,.06)
+ ball(stove,C.steel,.02,1.33,.1,.2,.17,.2);cyl(stove,C.navy,.02,1.5,.1,.06,.06,.09,10);rod(stove,C.steel,[.18,1.33,.16],[.36,1.48,.24],.035)
+ for(let i=0;i<5;i++)box(cabin,C.oak,-.75,.06,1.45+i*.22,3.3,.05,.15).rotation.y=.35
+ // A signal box is mostly windows. Two of its walls look down the line at night.
+ const boxWalls=k.walls(cabin),[,,boxS,boxE]=boxWalls
+ function outlook(p,x,w,panes,lamps){
+  box(p,C.navy,x,2.62,.08,w+.3,2.36,.12);box(p,C.oak,x,1.4,.24,w+.44,.1,.42)
+  art(p,x,2.62,.15,w,2.06,c=>{
+   const g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,'#3d4266');g.addColorStop(.75,'#b7838d');fill(c,g)
+   for(let i=0;i<26;i++)dot(c,(i*37+9)%100,(i*23)%52,.28+i%3*.12,'#fbeedd')
+   for(let i=0;i<2;i++){c.fillStyle=['#5b5279','#34385c'][i];c.beginPath();c.moveTo(0,100);for(let j=0;j<=12;j++)c.lineTo(j*8.4,62+i*17+9*Math.sin(j*(1.7+i)+x));c.lineTo(100,100);c.fill()}
+   lamps.forEach(([a,b,s])=>{c.fillStyle=s;c.beginPath();c.ellipse(a,b,1.7/Math.max(1,c.shape),1.7,0,0,pi*2);c.fill()})})
+  for(let i=1;i<panes;i++)box(p,C.wood,x-w/2+i*w/panes,2.62,.18,.09,2.06,.06)
+  box(p,C.wood,x,2.62,.18,w,.08,.06)
+ }
+ outlook(boxS,-.1,6.6,5,[[16,86,'#ffd884'],[21,89,'#ffd884'],[25,85,'#ffd884'],[72,60,'#e8563a']]);outlook(boxE,1.45,3.9,3,[[58,58,'#6fd08c'],[30,90,'#ffd884']])
+ box(boxE,C.oak,-2.55,2.5,.3,1.6,.08,.44);for(let i=0;i<3;i++){const x=-3.05+i*.5;box(boxE,C.navy,x,2.73,.32,.26,.36,.26);disk(boxE,[C.red,0x4fae72,C.light][i],x,2.73,.46,.09,.03);cyl(boxE,C.navy,x,2.98,.32,.02,.14,.15,4)}
+ for(let i=0;i<2;i++){const x=-2.9+i*.62;rod(boxE,C.oak,[x,1.3,.32],[x+.06,2.36,.28],.025);box(boxE,[C.red,0x4fae72][i],x+.24,2.08,.3,.4,.42,.02)}
 
  // The bridge: a quay, a gap in the rails, and an engine with no name.
  for(let i=0;i<13;i++)box(bridge,[0x7a4a35,0x8a553c,0x6f4231][i%3],i*.65-3.9,.02,1.72,.63,.2,4.9)
@@ -223,7 +240,7 @@ export function build(k){
  const belt=group(bridge,-3.9,1,3.6,.7,'buoy');box(belt,C.wood,0,-.3,-.08,.1,1.3,.08);const life=mesh(belt,new T.TorusGeometry(.32,.1,10,24),C.cream,0,.1,.05);life.name='';for(let i=0;i<4;i++)box(belt,C.red,.32*Math.cos(i*pi/2),.1+.32*Math.sin(i*pi/2),.05,.2,.2,.22)
  lampPost(bridge,-3.95,-.35)
 
- k.batch(T,[station,far,near,carriage,repeater,cardFace,clip,cabin,log,stove,bridge,scale,table,chalk,...moving.filter(g=>g.isGroup)],moving)
+ k.batch(T,[station,far,near,carriage,repeater,cardFace,clip,cabin,...boxWalls,log,stove,bridge,scale,table,chalk,...moving.filter(g=>g.isGroup)],moving)
  // Larger, unseen shapes that catch taps.
  for(const [g,...at] of hits)box(g,C.gold,...at).layers.set(1)
 
