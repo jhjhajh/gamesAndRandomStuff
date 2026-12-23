@@ -33,7 +33,13 @@ export const clues={
  soundings:['Nils’s sounding notes','“The channel moves about. The rocks stay put. There are seven rocks and I have met every one.<br><br>I put a stake in wherever I found clear water. The number on it is how many rocks lie in the squares touching it, corners included.”'
   +sea(3,(i,x,y)=>i===4?number(x,y,2):i===1||i===6?rockMark(x,y):'')+'“Please don’t guess. I had another boat once.”'],
  almanac:['The almanac','<b>The Finch.</b><br><br>One line, never lifted, never drawn twice. The brightest star rises first. Where there is an arrow, follow it.<br><br>Edda has pencilled underneath, <i>There are twenty ways to do it. Any of them will do.</i>'],
- lights:['Harbour lights','Boats tell one harbour from the next by the picture in its light.'+wren()+'<b>The Pier.</b> Lit from the Hill. A wren, tail up, looking to the right.']
+ lights:['Harbour lights','Boats tell one harbour from the next by the picture in its light.'+wren()+'<b>The Pier.</b> Lit from the Hill. A wren, tail up, looking to the right.'],
+ // People. What they say follows the day.
+ nilsPier:['Nils',D=>D.shadow?'“I tied her up myself. Please don’t look at the knots.”':D.ropes?'“She floats! I’d go out for the Friday boat now, but I can’t see the end of this one.”':D.buoys?'“I tied every one of those myself. I was very thorough.”':'“Three anchors! I thought I’d lost them. It turns out I’d only lost the sea.”'],
+ eddaLight:['Edda',D=>D.shadow?'“Two passengers and one suitcase. That is the first new line in my book for a year.”':D.stars?'“The brass was straight on the Wednesday. Then there was a storm, three hundred and sixty-five times.”':'“Eleven stars and sixteen lines. The sky kept going without me, so the old chart is no use.”'],
+ rosaQuay:['Rosa','“One suitcase for two people. Does that look like enough socks to you?”'],
+ inesQuay:['Ines','“Seven years, and the first thing she did was button my coat.”'],
+ ottoQuay:['Otto','“Is that your crab?”']
 }
 export const stories={
  wreck:['A piece of the old bridge','The tide has left it on the sand. There is a brass tag on one of the timbers.<br><br><b>Due for inspection, Friday.</b>'],
@@ -41,18 +47,18 @@ export const stories={
 }
 export const games={
  buoys:['The channel','Put a buoy over every rock. A second tap marks clear water.',null,null,null,'Seven rocks, seven buoys. The tide has turned.'],
- ropes:['The moorings','Tap two rings to swap their knots, until no rope crosses another.',null,null,null,'Ten ropes, and none of them crosses another. The boat sat up.'],
+ ropes:['The moorings','Swap the knots round until no rope crosses another.',null,null,null,'Ten ropes, and none of them crosses another. The boat sat up.'],
  stars:['The star chart','Draw the Finch in one line. Start at the brightest star.',null,null,null,'Edda checks the Finch against the sky and writes down where north is. “It was where I left it,” she says.'],
- shadow:['The light','Tap a brass piece to turn it. The shadow has to match the almanac.',null,null,null,'A wren with its tail up. Every boat on the coast knows which harbour that is.']
+ shadow:['The light','Turn each brass piece until the shadow matches the picture in the book.',null,null,null,'A wren with its tail up. Every boat on the coast knows which harbour that is.']
 }
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1),nth=['One','Two','Three','Four','Five'],times=['','once','twice','three times','four times','five times','six times','seven times']
 // Letters for the stars in the order the known answer reaches them, for the last hint.
 const order=[...new Set(solutions.stars)],letter=i=>'ABCDEFGHIJK'[order.indexOf(i)]
 export const tips={
- buoys:['Nils’s sounding notes are on the crate beside the channel. They say what a number counts and how many rocks there are.','Look at the stake in the bottom left corner. It says '+stakes[20]+', and only two of the squares touching it are free. Then work up the left side.','Row one is the open sea, at the top. '+[0,1,2,3,4].map(r=>[r,rocks.filter(i=>Math.floor(i/5)===r).map(i=>i%5+1)]).filter(([,l])=>l.length).map(([r,l])=>'Row '+nth[r].toLowerCase()+', '+(l.length>1?'squares ':'square ')+list(l)+'.').join(' ')],
+ buoys:['Nils’s sounding notes are on the crate beside the channel. They say what a number counts and how many rocks there are.','Find a stake with exactly as many open squares touching it as its number. Every one of those has a rock. Then use what you know on the stake next to it.','Row one is the open sea, at the top. '+[0,1,2,3,4].map(r=>[r,rocks.filter(i=>Math.floor(i/5)===r).map(i=>i%5+1)]).filter(([,l])=>l.length).map(([r,l])=>'Row '+nth[r].toLowerCase()+', '+(l.length>1?'squares ':'square ')+list(l)+'.').join(' ')],
  ropes:['The rings are round the slipway. The chalk strokes are the crossings that are left.','A knot with only two ropes belongs between the two knots it is tied to. Start with those.','Press Reset. Count the rings clockwise from the top one. Swap '+[0,2,4,6].map(k=>solutions.ropes[k]+1+' and '+(solutions.ropes[k+1]+1)).join(', then ')+'.'],
- stars:['The almanac is on the stand beside the chart. It says where to begin and what an arrow means.','Only two stars have an odd number of lines. Begin at one, under the tail, and you will finish at the other, on the breast. Draw the tail first.',finch(stars.map((_,i)=>letter(i)))+'Tap '+solutions.stars.map(letter).join(' ')+'.'],
- shadow:['The almanac on Edda’s desk shows the picture this harbour puts in its light.','The piece you turned last is tinted on the wall. Point the legs down first. Then the tail goes up and the beak goes right.','Press Reset. Turn the beak '+times[8-brassStart[0]]+', the tail '+times[8-brassStart[1]]+' and the legs '+times[8-brassStart[2]]+'.']
+ stars:['The almanac is on the stand beside the chart. It says where to begin and what an arrow means.','Going through a star uses up two of its lines. So a star with an odd number of lines has to be an end, and there are only two of those.',finch(stars.map((_,i)=>letter(i)))+'Tap '+solutions.stars.map(letter).join(' ')+'.'],
+ shadow:['The book of harbour lights is on Edda’s desk. It has a picture of what this harbour puts in its light.','The piece you turned last is tinted on the wall. Start with the one that has legs. A wren stands on them.','Press Reset. Turn the beak '+times[8-brassStart[0]]+', the tail '+times[8-brassStart[1]]+' and the legs '+times[8-brassStart[2]]+'.']
 }
 export const links={buoys:['soundings'],ropes:[],stars:['almanac'],shadow:['lights']}
 export const related={buoys:'soundings',stars:'almanac',shadow:'lights'}
@@ -64,7 +70,7 @@ export const foundAt={soundings:HARBOUR,almanac:DOME,lights:DOME}
 export const useful={soundings:'The channel',almanac:'The star chart',lights:'The light'}
 export const solves={soundings:'buoys',almanac:'stars',lights:'shadow'}
 export const prizes={buoys:['The rocks are marked','Now the ropes on the slipway'],ropes:['The boat is afloat','Edda’s light is up the steps'],stars:['North is found','Now the lamp in the middle of the dome'],shadow:['The light is lit','Down at the harbour']}
-export const names={buoys:'Channel',soundings:'Sounding notes',ropes:'Moorings',wreck:'Old timbers',stars:'Star chart',almanac:'Almanac',shadow:'Harbour lamp',lights:'Harbour lights',margins:'Diary'}
+export const names={buoys:'Channel',soundings:'Sounding notes',ropes:'Moorings',wreck:'Old timbers',stars:'Star chart',almanac:'Almanac',shadow:'Harbour lamp',lights:'Harbour lights',margins:'Diary',nilsPier:'Nils',eddaLight:'Edda',rosaQuay:'Rosa',inesQuay:'Ines',ottoQuay:'Otto'}
 export const motifs={
  buoys:'M16 26h16l5 12H11ZM20 26l2-12h4l2 12M24 14V7M5 42q5-4 10 0t10 0 10 0 8 0',soundings:'M9 7h30v34H9ZM9 18h30M9 30h30M19 7v34M29 7v34',
  ropes:'M12 7a5 5 0 1 0 .1 0M36 7a5 5 0 1 0 .1 0M12 31a5 5 0 1 0 .1 0M36 31a5 5 0 1 0 .1 0M15 16L33 32M33 16L15 32',wreck:'M8 40L34 8M14 12L42 36M6 28l36-6M24 20h.1',
@@ -150,7 +156,7 @@ export function build(k){
  box(shed,C.wood,-.35,.55,.54,.6,1.1,.05);box(shed,C.oak,-.35,.55,.57,.48,.98,.03);ball(shed,C.gold,-.18,.55,.61,.04)
  box(shed,C.cream,.38,.78,.54,.52,.5,.05);box(shed,C.light,.38,.78,.57,.42,.4,.02);box(shed,C.cream,.38,.78,.585,.42,.04,.02);box(shed,C.cream,.38,.78,.585,.04,.4,.02)
  const anchor=(p,x,y,z,s,turn=0,lean=0,col=iron)=>{const g=group(p,x,y,z,turn);g.rotation.order='YXZ';g.rotation.z=lean;g.scale.setScalar(s);box(g,col,0,.6,0,.1,1.1,.1);mesh(g,new T.TorusGeometry(.13,.035,6,14),col,0,1.27,0);rod(g,col,[0,1.02,-.34],[0,1.02,.34],.045);const m=mesh(g,new T.TorusGeometry(.5,.06,6,12,pi*.8),col,0,.56,0);m.rotation.z=pi*1.1;for(const j of [-1,1])mesh(g,new T.ConeGeometry(.15,.3,4),col,j*.49,.5,0).rotation.z=-j*.5;return g}
- box(shed,C.wood,0,1.28,.62,.66,.6,.06);box(shed,C.cream,0,1.28,.655,.58,.52,.02);anchor(shed,0,1.08,.68,.3,0,0,C.navy)
+ box(shed,C.wood,0,1.27,.73,.66,.6,.06);box(shed,C.cream,0,1.27,.765,.58,.52,.02);anchor(shed,0,1.07,.79,.3,0,0,C.navy)
  const steps=group(quay,3.52,0,.02,0,'to16')
  each(4,i=>box(steps,[0xcfc2a7,0xb5a894][i%2],0,(i+1)*.12,-.07-i*.15,1.16,(i+1)*.24,1.34-i*.3))
  for(const x of [-.5,.5]){box(steps,C.wood,x,1.62,-.55,.1,1.5,.1);rod(steps,C.oak,[x,.62,.62],[x,1.62,-.5],.035);box(steps,C.wood,x,.42,.62,.07,.5,.07)}
@@ -421,7 +427,8 @@ export function build(k){
   const a=D.buoys?rocks.reduce((b,i)=>(b[i]=1,b),fresh.buoys()):pieces.buoys||fresh.buoys(),out=buoys(a)
   floatsAt.forEach((sq,n)=>{if(sq!==null&&a[sq]!==1)floatsAt[n]=null})
   for(const i of out)if(!floatsAt.includes(i))floatsAt[floatsAt.indexOf(null)]=i
-  buoy.forEach((g,n)=>{const i=floatsAt[n],[x,y,z]=i===null?[.36,s.view==='buoys'&&s.pick===25+n?.5:.07,Z0-2.5*CELL-1.56+n*.52]:[cellX(i),tide.position.y-.03+.014*sin(sway*1.3+i),cellZ(i)],p=g.position;p.x=ease(p.x,x);p.z=ease(p.z,z);const far=hypot(p.x-x,p.z-z);p.y=far>.01?y+min(.9,far*.5):ease(p.y,y);if(far>.01)reshade()})
+  // Only the journey and the lift are eased. The bobbing is added on top, so it never asks for a frame of its own.
+  buoy.forEach((g,n)=>{const i=floatsAt[n],p=g.position,[x,z]=i===null?[.36,Z0-2.5*CELL-1.56+n*.52]:[cellX(i),cellZ(i)],far=hypot(p.x-x,p.z-z);p.x=ease(p.x,x);p.z=ease(p.z,z);g.userData.up=ease(g.userData.up||0,s.view==='buoys'&&s.pick===25+n?.43:0);p.y=(i===null?.07:tide.position.y-.03+.014*sin(sway*1.3+i))+g.userData.up+min(.9,far*.5);if(far>.01)reshade()})
   flags.forEach((g,i)=>{if(g)g.visible=a[i]===2})
   for(const i in plates){const n=count(+i,out)-stakes[i],{post,rim}=plates[i];rim.material=mat(n>0?C.red:n?C.oak:0x2f9a93);post.rotation.z=ease(post.rotation.z,n>0?-.22:0);post.position.y=-.95*free;post.visible=free<1}
   reefs.forEach(r=>{const v=heavy(ease,r.scale.x,D.buoys?1:.001,.3);r.scale.setScalar(v);r.visible=v>.01})
