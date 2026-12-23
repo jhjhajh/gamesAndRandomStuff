@@ -2133,17 +2133,17 @@ const cameBy=(from,i)=>{
 }
 // Pip comes in by the door that leads back to where they were. After a cut in the story it is the usual spot.
 function arrived(from){
- const i=state.room,f=floorIn(i),stop=world.stops[i]
+ const i=state.room,f=floorIn(i),stop=world.stops[i],alights=i===9&&from===10
  if(wild(i)&&i===from&&pip.floor===f&&world.room(pip.at.x,pip.at.z,i)===i)return
  const spot=!pip.floor&&wild(i)&&state.at,saved=spot&&f.stand(...f.nearest(spot[0],spot[1],spot[3]))!==null&&spot,back=i!==from&&(cameBy(from,i)||wild(from)&&!wild(i)&&doors.find(d=>inSight(d)&&wild(doorTo(d)??-1)))
  if(saved)pip.put(f,...saved)
- // Off the train, clear of the board and the ticket machine.
- else if(i===9&&from===10)pip.put(f,-29.1,29.5,.2,1.6)
+ // Off the train, clear of the board and the ticket machine, and seen from the platform.
+ else if(alights)pip.put(f,-29.1,29.5,.2,1.6)
  else if(back&&back.way&&back.id!=='up'){const {x,y,z,nx,nz}=threshold(back);pip.put(f,x+nx*1.15,z+nz*1.15,Math.atan2(nx,nz),Math.max(.3,y))}
  else if(back){pip.put(f,-1.4,-1.2,1.2)}
  else if(stop)pip.put(f,...stop)
  else pip.put(f,1,1,Math.atan2(-1,-1),.5)
- pip.behind(wild(i)&&!saved&&back?.way?back.view??(i&&i!==9?.5:-.6):pi);if(wild(i)){pip.pitch=.3;pip.step(.001,performance.now(),pip.az,true,true);district(pip.at.x,pip.at.z);remember()}
+ pip.behind(alights?-.75:wild(i)&&!saved&&back?.way?back.view??(i&&i!==9?.5:-.6):pi);if(wild(i)){pip.pitch=.3;pip.step(.001,performance.now(),pip.az,true,true);district(pip.at.x,pip.at.z);remember()}
 }
 // Where Pip stands is part of the save.
 function remember(){const {x,y,z}=pip.at;state.at=[x,z,pip.yaw,y].map(v=>+v.toFixed(2))}
