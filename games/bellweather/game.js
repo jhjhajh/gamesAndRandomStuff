@@ -1788,8 +1788,14 @@ rod(stairs,oak,[-2.05,1.16,1.98],[-2.05,3.01,-1.07],.076)
 cyl(stairs,navy,-2.05,3.1,-1.07,.13,.06);cyl(stairs,navy,-2.05,3.45,-1.07,.03,.12,.17,8)
 {const wall=new T.MeshBasicMaterial({color:light}),way=group(stairs);cyl(way,light,-2.05,3.26,-1.07,.11,.27,.11,10).material=wall;doors.push({id:'up',way,wall})}
 // The signpost by the path. Each arm goes up when there is somewhere new to go.
-const ways=[],posts=[]
-props({T,group,box,cyl,ball,art,paint,fill,label,caption,line,mesh,parts,c:tints,rooms,ways,posts,people}).fingerpost(garden,2.55,.22,1.25,[9],[13])
+const ways=[],posts=[],lamps=[]
+// Out of doors there is no doorway to light, so a way out carries a lamp. Like the one on the stairs, it burns while there is something to find that way.
+function lantern(p,to,x,y,z,r=.11){
+ const g=group(p,x,y,z),glass=ball(g,light,0,0,0,r),glow=ball(g,light,0,0,0,r*2.1);g.userData.own=true
+ glass.material=new T.MeshBasicMaterial({transparent:true});glow.material=new T.MeshBasicMaterial({color:0xffcf70,transparent:true,opacity:.34,depthWrite:false})
+ lamps.push({to,glass,glow})
+}
+props({T,group,box,cyl,ball,art,paint,fill,label,caption,line,mesh,parts,c:tints,rooms,ways,posts,people,lantern}).fingerpost(garden,2.55,.22,1.25,[9],[13])
 const {atlas,letters}=furnish({group,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,zones,walls:zone=>wallsOf(zones.indexOf(zone)),c:tints})
 targets.atlas=[atlas,0,0,0,.15,.08,2.9];targets.letters=[letters,0,0,0,-1.42,.1,2.4]
 for(const [o,id,y] of [[atlas,'atlas',.85],[letters,'letters',.95]])points.push(mark(o,id,0,y,0))
@@ -1856,6 +1862,7 @@ function markDoors(){
  // An arm goes up on a signpost once there is a way to go there.
  for(const way of ways)way.arm.visible=offered(way)
  for(const post of posts)post.visible=post.children.some(a=>a.visible&&a.name)
+ for(const {to,glass,glow} of lamps){const on=!barred(to)&&bright.has(to);glass.material.color.setHex(on?0xfff1c4:0x86703f);glow.visible=on}
 }
 // All moving parts live in the same coordinates as the furniture.
 // The enamel keys confirm a press. Separate counters retain the sequence.
@@ -2345,7 +2352,7 @@ function prologueEnd(){tell([['The Register','The book opens at a page that was 
 // Where the train stands behind the garden, or null when it is somewhere else.
 let trainHere=D.name||D.dial&&!D.ticket?5.4:null,lightWave=null
 const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
-const tools={rooms,ways,posts,people,doors:[],T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriageCar,cliff,c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
+const tools={rooms,ways,posts,people,lantern,doors:[],T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriageCar,cliff,c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
 Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
 // A chapter's scenery is built the first time someone walks into it.
 const built=[],here=()=>built[info()?.module]

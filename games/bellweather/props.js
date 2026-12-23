@@ -44,7 +44,7 @@ export function props(kit){
   cyl(post,C.wood,0,1.2,0,.07,2.4,.1,8);ball(post,C.gold,0,2.46,0,.12)
   arms.forEach(([to,turn=.75,side=1],i)=>{
    const arm=group(post,0,2.08-i*.47,0,turn,'to'+to);arm.userData.own=true;kit.ways.push({arm,to})
-   box(arm,C.oak,side*.62,0,0,1.6,.4,.08);const tip=cyl(arm,C.oak,side*1.42,0,0,.283,.08,.283,4);tip.rotation.x=pi/2
+   box(arm,C.oak,side*.62,0,0,1.6,.4,.08);const tip=cyl(arm,C.oak,side*1.42,0,0,.283,.08,.283,4);tip.rotation.x=pi/2;kit.lantern(arm,to,side*1.72,0,0)
    for(const back of [0,pi]){const face=group(arm,side*.77,0,0,back);plate(face,kit.rooms[to].replace(/^(The|Front) /,'').toUpperCase(),0,0,.046,1.22,.3)}
   })
   return post

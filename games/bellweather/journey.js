@@ -161,7 +161,7 @@ export function build(k){
  const before=D=>!D.levers,after=D=>!!D.levers
  for(const [side,to,when] of [[1,STATION],[-1,BOX,before],[-1,BRIDGE,after]]){
   const end=group(carriage,side*4.32,0,-.62,-side*pi/2,'to'+to);if(when){end.userData.own=true;k.ways.push({arm:end,to,when})}
-  for(const x of [-.79,.79]){box(end,C.wood,x,.78,0,.09,1.5,.12);ball(end,C.gold,x,1.56,0,.07)}
+  for(const x of [-.79,.79]){box(end,C.wood,x,.78,0,.09,1.5,.12);k.lantern(end,to,x,1.62,0)}
   const leaf=keep(group(end,-.74,0,0));box(leaf,C.navy,.74,.66,0,1.46,1.2,.07);box(leaf,C.gold,.74,1.3,0,1.5,.07,.12)
   for(const face of [0,pi])plate(group(leaf,.74,.92,0,face),k.rooms[to].toUpperCase(),0,0,.045,1.34,.32)
   k.doors.push({leaf,to,when,turn:-1.1,bare:true})
@@ -179,7 +179,7 @@ export function build(k){
   plate(g,name.toUpperCase(),0,-.22,.49,1.17,.34);g.userData.as=()=>'part/seats/tile'+seated.indexOf(i);riders.push(keep(g))
  }
  const clip=group(carriage,3.95,0,.55,-.5,'seating');cyl(clip,C.gold,0,.6,0,.04,1.2,.16,10);const clipTop=group(clip,0,1.3,0);clipTop.rotation.x=-.35;board(clipTop,0,0,0,.62,.8,c=>written(c,'SEATS'))
- const cardFace=group(carriage,-4.1,0,.2,.75,'codecard');cyl(cardFace,C.gold,0,.6,0,.04,1.2,.16,10);board(cardFace,0,1.5,0,.84,.7,c=>{fill(c,'#f6e9cb');label(c,'LAMP CODE',50,13,10,'#8a5a31');[...letters].forEach((l,i)=>{const x=i%2?56:10,y=34+(i>>1)*18;label(c,l,x+4,y,13,'#a2402c');[...morse[l]].reduce((o,s)=>{s==='.'?dot(c,x+o+2,y,2.6,'#193b46'):line(c,'#193b46',4.6,x+o,y,x+o+7,y);return o+(s==='.'?7:10)},15)})})
+ const cardFace=group(carriage,-3.95,0,1.75,.6,'codecard');cyl(cardFace,C.gold,0,.6,0,.04,1.2,.16,10);board(cardFace,0,1.5,0,.84,.7,c=>{fill(c,'#f6e9cb');label(c,'LAMP CODE',50,13,10,'#8a5a31');[...letters].forEach((l,i)=>{const x=i%2?56:10,y=34+(i>>1)*18;label(c,l,x+4,y,13,'#a2402c');[...morse[l]].reduce((o,s)=>{s==='.'?dot(c,x+o+2,y,2.6,'#193b46'):line(c,'#193b46',4.6,x+o,y,x+o+7,y);return o+(s==='.'?7:10)},15)})})
  const repeater=group(carriage,-2.55,0,1.05,.35,'lamp')
  for(const x of [-.7,.7])box(repeater,C.wood,x,.4,0,.12,.8,.5)
  box(repeater,C.wood,0,.82,0,1.8,.1,.8);box(repeater,C.navy,0,1.42,0,1.7,1.12,.5);box(repeater,C.gold,0,2,0,1.78,.06,.58)
