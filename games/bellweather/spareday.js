@@ -175,6 +175,8 @@ export function build(k){
  for(const [x,z,a] of [[0,.93,0],[.67,0,pi/2]]){const w=group(stairs,x,-1.36,z,a);disk(w,C.gold,0,0,0,.29,.06);disk(w,C.light,0,0,.02,.22,.05);box(w,C.gold,0,0,.05,.04,.44,.02);box(w,C.gold,0,0,.05,.44,.04,.02)}
  for(const [x,z] of [[.62,.86],[.62,-.9],[-.62,-.9]]){cyl(stairs,C.navy,x,.5,z,.05,1,.07,10);ball(stairs,C.gold,x,1.04,z,.085)}
  for(const [y,r,c] of [[.9,.035,C.gold],[.5,.025,C.navy]]){rod(stairs,c,[.62,y,.86],[.62,y,-.9],r);rod(stairs,c,[.62,y,-.9],[-.62,y,-.9],r)}
+ // Stairs have no door to stand ajar. A lantern burns by them while there is something left to do below.
+ const beacon=keep(cyl(stairs,C.light,.62,1.22,.86,.11,.27,.11,10));beacon.material=new T.MeshBasicMaterial;cyl(stairs,C.navy,.62,1.06,.86,.13,.06,.13,10);cyl(stairs,C.navy,.62,1.41,.86,.03,.12,.17,8)
 
  // The back of the great glass dial. From in here the numbers run the wrong way round.
  const R=2.3,DIAL=[.15,2.72]
@@ -289,8 +291,8 @@ export function build(k){
   return [[r*.42,.05,.12],[r*.62,.035,.135]].map(([len,w,z])=>{const h=keep(group(g,0,0,z));box(h,C.navy,0,len*.42,0,w,len,.015);return h})
  })
 
- // Everyone has climbed up to see. Once the cabinet is down they stand round it.
- const crowd=group(works),stood=[[.2,3.05,.35],[-2.75,3.72,1.1],[3.1,2,-.2],[3.55,-1.15,.2]],gathered=[[-1.93,1.82,1.35],[-.29,.37,.1],[-1.95,1.03,1.05],[-1.04,.185,.45]]
+ // Everyone has climbed up to see. Once the cabinet is down they stand round it, and they step back when it opens.
+ const crowd=group(works),stood=[[.2,3.05,.35],[-2.75,3.72,1.1],[3.1,2,-.2],[3.55,-1.15,.2]],gathered=[[-1.93,1.82,1.35],[-.29,.37,.1],[-1.95,1.03,1.05],[-1.04,.185,.45]],gazing=[[-2.07,1.55,1.35],[-.7,-.25,.05],[-3.36,.94,1.3],[-2.6,.37,1.05]]
  const people=friends.map((name,i)=>keep(friend(crowd,name,stood[i][0],.03,stood[i][1])))
  for(const x of [-.27,.27])ball(people[0],C.cream,x,.36,.12,.09);const letter=box(people[1],C.cream,.1,.62,.36,.3,.22,.02);letter.rotation.x=-.6
  const basket=group(people[0],.78,0,.2);cyl(basket,C.oak,0,.16,0,.4,.32,.32,14);cyl(basket,C.wood,0,.3,0,.42,.06,.42,14);for(let i=0;i<7;i++)ball(basket,i%2?0xd9a05b:0xe6b775,i?.22*cos(i):0,i?.38:.46,i?.22*sin(i):0,.15,.11,.13)
@@ -572,13 +574,13 @@ export function build(k){
 
  function paintWorks(ease,now,s,dt,since,P,hush){
   const {D,focus,az}=s
-  loft.visible=cos(az)>-.02||sin(az)>-.02;haze.visible=wallW.parent.visible
-  crowd.visible=!D.keys&&!['drum','drumplate','ear','glassdial','tallyboard'].includes(focus)
+  loft.visible=cos(az)>-.02||sin(az)>-.02;haze.visible=wallW.parent.visible;beacon.material.color.setHex(D.keys&&!D.calendar?0xffdc8f:0x8a5a3c)
   jib.visible=cabinet.visible=!['ear','tallyboard'].includes(focus)
   // The drum has just been set right, so it plays, and then it lets the cabinet down.
   if(knew.drum===false&&D.drum&&!hush){playing={from:now+1300,next:0};lowerAt=now+1300+ROUND*1000+150}
   if(knew.keys===false&&D.keys){opened=now;leafHere=true}
   knew.drum=!!D.drum;knew.keys=!!D.keys
+  crowd.visible=(!D.keys||leafHere)&&!['drum','drumplate','ear','glassdial','tallyboard'].includes(focus)
   const rows=P('drum')
   pins.forEach((g,c)=>{const to=rowY(rows[c]);g.position.y=ease(g.position.y,to);g.position.z=ease(g.position.z,hand.down&&c===hand.column||Math.abs(g.position.y-to)>.04?DR+.2:DR)})
   let pulled=false
@@ -610,9 +612,9 @@ export function build(k){
   keys.forEach((g,i)=>g.rotation.z=ease(g.rotation.z,turned.includes(i)?-pi/2:0));lamps.forEach((m,i)=>m.material=mat(i<turned.length?C.light:C.dim))
   const o=D.keys?(hush?9:(now-opened)/1000):0;if(D.keys&&o<2)s.again()
   sides.forEach((g,i)=>{const u=Math.max(0,Math.min(1,o*2.4-i*.6));g.rotation.x=1.95*u*u*(3-2*u)});leaf.visible=leafHere;within.visible=o>.4
-  // Four friends, who come and stand round it.
+  // Four friends, who come and stand round it. They only go down to the square when you do.
   people.forEach((g,i)=>{
-   const [x,z,a]=(focus==='keys'?gathered:stood)[i],gap=Math.hypot(x-g.position.x,z-g.position.z)
+   const [x,z,a]=(leafHere?gazing:focus==='keys'?gathered:stood)[i],gap=Math.hypot(x-g.position.x,z-g.position.z)
    g.position.x=ease(g.position.x,x);g.position.z=ease(g.position.z,z);g.rotation.y=ease(g.rotation.y,a)
    g.position.y=.03+(gap>.05?.14*Math.abs(sin(gap*5)):0)+Math.max(since(idle[i]),since(says[i]))
    g.name=(D.drum?says:idle)[i];tags[says[i]].visible=!!D.drum;tags[idle[i]].visible=!D.drum
