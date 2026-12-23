@@ -16,6 +16,8 @@ function chapter(page,info){
   // Listen while tapping, because what people say does not stay up for long.
   const hears=async(words,...tiles)=>{await g.tiles(...tiles.slice(0,-1));await Promise.all([expect(g.status()).toContainText(words),g.tiles(tiles.at(-1))])}
   const pieces=async id=>(await g.save()).pieces[id]
+  // What has been put right for good in the room you are in.
+  const mended=()=>page.evaluate(()=>window.bellweather.mended())
   // Whether something can be tapped from any side of the room.
   const inSight=async name=>{for(let i=0;i<4;i++){if(await page.evaluate(n=>!!window.bellweather.find(n),name))return true;await g.press('Rotate right')}return false}
   // Come back to a room with so many of the four puzzles solved.
@@ -23,16 +25,16 @@ function chapter(page,info){
     await page.evaluate(s=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),...s})),state(room,done))
     await page.reload();await g.idle()
   }
-  return {g,title,heading,start,solved,walk,says,hears,pieces,inSight,visit}
+  return {g,title,heading,start,solved,walk,says,hears,pieces,mended,inSight,visit}
 }
 
 test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},info)=>{
-  const {g,title,heading,start,solved,walk,says,hears,pieces,inSight}=chapter(page,info),story=words=>expect(page.locator('dialog')).toContainText(words)
+  const {g,title,heading,start,solved,walk,says,hears,pieces,mended,inSight}=chapter(page,info),story=words=>expect(page.locator('dialog')).toContainText(words)
   await seed(page,state(0,0,{seen:{}}))
   await page.goto(baseURL);await g.idle()
   await walk('Post office')
   await expect(title).toContainText('Friday’s Post');await g.press('Squeeze inside')
-  await g.capture('Post office')
+  await g.capture('Post office');expect(await mended()).toEqual({})
 
   // The drawer is shut and the mill is locked until there is something to carry.
   await g.press('The mill, locked');await expect(g.status()).toContainText('no stamps on them')
@@ -48,6 +50,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await g.press('Reset');expect(await pieces('sorting')).toEqual(fresh.sorting())
   await g.tiles(...S.sorting)
   await expect(title).toHaveText('Thursdays only');await g.press('Open the stamp drawer');await solved(1)
+  expect(await mended()).toEqual({'stamp drawer':1})
 
   await says('Mica','Is this what they are like')
   await g.read('Rate card','a penny a stop from Home')
@@ -58,7 +61,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await expect(title).toHaveText('Next stop, the Mill');await g.press('To the mill')
   await expect(heading).toHaveText('The mill')
   await expect(title).toContainText('Wilf overslept');await g.press('Look at the bits')
-  await g.capture('The mill')
+  await g.capture('The mill');expect(await mended()).toEqual({})
 
   // The oven is behind the dough until the mill has turned.
   expect(await inSight('Oven')).toBe(false)
@@ -70,6 +73,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await hears('That’s toast',...swaps(fresh.gears(),gearOther).flat())
   await g.tiles(...swaps(gearOther,gearAnswer).flat())
   await expect(title).toHaveText('Out of tins');await g.press('Look in the oven');await solved(3)
+  expect(await mended()).toEqual({'landing window':1,smoke:4})
   expect(await inSight('The dough')).toBe(false)
   await says('Wilf','I was not thinking')
 
@@ -78,16 +82,25 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await g.tiles(loaves.findIndex((_,i)=>!placesFor(fresh.oven(),i).length))
   expect(await pieces('oven')).toEqual(fresh.oven())
   await g.tiles(...S.oven)
-  await expect(title).toHaveText('The man who snores');await story('There is a key in this envelope');await g.press('Continue')
-  await expect(title).toHaveText('Rosa');await story('I would have liked to be asked')
+  await expect(title).toHaveText('The man who snores');await story('Yes, I am ill')
+  await g.press('Continue');await story('There is a key in this envelope')
+  await g.press('Continue');await expect(title).toHaveText('Rosa');await story('coming on the Friday boat')
+  await g.press('Continue');await story('I would have liked to be asked')
   await g.press('Close the bag')
   await g.idle();await g.capture('The bread is out')
 
   // The finished chapter loads again as it was left, and every way out has something to tap.
   await page.reload();await g.idle()
   for(const id of ids)expect((await g.save()).done[id],id).toBe(true)
+  expect(await mended()).toEqual({'landing window':1,smoke:4,bread:1,key:1})
   await says('Wilf','Take one for the walk')
+  // The letter can be read again, and left halfway. The key is back on its hook either way.
+  await g.press('Oven');await expect(g.note.locator('.why')).toContainText('across the way out')
+  await g.press('Read it again');await story('Yes, I am ill');expect((await mended()).key).toBeUndefined()
+  await page.keyboard.press('Escape');await expect.poll(async()=>(await mended()).key).toBe(1)
+  await g.press('Back')
   await walk('Post office');await says('Mica','I have the door')
+  expect(await mended()).toEqual({'stamp drawer':1,'Mica at the door':1})
   await walk('The mill');await walk('Post office');await walk('Front garden');await walk('Post office')
   await walk('The harbour')
 })
@@ -129,6 +142,9 @@ test('loaves are pushed along the tray until something is in the way',async({pag
   const full=loaves.flatMap((_,i)=>cellsOf(a,i)),empty=[...Array(SIDE*SIDE).keys()].filter(s=>!full.includes(s))
   const [across,down]=await Promise.all([1,SIDE].map(async(n,k)=>{const s=empty.find(s=>empty.includes(s+n)&&(n>1||s%SIDE<SIDE-1));return (await spot(SQUARE+s+n))[k]-(await spot(SQUARE+s))[k]}))
   const push=async(i,n)=>{const [x,y]=await spot(i);await g.drag([x,y],loaves[i][3]?[x+across*n,y]:[x,y+down*n])}
+  const answer=g.note.locator('.help li').last()
+  await g.press('Hint');await g.press('Hint');await g.press('Show the answer')
+  await expect(answer).toContainText('Slide the seeded loaf left')
   // Half a square is not a move.
   await push(ovenMoves[0][0],.3*Math.sign(ovenMoves[0][1]-a[ovenMoves[0][0]]));expect(await pieces('oven')).toEqual(a)
   for(const [n,[i,to]] of ovenMoves.entries()){
@@ -136,6 +152,8 @@ test('loaves are pushed along the tray until something is in the way',async({pag
     // Shoved as far as the screen allows, a loaf stops at whatever is in its way.
     await push(i,end?Math.sign(by)*(Math.abs(by)+1.6):by);a[i]=to
     if(n<ovenMoves.length-1)expect(await pieces('oven'),'slide '+(n+1)).toEqual(a)
+    // The answer is only three slides long. After that the lamp goes on from wherever the loaves are.
+    if(n===2){await g.press('Hint');await expect(answer).toContainText('Slide the');await expect(answer).not.toContainText('seeded loaf left')}
   }
   await expect(title).toHaveText('The man who snores')
 })

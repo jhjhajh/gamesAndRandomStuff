@@ -192,15 +192,32 @@ test('the numbers on the beams and the sails can be tapped and move no gear',()=
 // ── Words ──
 const stages=[0,1,2,3,4].map(n=>Object.fromEntries(F.ids.slice(0,n).map(k=>[k,true])))
 const said=x=>typeof x==='function'?stages.flatMap(D=>said(x(D))):typeof x==='string'?[x]:Array.isArray(x)?x.flatMap(said):x&&typeof x==='object'?Object.values(x).flatMap(said):[]
-const spoken=()=>[F.rooms.map(r=>[r.name,r.part,r.locked,r.arrive]),F.chapters.map(c=>[c.name,c.title]),F.clues,F.stories,F.games,F.tips,F.objectives,F.quests,F.lookFor,F.useful,F.prizes,F.names,F.scenes].flatMap(said)
+const spoken=()=>[F.rooms.map(r=>[r.name,r.part,r.locked,r.arrive]),F.chapters.map(c=>[c.name,c.title]),F.clues,F.stories,F.games,F.tips,F.whys,F.objectives,F.quests,F.lookFor,F.useful,F.prizes,F.names,F.scenes].flatMap(said)
 
 test('every puzzle has its words, and every hint has three steps',()=>{
   for(const id of F.ids){
-    for(const table of ['games','tips','links','objectives','quests','locations','prizes','names','motifs','scenes','fresh'])assert.ok(F[table][id],table+' '+id)
+    for(const table of ['games','tips','whys','objectives','quests','locations','prizes','names','motifs','scenes','fresh'])assert.ok(F[table][id],table+' '+id)
     assert.equal(F.tips[id].length,3,id)
-    for(const step of F.tips[id])assert.match(step,/^[A-Z].*\.$/s,id)
+    for(const step of [...F.tips[id],F.whys[id]])assert.match(step,/^[A-Z].*\.$/s,id)
   }
   for(const id of [...Object.keys(F.clues),...Object.keys(F.stories)])for(const table of ['names','motifs'])assert.ok(F[table][id],table+' '+id)
+})
+
+test('the clue for a puzzle is in the same room, and the hints say so in one place',()=>{
+  // The oven is its own evidence. Every other puzzle has one clue to read first.
+  for(const id of ['sorting','stamps','gears']){
+    const clue=F.related[id]
+    assert.ok(F.lookFor[clue],'where to look for '+clue);assert.ok(F.links[id].includes(clue),clue+' is on the card')
+    assert.equal(F.solves[clue],id);assert.equal(F.foundAt[clue],F.locations[id],clue+' is in the room of '+id)
+  }
+  // The first line is how to read the clue. The game says where it is by itself.
+  for(const id of F.ids)assert.doesNotMatch(F.tips[id][0],/hangs|on the wall|behind|clue book|[Ll]ook (in|at|for)/,id)
+})
+
+test('a story page is short enough to read beside the scene',()=>{
+  const pages=[...F.rooms.flatMap(r=>r.arrive||[]),...Object.values(F.scenes).flat()]
+  assert.ok(pages.length>8)
+  for(const [title,body] of pages)for(const text of said(body))assert.ok(text.replace(/<[^>]+>/g,' ').trim().split(/\s+/).length<=70,title.replace(/<[^>]+>/g,' '))
 })
 
 test('the words are typeset like the rest of the game',()=>{
