@@ -269,7 +269,7 @@ export function build(k){
   p.needsUpdate=true
  }
  // A knot that is being dragged is only in its place while the frame is drawn, so that is when the ropes are laid.
- const plain=slip.updateMatrixWorld;slip.updateMatrixWorld=function(force){lineOf.forEach((m,i)=>{const [p,q]=ropes[i];lay(m,knots[p].position,knots[q].position,m.userData.calm,i)});plain.call(this,force)}
+ slip.place=function(){lineOf.forEach((m,i)=>{const [p,q]=ropes[i];lay(m,knots[p].position,knots[q].position,m.userData.calm,i)});T.Object3D.prototype.place.call(this)}
  const strokes=keep(group(slip,0,0,0,0,'strokes')),chalk=[];hits.push([strokes,-.18,.01,1.37,2.2,.04,.4])
  each(18,i=>{const five=i%5===4,m=keep(box(strokes,0xf4efe2,-1.15+(i/5|0)*.62+(five?.17:i%5*.11),.006,1.36,five?.5:.035,.012,five?.035:.26));if(five)m.rotation.y=.5;chalk.push(m)})
 

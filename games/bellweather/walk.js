@@ -28,6 +28,16 @@ export class Floor{
   if(m.geometry.whole)return put(all)
   const at=i=>all[index?index.array[i]:i];for(let i=0;i<(index||p).count;i+=3)put([at(i),at(i+1),at(i+2)])
  }
+ // Everything solid that belongs to a room. What can go away stops nobody while it is gone, and `skip` leaves things out.
+ furnish(root,skip){
+  root.updateWorldMatrix(true,true)
+  root.traverse(m=>{
+   // Glass and light stop nobody. Neither do the unseen boxes that catch taps, nor the merged copy of what is counted already.
+   if(!m.isMesh||m.material.transparent||m.layers.mask&2&&!m.userData.baked||!m.userData.baked&&m.geometry.attributes.color||!m.geometry.attributes.position)return
+   let loose;for(let o=m;o&&o!==root;o=o.parent){if(skip?.(o))return;if(o.userData.own)loose=o}
+   this.mesh(m,loose&&(()=>shown(loose)))
+  })
+ }
  // How high the feet are here for somebody who comes from height `y`, or null where there is no room.
  stand(x,z,y,drop=1.1){
   const k=this.at(x,z);if(k<0)return null
@@ -73,6 +83,7 @@ export class Floor{
   return {path:out,left:least}
  }
 }
+const shown=o=>!o||o.visible&&shown(o.parent)
 // The outline round a handful of points, seen from above.
 function around(points){
  const p=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),half=list=>{const h=[];for(const q of list){while(h.length>1&&turn(h.at(-2),h.at(-1),q)<=1e-9)h.pop();h.push(q)}h.pop();return h}

@@ -1,0 +1,95 @@
+// The open air: the town all in one piece, what stops Pip's feet out there, and the weather.
+// The rooms without a roof stand in it. Rooms with a roof are built somewhere else and entered through a door.
+import {land,X0,Z0,SIZE,DECK} from './land.js'
+import {town} from './town.js'
+import {Floor} from './walk.js'
+const {sin,cos,abs,max,hypot,floor,exp,PI:pi}=Math
+// Where each of them stands: x, height, z, and how far it reaches to every side.
+export const places={0:[-28,1.325,8,6.4],9:[-30,1.22,30,6.4],12:[24,2.76,-21.9,6.4],14:[-27,2.98,-32,6.4],15:[22,.15,-48,6.6],18:[0,1.55,2,9]}
+export const wild=i=>i in places
+// Where Pip stands on coming to one of them from far away, and which way Pip looks.
+const stops={0:[-28.4,12.4,pi],9:[-26.6,33.6,-2.5],12:[21.6,-19.4,2.4],14:[-27,-26.4,pi],15:[18.6,-54.4,.6],18:[1.2,9.4,pi]}
+// Nothing grows, and no sky light falls, where these stand: x, z, width, depth, how dark.
+const covered=[[-28.5,6.3,5.4,4.6,.95],[-28.5,10,1.7,3.6,.4],[-28.75,-33.95,3.6,3.2,.95],[-25.8,-33.75,3.4,3.2,.95],[-29,-31.2,2.2,2.6,.95]]
+const NOWHERE=-99
+
+// ── Weather ────────────────────────────────────────────────────────
+// The sun: where it stands, its colour and strength. Then the light from above and below, the sky overhead and at
+// the edge, the haze, the sea, the clouds, how many lamps are lit and how many stars are out.
+const moods={
+ '':{way:[-.55,.72,.42],sun:[0xffedc8,2.9],air:[0xdfeeff,0xb9b48a,1.7],sky:[0x4b9fe0,0xd8ecf2,0xfff1c9],haze:[0xcfe6ee,.0075],sea:[0x1a6f95,0x54c4bd],cloud:0xffffff,lamps:0,stars:0},
+ dusk:{way:[-.74,.34,.42],sun:[0xffb274,2.5],air:[0xa9b2de,0xa88374,1.35],sky:[0x46568c,0xeab98f,0xffc78f],haze:[0xcfa694,.0095],sea:[0x274f78,0x5f93a0],cloud:0xf3bda2,lamps:.9,stars:.2},
+ storm:{way:[.3,.8,.35],sun:[0xb4c2da,.75],air:[0x93a4c2,0x626c78,1.5],sky:[0x2c3950,0x77849a,0x9fb0c8],haze:[0x74819a,.017],sea:[0x1f4258,0x4d7785],cloud:0x5b677c,lamps:.8,stars:0},
+ morning:{way:[.66,.5,.4],sun:[0xffe2ae,2.8],air:[0xd7ecff,0xc7b98e,1.65],sky:[0x68b2e4,0xfbeccd,0xfff0c4],haze:[0xf1e6d0,.0085],sea:[0x247d9c,0x6accc0],cloud:0xfff6e8,lamps:.12,stars:0},
+ low:{way:[-.5,.6,.55],sun:[0xfff0d2,2.3],air:[0xd3e2e6,0xb7ae90,1.85],sky:[0x8db2c0,0xe6dcc3,0xfff4d6],haze:[0xd6dcd2,.0125],sea:[0x3f7f90,0x86c0b4],cloud:0xf2efe4,lamps:0,stars:0},
+ evening:{way:[-.8,.26,.4],sun:[0xff9d68,1.7],air:[0x8790cc,0x806878,1.25],sky:[0x2a3868,0xbf8f86,0xffb080],haze:[0x94788a,.0105],sea:[0x203c66,0x56809a],cloud:0xa98795,lamps:1,stars:.55},
+ spare:{way:[-.35,.8,.45],sun:[0xfff6e8,2.3],air:[0xf0ecf4,0xd0c6b6,1.95],sky:[0xcbc6dc,0xf6ead6,0xffffff],haze:[0xf0e9e2,.013],sea:[0x8fa7b8,0xc3d5d3],cloud:0xffffff,lamps:.3,stars:0},
+ night:{way:[.42,.72,.45],sun:[0xa9bcff,.8],air:[0x6474b4,0x474a60,.95],sky:[0x131d3a,0x55557a,0x8fa3da],haze:[0x3a4568,.0095],sea:[0x12264a,0x35597e],cloud:0x59628a,lamps:1,stars:1}
+}
+
+export function outdoors(k){
+ const {T,scene,renderer,group,hemi,sun}=k,wilds=group(scene),kit={...k,scene:wilds};wilds.name='town'
+ const l=land({...kit,paved:[[-7,-4,-2,-6,7,-4,8,4,8,9,2,11,-7,9.4]]}),{ground,common,tone}=l
+ for(const c of covered)l.shade(...c)
+ // The station and the bridge bring their own piece of the line.
+ const t=town({...kit,gap:p=>abs(p.z-27)<.7&&abs(p.x+30)<4.3||abs(p.z+24)<.7&&p.x>19.8&&p.x<28.2},l);l.seal()
+
+ // ── What one can walk on ──
+ const cell=.25,n=SIZE/cell,known=new Int8Array(n*n);let tide=0
+ const base=(x,z)=>{
+  const i=floor((x-X0)/cell),j=floor((z-Z0)/cell);if(i<20||j<20||i>=n-20||j>=n-20)return NOWHERE
+  if(!known[j*n+i]){const X=X0+(i+.5)*cell,Z=Z0+(j+.5)*cell;known[j*n+i]=ground(X,Z)<tide-.2||hypot(ground(X+.3,Z)-ground(X-.3,Z),ground(X,Z+.3)-ground(X,Z-.3))>.62?2:1}
+  return known[j*n+i]>1?NOWHERE:ground(x,z)
+ }
+ const feet=new Floor({x:X0,z:Z0,w:SIZE,d:SIZE,cell,base})
+ const turned=(x,z,w,d,a)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+u*w*cos(a)+v*d*sin(a),z-u*w*sin(a)+v*d*cos(a)]),ring=(x,z,r)=>Array.from({length:8},(_,i)=>[x+r*sin(i*pi/4),z+r*cos(i*pi/4)])
+ for(const [x,z,w,d,a,round] of t.plots)feet.solid(round?ring(x,z,w):turned(x,z,w,d,a),NOWHERE,ground(x,z)+(max(w,d)<1.3?1.4:6))
+ for(const [x,z,r] of t.trunks){const y=ground(x,z);feet.solid(ring(x,z,r),y-1,y+2.6,undefined,true)}
+ for(const [a,b,y] of t.walls)feet.solid([a,b],y-.6,y+.9,undefined,true)
+
+ // ── The weather, and how it changes ──
+ const list=m=>[...m.way,...tone(m.sun[0]),m.sun[1],...tone(m.air[0]),...tone(m.air[1]),m.air[2],...m.sky.flatMap(tone),...tone(m.haze[0]),m.haze[1],...m.sea.flatMap(tone),...tone(m.cloud),m.lamps,m.stars]
+ const indoors={way:sun.way.clone(),sun:[sun.color.getHex(),sun.intensity],air:[hemi.color.getHex(),hemi.groundColor.getHex(),hemi.intensity]}
+ let have=null,want=list(moods['']),name='',since=0,seen=false
+ function set(v){
+  let i=0;const next=n=>v.slice(i,i+=n),ink=(c,[r,g,b])=>c.setRGB(r,g,b)
+  sun.way.set(...next(3)).normalize();ink(sun.color,next(3));[sun.intensity]=next(1);ink(hemi.color,next(3));ink(hemi.groundColor,next(3));[hemi.intensity]=next(1)
+  common.skyTop=next(3);common.skyLow=next(3);common.sunDisc=next(3);common.mist=next(4);common.deep=next(3);common.shallow=next(3);common.cloudInk=next(3);common.lights=next(1);common.stars=next(1)
+ }
+ // The lamps along the lanes. Only the nearest few give light.
+ const bulbs=Array.from({length:6},()=>{const p=new T.PointLight(0xffc06a,0,9,1.6);wilds.add(p);return p});let lit=null
+ const near=new T.Vector3
+
+ const me={
+  floor:feet,land:l,town:t,wilds,ground,stops,DECK,common,
+  // Which of the open-air rooms this is, if any.
+  room(x,z,more=0){for(const i in places){const [a,,b,r]=places[i];if(abs(x-a)<r+more&&abs(z-b)<r+more)return +i}},
+  far(i,x,z){const [a,,b]=places[i];return hypot(a-x,b-z)},
+  // The two banks of the river. They meet at the bridge.
+  north:(x,z)=>z<-16.5&&x<26.4,
+  get tide(){return tide},set tide(y){if(abs(y-tide)>.001){tide=y;known.fill(0);l.surface.position.y=y;common.tide=[y,0]}},
+  weather(to,at_once){if(to===name&&have)return;name=to;want=list(moods[to]||moods['']);if(at_once||!have)have=want.slice();since=0},
+  // Out of the door, or back in.
+  show(on){
+   if(seen===on)return;seen=wilds.visible=on;const [a,b]=sun.shades
+   if(on){a.reach=17;b.reach=66;b.at.set(0,0,-24);b.stale=true;have=want.slice();set(have)}
+   else{a.reach=8;a.at.set(0,0,0);b.reach=0;sun.way.copy(indoors.way);sun.color.set(indoors.sun[0]);sun.intensity=indoors.sun[1];hemi.color.set(indoors.air[0]);hemi.groundColor.set(indoors.air[1]);hemi.intensity=indoors.air[2];common.mist=[0,0,0,0];common.hole=[0,0,0,0];common.stars=[0];common.lights=[0]}
+   a.stale=true
+  },
+  // One frame out of doors. `at` is Pip, `eye` the camera. Returns whether the weather is still changing.
+  tick(t10,dt,at,eye,moved){
+   const s=t10*.001;let still=true
+   if(have.some((v,i)=>abs(v-want[i])>.0015)){
+    const q=1-exp(-dt*1.7);have=have.map((v,i)=>v+(want[i]-v)*q);still=false;set(have);if((since+=dt)>.25){since=0;sun.shades[1].stale=true}
+   }else if(have!==want){have=want;set(have);sun.shades[1].stale=sun.shades[0].stale=true}
+   if(moved||!still){sun.shades[0].at.copy(near.set(at.x-eye.x,0,at.z-eye.z).setLength(5).add(at));sun.shades[0].stale=true}
+   common.feet=[at.x,at.z,at.y,0];l.grow(eye);renderer.focus=at
+   if(!k.reduce){t.clouds.rotation.y=s*.0016;t.boats.forEach((g,i)=>{g.position.y=tide+.03*sin(s*1.1+i*2);g.rotation.z=.03*sin(s*.8+i)})}
+   if(!lit||hypot(lit[0]-at.x,lit[1]-at.z)>2){lit=[at.x,at.z];t.lamps.map(([x,y,z])=>[hypot(x-at.x,z-at.z),x,y,z]).sort((a,b)=>a[0]-b[0]).slice(0,6).forEach(([,x,y,z],i)=>bulbs[i].position.set(x,y+2.75,z))}
+   for(const b of bulbs)b.intensity=common.lights[0]>.4?14*common.lights[0]:0
+   return !still
+  }
+ }
+ wilds.visible=false
+ return me
+}

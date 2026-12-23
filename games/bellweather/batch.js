@@ -28,6 +28,9 @@ export function batch(T,assemblies,skip){
    o.children.forEach(visit)
   }
   visit(root)
+  // What has been merged, and every group with nothing else in it, need not be looked at again to draw the picture.
+  const rest=o=>{const quiet=!!o.userData.baked||!o.isMesh&&!!o.children.length&&!boundaries.has(o);let all=true;for(const c of o.children)all=rest(c)&&all;return o.asleep=quiet&&all}
+  for(const o of root.children)rest(o)
   if(!indices.length)continue
   const g=new T.BufferGeometry(p,null,indices);g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   const proxy=new T.Mesh(g,material)

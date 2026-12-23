@@ -97,7 +97,7 @@ float tall(vec2 p){return texture(land,sheet(p)).r;}
 vec4 grain(vec2 p){return texture(speck,p/128.);}
 vec3 meadow(vec2 p,float dry){float big=grain(p*.7).r*.6+grain(p*2.1).g*.4;return mix(grassA,grassB,smoothstep(.2,.8,big*.6+dry*.5));}
 `
- const soil=new T.MeshLambertMaterial();soil.look={name:'soil',lib,skin:`
+ const soil=new T.MeshLambertMaterial();soil.look={name:'soil',firm:true,lib,skin:`
 vec4 k=texture(cover,sheet(at.xz)),fine=grain(at.xz*22.),mid=grain(at.xz*5.);
 vec3 face=normalize(cross(dFdx(near),dFdy(near)));
 float edge=(mid.r-.5)*.34+(fine.g-.5)*.16;
@@ -129,7 +129,7 @@ base.rgb=c;dim=k.b;`}
  // ── Grass ──
  // One square of tufts is drawn again and again round the camera. Each tuft finds its own height, and stays away from paths.
  const PATCH=11,TUFTS=760,FAR=3
- const look={name:'grass',lib:lib+'uniform vec4 feet;',bend:`
+ const look={name:'grass',firm:true,lib:lib+'uniform vec4 feet;',bend:`
 {vec2 o=(model*vec4(spot.xyz,1.)).xz;vec4 k=texture(cover,sheet(o));float y=tall(o),far=distance(o,eye.xz);
 float up=tall(o+vec2(.5,0.))-tall(o-vec2(.5,0.)),side=tall(o+vec2(0.,.5))-tall(o-vec2(0.,.5));
 float size=(1.-smoothstep(.12,.34,k.r))*(1.-smoothstep(.05,.2,k.g))*smoothstep(.62,.95,k.b)*smoothstep(.68,1.,y)*(1.-smoothstep(.7,.95,length(vec2(up,side))))*(1.-smoothstep(${PATCH*2}.,${PATCH*3-2}.,far));
@@ -171,7 +171,7 @@ lean=vec3(0.,1.,0.);}`,skin:'dim=texture(cover,sheet(at.xz)).b;'}
  }
 
  // ── The sea ──
- const blue=new T.MeshLambertMaterial({transparent:true,depthWrite:false});blue.look={name:'sea',lib:lib+'uniform vec3 deep,shallow,skyLow;',skin:`
+ const blue=new T.MeshLambertMaterial({transparent:true,depthWrite:false});blue.look={name:'sea',firm:true,lib:lib+'uniform vec3 deep,shallow,skyLow;',skin:`
 vec2 w=at.xz;float t=time*.55;float depth=at.y-tall(w);if(depth<0.)discard;
 vec4 a=grain(w*1.1+vec2(t*.9,t*.5)),b=grain(w*.8-vec2(t*.6,t*.8));
 vec2 r=(a.rg+b.gr-1.)*.13;n=normalize(vec3(r.x,1.,r.y));
@@ -186,7 +186,7 @@ extra+=skyLow*f*.5+sunInk*pow(max(dot(reflect(-sunWay,n),look),0.),220.)*1.6;`}
 
  // ── The sky ──
  // A sheet held up behind everything. Its corners are moved to where the corners of the picture look.
- const air=new T.MeshBasicMaterial();air.look={name:'sky',clear:true,lib:lib+'uniform vec3 skyTop,skyLow,sunDisc;uniform float stars;',skin:`
+ const air=new T.MeshBasicMaterial();air.look={name:'sky',clear:true,firm:true,lib:lib+'uniform vec3 skyTop,skyLow,sunDisc;uniform float stars;',skin:`
 vec3 d=normalize(near);float h=max(d.y,0.),s=max(dot(d,sunWay),0.);
 vec3 c=mix(skyLow,skyTop,pow(smoothstep(-.02,.75,h),.7));
 c+=sunDisc*(pow(s,6.)*.10+pow(s,48.)*.16+smoothstep(.9988,.9993,s)*1.6);

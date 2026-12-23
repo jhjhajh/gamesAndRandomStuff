@@ -454,9 +454,9 @@ export function build(k){
  const lead=keep(group(square)),rope=keep(group(lead)),wire=keep(box(rope,C.navy,0,0,0,1,.035,.035)),anchor=V(),aimed=V(1,0,0)
  ball(lead,0xffd36e,0,-.04,0,.17,.19,.17);cyl(lead,C.gold,0,.14,0,.06,.09,.09,8)
  const paid=count(12,i=>{const g=keep(group(rope,(i+1)*.46));ball(g,[0xf08360,0xfff0c8,0xffd36e][i%3],0,-.17,0,.125,.14,.125);cyl(g,C.navy,0,-.03,0,.05,.06,.05,6);return g})
- lead.visible=false;lead.updateMatrixWorld=function(force){
+ lead.visible=false;lead.place=function(){
   const v=anchor.clone().sub(this.position),len=v.length();rope.quaternion.setFromUnitVectors(aimed,len?v.divideScalar(len):aimed)
-  wire.position.x=len/2;wire.scale.x=len;paid.forEach((g,i)=>g.visible=(i+1.3)*.46<len);T.Object3D.prototype.updateMatrixWorld.call(this,force)
+  wire.position.x=len/2;wire.scale.x=len;paid.forEach((g,i)=>g.visible=(i+1.3)*.46<len);T.Object3D.prototype.place.call(this)
  }
 
  // One long table with a white cloth, and far too much bread.

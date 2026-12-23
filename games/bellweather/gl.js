@@ -169,7 +169,7 @@ export class Object3D{
   this.matrix=new Matrix4;this.matrixWorld=new Matrix4;this.matrixAutoUpdate=true;this.layers=new Layers
   this.castShadow=this.receiveShadow=false;this.frustumCulled=true;this.renderOrder=0
  }
- add(...list){for(const o of list){o.parent?.remove(o);o.parent=this;this.children.push(o)}return this}
+ add(...list){for(const o of list){o.parent?.remove(o);o.parent=this;this.children.push(o)}for(let o=this;o?.asleep;o=o.parent)o.asleep=false;return this}
  remove(...list){for(const o of list){const i=this.children.indexOf(o);if(i>=0){this.children.splice(i,1);o.parent=null}}return this}
  traverse(f){f(this);for(const o of this.children)o.traverse(f)}
  traverseVisible(f){if(this.visible){f(this);for(const o of this.children)o.traverseVisible(f)}}
@@ -177,7 +177,7 @@ export class Object3D{
  updateMatrix(){this.matrix.compose(this.position,this.quaternion,this.scale)}
  place(){if(this.matrixAutoUpdate)this.updateMatrix();this.parent?this.matrixWorld.multiplyMatrices(this.parent.matrixWorld,this.matrix):this.matrixWorld.copy(this.matrix)}
  updateMatrixWorld(){this.place();for(const o of this.children)o.updateMatrixWorld()}
- updateWorldMatrix(up,down){if(up)this.parent?.updateWorldMatrix(true,false);this.place();if(down)for(const o of this.children)o.updateMatrixWorld()}
+ updateWorldMatrix(up,down){if(up)this.parent?.updateWorldMatrix(true,false);down?this.updateMatrixWorld():this.place()}
  getWorldPosition(v){this.updateWorldMatrix(true,false);return v.setFromMatrixPosition(this.matrixWorld)}
  localToWorld(v){this.updateWorldMatrix(true,false);return v.applyMatrix4(this.matrixWorld)}
  worldToLocal(v){this.updateWorldMatrix(true,false);return v.applyMatrix4(tmpM.copy(this.matrixWorld).invert())}
@@ -511,7 +511,9 @@ if(edge>0.){q=(toWide*vec4(at+n*ease*3.,1.)).xyz;s=mix(s,all(lessThan(abs(q-.5),
 return s;}
 void main(){
 vec3 at=near+eye;vec4 base=vec4(ink,opacity);float dim=1.;
+#ifndef FIRM
 if(hole.w>0.){vec2 h=(gl_FragCoord.xy-hole.xy)/hole.w;float d=dot(h,h);if(d<1.&&length(near)<hole.z&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>d*d)discard;}
+#endif
 #ifdef MAP
 #ifdef DOTS
 base*=texture(map,gl_PointCoord);
@@ -567,7 +569,7 @@ export class WebGLRenderer{
  }
  setSize(w,h){const c=this.domElement;if(c.width!==w)c.width=w;if(c.height!==h)c.height=h}
  program(m,g,depth){
-  const {gl}=this,on=[[g.attributes.spot,'MANY'],...depth?[]:[[m.lit,'LIT'],[m.map,'MAP'],[m.vertexColors&&g.attributes.color,'TINT'],[m.isDots,'DOTS'],[g.attributes.normal,'SMOOTH'],[this.wide,'WIDE'],[m.blending===AdditiveBlending,'ADD'],[m.look?.clear,'CLEAR']]].filter(v=>v[0]).map(v=>v[1])
+  const {gl}=this,on=[[g.attributes.spot,'MANY'],...depth?[]:[[m.lit,'LIT'],[m.map,'MAP'],[m.vertexColors&&g.attributes.color,'TINT'],[m.isDots,'DOTS'],[g.attributes.normal,'SMOOTH'],[this.wide,'WIDE'],[m.blending===AdditiveBlending,'ADD'],[m.look?.clear,'CLEAR'],[m.look?.firm,'FIRM']]].filter(v=>v[0]).map(v=>v[1])
   const key=on.join()+depth+(m.look?.name||'');let p=this.programs[key]
   if(!p){
    const head='#version 300 es\nprecision highp float;\n'+on.map(d=>'#define '+d+'\n').join(''),id=gl.createProgram(),own=m.look||{}
@@ -653,16 +655,20 @@ export class WebGLRenderer{
  }
  render(scene,cam){
   const {gl}=this;if(gl.isContextLost())return
-  scene.updateMatrixWorld();if(!cam.parent)cam.updateMatrixWorld()
+  if(!cam.parent)cam.updateMatrixWorld()
   scene.onBeforeRender(this,scene,cam);this.drawn=this.triangles=0
   const {width,height}=this.domElement,lens=new Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),see=frustum(lens),eye=new Vector3().setFromMatrixPosition(cam.matrixWorld),solid=[],clear=[],all=[],lamps=[];let sun,sky
-  scene.traverseVisible(o=>{
+  // Everything is put in its place on the way. What is hidden, or `asleep` because it is drawn as part of something bigger, is passed over.
+  const visit=o=>{
+   if(!o.visible||o.asleep)return
+   o.place()
    if(o.isLight)o.isHemisphereLight?sky=o:o.isDirectionalLight?sun=o:o.intensity&&lamps.push(o)
    else if(o.material&&o.layers.test(cam.layers)){
-    all.push(o);if(o.frustumCulled&&!see(o))return
-    o.far=tmpV.setFromMatrixPosition(o.matrixWorld).distanceTo(eye);(o.material.transparent?clear:solid).push(o)
+    all.push(o);if(!o.frustumCulled||see(o)){o.far=tmpV.setFromMatrixPosition(o.matrixWorld).distanceTo(eye);(o.material.transparent?clear:solid).push(o)}
    }
-  })
+   for(const c of o.children)visit(c)
+  }
+  visit(scene)
   this.wide=!!sun?.shades[1].reach
   sun?.shades.forEach((s,i)=>{if(s.reach&&(s.stale||this.fresh||!this.shades[i])){this.dim(sun.way,s,i,all);s.stale=false}});this.fresh=false
   // Light arrives as an amount of energy, and a matt surface sends back one part in pi of it.
