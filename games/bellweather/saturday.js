@@ -21,7 +21,7 @@ const clockwork=tone=>{
 export const rooms=[
  {name:'The harbour',part:'Chapter V',open:true,angle:.5,shown:'oven',needs:'oven',locked:'Not yet. The bread comes first.',sky:D=>D.shadow?'evening':'low',bed:['lowpass',520,.5,.05],tick:gulls,
   arrive:[[titled('Chapter V','Low Water'),'Saturday. The tide has gone out further than anyone remembers. Nils has found three of his own anchors.<br><br>He is standing beside a boat that is lying on its side.'],['Low Water','“The Friday boat’s still out there,” he says. “She got as far as our fog yesterday and stopped. The channel has moved, so she can’t come in. I can’t go and fetch her, because of those.”<br><br>He means his ropes.','Go down to the sand']]},
- {name:'The light',part:'Chapter V',angle:.75,props:['floor'],wall:0xc99287,exits:[HARBOUR],shown:'ropes',needs:'ropes',locked:'Nobody climbs the Hill until the boat is afloat.',sky:'evening',bed:['lowpass',240,.6,.03],tick:clockwork,
+ {name:'The light',part:'Chapter V',round:true,angle:.75,props:['floor'],wall:0xc99287,exits:[HARBOUR],shown:'ropes',needs:'ropes',locked:'Nobody climbs the Hill until the boat is afloat.',sky:'evening',bed:['lowpass',240,.6,.03],tick:clockwork,
   arrive:[[titled('On the Hill','The light'),'“Three hundred and sixty-five weeks,” says Edda. “One whole year, made entirely of Thursdays. I have been over it twice. Sit down. Don’t touch that.”','Sit down']]}
 ]
 export const chapters=[{name:'Chapter V',title:'Low Water',list:ids}]
@@ -306,9 +306,8 @@ export function build(k){
  const shaft=flat(sweep,new T.ConeGeometry(1,1,40,1,true).translate(0,-.5,0).rotateX(-pi/2),0xffd98a,.16);shaft.material.blending=T.AdditiveBlending
 
  // ── Edda's dome ──
- // While this room is on show the engine's four square walls give way to a round vault.
+ // A round vault instead of the engine's four square walls.
  const [west,north,south,east]=k.walls(dome),R=4*Math.SQRT2,RIM=.96,SILL=.42,plum=0x54375a,night=0x2c3563,copper=0xc4703c
- for(const g of [west,north,south,east])for(const o of g.parent.children)if(o.isMesh)Object.defineProperty(o,'visible',{get:()=>!g.visible,set(){}})
  // A point on the vault in a wall's own measure: a is the way round, e the way up.
  const vault=(a,e,r=R)=>[r*cos(e)*sin(a),.5+r*sin(e),4-r*cos(e)*cos(a)],low2=a=>Math.acos(min(1,Math.SQRT1_2/cos(a)))
  const quad=(a,b,c,d)=>[[a,b,c],[a,c,d]]
@@ -339,7 +338,7 @@ export function build(k){
  }
  bay(west,1,south,north);bay(north,-1,west,east);bay(south,0,east,west);bay(east,0,north,south)
  // The usual sign over the door is wider than a round wall is up there, so this one hangs from the rim.
- {const sign=north.parent.children.find(g=>g.isGroup&&g.position.y===3.99),g=group(north,1.65,4.6,1.21);let up=true;Object.defineProperty(sign,'visible',{get:()=>up&&!north.visible,set:v=>{up=v}})
+ {const g=group(north,1.65,4.6,1.21)
  box(g,C.gold,0,0,0,1.76,.42,.05);plate(g,'THE HARBOUR',0,0,.03,1.68,.34,false,'#1f3b4d','#fbf1da');for(const j of [-1,1])rod(g,C.gold,[j*.7,.2,0],[0,.52,0],.022)}
  // Gold stars on the inside of the vault, and a moon out in the gap.
  const heavens=[[-28,46,.13],[-18,50,.09],[-8,49,.12],[6,51,.08],[16,48,.13],[26,40,.09],[32,50,.11],[-37,34,.1],[-41,15,.12],[-34,51,.08],[33,31,.1],[38,40,.08],[-24,38,.07],[-32,25,.08]]

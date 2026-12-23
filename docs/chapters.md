@@ -24,7 +24,7 @@ Panels have a few ready-made blocks: `<div class="marks10"><b>3</b><b>1</b></div
 Lists: `ids` (puzzles in order), `rooms`, `chapters` `[{name,title,list}]`, `said` (optional). Function: `evidence(id)` returns HTML for a solved puzzle.
 
 **rooms** `{name, part, open, angle, shown, needs, locked, props, wall, exits, sky, bed, tick, arrive}`
-- `open` true for an island in the open air. Otherwise the room gets walls, and `props` picks from `'floor','win','rug'`, `wall` a colour name, `exits` `[n]` where its arched door leads. That door is on the right-hand far wall.
+- `open` true for an island in the open air. Otherwise the room gets walls, and `props` picks from `'floor','win','rug'`, `wall` a colour name, `exits` `[n]` where its arched door leads. That door is on the right-hand far wall. A room with `round:true` brings its own walls and its own sign over the door, as the light does.
 - `angle` starting turn in radians. `shown` and `needs` are puzzle ids: when a doorway label appears, and when it opens. `locked` is said when it does not.
 - `sky` one of `morning low evening spare night`, or a function of the solved map. `bed` `[filter, Hz, Q, level]` for the background sound.
 - `arrive` panels for the first visit, in the same form as a scene.

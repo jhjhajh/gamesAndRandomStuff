@@ -1198,6 +1198,7 @@ function go(i){
  for(const p of passages)p.visible=i<8
  hung.forEach((walls,j)=>walls.forEach(g=>g.visible=j===i))
  for(const wall of [right,south,east])wall.children[0].material=left.children[0].material
+ for(const m of flatWalls)m.visible=!place?.round
  markDoors()
  $('h1').textContent=rooms[i]
  sounds.room(i)
@@ -1904,6 +1905,8 @@ const worldGroup=group()
 for(let obj of [...scene.children])if(obj!==board&&obj!==worldGroup&&!obj.isLight)worldGroup.add(obj)
 batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,...passages,...hung.flat(),floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot,cornerPot],[sidePot,cornerPot,...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,...[left,right,south,east].map(w=>w.children[0]),...doors.map(d=>d.way)])
 {const own=bird.children.at(-1),body=new T.Mesh(own.geometry,own.material);body.castShadow=true;body.raycast=()=>{};pal.add(body);pal.name='pal';pal.userData.who=bird.userData.who='Mica';pal.scale.setScalar(.64);box(pal,teal,0,.76,0,.95,1.6,.95).layers.set(1)}
+// A round room has walls and a door sign of its own.
+const flatWalls=[left,right,south,east].flatMap(w=>w.children.filter(o=>o.isMesh))
 // Once the secret letter is answered, Mica wears the blue feather that was behind the stamp.
 const feathers=[bird,pal].map(p=>{const g=group(p,.3,1.42,-.05);g.rotation.z=-.5;ball(g,0x58b7e8,0,.2,0,.055,.24,.09);g.userData={own:true,mend:'feather'};return g})
 targets.pal=[pal,0,.7,0,0,.2,2.6];points.push(mark(pal,'pal',0,1.75,0));people.push(bird,pal)
@@ -1953,7 +1956,7 @@ function paintDoors(ease,now){
 function markDoors(){
  wayfind()
  plates.forEach((m,n)=>{
-  const to=n>2?0:exits[state.room][n];m.parent.visible=to!==undefined&&!(passages[n-1]&&!passages[n-1].visible)
+  const to=n>2?0:exits[state.room][n];m.parent.visible=to!==undefined&&!info()?.round&&!(passages[n-1]&&!passages[n-1].visible)
   if(to!==undefined)m.material=plateArt[to]??=new T.MeshBasicMaterial({map:paint(c=>{fill(c,'#fbf1da');caption(c,rooms[to].replace('Front garden','Garden').toUpperCase(),'#1f3b4d',74)},2.15/.4)})
  })
  emblems.forEach((m,n)=>{
