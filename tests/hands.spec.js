@@ -169,6 +169,20 @@ test('furniture with nothing to hide still answers',async({page,baseURL},info)=>
   await expect(page.locator('dialog')).toBeHidden()
 })
 
+test('a book gives when it is touched, and the page stays open',async({page,baseURL},info)=>{
+  const g=driver(page,info)
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await seed(page,{room:4,done:{mail:true,enter:true,photos:true,pipes:true,music:true,train:true}})
+  await page.goto(baseURL);await g.look('Bookshelf')
+  await expect(g.note).toContainText('Maintenance log')
+  const p=await page.evaluate(()=>window.bellweather.locate('book1'))
+  await g.at(p.x,p.y)
+  // Asked in the same breath, because the book stands still again after half a second.
+  expect(await page.evaluate(()=>window.bellweather.shaking())).toBe(1)
+  await g.idle();expect(await g.where()).toMatchObject({focus:'shelf'})
+  await expect(g.note).toContainText('Maintenance log')
+})
+
 // The first thing anyone sees, and every room after it, must not be cut off by the window.
 const windows=[[1440,900],[1333,636],[1000,477],[844,390],[820,1180],[600,900],[390,844],[360,640],[320,568]]
 test('every room fits the window',async({page,baseURL},info)=>{

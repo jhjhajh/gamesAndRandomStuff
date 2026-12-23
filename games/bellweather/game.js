@@ -115,10 +115,10 @@ box(shelf,dark,0,1.71,-.32,2.48,3.38,.1)
 for(let x of [-1.23,1.23])box(shelf,wood,x,1.72,0,.14,3.4,.84)
 for(let y of [.19,.99,1.79,2.59,3.39]){box(shelf,wood,0,y,0,2.62,.13,.89);box(shelf,oak,0,y+.06,0,2.67,.055,.92)}
 for(let j of [0,1,3])for(let i=0;i<10;i++)book(shelf,-1+i*.22,.28+j*.8,.09,Math.floor(rand()*5),.195,.41+rand()*.25)
-let books=[]
-for(let i=0;i<4;i++){let b=book(shelf,-.82+i*.54,1.88,.11,i,.4,.58);b.name='book'+i;books.push(b);art(b,0,.29,.218,.26,.26,c=>{fill(c,'#172945');symbol(c,['star','circle','up','diamond'][i],50,50,58,'#ffe5ab')})}
-pot(shelf,-.73,3.48,0,.41)
-let globe=group(shelf,.46,3.53,0)
+// Four volumes of one log. They carry the same clock, because four different marks would look like a code.
+for(let i=0;i<4;i++){const b=can(book(shelf,-.82+i*.54,1.88,.11,i,.4,.58),'wood',.07);b.name='book'+i;art(b,0,.29,.218,.26,.26,c=>{fill(c,'#172945');symbol(c,'circle',50,50,66,'#ffe5ab');symbol(c,'circle',50,50,52,'#172945');line(c,'#ffe5ab',5,50,50,50,34);line(c,'#ffe5ab',5,50,50,62,50)})}
+can(pot(shelf,-.73,3.48,0,.41),'leaf',.06)
+const globe=can(group(shelf,.46,3.53,0),'metal',.12)
 cyl(globe,gold,0,.04,0,.26,.08);ball(globe,0x339995,0,.43,0,.37)
 mesh(globe,new T.TorusGeometry(.43,.027,8,42),gold,0,.43,0)
 for(let i=0;i<11;i++)ball(globe,0xb5c273,.335*cos(i*2.4),.41+.14*sin(i),.335*sin(i*2.4),.087,.124,.08)
@@ -1622,7 +1622,7 @@ function shake(now){
 let misses=0
 function missed(){tone(150,.05,0,.03);if(++misses%4===0)say(focus?'Press Back, or zoom out, to step away.':'Drag to look around. Tap anything you want to see up close.',3600)}
 canvas.onpointercancel=()=>{fingers.clear();letGo();dirty=true}
-canvas.onpointerup=e=>{fingers.delete(e.pointerId);if(dlg.open)return letGo();let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);if(drag?.m&&!focus&&!view)rest();drag=null;dirty=true;drop();if(click){let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');const free=!k&&!view&&!show&&!arrival;if(free&&poke(e.clientX,e.clientY)){ripple(e.clientX,e.clientY,true);return}ripple(e.clientX,e.clientY,!!k);if(free&&focus&&sight(e.clientX,e.clientY))return missed();if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
+canvas.onpointerup=e=>{fingers.delete(e.pointerId);if(dlg.open)return letGo();let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);if(drag?.m&&!focus&&!view)rest();drag=null;dirty=true;drop();if(click){let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');const free=!k&&!view&&!show&&!arrival;if(free&&poke(e.clientX,e.clientY)){ripple(e.clientX,e.clientY,true);return}ripple(e.clientX,e.clientY,!!k);if(free&&focus&&sight(e.clientX,e.clientY))return missed();if(k){clickFeedback(e.clientX,e.clientY);if(focus&&!view&&own(k))poke(e.clientX,e.clientY)}tap(k)}}
 // A phone gives a finger's near miss to the closest button. Beside a label, what lies under the finger is what was meant.
 let stray=false
 $('#destinations').addEventListener('pointerdown',e=>{
