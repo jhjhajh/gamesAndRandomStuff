@@ -7,10 +7,21 @@ import {stakes,rocks,around,count,buoys,mark,channelOk,rings,ropes,swap,crossing
 export {fresh}
 export const HARBOUR=15,DOME=16
 export const ids=['buoys','ropes','stars','shadow']
+// Small sounds, about once a second: gulls, a horn out in the fog until she is in, and the lamp's clockwork.
+let beat=0,done={}
+const gulls=tone=>{
+ if(++beat%11===3)for(const k of [0,1,2])if(k<2||beat%2){tone(1240,.09,k*.34,.01);tone(1060,.17,k*.34+.08,.012)}
+ if(beat%17===9){if(done.shadow){tone(1568,.3,0,.007);tone(1865,.25,.3,.005)}else{tone(139,1.8,0,.03);tone(175,1.8,0,.02)}}
+}
+const clockwork=tone=>{
+ beat++
+ if(!done.shadow)tone(beat%2?1480:1180,.025,0,.007)
+ else if(beat%3===1){tone(98,.12,0,.03);tone(147,.1,.14,.018)}
+}
 export const rooms=[
- {name:'The harbour',part:'Chapter V',open:true,angle:.5,shown:'oven',needs:'oven',locked:'Not yet. The bread comes first.',sky:D=>D.shadow?'evening':'low',bed:['lowpass',520,.5,.05],
+ {name:'The harbour',part:'Chapter V',open:true,angle:.5,shown:'oven',needs:'oven',locked:'Not yet. The bread comes first.',sky:D=>D.shadow?'evening':'low',bed:['lowpass',520,.5,.05],tick:gulls,
   arrive:[[titled('Chapter V','Low Water'),'Saturday. The tide has gone out further than anyone remembers. Nils has found three of his own anchors.<br><br>He is standing beside a boat that is lying on its side. “The Friday boat’s still out there,” he says. “She got as far as our fog yesterday and stopped. The channel has moved, so she can’t come in. I can’t go and fetch her, because of those.”<br><br>He means his ropes.','Go down to the sand']]},
- {name:'The light',part:'Chapter V',angle:.75,props:['floor'],wall:0xc99287,exits:[HARBOUR],shown:'ropes',needs:'ropes',locked:'Nobody climbs the Hill until the boat is afloat.',sky:'evening',bed:['lowpass',240,.6,.03],
+ {name:'The light',part:'Chapter V',angle:.75,props:['floor'],wall:0xc99287,exits:[HARBOUR],shown:'ropes',needs:'ropes',locked:'Nobody climbs the Hill until the boat is afloat.',sky:'evening',bed:['lowpass',240,.6,.03],tick:clockwork,
   arrive:[[titled('On the Hill','The light'),'“Three hundred and sixty-five weeks,” says Edda. “One whole year, made entirely of Thursdays. I have been over it twice. Sit down. Don’t touch that.”','Sit down']]}
 ]
 export const chapters=[{name:'Chapter V',title:'Low Water',list:ids}]
@@ -96,6 +107,7 @@ export function build(k){
  const V=T.Vector3,each=(n,f)=>Array.from({length:n},(_,i)=>f(i))
  // Triangles from a list of corners. One mesh for each colour.
  const cut=list=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(list.flat(2),3));g.computeVertexNormals();return g},facets=(p,col,list)=>mesh(p,cut(list),col,0,0,0)
+ const tube=(p,col,pts,r)=>mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(v=>new V(...v))),pts.length*2,r,6),col,0,0,0)
  const smooth=(a,b,v)=>{const t=max(0,min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
 
  // The harbour bed: a trench with water left in it, a low berth along the quay, and ribbed sand.
@@ -157,6 +169,8 @@ export function build(k){
  box(shed,C.cream,.38,.78,.54,.52,.5,.05);box(shed,C.light,.38,.78,.57,.42,.4,.02);box(shed,C.cream,.38,.78,.585,.42,.04,.02);box(shed,C.cream,.38,.78,.585,.04,.4,.02)
  const anchor=(p,x,y,z,s,turn=0,lean=0,col=iron)=>{const g=group(p,x,y,z,turn);g.rotation.order='YXZ';g.rotation.z=lean;g.scale.setScalar(s);box(g,col,0,.6,0,.1,1.1,.1);mesh(g,new T.TorusGeometry(.13,.035,6,14),col,0,1.27,0);rod(g,col,[0,1.02,-.34],[0,1.02,.34],.045);const m=mesh(g,new T.TorusGeometry(.5,.06,6,12,pi*.8),col,0,.56,0);m.rotation.z=pi*1.1;for(const j of [-1,1])mesh(g,new T.ConeGeometry(.15,.3,4),col,j*.49,.5,0).rotation.z=-j*.5;return g}
  box(shed,C.wood,0,1.27,.73,.66,.6,.06);box(shed,C.cream,0,1.27,.765,.58,.52,.02);anchor(shed,0,1.07,.79,.3,0,0,C.navy)
+ box(shed,C.cream,.3,.82,-.54,.56,.5,.05);box(shed,C.light,.3,.82,-.57,.46,.4,.02);box(shed,C.cream,.3,.82,-.585,.04,.4,.02);box(shed,C.cream,.3,.82,-.585,.46,.04,.02)
+ rod(shed,C.oak,[-.5,1.22,-.58],[-.5,.42,-.58],.015);for(const j of [0,1,2,3])ball(shed,[C.gold,C.red,C.cream,C.red][j],-.5,1.12-j*.21,-.61,.1)
  const steps=group(quay,3.52,0,.02,0,'to16')
  each(4,i=>box(steps,[0xcfc2a7,0xb5a894][i%2],0,(i+1)*.12,-.07-i*.15,1.16,(i+1)*.24,1.34-i*.3))
  for(const x of [-.5,.5]){box(steps,C.wood,x,1.62,-.55,.1,1.5,.1);rod(steps,C.oak,[x,.62,.62],[x,1.62,-.5],.035);box(steps,C.wood,x,.42,.62,.07,.5,.07)}
@@ -169,7 +183,7 @@ export function build(k){
  cyl(quay,C.wood,2.78,.32,-.42,.23,.62,.2,14);for(const y of [.14,.5])cyl(quay,C.navy,2.78,y,-.42,.235,.05,.235,14)
 
  // Nils's boat, lying on the sand until the ropes come clear.
- const boat=keep(group(harbour,1.7,0,-.95,-.75)),heel=keep(group(boat))
+ const boat=keep(group(harbour,1.59,.04,-.48,-.6)),heel=keep(group(boat));heel.rotation.x=-1.02
  const rib=hull(heel,3.8,1.5,1.05,[C.red,C.red,C.cream,0x2f7f78,C.oak,C.oak,plank])
  box(heel,C.cream,.3,1.28,0,1.05,.62,.86);box(heel,C.oak,.3,1.62,0,1.2,.08,1.02)
  for(const s of [-1,1]){disk(heel,C.gold,.12,1.34,s*.44,.15,.04);disk(heel,C.navy,.12,1.34,s*.45,.1,.05);box(heel,C.navy,.56,1.36,s*.44,.3,.22,.03)}
@@ -178,6 +192,11 @@ export function build(k){
  each(7,i=>ball(heel,C.cream,.78-i*.32,1.96+i*.02,0,.21,.13,.14))
  box(heel,C.wood,-1.86,.55,0,.12,.9,.07)
 
+ // Three of his ropes go right over her and down to the kerb of the slipway.
+ const tether=keep(group(harbour));for(const [x,to] of [[-.95,2.05],[.2,1.6],[1.1,3.5]]){
+  const r=rib(x/3.8+.5),over=[5,4,3,2,1].map(j=>heel.localToWorld(new V(r[j][0],r[j][1]+(j>3?.035:-.03),r[j][2]+(j>4?-.05:.05))).toArray()),[X,,Z]=over[4]
+  tube(tether,0xe6c48e,[...over,[(X+to)/2,.02,(Z+.74)/2],[to,.34,.74],[to+.1,.3,.8]],.05);cyl(tether,C.navy,to,.34,.76,.07,.14,.06,10)
+ }
  // The slipway, with seven iron rings let into it.
  const slip=group(harbour,2.35,.23,2.42,0,'ropes');slip.rotation.z=.085
  each(25,i=>box(slip,[0x72808b,0x66737f,0x7d8a94][(i*7+(i/5|0))%3],(i%5-2)*.72,-.25,((i/5|0)-2)*.65,.7,.5,.63))
@@ -223,11 +242,11 @@ export function build(k){
  // Sand things, and a few shallow pools that catch the sky.
  for(const [x,z,r,d,a] of [[.75,-1.72,.62,.3,.3],[-.75,-1.98,.5,.22,-.2],[3.5,-.95,.5,.3,1.2]]){const p=mesh(harbour,new T.CylinderGeometry(1,1,.012,11),0xa9cdd2,x,low+.018,z);p.scale.set(r,1,d);p.rotation.y=a}
  anchor(harbour,-.95,-.2,3.62,.85,.3,.55);anchor(harbour,-2.55,-.42,-2.28,.95,.3,-.24);anchor(quay,2.38,.02,.42,.55,-.4,.12)
- const nils=keep(friend(harbour,'Nils',3.45,-.3,.18))
+ const nils=keep(friend(harbour,'Nils',1.3,-.28,.12))
  const wreck=group(harbour,-3.2,.02,3.5,.35,'wreck');hits.push([wreck,-.1,.4,0,1.7,1,1.2])
  box(wreck,0x7a4a35,-.1,.2,-.05,1.7,.26,.26).rotation.y=.5;box(wreck,0x8a553c,.1,.4,.05,1.5,.22,.22).rotation.set(0,-.55,.12);box(wreck,C.steel,.1,.53,.05,1.6,.06,.07).rotation.set(0,-.55,.12)
  box(wreck,0x6f4231,-.62,.36,-.2,.24,.95,.24).rotation.set(.25,.5,.3)
- const tag=box(wreck,C.gold,.18,.42,.19,.34,.18,.02);tag.rotation.set(0,-.55,.12)
+ {const g=group(wreck,.26,.43,.3,-.55);g.rotation.z=.12;box(g,C.gold,0,0,-.012,.56,.22,.03);plate(g,'FRIDAY',0,0,.006,.48,.15,false,'#5b3416','#e5a145')}
  // A gull or two, and a crab with somewhere to be.
  const gull=(p,x,y,z,a)=>{const g=group(p,x,y,z,a);ball(g,0xfaf6ea,0,.13,0,.12,.11,.2);ball(g,0xfaf6ea,0,.27,.13,.08);for(const j of [-1,1])ball(g,0x9fb0b8,j*.09,.15,-.03,.05,.08,.19);box(g,0x44505e,0,.14,-.2,.1,.03,.12);const m=mesh(g,new T.ConeGeometry(.03,.1,5),C.gold,0,.26,.235);m.rotation.x=pi/2;return g}
  gull(quay,2.28,1.95,-.12,.5);gull(harbour,2.62-.02,1.52,-2.87,-.5)
@@ -265,7 +284,7 @@ export function build(k){
  for(const g of [west,north,south,east])for(const o of g.parent.children)if(o.isMesh)Object.defineProperty(o,'visible',{get:()=>!g.visible,set(){}})
  // A point on the vault in a wall's own measure: a is the way round, e the way up.
  const vault=(a,e,r=R)=>[r*cos(e)*sin(a),.5+r*sin(e),4-r*cos(e)*cos(a)],low2=a=>Math.acos(min(1,Math.SQRT1_2/cos(a)))
- const quad=(a,b,c,d)=>[[a,b,c],[a,c,d]],tube=(p,col,pts,r)=>mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(v=>new V(...v))),pts.length*2,r,6),col,0,0,0)
+ const quad=(a,b,c,d)=>[[a,b,c],[a,c,d]]
  const star4=(p,col,at,r,face)=>{const g=group(p,...at);facets(g,col,each(8,i=>{const q=j=>{const s=j%2?r*.3:r;return [s*sin(j*pi/4),s*cos(j*pi/4),0]};return [[0,0,r*.12],q(i+1),q(i)]}));if(face)g.lookAt(face);return g}
  const shells=[],shutters=[],seams=[],bay=(wall4,slit,before,after)=>{
   const g=keep(group(wall4));shells.push(g)
@@ -295,7 +314,7 @@ export function build(k){
  // Gold stars on the inside of the vault, and a moon out in the gap.
  const heavens=[[-28,46,.13],[-18,50,.09],[-8,49,.12],[6,51,.08],[16,48,.13],[26,40,.09],[32,50,.11],[-37,34,.1],[-41,15,.12],[-34,51,.08],[33,31,.1],[38,40,.08],[-24,38,.07],[-32,25,.08]]
  for(const [i,g] of shells.entries())for(const [a,e,r] of heavens)star4(g,C.light,vault((i%2?-a:a)*pi/180,e*pi/180,R-.05),r,g.localToWorld(new V(0,.5,4)))
- {const g=group(shells[0],...vault(.775,.5,R+.1));g.lookAt(g.getWorldPosition(new V).add(new V(5.9,5.2,6.3)));const o=new T.Shape;o.absarc(0,0,.3,-1.2,1.9);o.absarc(.13,.07,.24,2.2,-1.5,true);mesh(g,new T.ShapeGeometry(o,16),0xfff0c2,0,0,0);for(const [x,y,r] of [[-.16,.26,.05],[-.2,-.16,.06]])star4(g,0xfff0c2,[x,y,0],r)}
+ const moon=keep(group(shells[0]));{const g=group(moon,...vault(.775,.5,R+.1));g.lookAt(g.getWorldPosition(new V).add(new V(5.9,5.2,6.3)));const o=new T.Shape;o.absarc(0,0,.3,-1.2,1.9);o.absarc(.13,.07,.24,2.2,-1.5,true);mesh(g,new T.ShapeGeometry(o,16),0xfff0c2,0,0,0);for(const [x,y,r] of [[-.16,.26,.05],[-.2,-.16,.06]])star4(g,0xfff0c2,[x,y,0],r)}
 
  // The harbour lamp: a glass lantern as tall as a person, on a stand that turns.
  const Q=.0285,FROM=[1,1.12,0],WALL=-3.93,onWall=(x,y)=>[(x-49)*Q+.25,2.65-(y-53)*Q],toward=(f,x,y)=>{const [a,b]=onWall(x,y);return [FROM[0]+f*(WALL-FROM[0]),FROM[1]+f*(b-FROM[1]),-f*a]}
@@ -388,6 +407,8 @@ export function build(k){
  const sky=keep(group(globe,0,1.08,0));ball(sky,0x2f4a78,0,0,0,.46);each(12,i=>{const a=i*2.4,b=(i%5-2)*.42,v=[cos(b)*sin(a),sin(b),cos(b)*cos(a)];star4(sky,C.light,v.map(n=>n*.462),.06,sky.localToWorld(new V(...v).multiplyScalar(9)))})
  for(const [i,n] of [100,200,300,365].entries()){const g=group(dome,3.42,.035,1.1+i*.73),h=i<3?6:4;each(h,j=>{box(g,cloth[(i*2+(j>>1))%6],0,.06+j*.12,0,.62,.105,.48);box(g,C.cream,.012,.06+j*.12,0,.62,.07,.45)});const t=group(g,0,h*.12,0,-pi/2);box(t,C.wood,0,.03,0,.3,.05,.12);const f=group(t,0,.17,0);f.rotation.x=-.2;for(const q of [0,pi]){const m=plate(f,String(n),0,0,q?-.012:.012,.4,.22,false,'#6a2f2a','#fbf0d6');m.rotation.y=q}}
  const edda=keep(friend(dome,'Edda',-1.95,.03,2.45));edda.rotation.y=.95
+ {const g=group(dome,-.25,.03,2.65,-2.2);box(g,0x2f7f78,0,.32,0,.86,.26,.8);box(g,0x3a918a,0,.49,.05,.6,.12,.66);box(g,0x2f7f78,0,.78,-.35,.86,.8,.18).rotation.x=-.12;for(const j of [-1,1]){box(g,0x276d67,j*.4,.52,.02,.18,.34,.8);disk(g,C.gold,j*.4,.58,.43,.07,.03);for(const q of [-1,1])cyl(g,C.wood,j*.34,.1,q*.3,.05,.2,.04,8)}ball(g,C.gold,0,.62,-.2,.24,.17,.1)}
+ {const g=group(dome,-2.55,.03,-3.2);cyl(g,0xb5793f,0,.26,0,.3,.52,.23,12);cyl(g,C.wood,0,.5,0,.32,.06,.32,12);for(const [x,z,l,c] of [[-.12,.05,.55,C.cream],[.1,.1,.42,0xecd9ae],[.02,-.13,.66,C.cream],[.14,-.06,.5,0xecd9ae]]){const r=group(g,x,.42,z);r.rotation.set(z*1.4,0,-x*1.4);cyl(r,c,0,l/2,0,.065,l,.065,10);cyl(r,C.red,0,l*.62,0,.07,.04,.07,10)}}
 
  k.batch(T,[harbour,dome,west,north,south,east,...moving.filter(g=>g.isGroup)],moving)
  for(const [g,...at] of hits)box(g,C.gold,...at).layers.set(1)
@@ -417,9 +438,9 @@ export function build(k){
   ripples.position.x=.12*sin(sway*.5)
   const roll=-1.02*(1-up)+rock+swell*2;heel.rotation.x=roll
   let lowest=9;if(up<1)for(let i=0;i<=8;i++)for(const [,y,z] of rib(i/8).slice(0,6))for(const j of [-1,1])lowest=min(lowest,y*cos(roll)-j*z*sin(roll))
-  boat.position.set(1.7+.75*up,up<1?max(low-.02-lowest,(tide.position.y-.53)*up+(low-.02-lowest)*(1-up)):tide.position.y-.53+swell,-.95-.1*up);boat.rotation.y=-.75+.5*up
-  {const hop=film==='ropes'?smooth(.7,.9,reel):free,A=[3.45,-.3,.18],B=[1.32,.36,-1.16];nils.position.set(...A.map((v,i)=>v+(B[i]-v)*hop+(i===1?1.3*sin(pi*hop):0)));nils.rotation.y=.2+.5*hop;if(up===1&&hop===1)nils.position.y+=swell}
-  cabin.visible=free>.9;beacon.emissiveIntensity=D.buoys?.9:0
+  boat.position.set(1.59+.86*up,up<1?max(low-.02-lowest,(tide.position.y-.53)*up+(low-.02-lowest)*(1-up)):tide.position.y-.53+swell,-.48-.57*up);boat.rotation.y=-.6+.35*up
+  {const hop=film==='ropes'?smooth(.7,.9,reel):free,A=[1.3,-.28,.12],B=[1.32,.36,-1.16];nils.position.set(...A.map((v,i)=>v+(B[i]-v)*hop+(i===1?1.3*sin(pi*hop):0)));nils.rotation.y=.2+.5*hop;if(up===1&&hop===1)nils.position.y+=swell}
+  cabin.visible=free>.9;tether.visible=!free;beacon.emissiveIntensity=D.buoys?.9:0;beacon.color.setHex(D.buoys?0xffe9a0:C.gold)
   if(film==='ropes')reshade()
   // The channel: buoys fly from the plank to their squares and back.
   channel.position.y=tide.position.y;net.visible=!D.ropes
@@ -467,6 +488,7 @@ export function build(k){
   if(ring.visible){const [x,y]=spot(path.at(-1));ring.position.set(ease(ring.position.x,x),ease(ring.position.y,y),.14)}
   barrel.rotation.x=heavy(ease,barrel.rotation.x,D.stars?1.12:-.16,.35)
   for(const g of shutters){g.rotation.y=heavy(ease,g.rotation.y,D.stars?g.userData.way*pi/17:0,.25);g.visible=Math.abs(g.rotation.y)<pi/17.1}
+  moon.visible=shutters[0].rotation.y!==0
   // The brass and its shadow turn together, always the shorter way round.
   const a=D.shadow?[0,0,0]:pieces.shadow||fresh.shadow()
   a.forEach((v,n)=>{
@@ -538,7 +560,7 @@ export function build(k){
    }}
   },
   paint(ease,now,s){
-   again=s.again;if(s.D.stars)still.add('north');else still.delete('north')
+   again=s.again;done=s.D;if(s.D.stars)still.add('north');else still.delete('north')
    // After the film the harbour stays in view behind the words, until the last page is closed.
    if(s.room===HARBOUR||abroad&&!film&&!dialog.open)abroad=false
    const away=s.room===DOME&&abroad
