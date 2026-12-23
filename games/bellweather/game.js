@@ -100,6 +100,7 @@ function pot(p,x,y,z,s){
 }
 // The left pot stands in front of the tower bells, so it steps aside for that close-up.
 const sidePot=pot(left,-3.18,0,.68,.88),cornerPot=pot(right,3.4,0,.71,.72)
+for(const g of [sidePot,cornerPot])g.userData.poke={sound:'leaf',turn:.06}
 const shelf=group(right,-2.37,0,.55,0,'shelf')
 box(shelf,dark,0,1.71,-.32,2.48,3.38,.1)
 for(let x of [-1.23,1.23])box(shelf,wood,x,1.72,0,.14,3.4,.84)
@@ -231,7 +232,7 @@ function frameLoop(now=performance.now()){
  if(state.room===4)mirror.visible=focus?.id!=='drawers'
  bed.visible=focus?.id!=='music'
  hall.visible=state.room===1&&focus?.id!=='photos'
- paintParts(ease,now);paintTower(ease,now);paintJourney(ease,now)
+ paintParts(ease,now);paintTower(ease,now);paintJourney(ease,now);shake(now)
  // Once the day is mended the wall clock keeps the player's own time.
  {const d=new Date;hand.rotation.z=ease(hand.rotation.z,D.name?-(d.getHours()%12+d.getMinutes()/60)*pi/6:D.final?-3:0);if(D.name)minHand.rotation.z=-d.getMinutes()*pi/30}
  duskSky.visible=!!state.dusk&&!D.name
@@ -1099,11 +1100,41 @@ function tap(id){
  const room=leads(id)
  return room===undefined?approach(real(id)):travel(room)
 }
+// Furniture with nothing to hide still answers. It gives a sound and a small shake.
+const noises={
+ wood:[[196,.09],[131,.08,.03]],glass:[[1568,.3,0,.03],[2093,.22,.05,.02]],metal:[[784,.5,0,.05],[1175,.35,.01,.03]],cloth:[[110,.13,0,.05]],
+ plates:[[1760,.14,0,.025],[1976,.12,.06,.025],[1661,.16,.13,.025]],toy:[[523,.12,0,.05],[784,.18,.1,.05]],fire:[[92,.1,0,.05],[165,.05,.09,.04],[78,.1,.17,.05]],
+ hum:[[98,.5,0,.05],[147,.5,0,.03]],weight:[[147,1.1,0,.06],[220,.8,0,.03]],horn:[[147,.7,0,.05],[220,.7,.02,.04],[294,.5,.05,.02]],cogs:[0,1,2,3].map(i=>[330-i*18,.05,i*.09,.05]),leaf:[[349,.05,0,.02],[415,.05,.05,.02],[370,.05,.1,.02]]
+}
+let shaken=[],shookAt=0
+function loose(x,y){
+ ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},cam)
+ let o=ray.intersectObjects(pickable,false).find(hit=>!hit.object.material.transparent)?.object
+ while(o&&!o.userData.poke)o=o.parent
+ return o
+}
+function poke(x,y){
+ const o=loose(x,y);if(!o)return false
+ const {sound,mates}=o.userData.poke
+ shake(Infinity)
+ shaken=(mates||[o]).map(g=>({g,rest:g.rotation.z}));shookAt=performance.now();dirty=true
+ if(sound==='piano')for(const f of [1,2])tone([262,294,330,392,440,523][Math.floor(Math.random()*6)]*f,1.1/f,0,.06/f**2)
+ else if(sound==='radio')for(let i=0;i<7;i++)tone(300+Math.random()*1500,.05,i*.05,.02)
+ else for(const [f,d,lag=0,volume=.06] of noises[sound])tone(f,d,lag,volume)
+ return true
+}
+function shake(now){
+ if(!shaken.length)return
+ const t=Math.min(1,(now-shookAt)/560)
+ for(const {g,rest} of shaken){const {turn,step}=g.userData.poke;g.rotation.z=rest+(step?step*(1-(1-(reduce?1:t))**3):reduce?0:turn*sin(t*22)*(1-t)**2)}
+ if(t<1)dirty=true
+ else shaken=[]
+}
 // Tapping plain wall is part of looking. Only a run of misses earns a word of advice.
 let misses=0
 function missed(){tone(150,.05,0,.03);if(++misses%4===0)say('Drag to look around. Tap anything you want to see up close.',3600)}
 canvas.onpointercancel=()=>{fingers.clear();drag=null;dirty=true}
-canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);drag=null;dirty=true;if(click){let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');ripple(e.clientX,e.clientY,!!k);if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
+canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);drag=null;dirty=true;if(click){let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');if(!k&&!view&&!show&&!arrival&&poke(e.clientX,e.clientY)){ripple(e.clientX,e.clientY,true);return}ripple(e.clientX,e.clientY,!!k);if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
 function turned(){if(!state.turned){state.turned=true;save()}document.body?.classList?.remove('coach')}
 function rotate(i){if(view)return closeBoard();turned();if(focus){focus.yaw=targets[focus.id][4]+i*.56;dirty=true;return}cameraMoving();angle+=i*pi/2;dirty=true;tone(180,.21)}
 document.querySelectorAll('.turn').forEach((b,i)=>b.onclick=()=>rotate(i?1:-1))
@@ -1914,6 +1945,7 @@ if(window.__BW_TEST__)window.bellweather={
   return null
  },
  means:pointed,
+ pokes:(x,y)=>{const o=loose(x,y);return o&&o.userData.poke.sound+o.id},shaking:()=>shaken.length,
  knows:name=>Object.values(targetNames).includes(name.replace(/, (locked|done)$/,''))||rooms.includes(name.replace(/, locked$/,'')),
  // Where each room leads once the given puzzles are solved: by what stands in it, and by its labels.
  roads:done=>{
