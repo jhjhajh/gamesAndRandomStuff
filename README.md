@@ -123,7 +123,7 @@ Upload the contents of dist/ under /games/ on your host. Link to /games/ for the
   style="width:100%;height:90dvh;border:0" allowfullscreen></iframe>
 ```
 
-For a custom layout, fetch /games/games.json. Each entry has a title, description, inline cover image, relative file name and public URL. Use file for self-hosted games or url for the published version. Use a modern browser with DecompressionStream support. The standalone file needs inline scripts and styles, plus data URLs for images and fonts.
+For a custom layout, fetch /games/games.json. Each entry has a title, description, inline cover image, relative file name and public URL. Use file for self-hosted games or url for the published version. Use a modern browser with DecompressionStream support. The standalone file needs inline scripts and styles, plus data URLs for images and fonts. It carries its own Content-Security-Policy: only the scripts it was built with can run, and it cannot ask the network for anything.
 
 Progress lives in browser storage on the game origin. A different browser or host starts separately. Players sharing a browser profile and origin share a save. With two tabs open, the older one never writes over the newer game and catches up as soon as it is used. The game requires no backend.
 

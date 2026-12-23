@@ -90,7 +90,7 @@ export function post(k,world,{D,state,fronts,pip,pal,bird,say,panel,save,tone,re
  })()
 
  // ── Regulation ──
- const cap=group(pip.crown,.015,.46,-.01);cap.rotation.set(-.08,0,-.13)
+ const cap=group(pip.crown,.015,.46,-.01);cap.rotation.set(-.08,0,-.13);cap.visible=!!mail.cap
  cyl(cap,C.teal,0,.07,0,.13,.1,.17,14);cyl(cap,C.gold,0,.015,0,.172,.04,.172,14);box(cap,C.navy,0,.005,.17,.2,.025,.13);ball(cap,C.gold,0,.06,.155,.028);cap.userData.own=true;batch(T,[cap],[])
  function reward(){
   save();panel('Regulation','Six letters, seven years late. Nobody has complained.<br><br>Mica comes over the roofs with something teal. It is the spare cap. It is a size too small.<br><br>“It is regulation,” says Mica.',[['Put it on',redraw]])

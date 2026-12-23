@@ -33,7 +33,7 @@ async function picture(size,options,id){
     const {page,idle}=await open(options,room,order.slice(0,ahead?order.indexOf(ahead):order.length))
     for(let turn=0;turn<4;turn++){
       await hush(page);await page.screenshot({path:`screenshots/${size}-room${room}-${turn}.png`})
-      await page.keyboard.press('ArrowRight');await page.waitForTimeout(150);await idle()
+      await page.keyboard.press('e');await page.waitForTimeout(150);await idle()
     }
     await page.close();return
   }

@@ -48,6 +48,13 @@ test('two of the letters lie across the river, in sight and out of reach',async(
   await g.poke('paper','You cannot reach it from here');expect(await post(g)).toEqual({})
 })
 
+test('the cap is worn once it is earned and not before, indoors as well',async({page,baseURL},info)=>{
+  const g=driver(page,info),worn=()=>page.evaluate(()=>window.bellweather.pip.crown.children.some(o=>o.visible&&o.userData.own))
+  await seed(page,{room:1,done:{mail:true,enter:true}});await page.goto(baseURL);await g.idle();expect(await worn()).toBe(false)
+  await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('bellweather-1'));localStorage.setItem('bellweather-1',JSON.stringify({...s,post:{0:2,1:2,2:2,3:2,4:2,5:2,cap:1}}))})
+  await page.reload();await g.idle();expect(await worn()).toBe(true)
+})
+
 test('there is room for two on a bench, and walking on gets Pip up',async({page,baseURL},info)=>{
   const g=driver(page,info)
   await seed(page,{room:0,done:{mail:true,enter:true},post:{2:2}});await page.goto(baseURL);await g.idle()

@@ -1,8 +1,13 @@
 import {build,transform} from 'esbuild'
 import {gzipSync} from 'node:zlib'
+import {createHash} from 'node:crypto'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const games=JSON.parse(readFileSync('games.json'))
+// These pages carry everything they need, so the browser is told not to fetch anything for them,
+// and to run only the scripts that were put in here, known by their fingerprints.
+const sha=text=>`'sha256-${createHash('sha256').update(text).digest('base64')}'`
+const policy=(...rest)=>`<meta http-equiv="Content-Security-Policy" content="${["default-src 'none'",...rest,"base-uri 'none'","form-action 'none'"].join('; ')}">`
 mkdirSync('dist',{recursive:true})
 for (const game of games){
   const dir='games/'+game.slug+'/'
@@ -24,10 +29,10 @@ for (const game of games){
     document.body.append(script)
     script.remove()
   }catch(e){document.body.hidden=false;document.body.innerHTML='<p role="alert" style="position:fixed;inset:0;margin:auto;height:fit-content;max-width:19em;padding:24px;font-size:19px;line-height:1.5;text-align:center">This browser is too old for the game. Update it, or open this page in another one.</p>';console.error(e)}})()`
-  let html=read('index.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css.match(font).join('')+'</style>').replace('<body>','<body hidden>')
+  let html=read('index.html').replace('<meta charset="utf-8">',tag=>tag+'\n'+policy('script-src '+sha(loader)+' '+sha(outputFiles[0].text),"style-src 'unsafe-inline'",'img-src data:','font-src data:')).replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css.match(font).join('')+'</style>').replace('<body>','<body hidden>')
     .replace(/url\(([^()]+\.(webp|woff2))\)/g,(_,name,ext)=>'url(data:'+(ext==='webp'?'image/webp':'font/woff2')+';base64,'+readFileSync(dir+name).toString('base64')+')')
     .replace(tag,()=>'<script>'+loader+'</script>')
-  assert(html.includes(code)&&!/<(?:script|link|img) [^>]*(?:src|href)=/.test(html))
+  assert(html.includes(code)&&html.includes('Content-Security-Policy')&&!/<(?:script|link|img) [^>]*(?:src|href)=/.test(html))
   for(const f of game.licenses||[])html+='\n<!--'+read(f).replaceAll('--','—')+'-->'
   writeFileSync('dist/'+game.slug+'.html',html)
   const bytes=Buffer.byteLength(html),budget=game.budget||420000
@@ -45,6 +50,7 @@ const catalog=games.map(({title,slug,chapter,description,url,cover})=>{
 })
 writeFileSync('dist/games.json',JSON.stringify(catalog))
 writeFileSync('dist/index.html',`<!doctype html><html lang="en"><meta charset="utf-8">
+${policy("style-src 'unsafe-inline'",'img-src data:')}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Games by Jia Hui</title>
 <style>

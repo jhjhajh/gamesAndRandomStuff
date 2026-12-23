@@ -340,9 +340,10 @@ function redraw(now){
   // Leaves and branches in front of what is being looked at let it show through.
   const k=canvas.width/w,near=mechanism||eye,[x,y]=near?[(clear.l+clear.r)/2,(clear.t+clear.b)/2]:onto(pip.head.clone())
   // What hangs right in front of the camera cannot be made out, so a tap goes past it.
-  veiled=near?away*.62:walk?pip.near*.35:0
+  veiled=near?away*(near.veil??.62):walk?pip.near*.35:0
   world.common.hole=arrival?[0,0,0,0]:[x*k,canvas.height-y*k,near?veiled:pip.near-.9+.55*pip.tight,(near?Math.hypot(w,h)*2:h*(.21+pip.tight*1.4))*k]
  }else{
+  if(comingIn&&foot){comingIn=false;comeOut()}
   const key=[state.room,view,focus?.id,left.visible,right.visible,!!D.music,pal.visible&&Math.min(1,(now-landed)/520),pip.at.toArray().map(v=>v.toFixed(2)),pip.figure.visible].join('/')
   if(lastShadow!==key){sun.shades[0].stale=true;lastShadow=key}
  }
@@ -570,7 +571,7 @@ const acts=id=>!!id&&(!!targets[real(id)]||leads(id)!==undefined)
 // The part, or the thing, that belongs to the close-up already open.
 const own=id=>partKey.test(id)||real(id)===(view||focus?.id)
 // The solid thing that can be seen at a point. The invisible boxes round small things do not count.
-const contact=(x,y)=>ahead(x,y).find(({object:o})=>(o.userData.baked||!(o.layers.mask&2))&&!o.material.transparent),sight=(x,y)=>contact(x,y)?.object
+const firm=({object:o})=>(o.userData.baked||!(o.layers.mask&2))&&!o.material.transparent,contact=(x,y)=>ahead(x,y).find(firm),sight=(x,y)=>contact(x,y)?.object
 const aids=id=>!!links[view]?.includes(id)&&id in clues&&!games[id]
 const bulk=o=>o.userData.bulk??=new T.Box3().setFromObject(o).getSize(new V).length()
 // What a tap means: the thing under it, or else the nearest one within a finger's width.
@@ -947,8 +948,8 @@ const waits={dial:[['register'],'The hands are locked fast. The register comes f
 // Keep discoveries in older saves consistent with the revised mechanisms.
 const finds={light:'Illuminated ledger',film:'Dusk and dawn film'}
 for(const id of Object.keys(N)){
- if(games[id]&&D[id])N[id]=[finds[id]||games[id][0],games[id][5]]
- else if(clues[id])N[id]=clues[id].map(v=>typeof v==='function'?v(D):v)
+ if(Object.hasOwn(games,id)&&D[id])N[id]=[finds[id]||games[id][0],games[id][5]]
+ else if(Object.hasOwn(clues,id))N[id]=clues[id].map(v=>typeof v==='function'?v(D):v)
  else delete N[id]
 }
 // Two clues and the answer. Where to find each piece of evidence is the step before these.
@@ -1300,6 +1301,8 @@ const kit={
 const useful={...J.useful,timetable:'Tower clock',lectern:'Tower bells',chart:'Tower bells',address:'Postbox',rear:'Postbox',recipe:'Music box',quilt:'Model railway',chair:'Family album',light:'Desk drawers',ledger:'Standing mirror',reels:'Projector',clock:'Workshop',film:'Workshop',bird:'Postbox'}
 const foundAt={...J.foundAt,letters:1,atlas:2,window:3,shelf:4,frame:4,timetable:8,lectern:8,chart:8,address:0,rear:0,recipe:3,quilt:5,chair:2,light:4,ledger:4,reels:6,clock:1,film:6,bird:0}
 const solves={...J.solves,timetable:'dial',lectern:'register',chart:'register',address:'mail',bird:'mail',rear:'mail',quilt:'train',recipe:'music',ledger:'light',chair:'photos',light:'drawers',reels:'film',clock:'film',film:'final'}
+// Only things there are can be in the bag.
+state.items=[...new Set(state.items)].filter(k=>Object.hasOwn(kit,k))
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 48 48" class="tool">'+kit[k][2]+'</svg>'
 const picture=id=>'<svg aria-hidden="true" viewBox="0 0 48 48"><path d="'+motifs[id]+'"/></svg>'
 const held=k=>state.items.includes(k)
@@ -2134,6 +2137,7 @@ const cameBy=(from,i)=>{
 // Pip comes in by the door that leads back to where they were. After a cut in the story it is the usual spot.
 function arrived(from){
  const i=state.room,f=floorIn(i),stop=world.stops[i],alights=i===9&&from===10
+ comingIn=!wild(i)
  if(wild(i)&&i===from&&pip.floor===f&&world.room(pip.at.x,pip.at.z,i)===i)return
  const spot=!pip.floor&&wild(i)&&state.at,saved=spot&&f.stand(...f.nearest(spot[0],spot[1],spot[3]))!==null&&spot,back=i!==from&&(cameBy(from,i)||wild(from)&&!wild(i)&&doors.find(d=>inSight(d)&&wild(doorTo(d)??-1)))
  if(saved)pip.put(f,...saved)
@@ -2144,6 +2148,23 @@ function arrived(from){
  else if(stop)pip.put(f,...stop)
  else pip.put(f,1,1,Math.atan2(-1,-1),.5)
  pip.behind(alights?-.75:wild(i)&&!saved&&back?.way?back.view??(i&&i!==9?.5:-.6):pi);if(wild(i)){pip.pitch=.3;pip.step(.001,performance.now(),pip.az,true,true);district(pip.at.x,pip.at.z);remember()}
+}
+// Some doors open behind a cupboard or a table. Whoever comes in there walks on to the nearest place where they can be seen.
+let comingIn=false
+const peek=new T.Raycaster;peek.layers.enable(1)
+// Whether nothing hides Pip there, from the coat's hem to the hair, on the left and on the right.
+const inView=(x,z,y,room=1)=>{
+ const tilt=portrait()?.7:.51,eye=middle().addScaledVector(new V(sin(angle)*cos(tilt),sin(tilt),cos(angle)*cos(tilt)),30)
+ return [[-.2,.2],[.2,.2],[-.14,1.1],[.14,1.1]].every(([side,up])=>{side*=room;peek.from.set(x+side*cos(angle),y+up,z-side*sin(angle));peek.way.copy(eye).sub(peek.from).normalize();return !peek.intersectObjects(things()).some(firm)})
+}
+function comeOut(){
+ const {at,floor}=pip
+ if(!inView(at.x,at.z,at.y))for(let r=.3;r<3.6;r+=.3)for(let i=0;i<16;i++){
+  const x=at.x+r*sin(i*pi/8),z=at.z+r*cos(i*pi/8),y=floor.stand(x,z,at.y)
+  // What counts is where the walk really ends.
+  const end=y!==null&&inView(x,z,y)&&floor.route([at.x,at.z],[x,z],pip.foot,.1).path.at(-1)
+  if(end&&inView(...end)&&inView(...end,1.5)){pip.walk(end[0],end[1],null,.05);dirty=true;return}
+ }
 }
 // Where Pip stands is part of the save.
 function remember(){const {x,y,z}=pip.at;state.at=[x,z,pip.yaw,y].map(v=>+v.toFixed(2))}
@@ -2588,7 +2609,7 @@ evening.leaf.updateWorldMatrix(true,true);fitDoor({leaf:evening.leaf,to:10,turn:
 // The gate on the western footbridge has its bolt on the far side.
 fronts.push(...world.town.pets);world.town.pets=fronts
 const {wicket}=world.town;can(wicket.g,'wood',.012,(D,s)=>s.bolt?'It swings both ways now.':pip.at.z<wicket.z?unbolt():'It is bolted from the other side.');Object.assign(wicket.g.userData.poke,{name:'Gate',close:1.7});fronts.push(wicket.g)
-const lost=post({...make,batch,scene},world,{D,state,fronts,pip,pal,bird,say,panel,save:()=>{save();bag()},tone,redraw:()=>{dirty=true},idle:()=>onFoot()&&wild(state.room)&&!travelling&&msg.hidden})
+const lost=post({...make,batch,scene:world.wilds},world,{D,state,fronts,pip,pal,bird,say,panel,save:()=>{save();bag()},tone,redraw:()=>{dirty=true},idle:()=>onFoot()&&wild(state.room)&&!travelling&&msg.hidden})
 world.floor.solid([[wicket.x-.9,wicket.z],[wicket.x+.9,wicket.z]],wicket.y-.5,wicket.y+1.2,()=>!state.bolt,true)
 function paintWicket(ease){wicket.leaf.rotation.y=ease(wicket.leaf.rotation.y,state.bolt?1.75:0);wicket.bolt.position.x=ease(wicket.bolt.position.x,state.bolt?.95:1.2)}
 function unbolt(){state.bolt=true;tone(196,.07,0,.06);tone(147,.12,.12,.06);dirty=true;save();return 'You slide the bolt back. Now you can walk all the way round.'}
@@ -2601,6 +2622,8 @@ cyl(cabby,0x9a8f80,0,.02,0,.17,.3,.2,12);ball(cabby,0xe9b48c,0,.3,.05,.19,.21,.1
 for(const j of [-1,1])ball(cabby,navy,j*.07,.34,.225,.022)
 cyl(cabby,dark,0,.46,.05,.22,.12,.195,14);box(cabby,dark,0,.42,.26,.22,.03,.12)
 rod(waver,0x9a8f80,[0,-.05,0],[.16,.26,.06],.06);ball(waver,0xe9b48c,.18,.31,.07,.075)
+// The sun stands behind the engine, so he gets a little light of his own.
+cabby.traverse(o=>{if(o.isMesh){const c=o.material.color.getHex();o.material=new T.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.42})}})
 // A new game opens with the train. Its clock starts on the first drawn frame, so slow devices still see the whole ride.
 arrival=!state.started&&!state.done.mail&&!reduce
 function arrive(){
@@ -2868,7 +2891,7 @@ function toTheBridge(){
  const {at,yaw,tilt,width,clear}=here().signal
  focus={id:'levers',at:at.getWorldPosition(new V),yaw,tilt,width};updateMode();clear(false)
  for(const [f,k] of [[880,0],[1175,.12]])tone(f,.9,1.2+k,.05)
- play(2700,t=>clear(t>.42),()=>{go(12);ride(evening.stops.barn-evening.stops.bridge,0,5200,bridgeStart,'bridge',{at:new V(13.5,3.9,-23.4),yaw:.75,tilt:.13,width:9.5,lens:38})},true)
+ play(2700,t=>clear(t>.42),()=>{go(12);ride(evening.stops.barn-evening.stops.bridge,0,5200,bridgeStart,'bridge',{at:new V(13.5,3.9,-23.4),yaw:.75,tilt:.13,width:9.5,lens:38,veil:.3})},true)
 }
 function bridgeStart(){
  tell([[titled('Chapter III','Tomorrow'),'The rails stop at the water. It is raining, the bridge is down, and the engine faces the wrong way with nothing written on her side.<br><br>The driver climbs down. He is exactly as tall as you remember, which is wrong, because you have grown.<br><br>“Pip,” he says. “I’ve been trying to get you home on this train for seven years. I never once thought to ask you to help.”','Step down',{look:'driver'}]])
@@ -2877,7 +2900,7 @@ function crossing(){
  go(12);couple(here());world.weather('storm',true);whistle()
  shot={at:new V(26.5,3.6,-23.4),yaw:.7,tilt:.16,width:11,lens:38}
  play(6400,t=>{evening.put(evening.stops.bridge+t*t*46);if(t>.3)world.weather('morning')},()=>{
-  state.berth='start';go(0);ride(-56,0,6000,endName,'home',{at:new V(12.5,2.7,26.2),yaw:pi-.3,tilt:.12,width:7.6,lens:38})
+  state.berth='start';go(0);ride(-56,0,6000,endName,'home',{at:new V(10.2,2.6,26.6),yaw:pi+.58,tilt:.12,width:8.2,lens:38})
  })
 }
 function endName(){
@@ -2940,6 +2963,8 @@ if(window.__BW_TEST__)window.bellweather={
  film:name=>({wake:townWakes,arrive:trainArrives,ride:toTheBridge,cross:crossing})[name](),
  // Straight to a room the player could walk to by now. False if its door is still shut.
  visit:i=>!locked(i)&&(go(i),true),
+ // Which rooms with a roof can be walked into, by way of which place, and whether Pip can be seen there.
+ doors:()=>rooms.flatMap((_,i)=>barred(i)?[]:[...new Set(exits(i))].filter(j=>j!==undefined&&!wild(j)&&!barred(j)).map(j=>[i,j])),plain:()=>inView(...['x','z','y'].map(v=>pip.figure.position[v])),
  locate:screenPoint,
  // The same for something known by its name, and what a tap at a point would mean.
  find:name=>{
@@ -2984,6 +3009,7 @@ if(window.__BW_TEST__)window.bellweather={
   })
  },
  // Everything a tap could land on right now, with a point that reaches it, clear of its neighbours if there is one.
+ // Whole pixels, because that is all some browsers tell about a click.
  reach:touch=>{
   const found=new Map,clean=new Set,p=new V,free=(x,y)=>[canvas,null].includes(document.elementFromPoint(x,y))
   // A phone hands a tap right beside a button to the button.
@@ -2991,13 +3017,13 @@ if(window.__BW_TEST__)window.bellweather={
   for(const m of things()){
    if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
    m.geometry.boundingBox.getCenter(p).applyMatrix4(m.matrixWorld).project(cam)
-   const x=(1+p.x)*w/2,y=(1-p.y)*h/2;if(x<1||y<1||x>w-1||y>h-1||!free(x,y))continue
+   const x=Math.round((1+p.x)*w/2),y=Math.round((1-p.y)*h/2);if(x<1||y<1||x>w-1||y>h-1||!free(x,y))continue
    const key=identify(x,y);if(!key||clean.has(key))continue
    if(good(key,x,y)||!found.has(key))found.set(key,{key,x,y,is:real(key),acts:acts(key),says:speaks(key),aids:aids(key),leads:leads(key),own:!!(view||focus)&&own(key)})
   }
   for(const f of found.values()){
    const {key,x,y}=f
-   for(let n=0;!clean.has(key)&&n<64;n++){const r=14*(1+(n>>3)),a=n*pi/4,X=x+r*cos(a),Y=y+r*sin(a);if(X>1&&Y>1&&X<w-1&&Y<h-1&&good(key,X,Y))Object.assign(f,{x:X,y:Y})}
+   for(let n=0;!clean.has(key)&&n<64;n++){const r=14*(1+(n>>3)),a=n*pi/4,X=Math.round(x+r*cos(a)),Y=Math.round(y+r*sin(a));if(X>1&&Y>1&&X<w-1&&Y<h-1&&good(key,X,Y))Object.assign(f,{x:X,y:Y})}
   }
   return [...found.values()]
  }
