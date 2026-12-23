@@ -65,7 +65,9 @@ test('Chapter VI, from the keeper’s hatch to the open cabinet',async({page,bas
   await g.tiles(...drumAnswer.slice().reverse().map((row,c)=>c*5+row));await g.hears(LEVER,'It plays 4, 4, 1, 3, 2, 2.')
   expect(await g.done('drum'),'the tune as the box plays it').toBe(false)
   await g.tiles(LEVER+3);expect(await g.now('drum'),'a bell rings and moves nothing').toEqual(drumAnswer.slice().reverse())
-  await g.tiles(...S.drum);await g.solved(1,'The drum plays it the way he hummed it')
+  await g.tiles(...S.drum)
+  await g.about('lowering','All four of them are going through their pockets','Look at the cabinet')
+  expect((await g.where()).view,'straight to the cabinet').toBe('keys');await expect(page.locator('#tracker')).toHaveAttribute('aria-label',/1 of 4/);await g.press('Back')
   expect((await g.marks()).chain,'the cabinet hangs lower').toBeGreaterThan(5)
 
   // The cabinet has come down. Four friends each say one thing, out loud and in the clue book.
@@ -148,6 +150,11 @@ test('Chapter VI, from the empty square to the last page',async({page,baseURL},i
   await g.press('Rosa');await expect(g.status()).toContainText('given him a plate')
   await g.press('Wilf');await expect(g.status()).toContainText('asleep in his chair')
   await askClock(g,page,'the right time')
+  // The lamp has nothing left to point at. The ending is there to be read again, and it is told where it happened.
+  await g.walk('The clockworks');await g.press('Hint')
+  await expect(g.note).toContainText('Nothing left to solve');await expect(g.note).toContainText((pages-1)+' story pages are still hidden')
+  await g.press('Read the ending again');await expect(page.locator('h1')).toHaveText('The square');await expect(title).toHaveText('Supper')
+  for(const next of ['Sit down','Look at the clock','Pass the butter','Turn it over','Stay a while'])await g.press(next)
   await g.walk('The clockworks');await g.press('Clocks');await expect(g.status()).toContainText('No two of them agree')
   await g.walk('Clock tower');await g.walk('The clockworks');await g.walk('The square')
 })
@@ -162,10 +169,10 @@ test('the pins and the keys are worked by hand',async({page,baseURL},info)=>{
   }
   await g.drag('tile'+(drumAnswer[0]),[(await middle(page,'tile0'))[0],2]);expect((await g.now('drum'))[0],'as far up as it goes').toBe(4)
   await g.drag('tile4','tile'+drumAnswer[0]);expect(await g.now('drum')).toEqual(drumAnswer)
-  await g.tiles(LEVER);await g.solved(1,'The drum plays it')
+  await g.tiles(LEVER);await g.about('lowering','going through their pockets','Look at the cabinet')
 
   // The cabinet swings round under the finger and never turns a key by accident.
-  await g.start('Cabinet','keys')
+  expect((await g.where()).view).toBe('keys')
   const facing=()=>page.evaluate(()=>[0,1,2,3].filter(i=>window.bellweather.locate('tile'+i))),first=await facing()
   const [x,y]=await middle(page,'tile'+keySides[0])
   await g.drag([x,y],[x-110,y]);expect(await g.now('keys')).toEqual([]);expect(await facing()).not.toEqual(first)

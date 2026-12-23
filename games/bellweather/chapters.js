@@ -18,5 +18,6 @@ export const J={
  chapters:modules.flatMap(m=>m.chapters),
  roads:modules.flatMap(m=>m.roads),
  owner,
+ sky:D=>modules.map(m=>m.sky?.(D)).findLast(Boolean),
  evidence:id=>modules[owner(id)]?.evidence?.(id)||''
 }

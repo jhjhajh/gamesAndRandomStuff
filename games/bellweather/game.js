@@ -1109,7 +1109,7 @@ function updateProgress(){
  tracker.innerHTML='<span class="pips" aria-hidden="true">'+list.map(k=>'<i'+(D[k]?' class="on"':'')+'></i>').join('')+'</span><span class="next"><strong>'+(help?title:quest())+'</strong>'+(whereTo?'<small>'+whereTo+'</small>':'')+'</span>'
  $('#brand').textContent=finished()?'Epilogue':part
  // Each place has its own sky once the town has its days back.
- const place=info()?.sky,sky=(typeof place==='function'?place(D):place)||(D.name?'morning':state.room===12?'storm':state.dusk?'dusk':'')
+ const place=info()?.sky,sky=(typeof place==='function'?place(D):place)||(D.name?J.sky(D)||'morning':state.room===12?'storm':state.dusk?'dusk':'')
  for(const name of ['morning','storm','dusk','low','evening','spare','night'])document.body.classList.toggle(name,sky===name)
  document.body.classList.toggle('marks',!!state.marks);document.body.classList.toggle('line',!state.room&&!!(D.name||D.dial&&!D.ticket))
  tracker.title='Progress';tracker.setAttribute('aria-label',part+', '+count+' of '+list.length+' done. '+(help?title:quest())+(whereTo?'. '+whereTo:''))

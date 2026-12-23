@@ -46,7 +46,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   // The drawer is shut and the mill is locked until there is something to carry.
   await g.press('The mill, locked');await expect(g.status()).toContainText('no stamps on them')
   expect(await inSight('Stamp drawer')).toBe(false)
-  await says('Mica','There was one')
+  await says('Mica','He did not ask my route book')
   await says('Seven years of letters','leans a little further')
   await g.read('Parcel','one child’s mitten')
   await g.read('Route book','Nobody lives at the Well')

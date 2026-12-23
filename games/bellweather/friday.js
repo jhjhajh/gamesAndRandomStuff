@@ -8,9 +8,9 @@ export {fresh}
 export const POST=13,MILL=14,HARBOUR=15
 export const ids=['sorting','stamps','gears','oven']
 export const rooms=[
- {name:'Post office',part:'Chapter IV',angle:.75,props:['floor'],wall:0xdb8d7c,exits:[0],shown:'name',needs:'name',sky:'morning',bed:['lowpass',320,.5,.02],arrive:[
+ {name:'Post office',part:'Chapter IV',angle:.75,props:['floor'],wall:0xdb8d7c,exits:[0],shown:'name',needs:'name',bed:['lowpass',320,.5,.02],arrive:[
   [titled('Chapter IV','Friday’s Post'),'Mica is not late. Mica has never had a Friday before and does not know what one is for.<br><br>You find them at the post office, behind a door that only opens halfway. Seven years of letters are leaning on the other side.<br><br>“Everyone was crossed out except you,” says Mica. “I can’t deliver to nobody. So I kept them dry.”','Squeeze inside']]},
- {name:'The mill',part:'Chapter IV',open:true,angle:.5,shown:'stamps',needs:'stamps',locked:'The letters have no stamps on them yet.',sky:'morning',bed:['lowpass',620,.4,.034],arrive:[
+ {name:'The mill',part:'Chapter IV',open:true,angle:.5,shown:'stamps',needs:'stamps',locked:'The letters have no stamps on them yet.',bed:['lowpass',620,.4,.034],arrive:[
   [titled('The mill','Wilf overslept'),'Wilf slept in his own bed for the first time in seven years and overslept. The dough did not. He left it to prove on a Thursday. It has gone up the stairs, out of the landing window and down over the oven.<br><br>The oven door is behind it. Only the mill is strong enough to move it, and the mill has been taken to bits for cleaning.','Look at the bits','gears']]}
 ]
 export const roads=[{from:POST,to:MILL},{from:POST,to:HARBOUR},{from:MILL,to:POST}]
@@ -25,8 +25,8 @@ export const clues={
  chalk:['Chalked on the frame','There is a hare by the sails and a snail by the stone.<br><br><i>Sails quick, stone slow. Fast flour is burnt flour.</i>'],
  mica:['Mica',D=>D.stamps?micaSays('“You go,” says Mica. “I have the door.”','“Nobody has posted anything on a Friday before,” says Mica. “You are the record.”')
   :D.sorting?micaSays('“Is this what they are like?” says Mica. “Fridays?”','“Tear them carefully,” says Mica. “I have a small beak.”')
-  :micaSays('“I counted the Thursdays,” says Mica. “There was one.”','“I know who they are for,” says Mica. “He asked me not to say.”')],
- drift:['Seven years of letters','You pull one out. The pile leans a little further.'],
+  :micaSays('“I know who they are for,” says Mica. “He asked me not to say. He did not ask my route book.”','“I counted the Thursdays,” says Mica. “There was one.”')],
+ drift:['Seven years of letters',D=>D.shadow?'Mica has been delivering. You can see the door again.':'You pull one out. The pile leans a little further.'],
  dough:['The dough','You push it. It gives a little, then takes it back.'],
  wilf:['Wilf',D=>D.oven?wilfSays('“Take one for the walk,” says Wilf.','“I’ll go and tell the others,” says Wilf. “After the bread.”')
   :D.gears?wilfSays('“Eight loaves,” says Wilf. “One oven. I was not thinking.”','“Don’t lift them,” says Wilf. “They slide. Lifting is how you lose a loaf.”')
@@ -182,7 +182,7 @@ export function build(k){
  for(const x of [-.17,.17])rod(book,linen,[0,.42,.01],[x,.27,.03],.012);ball(book,brass,0,.43,.02,.035)
  box(book,C.red,0,0,.045,.56,.6,.1);box(book,linen,.02,0,.045,.55,.55,.07);box(book,C.red,0,0,.09,.56,.6,.02)
  art(book,.02,0,.102,.5,.56,c=>{fill(c,'#b94024');c.strokeStyle='#ffd884';c.lineWidth=2;c.strokeRect(6,5,88,90);label(c,'MICA',50,78,17,'#ffd884');c.translate(13,-13);bird(c,'#ffd884','#b94024')})
- rod(book,C.oak,[.32,-.26,.06],[.32,.2,.06],.025);rod(book,linen,[.32,.2,.06],[.17,.27,.03],.01)
+ book.scale.setScalar(1.3);rod(book,C.oak,[.32,-.26,.06],[.32,.2,.06],.025);rod(book,linen,[.32,.2,.06],[.17,.27,.03],.01)
  const rates=group(north,.06,3.1,.07,0,'rates')
  box(rates,C.wood,0,0,0,.92,1.14,.08);art(rates,0,0,.045,.82,1.04,c=>{
   fill(c,'#fbf1d8');c.fillStyle='#1c3650';c.fillRect(0,0,100,20);label(c,'RATES',50,11,13,'#ffdf92')
@@ -192,25 +192,28 @@ export function build(k){
   label(c,'in one piece',50,91,8.5,'#1c3650')})
 
  // Seven years of letters, stacked as they came. The door behind them opens halfway. An umbrella keeps them dry.
- const drift=keep(group(north,0,0,0,0,'drift')),pile=drift
- const tall=(i,j)=>i<0||i>6||j>5||j<[2,3,3,4][i]?0:Math.max(0,3.7*smooth((i+.9)/4.6)*(1-j*.165)**1.3+(noise(i*7+j)-.5)*.42)
- each(42,n=>{
-  const i=n%7,j=n/7|0,top=tall(i,j);let y=Math.max(0,Math.min(tall(i-1,j),tall(i+1,j),tall(i,j+1))-.2),q=n*50
-  while(y<top){
-   const h=.055+.05*noise(q),turn=(noise(q+1)-.5)*.34,x=.98+i*.455-y*.035+(noise(q+2)-.5)*.07,z=.37+j*.37+(noise(q+3)-.5)*.06
-   box(drift,paper[noise(q+4)*6|0],x,y+h/2,z,.42+.06*noise(q+5),h-.008,.34+.05*noise(q+6)).rotation.y=turn
-   if(noise(q+7)>.86)box(drift,[C.red,C.navy,C.teal][q%3],x,y+h/2,z,.045,h+.004,.4).rotation.y=turn
-   y+=h;q+=8
-  }
- })
+ // Once the harbour is lit Mica has brought them down to a low heap, and at the end they are all delivered.
  const envelope=(p,x,y,z,turn,tip,lean,n)=>{
   const g=group(p,x,y,z,turn);g.rotation.set(lean,turn,tip);box(g,paper[n%6],0,0,0,.5,.024,.34);box(g,[C.red,C.teal,C.navy,leaf][n%4],.18,.014,-.1,.075,.006,.085)
   for(const j of [-1,1])box(g,0xb49a6c,-.03+j*.105,.014,.03,.25,.005,.01).rotation.y=-j*.6;return g
  }
- each(16,i=>{const a=i%7,b=i*3%6,y=tall(a,b);if(y>.2)envelope(drift,.98+a*.455-y*.035,y+.03,.37+b*.37,noise(i)*3,(noise(i+40)-.5)*.3,.2*noise(i+80),i)})
+ const pile=keep(group(north,0,0,0,0,'drift')),[high,small]=[1,.3].map(share=>{
+  const heap=keep(group(pile)),tall=(i,j)=>i<0||i>6||j>5||j<[2,3,3,4][i]?0:share*Math.max(0,3.7*smooth((i+.9)/4.6)*(1-j*.165)**1.3+(noise(i*7+j)-.5)*.42)
+  each(42,n=>{
+   const i=n%7,j=n/7|0,top=tall(i,j);let y=Math.max(0,Math.min(tall(i-1,j),tall(i+1,j),tall(i,j+1))-.2),q=n*50
+   while(y<top){
+    const h=.055+.05*noise(q),turn=(noise(q+1)-.5)*.34,x=.98+i*.455-y*.035+(noise(q+2)-.5)*.07,z=.37+j*.37+(noise(q+3)-.5)*.06
+    box(heap,paper[noise(q+4)*6|0],x,y+h/2,z,.42+.06*noise(q+5),h-.008,.34+.05*noise(q+6)).rotation.y=turn
+    if(noise(q+7)>.86)box(heap,[C.red,C.navy,C.teal][q%3],x,y+h/2,z,.045,h+.004,.4).rotation.y=turn
+    y+=h;q+=8
+   }
+  })
+  each(16,i=>{const a=i%7,b=i*3%6,y=tall(a,b);if(y>.2*share)envelope(heap,.98+a*.455-y*.035,y+.03,.37+b*.37,noise(i)*3,(noise(i+40)-.5)*.3,.2*noise(i+80),i)})
+  return heap
+ })
  const dropped=can(group(post),'leaf',.002,'The name has been crossed out.')
  each(15,i=>envelope(dropped,.8+noise(i+3)*3-.4*noise(i),.075+i%3*.02,-1.6+noise(i+9)*1.5*(1-noise(i+3)*.4),noise(i)*6,0,0,i))
- const brolly=can(group(north,3.12,3.4,1),'cloth',.05);brolly.rotation.set(.18,.3,-.1)
+ const brolly=can(group(north,3.12,3.4,1),'cloth',.05,'The roof leaked once, on a Thursday.');brolly.rotation.set(.18,.3,-.1)
  rod(brolly,C.wood,[0,-.9,0],[0,.62,0],.035);ball(brolly,brass,0,.68,0,.06)
  const canopy=mesh(brolly,new T.SphereGeometry(1,8,3,0,pi*2,0,pi/2),sun,0,.08,0);canopy.scale.set(1.18,.56,1.18)
  each(8,i=>ball(brolly,brass,1.18*cos(i*pi/4),.08,1.18*sin(i*pi/4),.045))
@@ -381,7 +384,7 @@ export function build(k){
  // The plate has a light behind it, which comes on when the two gears fit.
  const fits=beams.map((n,i)=>{const [a,b]=at[i],[x,y]=at[i+1],d=Math.hypot(x-a,y-b),j=[-1,1,-1,1,1][i],q=6.4*U*j,[px,py]=[(a+x)/2-(y-b)/d*q,(b+y)/2+(x-a)/d*q],tag=parts(frame,'gears',gears.length+i,px,py,.3);rod(tag,brass,[0,0,-.4],[0,0,0],.02);box(tag,brass,0,0,0,.24,.19,.03);plate(tag,String(n),0,0,.02,.21,.16);hits.push([tag,0,0,0,.3,.26,.03]);const glow=plate(tag,String(n),0,0,.024,.21,.16,false,'#1c3650','#ffd36e');glow.userData.tag='fits';return glow})
  // Chalked on two corner boards, a hare by the sails and a snail by the stone.
- const chalk='#fdf3df',beast=(x,y,w,h,f)=>{box(frame,C.dark,x,y,-.04,w,h,.05);art(frame,x,y,-.01,w-.03,h-.03,c=>{fill(c,'#2f2622');c.lineCap=c.lineJoin='round';f(c)})}
+ const chalk='#fdf3df',beast=(x,y,w,h,f)=>{const g=group(frame,x,y,0,0,'chalk');box(g,C.dark,0,0,-.04,w,h,.05);art(g,0,0,-.01,w-.03,h-.03,c=>{fill(c,'#2f2622');c.lineCap=c.lineJoin='round';f(c)})}
  beast(-1.02,.17,.6,.36,c=>{fig(c,chalk,'M12 70Q16 44 40 44Q58 42 66 34L58 8L71 27L74 6L78 29Q92 36 88 46Q80 54 70 54L86 82M66 60L74 84M12 70Q24 62 36 68L20 88',2.4);dot(c,80,40,1.8,chalk);fig(c,chalk,'M2 30h10M2 42h10M2 54h10',1.4)})
  beast(.24,-2.14,.6,.36,c=>{fig(c,chalk,'M8 82H76Q92 80 88 52L92 38M88 52L80 40M76 82Q76 66 80 56',2.4);line(c,chalk,2.4,...each(40,i=>{const a=i*.42,r=27-i*.62;return [44+r*cos(a)*.8,54+r*sin(a)]}).flat())})
  for(const x of [-.2,1.82]){box(mill,C.wood,x,2.9,-.28,.1,.1,1)}
@@ -547,7 +550,8 @@ export function build(k){
   wings.forEach((w,i)=>{w.rotation.z=(i?1:-1)*(f>0&&f<1?.9+.8*sin(go*70):.9*h)})
   foot.rotation.x=go===1?-1.3:0;body.rotation.z=.04*sin(air*1.1)
   dry.forEach((g,i)=>{g.rotation.z=(noise(i)-.5)*.16+.035*sin(air*1.3+i)})
-  pile.rotation.z=.02*wobble(poked.drift,700,3)
+  pile.rotation.z=.02*wobble(poked.drift,700,3);pile.visible=dropped.visible=!D.calendar;high.visible=!D.shadow;small.visible=!high.visible
+  brolly.visible=pile.visible;brolly.position.set(...D.shadow?[3.35,1.32,1.75]:[3.12,3.4,1])
  }
  function paintMill(ease,{D,was,view,look,pieces,pick}){
   wilf.visible=!was.shadow||!!look          // and before that, up the clock tower
@@ -587,11 +591,11 @@ export function build(k){
  }
  return {
   spots:[
-   [cab,'sorting',0,2.75,.3],[due,'stamps',0,.2,.4],[book,'routebook',0,.1,.1],[rates,'rates',0,.3,0],[parcel,'parcel',0,.4,0],[finch,'mica',0,1.9,0],[drift,'drift',2.7,2.1,1.9],
+   [cab,'sorting',0,2.75,.3],[due,'stamps',0,.2,.4],[book,'routebook',0,.1,.1],[rates,'rates',0,.3,0],[parcel,'parcel',0,.4,0],[finch,'mica',0,1.9,0],[pile,'drift',2.7,2.1,1.9],
    [frame,'gears',-.39,-.3,.3],[baking,'oven',-.1,1.75,.9],[slate,'chalk',0,.3,.1],[jamb,'heights',0,1.2,.1],[dough,'dough',.1,1.3,2.2],[wilf,'wilf',0,1.45,0]
   ],
   targets:{
-   mica:[finch,0,.9,0,.5,.18,2.5],drift:[drift,2.2,1.9,.8,.35,.3,5.4],wilf:[wilf,0,.8,0,0,.2,3],dough:[dough,.2,1.7,1,.4,.3,5.6],
+   mica:[finch,0,.9,0,.5,.18,2.5],drift:[pile,2.2,1.9,.8,.35,.3,5.4],wilf:[wilf,0,.8,0,0,.2,3],dough:[dough,.2,1.7,1,.4,.3,5.6],
    sorting:[cab,0,.9,.5,0,.6,5],stamps:[drawer,0,.1,-.1,0,.8,3.6],routebook:[book,0,0,.1,.3,.16,1.6],rates:[rates,0,0,.05,0,.06,2],parcel:[parcel,0,.2,0,.4,.45,1.9],
    gears:[frame,-.39,-1.04,0,.1,.12,4],oven:[oven,0,1.2,.2,.2,.5,3.7],chalk:[slate,-.1,0,0,-.2,.1,1.8],heights:[jamb,0,.95,0,pi/2,.1,2.3]
   },

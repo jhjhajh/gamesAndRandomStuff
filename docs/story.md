@@ -78,6 +78,8 @@ Rooms: **13 Post office** (indoors, clear morning), **14 The mill** (open air, c
 >
 > *"Everyone was crossed out except you," says Mica. "I can't deliver to nobody. So I kept them dry."*
 
+The pile stands to the ceiling, under Mica's umbrella, through Chapters IV and V. Once the Friday boat is in, Mica starts delivering and only a low heap is left, so the garden door is in sight again. When the days are back every letter is gone.
+
 ### 1. `sorting`, Pigeonholes
 
 Four letters in Grandpa's handwriting. No names, because Mica reads envelopes out loud. Each says who it is for in his own way: *The man who snores* (Wilf), *The woman who is usually right* (Rosa), *The one who counts things* (Edda), *The one with the boat* (Nils).
@@ -168,7 +170,7 @@ Rooms: **15 The harbour** (open air, a wide wet low tide, sky `low`), **16 The l
 
 ### 5. `buoys`, The channel
 
-The one channel that still has water in it, as a grid, 5 by 5. The rocks are under the surface. Some squares have a sounding stake with a number, which is how many of the squares around it hide a rock, diagonals included. Tap a square to put a buoy over it. Buoy every rock and nothing else. Exactly one answer, and it can be reached by reasoning without guessing. Clue: Nils's sounding notes explain what the number means and that there are seven rocks. A second tap marks a square as clear water, for keeping track. A third puts it back.
+The one channel that still has water in it, as a grid, 5 by 5. The rocks are under the surface. Some squares have a sounding stake with a number, which is how many of the squares around it hide a rock, diagonals included. Tap a square to put a buoy over it. Buoy every rock and nothing else. Exactly one answer, and it can be reached by reasoning without guessing. Clue: Nils's sounding notes explain what the number means and that there are seven rocks. A second tap marks a square as clear water, for keeping track. A third puts it back. When the last buoy is right the tide turns: the water covers the sand and stands round the boat, which is still tied down.
 
 ### 6. `ropes`, The moorings
 
@@ -207,7 +209,7 @@ The lamp works. The brass frame in front of it was knocked crooked. Three brass 
 >
 > *"Rosa told me," says Edda. "Yesterday, on the stairs."*
 >
-> She writes something down. *"He took Friday. The tower keeps a spare, and it wasn't Friday. So it's still up there."*
+> She writes something down. *"The tower keeps one day spare, for accidents. He could have used that. He took Friday instead."* She looks across at the clock tower. *"So the spare one is still in there."*
 
 **Then, "The Friday boat"** (*Turn the light* walks down to the harbour, and a short scene plays there: the light goes round, a wren the size of a church crosses the water, a lit boat comes in):
 
@@ -261,7 +263,13 @@ Wilf, Rosa, Edda and Nils are in the clockworks until the cabinet is open. After
 
 ### 9. `drum`, The chime drum
 
-The striking drum has lost its pins. Set one pin in each of six columns, on one of five rows, so the drum plays the lullaby the way Grandpa hummed it. Pull the lever to hear it. The tune is in the clue book from the music box, and the lid of the box said PLAY BACKWARDS, so the journal has it the wrong way round. The plate on the drum: *First note at the left. The way he hummed it, not the way the box plays it.* Rows are numbered 1 to 5 like the keys of the music box, low at the bottom. Right or wrong, the drum plays all six notes. Getting it right lowers a small cabinet on a chain.
+The striking drum has lost its pins. Set one pin in each of six columns, on one of five rows, so the drum plays the lullaby the way Grandpa hummed it. Pull the lever to hear it. The tune is in the clue book from the music box, and the lid of the box said PLAY BACKWARDS, so the journal has it the wrong way round. The plate on the drum: *First note at the left. The way he hummed it, not the way the box plays it.* Rows are numbered 1 to 5 like the keys of the music box, low at the bottom. Right or wrong, the drum plays all six notes. Getting it right lowers a small cabinet on a chain. The four friends turn to look at it.
+
+**After, "Four pockets":**
+
+> The drum goes round once and plays it the way he hummed it. Something lets go in the roof, and a small cabinet comes down on its chain.
+>
+> It has a keyhole on every side. All four of them are going through their pockets.
 
 ### 10. `keys`, Four keys
 

@@ -132,6 +132,7 @@ for(const [id,[name,art,...stages]] of Object.entries({
 // The calendar has something to say the first time it is touched, and it says it best in the dark.
 export const waits={calendar:[['lanterns'],'It still says Thursday. There is a handle.<br><br>“Lamps first,” says Nils. “We’d be eating in the dark.”']}
 export const scenes={
+ drum:[['Four pockets','The drum goes round once and plays it the way he hummed it. Something lets go in the roof, and a small cabinet comes down on its chain.<br><br>It has a keyhole on every side. All four of them are going through their pockets.','Look at the cabinet',{to:'keys',look:'lowering'}]],
  keys:[['The spare day','Inside is one leaf from a tear-off calendar. Nothing is printed on it.<br><br>Nobody says anything. He would be in the kitchen. The kettle would be on.<br><br>“Well,” says Wilf, after a while. “I’ve made far too much bread.”','Go down to the square',{to:SQUARE,stay:'Stay a minute',look:'leaf'}]],
  calendar:[
   ['Supper','All three windows are blank. Wilf hangs his coat on the handle and goes back for the rest of the bread.<br><br>He says Grandpa owed him for about nine hundred loaves. Edda says three hundred and sixty-five. Nils shows Otto a knot.','Sit down',{look:'supper'}],
@@ -582,7 +583,7 @@ export function build(k){
  const perform=(rows,wait)=>{if(calm())rows.forEach((r,c)=>chimeAt(r,wait/1000+c*BEAT));else playing={from:performance.now()+wait,next:0}}
  let known={},told=''                         // the solved puzzles, as of the last frame, and who or what was touched last
  const touched={},call=(g,id,...ids)=>{g.name=id;for(const i of ids)tags[i].visible=i===id}
- let playing=null,lowerAt=-Infinity,clockwork=0,last=0,spring=0,turn=0,opened=-Infinity,lastTick=0
+ let playing=null,lowerAt=-Infinity,landed=-Infinity,clockwork=0,last=0,spring=0,turn=0,opened=-Infinity,lastTick=0
  const struck=Array(5).fill(-1e9),knew={}
  const canvas=document.querySelector('#world'),dlg=document.querySelector('dialog'),aside=document.getElementById('note')
  let now9={view:'',pieces:{}}                 // what the last frame was given
@@ -636,7 +637,8 @@ export function build(k){
   // The cabinet of four keys.
   const low=D.drum&&now>=lowerAt,y=cabinet.position.y
   if(D.drum&&!low)s.stir()
-  if(low&&y>LOW){cabinet.position.y=hush||lowerAt<0?LOW:Math.max(LOW,y-dt*.8);if(Math.floor(y*7)!==Math.floor(cabinet.position.y*7))sing(1250,.025,0,.02);if(cabinet.position.y===LOW)sing(131,.35,0,.05);s.again()}
+  if(low&&y>LOW){cabinet.position.y=hush||lowerAt<0?LOW:Math.max(LOW,y-dt*.8);if(Math.floor(y*7)!==Math.floor(cabinet.position.y*7))sing(1250,.025,0,.02);if(cabinet.position.y===LOW){sing(131,.35,0,.05);if(!hush)landed=now}s.again()}
+  if(now-landed<1000)s.again()
   links.forEach((m,i)=>m.visible=jib.visible&&4.14-i*.14>cabinet.position.y+1.12)
   if(!D.drum)turn=0
   const face=1.02-turn*pi/2;while(spin.rotation.y>face+pi)spin.rotation.y-=2*pi;while(spin.rotation.y<face-pi)spin.rotation.y+=2*pi
@@ -655,8 +657,10 @@ export function build(k){
   // Four friends, who come and stand round it. Ask one of them twice, and the second time they talk about something else.
   people.forEach((g,i)=>{
    const [x,z,a]=(D.keys?gazing:focus==='keys'?gathered:stood)[i],gap=Math.hypot(x-g.position.x,z-g.position.z)
-   g.position.x=ease(g.position.x,x);g.position.z=ease(g.position.z,z);g.rotation.y=ease(g.rotation.y,a)
-   g.position.y=.03+(gap>.05?.14*Math.abs(sin(gap*5)):0)+Math.max(since(idle[i]),since(says[i]))
+   // They turn towards the cabinet as it comes down (whoever is right under it stays put), and jump one after another when it lands.
+   const to=low&&!D.keys&&focus!=='keys'?Math.atan2(HOOK[0]-x,HOOK[1]-z)-a:0,u=(now-landed)/400-i*.35
+   g.position.x=ease(g.position.x,x);g.position.z=ease(g.position.z,z);g.rotation.y=ease(g.rotation.y,a+.5*sin(to))
+   g.position.y=.03+(gap>.05?.14*Math.abs(sin(gap*5)):0)+Math.max(since(idle[i]),since(says[i]),u>0&&u<1?.16*sin(pi*u):0)
    call(g,D.drum&&!D.keys&&told!==says[i]?says[i]:idle[i],says[i],idle[i])
   })
   const spun=since('sevenclocks',1100,1),day=today()
@@ -759,7 +763,7 @@ export function build(k){
 
  return {
   spots,targets,
-  looks:{rosa:[works,-2.5,.75,3.4,.75,.3,2.9],leaf:[works,HOOK[0]-.1,LOW,HOOK[1],.75,.2,1.4,2.5],supper:[feast,-.2,.9,-1.2,.05,.62,4.1,5.6],chair:[feast,-.2,.6,0,.45,.5,3,5],minute:[feast,-.25,1.4,-2.6,.08,.4,5.6,5.6],post:[feast,-.1,.7,-.1,.12,.58,2.5,3.9],whole:[square,0,1.9,-.9,.1,.5,9.4,9]},
+  looks:{lowering:[works,.1,2.3,.4,.75,.2,4.6,5],rosa:[works,-2.5,.75,3.4,.75,.3,2.9],leaf:[works,HOOK[0]-.1,LOW,HOOK[1],.75,.2,1.4,2.5],supper:[feast,-.2,.9,-1.2,.05,.62,4.1,5.6],chair:[feast,-.2,.6,0,.45,.5,3,5],minute:[feast,-.25,1.4,-2.6,.08,.4,5.6,5.6],post:[feast,-.1,.7,-.1,.12,.58,2.5,3.9],whole:[square,0,1.9,-.9,.1,.5,9.4,9]},
   machines:{drum:[engine,-.08,1.7,.3,.45,.12,3.55,3.5],keys:[cabinet,0,-.14,0,.75,.15,2.7,3.6],lanterns:[square,0,2.55,0,0,1.15,6.1,6.7],calendar:closeUp},
   gates:[[stairs,0,1.15,0],[gate,0,1.95,.1]],
   drags,

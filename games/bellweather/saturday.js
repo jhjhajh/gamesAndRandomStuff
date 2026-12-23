@@ -121,8 +121,8 @@ export const scenes={
  ropes:[['The one with the boat','<i>“Every Thursday I left your rope ready on the quay, in case the clock let go. I never got the knots right. I am sorry about the rope. There is a key in here. You will lose it, so tie it to something. W.”</i>','Continue',{look:'afloat'}],
   ['The one with the boat','Nils laughs. Then he walks up to the bridge to look at the lifebelt. “Those knots are terrible,” he says when he comes back. “He must have done them in the dark.”<br><br>He looks at the fog. “She’ll want a light,” he says. “That’s Edda.”','Go up to the light',{to:DOME,stay:'Stay a while',look:'afloat'}]],
  shadow:[
-  ['The one who counts things','<i>“You will have the number by now. I would be glad if you did not tell Rosa. There is one more day than there should be. You will work out where I put it. The key is part of the answer. W.”</i>','Continue',{look:'counting'}],
-  ['The one who counts things','“Rosa told me,” says Edda. “Yesterday, on the stairs.”<br><br>She writes something down. “He took Friday. The tower keeps a spare, and it wasn’t Friday. So it’s still up there.”','Turn the light',{to:HARBOUR,look:'counting',film:'boat'}],
+  ['The one who counts things','<i>“You will have the number by now. I would be glad if you did not tell Rosa. There is one more day than there should be. You will work out where I put it. The key is part of the answer. W.”</i>','Continue',{look:'thrown'}],
+  ['The one who counts things','“Rosa told me,” says Edda. “Yesterday, on the stairs.”<br><br>She writes something down. “The tower keeps one day spare, for accidents. He could have used that. He took Friday instead.” She looks across at the clock tower. “So the spare one is still in there.”','Turn the light',{to:HARBOUR,look:'counting',film:'boat'}],
   ['The Friday boat','A horn, close by. The Friday boat comes in on a Saturday with every lamp lit.<br><br>Ines comes up the plank with one suitcase and a small boy asleep on her shoulder.','Continue',{look:'landing'}],
   ['The Friday boat','“You’re late,” says Rosa.<br><br>“I came every Friday,” says Ines. “There was only ever fog.” She has a proper look at her mother. “You’re exactly the same.”','Continue',{look:'late'}],
   ['The Friday boat','The boy wakes up and wants to know who everybody is. Rosa tells him, out loud, every name. Then she has to ask him his.<br><br>“Otto,” he says.','Continue',{look:'awake'}],
@@ -149,7 +149,7 @@ export function build(k){
  const smooth=(a,b,v)=>{const t=max(0,min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
 
  // The harbour bed: a trench with water left in it, a low berth along the quay, and ribbed sand with pools in it.
- const X0=-.2,CELL=.76,Z0=2.65,low=-.24,LEVEL=[-.38,-.31,-.05]
+ const X0=-.2,CELL=.76,Z0=2.65,low=-.24,LEVEL=[-.38,-.17,-.05]
  const cellX=i=>X0-(4.5-Math.floor(i/5))*CELL,cellZ=i=>Z0-(i%5+.5)*CELL
  const pools=[[.75,-1.72,.62,.3,.3],[-.8,-2.16,.46,.2,-.1],[3.5,-.95,.5,.3,1.2],[-2.45,-2.2,.75,.26,.05],[3.35,.25,.42,.26,.5]]
  const pooled=(x,z)=>max(...pools.map(([X,Z,r,d,a])=>{const u=x-X,v=z-Z;return 1-smooth(1.15,1.8,hypot((u*cos(a)-v*sin(a))/r,(u*sin(a)+v*cos(a))/d))}))
@@ -501,7 +501,7 @@ export function build(k){
  const looks={
   berth:[harbour,1.35,.55,-.1,.42,.3,4.2],fogbound:[harbour,-1.4,.55,.2,1.2,.34,7.4],afloat:[harbour,1.7,.9,-1.1,.2,.26,3.4],
   landing:[harbour,-1.6,1.05,-2.4,.5,.3,4.2],late:[quay,-.4,.7,.12,.5,.24,2.3],awake:[quay,-.4,.62,.2,.5,.24,2.2],pocket:[quay,-.92,.62,.12,.5,.22,1.8],
-  counting:[edda,0,.85,0,.55,.2,2.4]
+  counting:[edda,.1,.7,.1,.55,.42,2.3],thrown:machines.shadow
  }
  const gates=[[quay,-2.2,3.05,-.3],[quay,3.52,2.95,-.5]]
 
