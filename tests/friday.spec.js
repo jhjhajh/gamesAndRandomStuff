@@ -114,8 +114,33 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await g.press('Back')
   await walk('Post office');await says('Mica','I have the door')
   await expect.poll(mended).toEqual({'stamp drawer':1,'Mica at the door':1})
-  await walk('The mill');await walk('Post office');await walk('Front garden');await walk('Post office')
-  await walk('The harbour')
+  await walk('The mill');await walk('Post office')
+  // The front door leads out into the street, and the way back in is behind you.
+  await g.press('Front garden');await expect(heading).toHaveText('Bellweather');await walk('Post office')
+  // The half door goes down to the quay, where the next chapter begins.
+  await walk('The harbour');expect((await g.save()).room).toBe(15);await expect(title).toContainText('Low Water')
+})
+
+test('nobody is up at the mill until the post comes',async({page,baseURL},info)=>{
+  const {g,heading,who,mended}=chapter(page,info),stand=(...at)=>page.evaluate(at=>window.bellweather.stand(...at),at)
+  const early=before.slice(0,-1),save=done=>({...state(0),done:Object.fromEntries(done.map(k=>[k,true]))})
+  await seed(page,save(early));await page.goto(baseURL);await g.idle()
+  for(const [done,words,spot,dough,answer] of [
+    [early,'smells of yeast round the back',[-28.1,-36.2,0,3],[.97,1.6,-3],'left to prove'],
+    [[...before,'sorting'],'no stamps on them',[-27.6,-28.4,3.1,3],[0,2.5,-.3],'The dough is up']
+  ]){
+    await page.evaluate(s=>localStorage.setItem('bellweather-1',JSON.stringify(s)),save(done));await page.reload();await g.idle()
+    await stand(-27,-22);await expect(heading).toHaveText('Bellweather')
+    // Walking into the yard says why nothing is open. There is nothing to use, and only something to poke.
+    await stand(-26.4,-28.9,3,3);await expect(g.status()).toContainText(words);await g.idle()
+    await expect(page.locator('#use')).toBeHidden()
+    expect(await who()).not.toContain('Wilf');expect((await g.where()).room).toBe(0)
+    for(const name of ['The dough','Wilf','Mill gears','Oven'])expect(await page.evaluate(n=>window.bellweather.find(n),name),name).toBeNull()
+    await g.at(...await page.evaluate(()=>window.bellweather.point('gears',-.4,-1,0)));await expect(g.status()).toContainText('taken the mill to bits')
+    // The dough is where the words say: at the back of the house first, and up at the front on Friday.
+    await stand(...spot);await g.idle();await g.at(...await page.evaluate(p=>window.bellweather.point('dough',...p),dough));await expect(g.status()).toContainText(answer)
+  }
+  await expect.poll(mended).not.toHaveProperty('smoke')
 })
 
 test('letters, stamps and gears are carried to their places',async({page,baseURL},info)=>{
@@ -179,7 +204,9 @@ test('every part of the four puzzles is big enough for a finger on a small phone
   const {g,start,visit}=chapter(page,info)
   await seed(page,state(13));await page.goto(baseURL);await g.idle()
   for(const [solved,room,name,count] of [[0,13,'Pigeonholes',HOLE+9],[1,13,'Stamp drawer',LETTER+4],[2,14,'Mill gears',6],[3,14,'Oven',SQUARE]]){
-    await visit(room,solved);await start(name,ids[solved])
+    // At the mill you walk up to it first. From the lane its middle lies right beside the card with the next step.
+    await visit(room,solved);if(room===14){await page.evaluate(n=>window.bellweather.face(n),name);await g.idle()}
+    await start(name,ids[solved])
     // How far each part reaches across and down, on a grid of points.
     const reach=await page.evaluate(()=>{
       const out={},step=5
