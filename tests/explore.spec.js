@@ -66,9 +66,10 @@ for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['t
         // The town calendar has a page to read before it opens.
         for(const leaf=page.locator('dialog[open] button');await leaf.count();await g.idle())await g.click(leaf.first())
         const now=await g.where()
-        // Someone with a word to say is heard from where you are. Anything else brings you close.
+        // Someone with a word to say is heard from where you are, and a clue is noted beside the puzzle it belongs to. Anything else brings you close.
         if(next.says)await expect(page.locator('#message.speech'),next.key+' answers').toBeVisible()
-        expect(now.focus,'room '+room+': '+next.key+' from '+(from.focus||'the room')).toBe(next.says?from.focus:next.is)
+        if(next.aids)expect((await g.save()).notes[next.is],next.key+' is noted').toBeTruthy()
+        expect(now.focus,'room '+room+': '+next.key+' from '+(from.focus||'the room')).toBe(next.says||next.aids?from.focus:next.is)
         looks++
       }
       if((await g.where()).focus)await g.press('Back')
@@ -98,6 +99,23 @@ test('every place a puzzle needs can be walked to at every stage',async({page,ba
       const lit=new Set([room]);for(const r of lit)for(const to of roads[r].lit)lit.add(to)
       expect(lit.has(facts.places[goal]),goal+': bright doors from room '+room).toBe(true)
     }
+  }
+})
+
+test('asked once, the brass sign shows the way out of every room until the goal',async({page,baseURL},info)=>{
+  const g=driver(page,info),heading=page.locator('h1'),sign=page.locator('#destinations [data-important=true]:not([hidden])')
+  await seed(page,{room:13,done:before('lanterns'),dusk:true,seen:everySeen})
+  // The square is two chapters on. None of its scenery has been built yet.
+  await page.goto(baseURL);await g.idle()
+  await g.press('Hint');await g.press('Where is that?')
+  await expect(g.note).toContainText('Go to the square. The brass sign shows which way to leave.')
+  // Somebody who has lost the way altogether can open the map from there.
+  await g.press('Town map');await expect(page.locator('dialog h2')).toHaveText('Town map');await g.press('Stay here')
+  for(const next of ['Front garden','Entrance hall','Workshop','Clock tower','The clockworks','The square']){
+    for(let side=0;side<4&&!await sign.count();side++)await g.press('Rotate right')
+    await expect(sign,'one sign on the way to '+next).toHaveCount(1)
+    await g.click(sign);await g.idle()
+    await expect(heading).toHaveText(next)
   }
 })
 

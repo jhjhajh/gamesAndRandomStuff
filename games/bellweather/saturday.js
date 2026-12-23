@@ -36,7 +36,7 @@ export const quests={buoys:'Open the channel',ropes:'Free Nils’s boat',stars:'
 const svg=(box,wide,body,beside)=>'<svg viewBox="'+box+'" aria-hidden="true" style="'+(beside?'float:right;margin:3px 0 5px 14px;width:'+wide+'px':'display:block;margin:8px auto;width:min(100%,'+wide+'px)')+';height:auto;stroke:none">'+body+'</svg>'
 const page=html=>'<div style="display:flow-root">'+html+'</div>'
 const path=p=>'M'+p.map(([x,y])=>x.toFixed(1)+' '+y.toFixed(1)).join('L')+'Z'
-const wren=svg('-12 -10 124 124',118,'<circle cx="50" cy="52" r="60" fill="#ffe6a6"/><path fill="#2c3350" d="'+brass.map((_,k)=>path(shadow(k,0))).join('')+'"/>',true)
+const wren=wide=>svg('-12 -10 124 124',wide,'<circle cx="50" cy="52" r="60" fill="#ffe6a6"/><path fill="#2c3350" d="'+brass.map((_,k)=>path(shadow(k,0))).join('')+'"/>',true)
 const finch=names=>svg('-8 6 116 90',230,'<rect x="-8" y="6" width="116" height="90" rx="6" fill="#1b2c48"/>'
  +lines.map(l=>'<path d="M'+l.map(i=>stars[i].join(' ')).join('L')+'" stroke="#ffd884" stroke-width="1.3"/>').join('')
  +stars.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="5.2" fill="#fff3d0"/><text x="'+x+'" y="'+(y+2.6)+'" font-size="7.4" font-weight="600" text-anchor="middle" fill="#1b2c48">'+names[i]+'</text>').join(''))
@@ -51,7 +51,7 @@ export const clues={
   +sea(3,(i,x,y)=>i===4?number(x,y,2):i===1||i===6?rockMark(x,y):'',true)
   +'I put a stake in wherever I found clear water. The number on it is how many rocks lie in the squares touching it, corners included.<br><br>Please don’t guess. I had another boat once.”')],
  almanac:['The almanac',page('The Finch has a page to itself. <i>One line, never lifted, never drawn twice. The brightest star rises first. Where there is an arrow, follow it.</i><br><br>Edda has pencilled underneath. <i>There are twenty ways to do it. Any of them will do.</i>')],
- lights:['Harbour lights',page(wren+'Boats know each harbour by the picture in its light.<br><br><b>The Pier.</b> A wren, tail up, looking to the right.')],
+ lights:['Harbour lights',page(wren(118)+'Boats know each harbour by the picture in its light.<br><br><b>The Pier.</b> A wren, tail up, looking to the right.')],
  // People. What they say follows the day, a line for each tap.
  nilsPier:['Nils',D=>D.shadow?nilsSays('“I tied her up myself. Please don’t look at the knots.”','“Otto wants to know what the rocks are for. I said I’d find out.”')
   :D.ropes?nilsSays('“She floats! I’d go out for the Friday boat now, but I can’t see the end of this one.”','“I shouted into the fog this morning and something shouted back. It was a cow.”')
@@ -73,7 +73,7 @@ export const games={
  buoys:['The channel','Put a buoy over every rock. A second tap marks clear water.',null,null,null,'Seven rocks, seven buoys. The tide has turned.'],
  ropes:['The moorings','Swap the knots round until no rope crosses another.',null,null,null,'Ten ropes, and none of them crosses another. The boat sat up.'],
  stars:['The star chart','Draw the Finch in one line. Start at the brightest star.',null,null,null,'Edda checks the Finch against the sky and writes down where north is. “It was where I left it,” she says.'],
- shadow:['The light','Turn the brass until the shadow matches the picture in the book. All three pieces are on one shaft.',null,null,null,'A wren with its tail up. Every boat on the coast knows which harbour that is.']
+ shadow:['The light','Turn the brass until the shadow matches the book. All three pieces share one shaft.',null,null,null,'A wren with its tail up. Every boat on the coast knows which harbour that is.']
 }
 // Letters for the stars in the order the known answer reaches them, for the last hint.
 const order=[...new Set(finchLine)],letter=i=>'ABCDEFGHIJK'[order.indexOf(i)]
@@ -91,6 +91,8 @@ export const whys={
  shadow:'The wren in the book looks right, with its tail up and its feet down. The legs carry the other two round with them, so they come first.'
 }
 export const links={buoys:['soundings'],ropes:[],stars:['almanac'],shadow:['lights']}
+// In front of the lamp only the picture counts, and all of it has to fit on a phone.
+export const recalls={shadow:{lights:['The Pier',wren(92)+'A wren, tail up, looking to the right.']}}
 export const related={buoys:'soundings',stars:'almanac',shadow:'lights'}
 // What has to happen first, and what they say until then. The boat brings the tide up over the stakes,
 // so nobody can be left counting rocks they no longer see.

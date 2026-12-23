@@ -259,7 +259,7 @@ function lay(){
   aside.style.maxHeight=''
   const flat=page.offsetLeft<w*.35
   if(flat&&view&&page===aside){const [size,wide]=bounds(),foot=h-aside.offsetTop-aside.offsetHeight;aside.style.maxHeight=Math.max(h*.24,h-clear.t-foot-Math.min(size*w/wide,h*.62)-14)+'px'}
-  if(flat)clear.b=Math.min(clear.b,page.offsetTop-6)
+  if(flat)clear.b=Math.min(clear.b,page.offsetTop-6-(view&&page===aside?Math.max(0,tallest-page.offsetHeight):0))
   else clear.r=page.offsetLeft-6
  }
  const style=document.documentElement.style
@@ -544,6 +544,7 @@ function sight(x,y){
  ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},cam)
  return ray.intersectObjects(pickable,false).find(({object:o})=>(o.userData.baked||!(o.layers.mask&2))&&!o.material.transparent)?.object
 }
+const aids=id=>!!links[view]?.includes(id)&&id in clues&&!games[id]
 const bulk=o=>o.userData.bulk??=new T.Box3().setFromObject(o).getSize(new V).length()
 // What a tap means: the thing under it, or else the nearest one within a finger's width.
 function pointed(x,y,touch){
@@ -551,8 +552,8 @@ function pointed(x,y,touch){
  // A thing that answers for itself gives way only to something smaller, and it is never a way out.
  // Anything else solid can still be a near miss, but walking off needs the closest aim.
  const fits=(k,r=0)=>view?partKey.test(k):acts(k)&&(thing?leads(k)===undefined&&bulk(targets[real(k)][0])<bulk(thing):!seen||r<12||leads(k)===undefined)
- // Someone standing beside an open puzzle can still be spoken to.
- if(fits(id)||view&&id&&speaks(id))return id
+ // Someone standing beside an open puzzle can still be spoken to, and its own clues can be read from there.
+ if(fits(id)||view&&id&&(speaks(id)||aids(id)))return id
  // A finger is wide, but a thing it lands on squarely gives way only to a part right beside it.
  for(const r of !touch?[7]:thing||acts(id)?[11]:[11,22])for(let i=0;i<8;i++){const k=identify(x+r*cos(i*pi/4),y+r*sin(i*pi/4));if(fits(k,r))return k}
  return acts(id)&&!thing?id:''
@@ -970,19 +971,34 @@ const kept=()=>$('#notes').animate?.([{scale:'1',boxShadow:'0 0 0 0 #ffd477'},{s
 // A line that helps with a puzzle can be spoken too, if its chapter lists it in `said`. It is kept as well.
 const speaks=id=>id in clues&&!games[id]&&(J.said.includes(id)||!useful[id]&&!stories.includes(id))
 function speak(id){
- const [title,line]=clues[id],text=typeof line==='function'?line(D):line
- if(useful[id]){
-  if(!N[id]){progressed();kept()}
-  N[id]=[title,text];save();updateProgress();if(view&&!D[view])bench()
- }
+ const text=useful[id]?learn(id):wordsOf(id)
  say(text,Math.max(3600,1500+text.length*58),targets[id][0])
 }
-// An open puzzle keeps its instruction and every clue found for it at hand.
-function bench(){
- const id=view,[found,missing]=[true,false].map(k=>(links[id]||[]).filter(i=>!!(D[i]||N[i])===k)),open=state.folded!==id
- sheet('<button class="fold" aria-expanded="'+open+'">'+games[id][0]+'</button>',!open?'':'<div class="instruction">'+games[id][1]+'</div>'+helpList(id)+found.map(evidence).join('')
-  +(missing.length?'<div class="missing10">'+['One clue','Two clues','Three clues','Four clues','Five clues'][missing.length-1]+' still to find.</div>':''),open&&state.help?.[id]?helpMore(id):[])
+const wordsOf=id=>{const line=clues[id][1];return typeof line==='function'?line(D):line}
+// Keep a clue. If its puzzle is open, it is written on the card there and then.
+function learn(id){
+ const text=wordsOf(id)
+ if(!N[id]){progressed();kept()}
+ N[id]=[clues[id][0],text];save();updateProgress();if(view&&!D[view])bench(id)
+ return text
+}
+// An open puzzle keeps its instruction and every clue found for it at hand. `fresh` is the one found just now.
+let tallest=0
+function bench(fresh){
+ const id=view,all=links[id]||[],missing=all.filter(i=>!D[i]&&!N[i]),n=missing.length,near=missing.filter(i=>(foundAt[i]??locations[i])===state.room).length,open=state.folded!==id
+ const card=shown=>sheet('<button class="fold" aria-expanded="'+open+'">'+games[id][0]+'</button>',!open?'':'<div class="instruction">'+games[id][1]
+  +(n?'<div class="missing10">'+['','One clue','Two clues','Three clues','Four clues','Five clues'][n]+' still to find'+(near===n?' in this room':near?', '+(near>1?near:'one')+' of them in this room':n>1?' in other rooms':' in another room')+'.</div>':'')+'</div>'
+  +helpList(id)+shown.map(evidence).join(''),open&&state.help?.[id]?helpMore(id):[])
+ // The paper is as tall as all the clues need from the start, so that finding one moves nothing in the scene.
+ tallest=0;if(open&&n){card(all);tallest=aside.offsetHeight}
+ const found=all.filter(i=>!missing.includes(i));card(found)
  aside.querySelector('.fold').onclick=fold
+ const at=found.indexOf(fresh);if(at>=0){const news=aside.querySelectorAll('.fact10')[at];news.classList.add('new10');reveal(news)}
+}
+// On a small screen the newest thing can start below the edge of the paper.
+function reveal(o){
+ const a=o?.getBoundingClientRect(),b=aside.getBoundingClientRect()
+ if(a?.bottom>b.bottom-14)aside.scrollTop+=Math.min(a.top-b.top-16,a.bottom-b.bottom+18)
 }
 function fold(){state.folded=state.folded===view?'':view;save();bench()}
 function intro(){panel('A Letter for Nobody','<i>Dear Pip,<br>I’ve left the front door unlocked. Come home before the last train leaves. And whatever happens, don’t let them take down the clock.<br><br>Grandpa</i><br><br>Grandpa died seven years ago. This postcard was stamped this morning.',[[state.started?'Close':'Explore the garden',()=>{if(state.started)return;state.started=true;save();closeBoard();if(!state.turned)document.body?.classList?.add('coach');say('Drag to look around the house. Tap anything to see it up close.',6500)} ]],[],'tale')}
@@ -1049,7 +1065,7 @@ function nextStep(){
  if(D.mail&&!D.enter)return ['Unlock the front door',0]
  if(finished())return ['Walk through the town',state.room]
  const id=aim(),room=id===goal()?locations[id]:foundAt[id]
- if(room===8&&state.room!==8&&D.final&&!D.dial)return ['Climb the clock tower',7]
+ if(room===8&&state.room!==8&&D.final&&!D.dial)return ['Climb the clock tower',state.room===7?8:7]
  return [lookFor[id]||objectiveText[id],room]
 }
 // Guidance is given once for each step, when the player asks for it.
@@ -1062,7 +1078,7 @@ const helpWith=()=>D.final&&view==='mail'?'secret':view&&!D[view]?view:focus&&ga
 function helpSteps(id){
  if(id==='enter')return ['Get into the house.','You have the key. Tap the front door.']
  const [title,room]=nextStep(),what=objectiveText[id]||'Answer the seventh delivery'
- return [what+'.',(title===what?'':title+' first. ')+(room===state.room?'It is in this room, under the brass pin. If you cannot see the pin, turn the room.':'Go to the '+rooms[room].replace(/^The /,'').toLowerCase()+'.'),...tips[id]]
+ return [what+'.',(title===what?'':title+' first. ')+(room===state.room?'It is in this room, under the brass pin.':'Go to the '+rooms[room].replace(/^The /,'').toLowerCase()+'. The brass sign shows which way to leave.')+' If you cannot see it, turn the room.',...tips[id]]
 }
 // Inside the puzzle, what and where are already clear.
 const helpFrom=id=>id===view||id==='secret'?2:0
@@ -1079,13 +1095,11 @@ function ask(id,upTo){
  state.help[id]=Math.min(all.length,upTo||Math.max(helpFrom(id),state.help[id]||0)+1)
  if(state.help[id]>1){state.hints=(state.hints||0)+1;if(id!=='secret')state.nudge=stepKey()}
  progressed();save();updateProgress();showHelp(id)
- // On a small screen the newest step can start below the edge of the paper.
- const step=aside.querySelector('.help li:last-child')?.getBoundingClientRect(),edge=aside.getBoundingClientRect()
- if(step?.bottom>edge.bottom-14)aside.scrollTop+=step.top-edge.top-16
+ reveal(aside.querySelector('.help li:last-child'))
 }
 function showHelp(id){
  if(id===view){state.folded='';return bench()}
- sheet(games[id]?.[0]||(id==='enter'?'Front door':'The seventh delivery'),helpList(id),[...helpMore(id),['Close',()=>sheet('')]])
+ sheet(games[id]?.[0]||(id==='enter'?'Front door':'The seventh delivery'),helpList(id),[...helpMore(id),...(D.name&&state.help?.[id]>1&&nextStep()[1]!==state.room?[['Town map',townMap]]:[]),['Close',()=>sheet('')]])
 }
 function nudge(){closeBoard();const id=helpWith();ask(id,Math.max(2,state.help?.[id]||0))}
 function updateProgress(){
@@ -1275,10 +1289,14 @@ function proof(id){
   :id==='music'?strip(melody.map(n=>n+1)):id==='drawers'?'<div class="draw10">'+Array.from({length:6},(_,i)=>'<span class="'+(drawersOpen.includes(i)?'open10':'')+'"></span>').join('')+'</div>'
   :id==='film'?strip(framesShown):D[id]?J.evidence(id):''
 }
-const outcome=id=>id!=='film'&&N[id]?.[1]||games[id][5]
+const outcome=id=>id!=='film'&&N[id]?.[1]||(games[id]?games[id][5]:wordsOf(id))
 // In a list of clues the drawing is enough where there is one from the house.
 const drawnOnly=['train','mail','photos','pipes','music','drawers']
-const evidence=id=>'<section class="fact10"><small>'+(games[id]?.[0]||N[id][0])+'</small><div>'+proof(id)+(drawnOnly.includes(id)?'':'<div>'+outcome(id)+'</div>')+'</div></section>'
+// A chapter can say what an earlier answer means for one of its own puzzles.
+const evidence=id=>{
+ const [title,words=drawnOnly.includes(id)?'':outcome(id)]=J.recalls[view]?.[id]||[]
+ return '<section class="fact10"><small>'+(title||games[id]?.[0]||clues[id][0])+'</small><div>'+proof(id)+(words?'<div>'+words+'</div>':'')+'</div></section>'
+}
 function notes(){
  const all=Object.keys(N).filter(id=>useful[id]).reverse()
  const ids=all.filter(id=>!D[solves[id]])
@@ -1326,7 +1344,10 @@ $('#menu').onclick=()=>panel(titled(chapter().name+', '+chapter().title,'The Tow
 ])
 // The lamp opens the hints at the step reached so far, and a second press goes one further. The answer has its own button.
 $('#hint').onclick=()=>{
- if(finished()&&!view&&!focus)return theEnd()
+ if(finished()&&!view){
+  const left=pageSet().length-pages()
+  return sheet('Nothing left to solve',left?(left>1?left+' story pages are':'One story page is')+' still hidden somewhere.':'You found every story page as well.',[...(left?[['Story pages',storyPages]]:[]),['Read the ending again',theEnd],['Close',()=>sheet('')]])
+ }
  if(D.final&&view==='mail'&&state.delivered)return secretReply()
  const id=helpWith(),n=Math.max(helpFrom(id),state.help?.[id]||0),open=!aside.hidden&&!!aside.querySelector('.help')
  n<=helpFrom(id)||open&&n<4&&n<helpSteps(id).length?ask(id):showHelp(id)
@@ -1527,6 +1548,7 @@ function tap(id){
  if(arrival)return arrive()
  if(id==='lid'&&state.wound)return toggleLid()
  if(id)misses=0
+ if(aids(id)&&!speaks(id)){tone(280,.12);return learn(id)}
  // A close-up answers for its own parts. Anything else in sight works as it does from across the room.
  if((view||focus)&&(!id||own(id))){
   if(view==='music'&&state.lidClosed&&id)return say('Open the lid to play.')
@@ -1733,7 +1755,7 @@ function marks(placed){
  let pos=[0,-44,44,-88,88].map(k=>y+k).find(k=>k>=high&&k<=low&&!placed.some(([X,Y])=>Math.abs(X-x)<65&&Math.abs(Y-k)<42))
  if(pos===undefined){b.hidden=true;continue}
  placed.push([x,pos]);b.hidden=false
- const done=D[id]||N[id];b.dataset.important=String(!done&&guided()&&(id===aim()||id==='clock'&&state.room===7&&D.final&&!D.dial))
+ const done=D[id]||N[id];b.dataset.important=String(!done&&guided()&&id===aim()||id==='clock'&&asked(leads(id)))
  const label=targetNames[id]+(done?', done':'')
  if(b.title!==label){
    b.title=label;b.setAttribute('aria-label',label);b.setAttribute('data-done',done?'yes':'no')
@@ -1756,7 +1778,7 @@ function pins(){
   el.hidden=!visible
   if(!visible)continue
   const i=way?way.to:number===-1?0:face===hall?5:face===garden?1:exits[room][number]
-  el.dataset.important=String(guided()&&i===nextStep()[1])
+  el.dataset.important=String(asked(i))
   if(el.dataset.room!==String(i)||i===7||i>=FIRST){
    el.dataset.room=i
    const shut=locked(i);el.innerHTML=(shut?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6ZM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>':'')+rooms[i]
@@ -1942,11 +1964,14 @@ const barred=n=>locked(n)||n===1&&!D.mail
 // The signs are known from the start. The scenery they stand in may not be built yet.
 const roads=[{from:0,to:9},{from:0,to:13},{from:8,to:17},...J.roads]
 const nextRooms=i=>[...exits[i],...(i===1?[0,5,...(D.film?[7]:[])]:i===0?[1]:i===7&&D.final?[8]:[]),...roads.filter(r=>r.from===i&&offered(r)).map(r=>r.to)].filter(n=>!barred(n))
-let bright=new Set
+// `firstStep` is the exit to take from here for each room that can be reached.
+let bright=new Set,firstStep=new Map
 function wayfind(){
- bright=new Set;const seen=new Set([state.room]);let edge=nextRooms(state.room).map(n=>[n,n])
- while(edge.length)edge=edge.flatMap(([n,first])=>{if(seen.has(n))return [];seen.add(n);if(unfinished(n))bright.add(first);return nextRooms(n).map(m=>[m,first])})
+ bright=new Set;firstStep=new Map([[state.room]]);let edge=nextRooms(state.room).map(n=>[n,n])
+ while(edge.length)edge=edge.flatMap(([n,first])=>{if(firstStep.has(n))return [];firstStep.set(n,first);if(unfinished(n))bright.add(first);return nextRooms(n).map(m=>[m,first])})
 }
+// Whoever asked where to go sees which way to leave, in every room on the way.
+const asked=to=>to!==undefined&&guided()&&to===firstStep.get(nextStep()[1])
 // Doors stand ajar with the next room's light behind them, open further under the pointer, and stay shut while locked.
 let hot=null
 const doorTo=d=>d.to??leads(d.id),inSight=d=>shows(d.id==='clock'?clock:d.way.parent),doorway10=to=>doors.find(d=>doorTo(d)===to&&inSight(d)),shut=(d,to=doorTo(d))=>to===undefined||locked(to)||d.id==='home'&&!D.enter||!offered({to,when:d.when})
@@ -2536,7 +2561,8 @@ function watch(id){
  const [object,x,y,z,yaw,tilt,width,wide]=at
  gaze={id,at:object.localToWorld(new V(x,y,z)),yaw,tilt,width,wide};comeRound(yaw);dirty=true
 }
-const theEnd=()=>tell(J.scenes[J.ids.at(-1)])
+// The ending is told where it happened.
+const theEnd=()=>{const id=J.ids.at(-1);if(state.room!==locations[id])go(locations[id]);tell(J.scenes[id])}
 function townMap(){
  panel('Town map',drawMap(state.room,i=>rooms[i],locked),[['Stay here']])
  dlg.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{const to=Number(b.dataset.room);dlg.close();if(to!==state.room)travel(to)})
@@ -2641,7 +2667,7 @@ if(window.__BW_TEST__)window.bellweather={
    const x=(1+p.x)*w/2,y=(1-p.y)*h/2;if(x<1||y<1||x>w-1||y>h-1||document.elementFromPoint(x,y)!==canvas)continue
    const key=identify(x,y);if(!key||clean.has(key))continue
    const good=pointed(x,y,touch)===key;if(good)clean.add(key)
-   if(good||!found.has(key))found.set(key,{key,x,y,is:real(key),acts:acts(key),says:speaks(key),leads:leads(key),own:!!(view||focus)&&own(key)})
+   if(good||!found.has(key))found.set(key,{key,x,y,is:real(key),acts:acts(key),says:speaks(key),aids:aids(key),leads:leads(key),own:!!(view||focus)&&own(key)})
   }
   return [...found.values()]
  }

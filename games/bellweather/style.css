@@ -214,7 +214,7 @@ footer{position:fixed;left:50%;bottom:var(--foot);translate:-50% 0;display:flex;
 .destination:after{content:"";position:absolute;left:50%;bottom:-4px;width:8px;height:8px;margin-left:-4px;background:inherit;transform:rotate(45deg);border-radius:1px}
 .destination:before{content:"";position:absolute;inset:-7px -2px}
 .destination svg{width:14px;height:14px;margin-left:-3px;stroke-width:2}
-.destination[data-important=true]{background:var(--ink);color:var(--paper)}
+.destination[data-important=true]{background:var(--brass-ink);color:#fff;animation:beckon 2.4s ease-in-out infinite}
 
 /* Nothing is pointed out until the player asks: with the marks switched on, with the
    keyboard, or with a hint. Until then they find things by trying them. */
@@ -317,7 +317,9 @@ body:has(dialog.tale[open]) :is(nav,header,footer,.bar,#note,#message,#tracker,#
 .instruction+.fact10{margin-top:14px}
 .fact10 div>*+div{margin-top:7px}
 .words .fact10>small{font-size:14px;font-weight:600;color:var(--brass-ink)}
-.missing10{margin-top:12px;font-size:14px;color:var(--ink-2)}
+.missing10{margin-top:6px;font-size:14px;color:var(--ink-2)}
+.new10{animation:noted 2.2s ease-out}
+@keyframes noted{from{background:var(--brass-soft);box-shadow:0 0 0 6px var(--brass-soft)}}
 .marks10{display:flex;flex-wrap:wrap;gap:5px}
 .marks10 b{min-width:32px;padding:6px 9px;border-radius:6px;background:var(--ink);color:var(--paper);font-size:14px;font-weight:600;text-align:center}
 .draw10{display:grid;grid-template-columns:repeat(2,64px);gap:4px}

@@ -153,6 +153,24 @@ test('a clue is read where it lies, and joins the puzzle it belongs to',async({p
   expect((await g.where()).view).toBe('seats')
 })
 
+test('a clue in sight is noted without leaving the puzzle',async({page,baseURL},info)=>{
+  const g=await open(page,baseURL,info,14,'gears','Mill gears',{seen:{14:true}})
+  await expect(g.note).toContainText('One clue still to find in this room')
+  await g.hit('chalk')
+  expect((await g.where()).view,'the gears stay open').toBe('gears')
+  await expect(g.note).toContainText('Sails quick, stone slow');await expect(g.note).not.toContainText('still to find')
+})
+
+test('the paper grows with every clue, and the puzzle stays under the finger',async({page,baseURL},info)=>{
+  const g=await open(page,baseURL,info,17,'keys','Cabinet',{seen:{17:true}}),cabinet=()=>page.evaluate(()=>window.bellweather.point('keys')),[x,y]=await cabinet()
+  for(const [name,words,left] of [['Edda','I have counted','Three clues still to find in this room'],['Rosa','I’ll go last','Two clues'],['Wilf','flour on my hands','One clue'],['Nils','only just found it','']]){
+    await g.press(name)
+    await expect(g.note).toContainText(words)
+    if(left)await expect(g.note).toContainText(left);else await expect(g.note).not.toContainText('still to find')
+    const now=await cabinet();expect(Math.hypot(now[0]-x,now[1]-y),'the cabinet, after '+name).toBeLessThan(1)
+  }
+})
+
 test('furniture with nothing to hide still answers',async({page,baseURL},info)=>{
   const g=driver(page,info)
   await seed(page,{room:3,done:{mail:true,enter:true}})

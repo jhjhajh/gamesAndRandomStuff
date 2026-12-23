@@ -77,6 +77,10 @@ export const whys={
  calendar:'The leaf from the cabinet was the spare day. There was nothing on it.'
 }
 export const links={drum:['drumplate','music'],keys:says,lanterns:['oneplug'],calendar:['keys']}
+// The box played his tune backwards, which is why its numbers are on the card.
+export const recalls={drum:{music:['The music box plays','Inside the lid it says “Play backwards”.']}}
+// The light on the Hill brings the evening, the drum the spare day, the lamps the night, and the calendar a new morning.
+export const sky=D=>D.calendar?'':D.lanterns?'night':D.drum?'spare':D.shadow?'evening':''
 export const related={drum:'drumplate',keys:says[0],lanterns:'oneplug',calendar:'keys'}
 export const objectives={drum:'Set the chime drum',keys:'Turn the four keys',lanterns:'Hang the lanterns',calendar:'Set the town calendar'}
 export const quests={drum:'Find the last day in the tower',keys:'Open the cabinet',lanterns:'Light the square',calendar:'Decide what day it is'}
