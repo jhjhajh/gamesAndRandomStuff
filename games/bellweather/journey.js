@@ -124,7 +124,7 @@ export function build(k){
   const leaf=keep(group(at,-.44,0,.06));box(leaf,C.teal,.44,.76,0,.88,1.5,.05);box(leaf,C.light,.44,1.08,.03,.56,.6,.02);box(leaf,C.gold,.44,.76,.03,.6,.04,.03);ball(leaf,C.gold,.76,.62,.06,.045)
   k.doors.push({leaf,to:CARRIAGE,turn:-1.3,depth:.9})}
  for(const x of [-3.5,3.5])lampPost(station,x,-1.1)
- const sign=can(group(station,-2.3,.32,-1.35),'wood',.02,'Wren Lane. It is named after somebody. Nobody has ever said who.');for(const x of [-.95,.95])box(sign,C.wood,x,.85,0,.1,1.7,.1)
+ const sign=can(group(station,-2.3,.32,-1.35),'wood',.02,D=>D.name?'Wren Lane. It is named after your grandfather.':'Wren Lane. It is named after somebody. Nobody has ever said who.');for(const x of [-.95,.95])box(sign,C.wood,x,.85,0,.1,1.7,.1)
  box(sign,C.gold,0,1.55,0,2.24,.56,.09);plate(sign,'WREN LANE',0,1.55,.05,2.14,.47)
  const machine=group(station,1.9,.32,.6,.12,'ticket')
  box(machine,C.red,0,.75,0,1.9,1.5,.7);box(machine,C.navy,0,1.53,0,2.02,.1,.82);cyl(machine,C.gold,0,1.66,0,.5,.2,.62,20)
@@ -208,7 +208,7 @@ export function build(k){
   leverStops.forEach((s,i)=>{const x=14+i*18;dot(c,x,58,4,'#193b46');dot(c,x,58,2,'#f4e6c6');label(c,trainNames[s],x,78,11,'#193b46');label(c,i+1,x,40,13,'#a2402c')})})
  const log=group(cabin,2.7,0,1.5,-.6,'logbook');box(log,C.wood,0,.5,0,1.2,1,.8);box(log,C.oak,0,1.03,0,1.3,.08,.9)
  const book=group(log,0,1.1,0,.15);box(book,C.red,0,0,0,.86,.06,.6);art(book,0,.035,0,.8,.55,c=>{fill(c,'#f3e2bd');line(c,'#8a5a31',.8,50,4,50,96);for(let j=0;j<8;j++)for(const x of [8,56])label(c,'19:05',x+16,12+j*11,8,'#5b4636')},true)
- const stove=can(group(cabin,3.15,0,-1.2),'metal',.008,'The kettle has been about to boil for a long time.');cyl(stove,C.navy,0,.6,0,.38,1.1,.42,14);cyl(stove,C.navy,0,2.6,0,.1,3,.1,10);box(stove,C.light,0,.5,.37,.3,.2,.06)
+ const stove=can(group(cabin,3.15,0,-1.2),'metal',.008,D=>D.name?'The kettle has boiled at last.':'The kettle has been about to boil for a long time.');cyl(stove,C.navy,0,.6,0,.38,1.1,.42,14);cyl(stove,C.navy,0,2.6,0,.1,3,.1,10);box(stove,C.light,0,.5,.37,.3,.2,.06)
  ball(stove,C.steel,.02,1.33,.1,.2,.17,.2);cyl(stove,C.navy,.02,1.5,.1,.06,.06,.09,10);rod(stove,C.steel,[.18,1.33,.16],[.36,1.48,.24],.035)
  for(let i=0;i<5;i++)box(cabin,C.oak,-.75,.06,1.45+i*.22,3.3,.05,.15).rotation.y=.35
  // A signal box is mostly windows. Two of its walls look down the line at night.

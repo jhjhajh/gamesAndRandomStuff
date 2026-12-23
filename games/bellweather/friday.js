@@ -519,7 +519,8 @@ export function build(k){
  // Move something to its place. The first time, it is simply there.
  const glide=(ease,o,...to)=>{o.position.set(...o.userData.set?['x','y','z'].map((n,i)=>ease(o.position[n],to[i])):to);o.userData.set=true}
 
- function paintPost(ease,{D,view,pieces,pick}){
+ function paintPost(ease,{D,was,view,look,pieces,pick}){
+  finch.visible=!was.keys||!!look           // by then everybody is in the square
   const sorted=D.sorting?homes:pieces.sorting||fresh.sorting(),owners=now.owners=D.stamps?stampOwner:pieces.stamps||fresh.stamps()
   letters.forEach((L,i)=>{
    const {g,face}=L,hole=view==='stamps'?-1:sorted[i],up=view==='sorting'&&pick===i||view==='stamps'&&pick===LETTER+i,[x,y,z]=hole<0?rackAt(i):[...holes[hole].at,-3.47]
@@ -547,7 +548,8 @@ export function build(k){
   dry.forEach((g,i)=>{g.rotation.z=(noise(i)-.5)*.16+.035*sin(air*1.3+i)})
   pile.rotation.z=.02*wobble(poked.drift,700,3)
  }
- function paintMill(ease,{D,view,pieces,pick,look}){
+ function paintMill(ease,{D,was,view,look,pieces,pick}){
+  wilf.visible=!was.shadow||!!look          // and before that, up the clock tower
   const order=now.order=D.gears?gearAnswer:pieces.gears||fresh.gears(),g=D.gears?shown('gears'):0,burnt=!D.gears&&gearsTouch(order)
   // The sails push the first gear, and it pushes as many more as it can reach.
   const t=since(push,burnt?2400:700),travel=D.gears?RUN*smooth(g)+spin:burnt?gears[order[0]]*8*pi*smooth(t):3*wobble(push,700,2)

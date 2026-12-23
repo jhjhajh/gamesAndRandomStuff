@@ -6,6 +6,8 @@ const brick=0xa9573d,soot=0x2a2320,linen=0xf3e6c8,leaf=0x3f7d5c,rose=0xd0705c,ir
 
 // Furniture answers a poke. It says what it sounds like, how far it swings in radians, and what there is to say about it.
 // The words are only ever talk. Nothing here is a clue, and none of it sounds like one.
+// Some things notice that it is not Thursday any more.
+const later=(before,after)=>D=>D.name?after:before
 export const can=(g,sound,turn=.02,words='')=>{g.userData.own=true;g.userData.poke={sound,turn,words};return g}
 
 export function furnish(k){
@@ -33,7 +35,7 @@ export function furnish(k){
  const carpet=(p,x,z,w,d,f)=>{box(p,C.dark,x,.042,z,w+.08,.02,d+.08);art(p,x,.056,z,w,d,f,true)}
 
  // Hall: the front door, wet weather things and seven postcards nobody could deliver.
- const [,hallN,hallS,hallE]=walls(hall),t=can(stand(hallN,-2.3,.52,1.8,1.1,.66),'glass',.02,'The flowers are fresh. They were fresh yesterday too.')
+ const [,hallN,hallS,hallE]=walls(hall),t=can(stand(hallN,-2.3,.52,1.8,1.1,.66),'glass',.02,later('The flowers are fresh. They were fresh yesterday too.','The flowers have started to droop. It is about time.'))
  box(t,C.wood,0,.95,0,1.6,.2,.54);cyl(t,C.teal,-.42,1.34,0,.1,.38,.16,12)
  each(5,i=>{const a=i*1.3,x=-.42+.19*cos(a),z=.13*sin(a),y=1.9+i%3*.1;rod(t,leaf,[-.42,1.5,0],[x,y,z],.015);ball(t,i%2?rose:C.light,x,y+.03,z,.09)})
  cyl(t,C.gold,.45,1.2,.02,.2,.09,.12,12)
@@ -54,7 +56,7 @@ export function furnish(k){
 
  // Living room: a fire, a piano and the painting of the ridge.
  const [,livingN,livingS,livingE]=walls(living)
- const side=can(cupboard(livingN,-1.85,.52,3.1,1.05,.8,3,1),'radio',.006,'Rain by evening, says the forecast. It always does.')
+ const side=can(cupboard(livingN,-1.85,.52,3.1,1.05,.8,3,1),'radio',.006,later('Rain by evening, says the forecast. It always does.','Fair, says the forecast. It sounds surprised.'))
  box(side,C.dark,-.85,1.46,0,1,.72,.42);disk(side,C.light,-.62,1.5,.23,.2,.04);each(4,i=>box(side,C.gold,-1.12+i*.09,1.5,.22,.03,.4,.02));for(const j of [0,1])ball(side,C.gold,-1.1+j*.2,1.2,.24,.04)
  for(const x of [.55,.9]){cyl(side,C.gold,x,1.16,0,.12,.05,.12,12);cyl(side,linen,x,1.38,0,.05,.4,.05,10)}
  const atlas=picture(livingN,-1.85,2.92,2.3,1.35,c=>{
@@ -62,7 +64,7 @@ export function furnish(k){
   for(const [x,y,s,col] of [[34,22,32,'#3f6a86'],[60,36,26,'#5c8ba5']]){c.fillStyle=col;c.beginPath();c.moveTo(x-s,74);c.lineTo(x,y);c.lineTo(x+s,74);c.fill()}
   c.fillStyle='#6a9b63';c.fillRect(0,73,100,27);c.fillStyle='#3d6d52';c.beginPath();c.moveTo(3,73);c.lineTo(86,73);c.lineTo(22,97);c.fill()
  });atlas.name='atlas'
- const fire=can(group(livingS,-1.6),'fire',0,'The same three logs. They never burn down.')
+ const fire=can(group(livingS,-1.6),'fire',0,later('The same three logs. They never burn down.','The same three logs. They are burning down now.'))
  box(fire,brick,0,2.2,.3,2.7,4.3,.6);box(fire,C.navy,0,4.31,.36,2.86,.17,.76)
  // A few darker bricks above the mantel. The rest of the wall stays plain.
  for(const [x,y] of [[-.9,2.35],[.35,2.35],[-.25,2.62],[1,2.62],[-1,2.89],[.7,3.16],[-.5,3.43],[.95,3.7],[-.95,3.97],[.2,3.97]])box(fire,0x934a34,x,y,.605,.5,.17,.02)
@@ -102,8 +104,8 @@ export function furnish(k){
  cyl(board,C.navy,.55,1.35,0,.12,.44,.17,14);ball(board,C.navy,.75,1.4,0,.05,.11,.03);each(4,i=>rod(board,leaf,[.55,1.5,0],[.55+.17*cos(i*1.7),1.95,.17*sin(i*1.7)],.03))
  for(const x of [-2.4,-1.05]){cyl(kitchenS,C.oak,x,.72,1.72,.28,.09,.28,16);each(3,i=>rod(kitchenS,C.wood,[x,.7,1.72],[x+.26*cos(i*2.1),0,1.72+.26*sin(i*2.1)],.04))}
  const cold=can(group(kitchenE,-2.05),'hum',.008,'Milk, butter, and a note that says “milk, butter”.');box(cold,linen,0,1.4,.58,1.55,2.6,1);box(cold,0xe0d0ab,0,1.9,1.1,1.4,1.4,.05);box(cold,0xe0d0ab,0,.65,1.1,1.4,.9,.05);for(const y of [1.6,.85])box(cold,C.gold,.55,y,1.16,.08,.34,.08);for(const x of [-.55,.55])box(cold,C.dark,x,.06,.6,.2,.14,.8)
- const cake=can(group(kitchenE,-2.3,2.71,.55),'metal',.09,'Half a cake. It is always half a cake.');cyl(cake,rose,0,.15,0,.36,.3,.36,18);cyl(cake,linen,0,.32,0,.38,.06,.38,18);ball(cake,C.gold,0,.39,0,.06)
- can(picture(kitchenE,-.45,2.55,.95,1.2,c=>{fill(c,'#fbf1d8');c.fillStyle='#b94024';c.fillRect(0,0,100,24);label(c,'THURSDAY',50,13,12,'#fff3d8');label(c,'28',50,56,44,'#1c3650');label(c,'MARCH',50,87,11,'#6b5544')},C.wood),'cloth',.06,'Thursday the 28th. Nobody has turned the page.')
+ const cake=can(group(kitchenE,-2.3,2.71,.55),'metal',.09,later('Half a cake. It is always half a cake.','Half a cake. You could finish it now.'));cyl(cake,rose,0,.15,0,.36,.3,.36,18);cyl(cake,linen,0,.32,0,.38,.06,.38,18);ball(cake,C.gold,0,.39,0,.06)
+ can(picture(kitchenE,-.45,2.55,.95,1.2,c=>{fill(c,'#fbf1d8');c.fillStyle='#b94024';c.fillRect(0,0,100,24);label(c,'THURSDAY',50,13,12,'#fff3d8');label(c,'28',50,56,44,'#1c3650');label(c,'MARCH',50,87,11,'#6b5544')},C.wood),'cloth',.06,D=>D.calendar?'Still Thursday the 28th. Nobody minds now.':D.name?'Thursday the 28th. Not any more.':'Thursday the 28th. Nobody has turned the page.')
  const broom=can(group(kitchenE,3.47,0,.32),'wood',.06,'It falls over if you look at it.');rod(broom,C.oak,[-.02,.35,-.02],[-.17,2.5,-.14],.035);cyl(broom,straw,0,.2,0,.1,.42,.24,10).scale.z=.5
 
  // Study: maps in the plan chest, theories on the pinboard, a telescope for the tower.

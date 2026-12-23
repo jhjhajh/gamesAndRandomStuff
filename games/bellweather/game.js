@@ -209,6 +209,8 @@ const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 let arrival=false,depart=0,ambientTime=0
 // `focus` is the thing being looked at up close. `gaze` is what an open page of story is about, for as long as it is open.
 let focus=null,gaze=null,zoom=1
+// What was already solved when the player came into this room. People go home while nobody is looking.
+let was={}
 let view='' ,angle=.54,az=angle,pitch=.51,span=12,center=new V(0,1.58,0),dirty=true
 let w,h,pad,lastFrame=0,lastShadow='',fast=false,slowFrames=0,shiftX=0,shiftY=0,clear={l:0,t:0,r:1,b:1}
 const gpu=!!renderer.isWebGLRenderer
@@ -1152,7 +1154,7 @@ function go(i){
  const entering=i>0&&!D.enter;if(entering){if(!D.mail)return say('Locked, and the key is not under the mat.');D.enter=true;state.items=state.items.filter(x=>x!=='House key');tone(520,.05);tone(330,.09,.09)}
  if(i===7&&!D.film)return say('The attic projector hides the release.')
  const place=info(i);if(place)raise(place.module)
- closeBoard();state.room=i;angle=place?place.angle??.75:i?.75:.54;zones.forEach((g,j)=>g.visible=j===i)
+ closeBoard();state.room=i;was={...D};angle=place?place.angle??.75:i?.75:.54;zones.forEach((g,j)=>g.visible=j===i)
  for(let [o,list,prop] of [[floor,[0,1,2,3,4,5,6,7,8],'floor'],[photos,[1]],[chair,[2]],[desk,[4]],[win,[2,3,4,5,7],'win'],[frame,[4]],[clock,[1,7]],[shelf,[4]],[chest,[5]],[rug,[1],'rug'],[sidePot,[2,4,8],'pots'],[cornerPot,[1,3,5],'pots']])o.visible=list.includes(i)||!!prop&&!!place?.props?.includes(prop)
  left.children[0].material=mat(place?tints[place.wall]||place.wall||blue:[blue,blue,teal,0x7fb3ab,0x35594a,0x6a5480,wood,0x6f7442,dark][i])
  for(const p of passages)p.visible=i<8
@@ -1545,7 +1547,7 @@ function poke(x,y){
  const o=loose(x,y);if(!o)return false
  const {sound,mates,words}=o.userData.poke
  misses=0;if(!focus)sheet('')
- if(words)say(typeof words==='function'?words(D):words,3600)
+ if(words)say(typeof words==='function'?words(D,state):words,3600)
  shake(Infinity)
  shaken=(mates||[o]).map(g=>({g,rest:g.rotation.z}));shookAt=performance.now();dirty=true
  if(sound==='piano')for(const f of [1,2])tone([262,294,330,392,440,523][Math.floor(Math.random()*6)]*f,1.1/f,0,.06/f**2)
@@ -2430,7 +2432,7 @@ function raise(n){
 function doorway(gate){pin(gate.parent,gate.point,0,null);labels.at(-1).gate=gate}
 doorway({parent:garden,point:[2.55,3.3,1.25],from:0,to:9});doorway({parent:garden,point:[2.55,2.5,1.25],from:0,to:13});doorway({parent:hatch,point:[0,.56,.1],from:8,to:17})
 function paintJourney(ease,now){
- here()?.paint(ease,now,{room:state.room,D,still:reduce,view,focus:focus?.id,look:gaze?.id||'',pieces,pick,az,again:()=>{dirty=true},
+ here()?.paint(ease,now,{room:state.room,D,was,still:reduce,view,focus:focus?.id,look:gaze?.id||'',pieces,pick,az,again:()=>{dirty=true},
   beep:([a,b])=>tone(640,(b-a)*.28,0,.03)})
 }
 function operateJourney(id,i,a){
