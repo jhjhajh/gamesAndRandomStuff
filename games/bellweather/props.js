@@ -17,6 +17,7 @@ export const glyph=name=>'<svg class="glyph" viewBox="0 0 24 24" role="img" aria
 
 // Things more than one chapter builds: people, plates, boards, lamps and letter
 // wheels. `kit` holds the drawing helpers from game.js.
+const pi=Math.PI
 export function props(kit){
  const {T,group,box,cyl,ball,art,paint,fill,label,caption,line,mesh,parts,c:C}=kit
  const plate=(p,s,x,y,z,w,h,flat=false,ink='#ffdf92',bg='#193b46')=>art(p,x,y,z,w,h,c=>{fill(c,bg);caption(c,s,ink)},flat)
@@ -36,11 +37,23 @@ export function props(kit){
   return g
  }
  const lampPost=(p,x,z)=>{cyl(p,C.navy,x,1.4,z,.05,2.8,.09,10);box(p,C.navy,x,2.86,z,.34,.06,.34);box(p,C.light,x,2.64,z,.24,.34,.24);cyl(p,C.navy,x,2.96,z,0,.18,.24,4)}
+ // A wooden signpost with an arm for each way out, `[room, turn, side]`. Tap an arm to go there.
+ // Side 1 points right and -1 points left when you face it.
+ function fingerpost(p,x,y,z,...arms){
+  const post=group(p,x,y,z);post.userData.own=true;kit.posts.push(post)
+  cyl(post,C.wood,0,1.2,0,.07,2.4,.1,8);ball(post,C.gold,0,2.46,0,.12)
+  arms.forEach(([to,turn=.75,side=1],i)=>{
+   const arm=group(post,0,2.08-i*.47,0,turn,'to'+to);arm.userData.own=true;kit.ways.push({arm,to})
+   box(arm,C.oak,side*.62,0,0,1.6,.4,.08);const tip=cyl(arm,C.oak,side*1.42,0,0,.283,.08,.283,4);tip.rotation.x=pi/2
+   for(const back of [0,pi]){const face=group(arm,side*.77,0,0,back);plate(face,kit.rooms[to].replace(/^(The|Front) /,'').toUpperCase(),0,0,.046,1.22,.3)}
+  })
+  return post
+ }
  // Four letter wheels that share one set of faces.
  const letterFaces=letters=>['',...letters].map(t=>new T.MeshBasicMaterial({map:paint(c=>{fill(c,t?'#f6e7c4':'#102837');if(t)label(c,t,50,56,74,'#1c3650')})}))
  const wheels=(p,id,faces,y,z,gap,size,keep)=>Array.from({length:4},(_,i)=>{
   const g=parts(p,id,i,(i-1.5)*gap,y,z);box(g,C.gold,0,0,0,size+.05,size*1.2+.05,.05)
   const m=mesh(g,new T.PlaneGeometry(size,size*1.2),C.navy,0,0,.03);m.material=faces[0];keep(g);return m
  })
- return {plate,board,written,person,friend,lampPost,letterFaces,wheels}
+ return {plate,board,written,person,friend,lampPost,fingerpost,letterFaces,wheels}
 }

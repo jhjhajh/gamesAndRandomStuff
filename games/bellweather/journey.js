@@ -97,7 +97,7 @@ const BEAT=300
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,zones,car,cliff,c:C}=k
  const pi=Math.PI,[station,carriage,cabin,bridge]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g}
- const {plate,board,written,person,lampPost,letterFaces,wheels}=props(k)
+ const {plate,board,written,person,lampPost,fingerpost,letterFaces,wheels}=props(k)
 
  // Station: a platform on its own small cliff, with the train waiting behind it.
  cliff(station)
@@ -145,6 +145,15 @@ export function build(k){
  }
  const far=wall(-2.1,0,true),near=wall(2.1,pi,false)
  for(let i=0;i<5;i++){box(far,0xa54423,(i-2)*1.66,.4,.55,1.46,.4,.86);box(far,0xc9562f,(i-2)*1.66,.98,.2,1.46,.86,.2)}
+ // The gates at each end of the carriage say where they lead. Once the line is clear the train stands at the bridge.
+ const before=D=>!D.levers,after=D=>!!D.levers
+ for(const [side,to,when] of [[1,STATION],[-1,BOX,before],[-1,BRIDGE,after]]){
+  const end=group(carriage,side*4.32,0,-.62,-side*pi/2,'to'+to);if(when){end.userData.own=true;k.ways.push({arm:end,to,when})}
+  box(end,C.navy,0,.66,0,1.5,1.2,.07);box(end,C.gold,0,1.3,0,1.66,.07,.14)
+  for(const x of [-.79,.79]){box(end,C.wood,x,.78,0,.09,1.5,.12);ball(end,C.gold,x,1.56,0,.07)}
+  for(const face of [0,pi])plate(group(end,0,.92,0,face),k.rooms[to].toUpperCase(),0,0,.045,1.34,.32)
+ }
+ fingerpost(station,-3.25,.33,2.55,[0,.75,-1]);fingerpost(bridge,-3.2,.12,-.35,[BOX,.75,-1])
  const bench5=group(carriage,0,0,-2.1,0,'seats'),seatParts=[],riders=[]
  for(let i=0;i<5;i++){const g=parts(bench5,'seats',i,(i-2)*1.66,.6,.62);box(g,C.gold,0,-.22,.47,1.24,.41,.03);seatParts.push(keep(g));hits.push([g,0,.5,0,1.2,1.5,.5])}
  for(const [i,name] of passengers.entries()){
@@ -262,9 +271,10 @@ export function build(k){
   weights:[scale,0,1.3,0,0,.06,4.2],rings:[table,0,.1,0,0,1.42,3.3],name:[nameplate,0,0,.05,0,.03,1.55]
  }
  const gates=[
-  {parent:station,point:[0,3.05,-3],from:STATION,to:CARRIAGE},{parent:station,point:[-3.3,.9,3.4],from:STATION,to:0},
-  {parent:carriage,point:[4.3,3.4,0],from:CARRIAGE,to:STATION},{parent:carriage,point:[-4.3,3.4,0],from:CARRIAGE,to:BOX},
-  {parent:bridge,point:[-3.9,1.5,-2.1],from:BRIDGE,to:BOX}
+  {parent:station,point:[0,3.05,-3],from:STATION,to:CARRIAGE},{parent:station,point:[-3.25,3.1,2.55],from:STATION,to:0},
+  {parent:carriage,point:[4.32,2.1,-.62],from:CARRIAGE,to:STATION},
+  {parent:carriage,point:[-4.32,2.1,-.62],from:CARRIAGE,to:BOX,when:before},{parent:carriage,point:[-4.32,2.1,-.62],from:CARRIAGE,to:BRIDGE,when:after},
+  {parent:bridge,point:[-3.2,2.9,-.35],from:BRIDGE,to:BOX}
  ]
 
  // ── Machines in motion ────────────────────────────────────────────

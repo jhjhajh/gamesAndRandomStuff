@@ -33,7 +33,27 @@ export function driver(page,info){
   const click=target=>mobile?target.tap():target.click()
   const at=(x,y)=>mobile?page.touchscreen.tap(x,y):page.mouse.click(x,y)
   const idle=()=>expect.poll(()=>page.evaluate(()=>window.bellweather?.idle()),{message:'scene settles'}).toBe(true)
-  const press=async name=>{await click(button(name));await idle()}
+  // Tap something in the scene by its name, turning the room until it comes into view.
+  const look=async name=>{
+    for(let turn=0;turn<4;turn++){
+      const p=await page.evaluate(n=>window.bellweather.find(n),name)
+      if(p){await at(p.x,p.y);await idle();return}
+      await click(button('Rotate right'));await idle()
+    }
+    throw new Error(name+' cannot be tapped from any side')
+  }
+  // Names of things in the scene are tapped there. Everything else is a button on the page.
+  const press=async name=>{
+    const scene=typeof name==='string'&&await page.evaluate(n=>!document.querySelector('dialog').open&&window.bellweather.knows(n),name)
+    if(scene)return look(name)
+    await click(button(name));await idle()
+  }
+  // Look at something and use it: read the clue, or start the puzzle.
+  const open=async name=>{
+    await press(name)
+    const action=page.locator('#action')
+    if(await action.isVisible()&&!await page.locator('dialog').isVisible()){await click(action);await idle()}
+  }
   // Tap a part of the scene by name, at a point the scene confirms is uncovered.
   const hit=async(...keys)=>{
     for(const key of keys){
@@ -48,5 +68,5 @@ export function driver(page,info){
   const save=()=>page.evaluate(()=>window.bellweather.save())
   const status=()=>page.getByRole('status')
   const capture=async name=>info.attach(name,{body:await page.screenshot(),contentType:'image/png'})
-  return {mobile,button,click,press,hit,tiles,idle,where,save,status,capture,at}
+  return {mobile,button,click,press,look,open,hit,tiles,idle,where,save,status,capture,at}
 }
