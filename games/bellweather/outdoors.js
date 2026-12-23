@@ -10,7 +10,7 @@ export const places={
  9:[-30,1.22,30,6.4],    // the station
  12:[24,2.76,-21.9,6.4], // the bridge
  14:[-27,2.98,-32,6.4],  // the mill
- 15:[22,.15,-48,6.6],    // the harbour
+ 15:[22,.15,-48,10.5],   // the harbour
  18:[0,1.55,2,9]         // the square
 }
 export const wild=i=>i in places
@@ -20,14 +20,15 @@ const stops={
  9:[-26.6,33.6,-2.5,1.4],
  12:[21.6,-19.4,2.4,2.9],
  14:[-27,-26.4,pi,3],
- 15:[18.6,-54.4,.6,1.3],
+ 15:[24.9,-51.3,-1,1.3],
  18:[1.2,9.4,pi,1.7]
 }
 // Nothing grows, and no sky light falls, where these stand: x, z, width, depth, how dark.
 const covered=[
  [-28.5,6.3,5.4,4.6,.95],[-28.5,10,1.7,3.6,.4],                                // the house and its path
  [-30,30.5,8.2,5,.7],                                                          // the platform
- [-28.75,-33.95,3.6,3.2,.95],[-25.8,-33.75,3.4,3.2,.95],[-29,-31.2,2.2,2.6,.95],[-27,-30.2,9,4.8,.33] // the mill and its yard
+ [-28.75,-33.95,3.6,3.2,.95],[-25.8,-33.75,3.4,3.2,.95],[-29,-31.2,2.2,2.6,.95],[-27,-30.2,9,4.8,.33], // the mill and its yard
+ [22,-51.8,8.5,2.3,.8],[15.9,-51.3,3.9,5.1,.6]                                 // the quay and the slipway
 ]
 const NOWHERE=-99
 

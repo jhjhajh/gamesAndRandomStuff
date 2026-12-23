@@ -31,18 +31,19 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await expect(page.locator('dialog')).toContainText('three of his own anchors');await turn('Continue')
   await turn('Go down to the sand')
   await g.capture('Harbour');await expect.poll(mended).toEqual({})
-  // The way up the Hill is there to see, and shut.
+  // The way up the Hill is there to walk, and the door at the end of it is shut.
   await g.press('The light, locked')
   await expect(g.status()).toContainText('until the boat is afloat')
-  await expect(page.locator('h1')).toHaveText('The harbour')
+  expect((await g.where()).room,'nobody gets in').toBe(HARBOUR)
   // Everybody has a second thing to say.
   await says('Nils','I’d only lost the sea');await says('Nils','named after me')
   await says('Tally','The chalk counts the crossings')
-  // The fog is drawn in a way of its own, and it still has to answer. It is the only soft thing out here.
-  // The banks breathe, so this is a point with fog on every side of it.
+  // The fog is drawn in a way of its own, and it still has to answer. It lies off the end of the quay.
+  await page.evaluate(()=>window.bellweather.stand(24.9,-51.3,1.2,1.3));await g.idle()
+  // The banks breathe, so this is a point with the same soft thing well to both sides of it. The flag on the mast is not that wide.
   const soft=await page.evaluate(()=>{
-    const b=window.bellweather,fog=(x,y)=>document.elementFromPoint(x,y)?.id==='world'&&!b.means(x,y)&&String(b.pokes(x,y)).startsWith('cloth')
-    for(let y=60;y<innerHeight-60;y+=9)for(let x=9;x<innerWidth;x+=9)if([[0,0],[12,0],[-12,0],[0,12],[0,-12]].every(([i,j])=>fog(x+i,y+j)))return [x,y]
+    const b=window.bellweather,what=(x,y)=>document.elementFromPoint(x,y)?.id==='world'&&!b.means(x,y)&&b.pokes(x,y)
+    for(let y=60;y<innerHeight-60;y+=9)for(let x=9;x<innerWidth;x+=9){const fog=what(x,y);if(fog&&fog.startsWith('cloth')&&[[40,0],[-40,0],[0,12],[0,-12]].every(([i,j])=>what(x+i,y+j)===fog))return [x,y]}
   })
   expect(soft,'fog to poke').toBeTruthy();await g.at(...soft);await expect(g.status()).toContainText('coal smoke');await g.idle()
 
@@ -75,8 +76,9 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await expect(page.locator('dialog')).toContainText('He must have done them in the dark');await expect(g.button('Go up to the light')).toBeVisible();await turn('Stay a while')
   await expect(page.locator('h1')).toHaveText('The harbour')
   await expect.poll(mended).toEqual({'buoy lamp':7,'cabin light':1,'mooring rope':1});await why('Moorings','only one order')
-  // He has tied her to the bollard himself, and he is not proud of it.
-  if(info.project.name==='laptop'){await g.at(...await page.evaluate(()=>window.bellweather.point('buoys',2.6,1.28,-2.6)));await expect(g.status()).toContainText('mostly knot');await g.idle()}
+  // He has tied her to the bollard himself, and he is not proud of it. It can be seen from further along the quay.
+  await page.evaluate(()=>window.bellweather.stand(22.9,-51.6,-1,1.3));await g.idle()
+  await g.at(...await page.evaluate(()=>window.bellweather.point('buoys',-1.7,1.22,-2.87)));await expect(g.status()).toContainText('mostly knot');await g.idle()
   await g.read('Buffer stop','Due for inspection, Friday')
   await says('Nils','She floats')
   await g.capture('Afloat')
@@ -138,14 +140,24 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await says('Ines','gone up the tower');await says('Otto','the fog go')
   await g.press('The light');await expect(page.locator('h1')).toHaveText('The light')
   await expect.poll(mended).toEqual({'star chart':1,'open roof':1,'harbour light':1});await why('Harbour lamp','so they come first')
-  await g.press('The harbour');await expect(page.locator('h1')).toHaveText('The harbour')
+  // The door of the light opens onto the Hill. From there it is a walk down to the boats, or back to town.
+  await g.press('Town');await expect(page.locator('h1')).toHaveText('Bellweather')
+  await says('Otto','Can the crab come too');await expect(page.locator('h1')).toHaveText('The harbour')
   await g.press('Post office');await expect(page.locator('h1')).toHaveText('Post office')
 })
 
 // Whoever is needed somewhere else has gone there by the next time this room is entered.
 test('nobody is in two places',async({page,baseURL},info)=>{
   const g=driver(page,info),title=page.locator('dialog h2')
-  const about=async()=>{const all=new Set;for(let i=0;i<4;i++){for(const n of ['Nils','Rosa','Ines','Otto','Edda'])if(await page.evaluate(n=>!!window.bellweather.find(n),n))all.add(n);await g.press('Rotate right')}return [...all].sort()}
+  // Out of doors Pip goes up to each of them, and whoever is not here cannot be spoken to here. Indoors the room turns.
+  const about=async()=>{
+    const all=[],{room,wild}=await g.where()
+    for(const n of ['Nils','Rosa','Ines','Otto','Edda'])for(const turn of [.6,-.6,1.3,-1.3]){
+      if(!wild)await g.press('Rotate right');else if(await page.evaluate(([n,a])=>window.bellweather.face(n,a),[n,turn]))await g.idle();else break
+      if((await g.where()).room===room&&await page.evaluate(n=>!!window.bellweather.find(n),n)){all.push(n);break}
+    }
+    return all.sort()
+  }
   await page.goto(baseURL)
   for(const [room,goal,who] of [[HARBOUR,'buoys',['Nils']],[HARBOUR,'shadow',['Nils']],[HARBOUR,'drum',['Ines','Otto']],[HARBOUR,'lanterns',[]],[DOME,'shadow',['Edda']],[DOME,'drum',[]]]){
     await jump(page,g,save(room,goal));expect(await about(),room+' before '+goal).toEqual(who)
