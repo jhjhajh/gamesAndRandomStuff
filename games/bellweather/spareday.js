@@ -596,9 +596,12 @@ export function build(k){
  const solved={drum:drumAnswer,keys:keyOrder,lanterns:lanternAnswer,calendar:calendarAnswer}
  const handsTo=([h,m],minutes,way=-1)=>{h.rotation.z=way*minutes/720*2*pi;m.rotation.z=way*minutes/60*2*pi}
  const today=()=>{const d=new Date;return d.getHours()%12*60+d.getMinutes()},LIT=410         // ten to seven
+ let came   // the visit to the clockworks that Pip has walked in for
 
  function paintWorks(ease,now,s,dt,since,P,hush){
-  const {D,was,focus,look,az}=s
+  const {D,was,focus,look,az}=s,{x,z}=k.pip.at
+  // The drum hides the door from the tower. So whoever has just come in by it walks round to where the others are.
+  if(was!==came){came=was;if(x>.5&&z<-2)k.pip.walk(.6,1.75,null,.1)}
   loft.visible=cos(az)>-.02||sin(az)>-.02;haze.visible=wallW.parent.visible
   jib.visible=cabinet.visible=!['ear','tallyboard'].includes(focus)
   // The drum has just been set right, so it plays, and then it lets the cabinet down.
@@ -692,7 +695,7 @@ export function build(k){
   }))
   caps.forEach(({q,g,f,reach},i)=>{const got=held(a,i),want=posts[i][2];q.visible=!aside(i);reach.visible=view==='lanterns';g.scale.setScalar(1-.55*dusk);f.material=mat(digit(got>want?2:got<want?0:apart&&!apart.has(i)?3:1,shut||dusk>.5?'':want));g.position.y=ease(g.position.y,TOP+(pick===i&&view==='lanterns'?.3:0))})
   // A string that was let go of goes back into its post.
-  if(lead.visible){s.again();if(!hand.down&&anchor.distanceTo(V().setFromMatrixPosition(lead.matrixWorld))<.2)lead.visible=false}
+  if(lead.visible){s.again();if(!hand.down&&square.localToWorld(anchor.clone()).distanceTo(V().setFromMatrixPosition(lead.matrixWorld))<.2)lead.visible=false}
   // Night comes down as the lanterns come up. By day, once it is all over, they only glow.
   glows.forEach(l=>l.intensity=GLOW*night);for(const m of sparks)m.visible=night>.4;flames.forEach(f=>f.visible=night>.4)
   const gloom=Math.max(night,.6*k.world.common.lights[0]);dimmed.forEach(m=>m.color.setRGB(1-.12*gloom,1-.28*gloom,1-.5*gloom))
