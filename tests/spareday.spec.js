@@ -1,6 +1,6 @@
 import {test,expect,driver,seed,chapterOne} from './helpers.js'
 import {J} from '../games/bellweather/chapters.js'
-import {solutions as S,drumStart,drumAnswer,LEVER,keyOrder,keySides,TURN_RIGHT,posts,spanOf,lanternAnswer,lanternStart,calendarStart,calendarAnswer,windows,HANDLE} from '../games/bellweather/spareday-rules.js'
+import {solutions as S,drumStart,drumAnswer,LEVER,keyOrder,keySides,TURN_RIGHT,posts,spans,spanOf,lanternAnswer,lanternStart,calendarStart,calendarAnswer,windows,HANDLE} from '../games/bellweather/spareday-rules.js'
 
 // Chapter VI, The Spare Day: the clockworks (room 17) and the square below it (room 18).
 const TOWER=8,WORKS=17,SQUARE=18,pages=5+Object.keys(J.stories).length
@@ -31,6 +31,15 @@ async function play(page,baseURL,info,state){
 // The middle of a part, and a point on it that is drawn round its own centre.
 const middle=(page,key)=>page.evaluate(k=>{const p=window.bellweather.locate(k);return p&&[p.x,p.y]},key)
 const point=(page,name,...at)=>page.evaluate(([n,a])=>window.bellweather.point(n,...a),[name,at])
+// The town clock is part of the tower, above the calendar. A poke says what it makes of the time.
+const askClock=async(g,page,text)=>{await g.at(...await point(page,'calendar',-.36,3.2,.2));await expect(g.status()).toContainText(text);await g.idle()}
+// Whether somebody can be seen from any of the four sides of the room.
+const about=async(g,page,name)=>{let seen=false;for(let turn=0;turn<4;turn++){seen||=await page.evaluate(n=>!!window.bellweather.find(n),name);await g.press('Rotate right')}return seen}
+// How yellow a small patch of the picture is: well above nought for a lit lamp, about nought for a grey one.
+const yellow=async(page,[x,y])=>page.evaluate(async src=>{
+  const i=new Image;i.src=src;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const p=c.getContext('2d');p.drawImage(i,0,0)
+  const d=p.getImageData(0,0,i.width,i.height).data;let sum=0;for(let k=0;k<d.length;k+=4)sum+=d[k]-d[k+2];return sum*4/d.length
+},'data:image/png;base64,'+(await page.screenshot({clip:{x:x-3,y:y-3,width:6,height:6}})).toString('base64'))
 // Walk the cabinet round from the keyhole that faces the player to each one in turn, turning its key.
 const turnKeys=list=>list.flatMap((who,n)=>[...Array((keySides.indexOf(who)-(n?keySides.indexOf(list[n-1]):0)+4)%4).fill(TURN_RIGHT),who])
 
@@ -84,18 +93,10 @@ test('Chapter VI, from the keeper’s hatch to the open cabinet',async({page,bas
 test('Chapter VI, from the empty square to the last page',async({page,baseURL},info)=>{
   const g=await play(page,baseURL,info,save(SQUARE,'lanterns')),{title,panel}=g
   await g.capture('The square');expect(await g.marks()).toEqual({})
+  await askClock(g,page,'since Saturday night')
 
-  // Nobody can miss what the calendar has to say. After that it is only a calendar.
-  await g.press('Town calendar')
-  await expect(title).toHaveText('The town calendar');await expect(panel).toContainText('You take your hand off the handle');await g.press('Look at the leaf')
-  expect((await g.where()).view).toBe('calendar')
-  expect(await g.now('calendar')).toEqual(calendarStart)
-  await g.hears(HANDLE,'No.')
-  // The right answer has to wait until there is light to eat by.
-  await g.tiles(...S.calendar.slice(0,-1));await g.hears(HANDLE,'eating in the dark')
-  expect(await g.done('calendar')).toBe(false)
-  await g.press('Reset');expect(await g.now('calendar')).toEqual(calendarStart);await g.press('Back')
-
+  // The calendar has something to say, and it keeps it until there is light to eat by.
+  await g.read('Town calendar','Lamps first');expect(await g.now('calendar')).toBeUndefined()
   await g.read('Notice board','Any other business')
   await g.press('Nils');await expect(g.status()).toContainText('one plug')
   await g.start('Lanterns','lanterns');await expect(g.note).toContainText('one plug')
@@ -106,18 +107,38 @@ test('Chapter VI, from the empty square to the last page',async({page,baseURL},i
   await g.tiles(...S.lanterns);await g.solved(3,'Every lamp is lit')
   await expect(page.locator('body')).toHaveClass(/night/)
   await g.capture('Night');expect(await g.marks()).toEqual({lanterns:12})
+  await g.press('Close');await askClock(g,page,'Ten to seven')
 
-  await g.start('Town calendar','calendar');await expect(panel).toBeHidden()
+  // Nobody can miss it now. After that it is only a calendar, and every day they have had already gets an answer.
+  await g.press('Town calendar')
+  await expect(title).toHaveText('The town calendar');await expect(panel).toContainText('You take your hand off the handle');await g.press('Look at the leaf')
+  expect((await g.where()).view).toBe('calendar')
+  expect(await g.now('calendar')).toEqual(calendarStart)
+  await g.hears(HANDLE,'No.')
+  await g.tiles(1,3);await g.hears(HANDLE,'I overslept')
+  await g.tiles(1);await g.hears(HANDLE,'That was yesterday')
+  await g.tiles(1);await g.hears(HANDLE,'Nobody looks round')
+  expect(await g.done('calendar')).toBe(false)
+  await g.press('Reset');expect(await g.now('calendar')).toEqual(calendarStart)
   await g.tiles(...S.calendar)
-  await expect(title).toHaveText('Lunch');await expect(panel).toContainText('nine hundred loaves');await g.beside('longtable',0,.6,0);await g.press('Sit down')
-  await expect(title).toHaveText('The empty chair');await expect(panel).toContainText('still cross with him');await g.beside('emptychair',0,.7,0);await g.press('Look at the clock')
+
+  // Each page looks at what it is about. The two posts in front of the table step aside for it, with the strings they hold.
+  // For the page about the chair the post on the corner goes as well.
+  const left=(...gone)=>lanternAnswer.reduce((sum,n,k)=>sum+(spans[k].some(i=>gone.includes(i))?0:n),0)
+  await expect(title).toHaveText('Supper');await expect(panel).toContainText('nine hundred loaves');expect(await g.marks()).toEqual({lanterns:left(5,7),coat:1})
+  await g.beside('longtable',0,.6,0);await g.beside('calendar',.78,.8,.2);await g.beside('sqWilf',0,.9,0);await g.press('Sit down')
+  await expect(title).toHaveText('The empty chair');await expect(panel).toContainText('still cross with him');expect(await g.marks()).toEqual({lanterns:left(5,7,8),coat:1,plate:1})
+  await g.beside('emptychair',0,.7,0);await g.beside('sqRosa',0,.9,0);await g.beside('sqOtto',0,.9,0);await g.press('Look at the clock')
   await expect(title).toHaveText('Five past seven');await expect(panel).toContainText('Then somebody asks for the butter');await g.beside('calendar',-.36,3.09,0);await g.press('Pass the butter')
   await expect(title).toHaveText('The post');await expect(panel).toContainText('nobody remarks on it');await g.beside('longtable',0,.6,0);await g.press('Turn it over')
-  await expect(panel).toContainText('Bring the bird.');await expect(panel).toContainText('The End');await g.beside('longtable',0,.6,0)
+  await expect(panel).toContainText('Bring the bird.');await expect(panel).toContainText('The End')
+  for(const name of ['longtable','emptychair','yourchair','sqRosa','sqWilf','sqNils','sqOtto'])await g.beside(name,0,.7,0)
+  await g.beside('calendar',-.36,3.09,0);expect((await g.marks()).lanterns).toBe(left(5,7))
   await expect(panel).toContainText('You found 1 of '+pages+' story pages');await expect(panel).toContainText('You never asked for a hint.')
   await g.capture('The End')
   await g.press('Stay a while')
   await expect(page.locator('#tracker')).toContainText('The town has its days back')
+  expect(await g.marks(),'every string is back once the page is shut').toMatchObject({lanterns:12,coat:1,plate:1})
 
   // It is all still there afterwards, and the player is free to walk about.
   await page.reload();await g.idle()
@@ -125,6 +146,8 @@ test('Chapter VI, from the empty square to the last page',async({page,baseURL},i
   expect((await g.save()).done).toMatchObject({drum:true,keys:true,lanterns:true,calendar:true})
   expect(await g.marks()).toMatchObject({lanterns:12,coat:1,plate:1})
   await g.press('Rosa');await expect(g.status()).toContainText('given him a plate')
+  await g.press('Wilf');await expect(g.status()).toContainText('asleep in his chair')
+  await askClock(g,page,'the right time')
   await g.walk('The clockworks');await g.press('Clocks');await expect(g.status()).toContainText('No two of them agree')
   await g.walk('Clock tower');await g.walk('The clockworks');await g.walk('The square')
 })
@@ -176,7 +199,7 @@ test('the strings and the windows are worked by hand',async({page,baseURL},info)
     expect((await g.now('calendar'))[w],'window '+w).toBe(calendarAnswer[w])
   }
   const [hx,hy]=await middle(page,'tile'+HANDLE);await g.drag([hx,hy],[hx,hy+80])
-  await expect(g.title).toHaveText('Lunch')
+  await expect(g.title).toHaveText('Supper')
 })
 
 test('every post can be filled one wrong way, and Nils says why',async({page,baseURL},info)=>{
@@ -184,17 +207,50 @@ test('every post can be filled one wrong way, and Nils says why',async({page,bas
   const g=await play(page,baseURL,info,save(SQUARE,'lanterns',{pieces:{lanterns:[1,1,2,0,0,2,0,2,2,1,0]}}))
   await g.start('Lanterns','lanterns');await g.tiles(6);await g.hears(7,'It would need two plugs')
   expect((await g.now('lanterns'))[spanOf(6,7)],'the string stays up').toBe(2);expect(await g.done('lanterns')).toBe(false)
+  // The words fade and the reason stays: the three posts that no power gets to are grey.
+  await expect(page.locator('#message')).toBeHidden()
+  for(const i of posts.keys())expect(await yellow(page,await point(page,'part/lanterns/tile'+i,-.24,.07,.1))>40,'post '+i+' has power').toBe(![5,6,7].includes(i))
+  await g.capture('Two plugs')
+  // Nils says it again to anyone who asks, for as long as it is true.
+  await g.press('Back');await g.press('Nils');await expect(g.status()).toContainText('two plugs')
+  await g.start('Lanterns','lanterns');await g.tiles(6,7);await g.press('Back')
+  for(let n=0;n<2;n++){await g.press('Nils');await expect(g.status()).not.toContainText('two plugs')}
 })
 
-test('what people say moves on with the day',async({page,baseURL},info)=>{
+test('the posts leave everything round them alone until the lanterns are open',async({page,baseURL},info)=>{
+  const hung=[2,1,1,0,1,2,0,0,1,1,0],g=await play(page,baseURL,info,save(SQUARE,'lanterns',{pieces:{lanterns:hung}}))
+  // Two corners of the wide target round each of the first four posts, well clear of the post itself, and the middle of
+  // the first six strings. The other posts have the table, the ladder or one another behind them.
+  const near=()=>page.evaluate(()=>{
+    const {means,point}=window.bellweather,at=(k,...a)=>means(...point('part/lanterns/tile'+k,...a),false)
+    return {posts:[0,1,2,3].flatMap(i=>[at(i,.48,-.02,-.48),at(i,-.48,-.02,.48)]),strings:[9,10,11,12,13,14].map(k=>at(k))}
+  })
+  const shut=await near();expect([...shut.posts,...shut.strings].filter(k=>/lanterns|tile/.test(k))).toEqual([])
+  await g.start('Lanterns','lanterns');const open=await near()
+  expect(open.posts).toEqual([0,0,1,1,2,2,3,3].map(i=>'tile'+i))
+  open.strings.forEach((k,n)=>hung[n]?expect(k).toBe('tile'+(posts.length+n)):expect(k).not.toMatch(/tile/))
+})
+
+test('everybody has two things to say at each stage, and nobody is in two places',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='laptop','the words are the same on every screen')
-  const g=await play(page,baseURL,info,save(WORKS,'drum'))
-  const heard={Rosa:[],Edda:[],Otto:[]}
-  for(const [room,goal] of [[SQUARE,'lanterns'],[SQUARE,'calendar'],[SQUARE,null]]){
-    await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({...await g.save(),...save(room,goal||'calendar'),...(goal?{}:{done:Object.fromEntries(order.map(k=>[k,true]))})}));await page.reload();await g.idle()
-    for(const name of Object.keys(heard)){await g.press(name);heard[name].push(await g.status().innerText())}
+  test.slow()
+  const g=await play(page,baseURL,info,save(WORKS,'drum')),four=['Wilf','Rosa','Edda','Nils'],seven=[...four,'Ines','Otto','Mica'],heard={}
+  const visit=async(room,done,more)=>{await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({...await g.save(),...save(room,'drum'),done,...more}));await page.reload();await g.idle()}
+  const all=Object.fromEntries(order.map(k=>[k,true]))
+  const listen=async(where,who)=>{for(const name of who)for(let n=0;n<2;n++){await g.press(name);(heard[where+name]||=[]).push(await g.status().innerText())}}
+  for(const [room,done,who] of [[WORKS,before('drum'),four],[WORKS,before('keys'),four],[SQUARE,before('lanterns'),seven],[SQUARE,before('calendar'),seven],[SQUARE,all,seven.slice(0,-1)]]){
+    await visit(room,done)
+    await listen(room,who)
   }
-  for(const [name,lines] of Object.entries(heard))expect(new Set(lines).size,name+': '+lines.join(' / ')).toBe(3)
+  // Anyone who stays a minute by the open cabinet still has company.
+  await visit(WORKS,before('keys'),{pieces:{keys:keyOrder.slice(0,3)}});await g.start('Cabinet','keys')
+  await g.tiles(...Array(keySides.indexOf(keyOrder[3])).fill(TURN_RIGHT),keyOrder[3]);await g.press('Stay a minute');await listen('open',four)
+  for(const [name,lines] of Object.entries(heard))expect(new Set(lines).size,name+': '+lines.join(' / ')).toBe(lines.length)
+  // Once the cabinet is open they have all gone down to the square. After supper Mica has gone home and left the napkin.
+  await visit(WORKS,before('lanterns'));for(const name of four)expect(await about(g,page,name),name+' in the clockworks').toBe(false)
+  await visit(SQUARE,all);expect(await about(g,page,'Mica'),'Mica at the table').toBe(false)
+  const napkin=await page.evaluate(([x,y])=>{for(let r=0;r<16;r+=2)for(let a=0;a<12;a++){const p=[x+r*Math.cos(a/2),y+r*Math.sin(a/2)];if(/^plates/.test(window.bellweather.pokes(...p)||''))return p}},await point(page,'longtable',-.45,.63,.34))
+  await g.at(...napkin);await expect(g.status()).toContainText('folded the napkin')
 })
 
 test('every part can be reached on the smallest phone',async({page,baseURL},info)=>{
@@ -213,7 +269,7 @@ test('every part can be reached on the smallest phone',async({page,baseURL},info
   expect(lanternAnswer.reduce((a,b)=>a+b)).toBe(12);expect(keyOrder).toHaveLength(4)
 })
 
-test('full motion: night comes down, everyone sits, and a tap skips ahead',async({page,baseURL},info)=>{
+test('full motion: night comes down, and supper happens while it is being read about',async({page,baseURL},info)=>{
   await page.emulateMedia({reducedMotion:'no-preference'})
   const g=await play(page,baseURL,info,save(SQUARE,'lanterns')),body=page.locator('body')
   await g.start('Lanterns','lanterns');await g.tiles(...S.lanterns.slice(0,-1))
@@ -223,10 +279,13 @@ test('full motion: night comes down, everyone sits, and a tap skips ahead',async
   await g.press('Town calendar');await g.press('Look at the leaf')
   await g.tiles(...S.calendar.slice(0,-1))
   const h=await middle(page,'tile'+HANDLE);await g.at(...h)
-  await expect(body).toHaveClass(/cinema/)
-  await expect(async()=>{await g.at(200,300);await expect(g.title).toHaveText('Lunch',{timeout:900})}).toPass({timeout:20000})
-  await expect(body).not.toHaveClass(/cinema/)
-  for(const [button,then] of [['Sit down','The empty chair'],['Look at the clock','Five past seven'],['Pass the butter','The post']]){await g.click(g.button(button));await expect(g.title).toHaveText(then)}
+  // Asked from inside the page, in the same moment that the words appear. A second later he has hung it up.
+  const opening=await page.waitForFunction(()=>document.querySelector('dialog[open] h2')?.textContent==='Supper'&&window.bellweather.mended())
+  expect(await opening.jsonValue(),'he still has his coat on').not.toHaveProperty('coat')
+  await expect.poll(async()=>(await g.marks()).coat,'the coat is hung up').toBe(1);expect(await g.marks()).not.toHaveProperty('plate')
+  await g.click(g.button('Sit down'));await expect(g.title).toHaveText('The empty chair')
+  await expect.poll(async()=>(await g.marks()).plate,'the plate is put down').toBe(1)
+  for(const [button,then] of [['Look at the clock','Five past seven'],['Pass the butter','The post']]){await g.click(g.button(button));await expect(g.title).toHaveText(then)}
   await g.click(g.button('Turn it over'));await expect(g.panel).toContainText('The End')
 })
 

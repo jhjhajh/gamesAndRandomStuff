@@ -47,14 +47,17 @@ export function crosses(k,l){
 }
 // The string that is in the way of a new one, or -1.
 export const inTheWay=(a,k)=>spans.findIndex((_,l)=>a[l]>0&&crosses(k,l))
-export function joined(a){
- const seen=new Set([0]),pairs=spans.filter((_,k)=>a[k])
+// The posts that get any power. The plug is at the foot of the first one.
+export function powered(a){
+ const on=new Set([0]),pairs=spans.filter((_,k)=>a[k])
  // A string can only bring in one new post at a time, so this many rounds is always enough.
- posts.forEach(()=>pairs.forEach(([i,j])=>{if(seen.has(i)||seen.has(j)){seen.add(i);seen.add(j)}}))
- return seen.size===posts.length
+ posts.forEach(()=>pairs.forEach(([i,j])=>{if(on.has(i)||on.has(j))on.add(i).add(j)}))
+ return on
 }
+export const joined=a=>powered(a).size===posts.length
+export const full=a=>posts.every((p,i)=>held(a,i)===p[2])
 export const lanternStart=spans.map(()=>0)
-export const lanternsDone=a=>posts.every((p,i)=>held(a,i)===p[2])&&spans.every((_,k)=>!a[k]||inTheWay(a,k)<0)&&joined(a)
+export const lanternsDone=a=>full(a)&&spans.every((_,k)=>!a[k]||inTheWay(a,k)<0)&&joined(a)
 export const lanternAnswer=(()=>{
  const a=lanternStart.slice()
  for(const [p,q,n] of [[0,1,2],[1,2,1],[2,4,1],[3,4,2],[3,6,1],[4,8,1],[5,7,2],[6,7,1],[7,8,1]])a[spanOf(p,q)]=n
@@ -84,7 +87,8 @@ export function calendarTap(a,i){
  if(i<HANDLE){const w=Math.floor(i/2),n=windows[w].length;a[w]=(a[w]+(i%2?1:n-1))%n}
  return i===HANDLE&&calendarAnswer.every((v,w)=>a[w]===v)
 }
-export const isThursday=a=>windows[0][a[0]]==='Thursday'
+// The days the town has had already. It says something about those when the handle comes down on them.
+export const dayOn=a=>{const [day,number,month]=windows.map((w,i)=>w[a[i]]);return day==='Friday'&&number+month!=='29March'?'':day}
 
 // ── One known way through each, as taps ────────────────────────────
 const round=(from,to)=>Array((to-from+4)%4).fill(TURN_RIGHT)

@@ -68,6 +68,8 @@ test('the lanterns hang one way out of 177,147',()=>{
     return [...lot].sort().join()
   }))
   assert.equal(lots.size,2)
+  // In that one the posts the power reaches are the ones that light up. The other three stay grey.
+  assert.ok(R.full(apart[0]));assert.deepEqual([...R.powered(apart[0])].sort(),[0,1,2,3,4,8]);assert.equal(R.powered(R.lanternAnswer).size,9);assert.deepEqual([...R.powered(R.lanternStart)],[0])
   assert.equal(R.lanternsDone(R.lanternStart),false)
 })
 
@@ -103,8 +105,22 @@ test('the calendar opens on three blanks and nothing else',()=>{
   const a=R.calendarStart.slice()
   R.solutions.calendar.forEach((i,n)=>assert.equal(R.calendarTap(a,i),n===R.solutions.calendar.length-1))
   assert.deepEqual(a,R.calendarAnswer)
-  assert.ok(R.isThursday(R.calendarStart)&&!R.isThursday(R.calendarAnswer))
+  // The handle has something to say about each day the town has had already, and about no other.
+  const said=(day,number,month)=>R.dayOn([day,number,month].map((v,w)=>R.windows[w].indexOf(v)))
+  assert.deepEqual([said('Thursday','28','March'),said('Friday','29','March'),said('Saturday','30','March')],['Thursday','Friday','Saturday'])
+  assert.deepEqual([said('Friday','28','March'),said('Friday','29',''),R.dayOn(R.calendarAnswer)],['','',''])
   const b=[0,0,0];R.calendarTap(b,0);R.calendarTap(b,3);assert.deepEqual(b,[7,1,0],'both ways, round and round')
+})
+
+test('everybody has two lines for each stage, and says them in turn',()=>{
+  const stages={idle:['drum','keys'],sq:['lanterns','calendar']}
+  for(const [kind,who] of [['idle',R.friends],['sq',[...R.friends,'Ines','Otto','Mica']]])for(const name of who){
+    const [first,second]=stages[kind],heard=[{},{[first]:true},{[first]:true,[second]:true}].flatMap(D=>[1,2].map(()=>C.clues[kind+name][1](D)))
+    // Between the drum and the cabinet they take turns with what they know about the keys, which is not in this list.
+    // Nils does the same with the one plug until the lamps are lit.
+    assert.equal(new Set(heard).size,kind==='sq'&&name!=='Nils'?6:5,name+': '+heard.join(' / '))
+    assert.ok(heard.every(line=>line&&!/undefined|\[object/.test(line)))
+  }
 })
 
 test('every puzzle has a place to look, two clues, an answer and a reason, and no page is long',()=>{
