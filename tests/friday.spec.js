@@ -114,8 +114,26 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await g.press('Back')
   await walk('Post office');await says('Mica','I have the door')
   await expect.poll(mended).toEqual({'stamp drawer':1,'Mica at the door':1})
-  await walk('The mill');await walk('Post office');await walk('Front garden');await walk('Post office')
+  await walk('The mill');await walk('Post office')
+  // The front door leads out into the street, and the way back in is behind you.
+  await g.press('Front garden');await expect(heading).toHaveText('Bellweather');await walk('Post office')
   await walk('The harbour')
+})
+
+test('nobody is up at the mill until the post comes',async({page,baseURL},info)=>{
+  const {g,heading,who,mended}=chapter(page,info),stand=(...at)=>page.evaluate(at=>window.bellweather.stand(...at),at)
+  const early=before.slice(0,-1),save=done=>({...state(0),done:Object.fromEntries(done.map(k=>[k,true]))})
+  await seed(page,save(early));await page.goto(baseURL);await g.idle()
+  for(const [done,words] of [[early,'proving in the window'],[[...before,'sorting'],'no stamps on them']]){
+    await page.evaluate(s=>localStorage.setItem('bellweather-1',JSON.stringify(s)),save(done));await page.reload();await g.idle()
+    await stand(-27,-22);await expect(heading).toHaveText('Bellweather')
+    // Walking into the yard says why nothing is open, and there is nothing to use.
+    await stand(-27,-29,Math.PI);await expect(g.status()).toContainText(words);await g.idle()
+    await expect(page.locator('#use')).toBeHidden()
+    expect(await who()).not.toContain('Wilf');expect((await g.where()).room).toBe(0)
+    for(const name of ['The dough','Wilf','Mill gears','Oven'])expect(await page.evaluate(n=>window.bellweather.find(n),name),name).toBeNull()
+  }
+  await expect.poll(mended).not.toHaveProperty('smoke')
 })
 
 test('letters, stamps and gears are carried to their places',async({page,baseURL},info)=>{

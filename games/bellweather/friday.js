@@ -114,6 +114,8 @@ export function build(k){
  const door=(leaf,to,turn,more)=>{k.doors.push({leaf,to,turn,...more});return keep(leaf)}
  // Things that answer as a part they are not built into.
  const {can}=k,as=(o,f)=>{o.userData.as=f;return o}
+ // What comes and goes is only in the way while it is there.
+ const guest=g=>{g.userData.own=true;return keep(g)}
  const linen=0xf3e6c8,brass=C.gold,iron=0x35424d,kraft=0xc9975a,leaf=0x3f7d5c,sun=0xe8b13c
  const paper=[0xfbf1d8,0xf6e6c4,0xecd7ab,0xdcbd8c,0xd3dfe2,0xf1cdb9]
 
@@ -154,12 +156,12 @@ export function build(k){
  for(const x of [1.36,-1.98])box(desk,C.teal,x,.58,.41,x>0?1.36:.24,.68,.04)
  // From behind, a row of cubbyholes.
  each(4,i=>{box(desk,C.dark,-1.62+i*1.08,.66,-.4,.94,.62,.02);box(desk,paper[i],-1.7+i*1.08,.52,-.42,.42,.34,.02)})
- const drawer=keep(group(post,-2.15,.74,-.66,0,'stamps')),due=group(drawer)
+ const drawer=keep(group(post,-2.15,.74,-.66,0,'stamps')),due=guest(group(drawer)),closed=keep(group(desk,-.43,.79,.44));box(closed,C.wood,0,0,0,2.74,.28,.03);for(const x of [-.75,.75])ball(closed,brass,x,0,.04,.075,.075,.04)
  box(desk,C.dark,-.43,.8,.41,2.6,.34,.03)
- box(drawer,C.oak,0,-.02,0,2.62,.06,1.82);box(drawer,C.navy,0,.05,0,2.5,.09,1.72)
- for(const x of [-1.29,1.29])box(drawer,C.oak,x,.09,0,.06,.22,1.82)
- box(drawer,C.wood,0,.05,.91,2.74,.28,.07);for(const x of [-.75,.75]){ball(drawer,brass,x,.05,.99,.075);disk(drawer,brass,x,.05,.95,.1,.02)}
- for(const x of [-1.05,1.05])box(drawer,C.wood,x,-.11,-.02,.09,.12,1.7)
+ box(due,C.oak,0,-.02,0,2.62,.06,1.82);box(due,C.navy,0,.05,0,2.5,.09,1.72)
+ for(const x of [-1.29,1.29])box(due,C.oak,x,.09,0,.06,.22,1.82)
+ box(due,C.wood,0,.05,.91,2.74,.28,.07);for(const x of [-.75,.75]){ball(due,brass,x,.05,.99,.075);disk(due,brass,x,.05,.95,.1,.02)}
+ for(const x of [-1.05,1.05])box(due,C.wood,x,-.11,-.02,.09,.12,1.7)
 
  // A rack for the four letters.
  const rack=group(post,-2.15,1.17,-1.64,0,'sorting');rack.rotation.x=-.5
@@ -198,7 +200,7 @@ export function build(k){
   for(const j of [-1,1])box(g,0xb49a6c,-.03+j*.105,.014,.03,.25,.005,.01).rotation.y=-j*.6;return g
  }
  const pile=keep(group(north,0,0,0,0,'drift')),[high,small]=[1,.3].map(share=>{
-  const heap=keep(group(pile)),tall=(i,j)=>i<0||i>6||j>5||j<[2,3,3,4][i]?0:share*Math.max(0,3.7*smooth((i+.9)/4.6)*(1-j*.165)**1.3+(noise(i*7+j)-.5)*.42)
+  const heap=guest(group(pile)),tall=(i,j)=>i<0||i>6||j>5||j<[2,3,3,4][i]?0:share*Math.max(0,3.7*smooth((i+.9)/4.6)*(1-j*.165)**1.3+(noise(i*7+j)-.5)*.42)
   each(42,n=>{
    const i=n%7,j=n/7|0,top=tall(i,j);let y=Math.max(0,Math.min(tall(i-1,j),tall(i+1,j),tall(i,j+1))-.2),q=n*50
    while(y<top){
@@ -337,7 +339,7 @@ export function build(k){
   },SW/SH)});printed.set(key,m);return m
  }
  const place=i=>[(i%COLS-1.5)*SW,((i/COLS|0)-1)*SH]
- const stamps=sheet.map((v,i)=>{const [x,z]=place(i),g=keep(parts(drawer,'stamps',i,x,.1,z)),m=mesh(g,edge,C.cream,0,0,0);m.rotation.x=-pi/2;m.material=print(v,-1);m.castShadow=false;return {g,m,hop:-1e4}})
+ const stamps=sheet.map((v,i)=>{const [x,z]=place(i),g=keep(parts(due,'stamps',i,x,.1,z)),m=mesh(g,edge,C.cream,0,0,0);m.rotation.x=-pi/2;m.material=print(v,-1);m.castShadow=false;return {g,m,hop:-1e4}})
 
  // ── The mill ───────────────────────────────────────────────────────
  
@@ -441,10 +443,10 @@ export function build(k){
  const sill=keep(can(group(home,-.25,1.72,1.28),'wood',.01,'Three of them, cooling where the dough got out.'));sill.userData.mend='bread';[3,5,7].forEach((n,i)=>bread[n](group(sill,i*.44-.44,0,0,i-1)))
  const loavesAt=(a,i)=>{const [r,c,l,across]=loaves[i],mid=(l-1)/2;return across?[(a[i]+mid-2)*CELL,(r-2)*CELL]:[(c-2)*CELL,(a[i]+mid-2)*CELL]}
  const buns=loaves.map(([,,l,across],i)=>{const g=keep(parts(tray,'oven',i,0,.02,0)),b=group(g);b.rotation.y=across?0:pi/2;bread[i](b);hits.push([g,0,.05,0,across?l*CELL-.02:CELL-.02,.1,across?CELL-.02:l*CELL-.02]);return {g,shake:-1e4}})
- const peel=as(keep(group(mill,ox+.12-CELL,1.02,oz+1.95)),()=>'part/oven/tile'+DOOR);box(peel,0xd99350,0,0,-.05,.46,.035,.98);box(peel,C.oak,0,0,.9,.08,.05,1.1);for(const j of [-1,1])rod(peel,C.wood,[0,-.02,.72],[j*.28,-.8,.72+j*.05],.03)
+ const peel=as(guest(group(mill,ox+.12-CELL,1.02,oz+1.95)),()=>'part/oven/tile'+DOOR);box(peel,0xd99350,0,0,-.05,.46,.035,.98);box(peel,C.oak,0,0,.9,.08,.05,1.1);for(const j of [-1,1])rod(peel,C.wood,[0,-.02,.72],[j*.28,-.8,.72+j*.05],.03)
 
  // Wilf, dusted with flour, and Rosa, who only comes as far as the gate.
- const wilf=keep(group(mill,-.5,G,2.2,.5,'wilf')),baker=friend(wilf,'Wilf',0,0,0,1)
+ const wilf=guest(group(mill,-.5,G,2.2,.5,'wilf')),baker=friend(wilf,'Wilf',0,0,0,1)
  ball(baker,flour,.06,1.33,.04,.09,.03,.08);for(const [a,y,r] of [[.5,.6,.07],[-.4,.4,.08],[1.1,.4,.06]])ball(baker,flour,(.37-.2*y)*sin(a),y,(.37-.2*y)*cos(a),r,r*.8,.02).rotation.y=a
  const note=keep(group(baker,.1,.62,.36));note.rotation.x=-.3;box(note,linen,0,0,0,.3,.22,.02)
   // The fence of the wheat field goes on round the front of the yard. It leaves a way in where the lane comes up.
@@ -454,7 +456,7 @@ export function build(k){
  const arch=group(mill,3.9,low(3.9,3.7),3.7,.75+pi,'to'+POST),out14=door(group(arch),POST,0,{bare:true});for(const x of [-.74,.74]){box(arch,C.wood,x,1.02,0,.15,2.04,.15);k.lantern(arch,POST,x,2.17,0)}
  box(arch,C.wood,0,1.72,0,1.6,.44,.1);for(const j of [0,pi])plate(group(arch,0,1.72,0,j),j?'THE MILL':'POST OFFICE',0,0,.055,1.36,.34)
  {const g=group(arch,-.66,0,0,1.4);each(5,i=>box(g,linen,.12+i*.27,.5,0,.1,.86,.05));for(const y of [.26,.74])box(g,linen,.65,y,-.03,1.26,.09,.04)}
- const rosa=keep(group(arch,.1,0,.3));friend(rosa,'Rosa',0,0,0,1)
+ const rosa=guest(group(arch,.1,0,.3,.55));friend(rosa,'Rosa',0,0,0,1)
  for(const [x,z,s,turn] of [[2.62,-.18,.86,.6],[3.12,.22,.74,-.3],[2.3,.42,.7,.2]]){const g=sack(mill,x,z,s,turn,linen,'Flour. There is a lot less of it than there was on Thursday.');g.position.y=G;plate(g,'FLOUR',0,.52,.385,.44,.14,false,'#1c3650','#f3e6c8')}
  // They start out underground, so that nobody can walk into them, and come up when they are first drawn.
  const hen=(x,z,turn)=>{const g=keep(can(group(mill,x,-9,z,turn),'leaf',.2,'She has seen a Friday now, and thinks nothing of it.')),h=keep(group(g,.1,.3,0));ball(g,0xfff8ea,0,.2,0,.19,.16,.14);ball(g,0xfff8ea,-.17,.3,0,.09,.12,.05);ball(h,0xfff8ea,.05,.1,0,.09);ball(h,brass,.15,.1,0,.05,.02,.03);ball(h,C.red,.05,.21,0,.05,.05,.02);for(const j of [-1,1])rod(g,brass,[0,.1,j*.05],[0,0,j*.05],.01);k.people.push(g);return {g,h,x,z,turn}}
@@ -466,15 +468,15 @@ export function build(k){
  const lane=[[2.44,-1.1,.5,.4,0],[2.5,-.72,.54,.46,0],[2.42,-.24,.8,.44,.3],[2.26,.32,1.02,.4,.72],[2.06,1.02,1.16,.42,.86],[1.58,1.7,1.2,.42,.86],[.98,2.12,1.2,.42,.8],[.5,2.42,1.3,.36,.5],[.24,2.86,1.24,.22,.06],[.2,3.2,0,0,0]]
  const along=(t,n)=>{const f=t*(lane.length-1),i=Math.min(lane.length-2,f|0),u=f-i,[a,b,c,d]=[-1,0,1,2].map(j=>lane[Math.min(lane.length-1,Math.max(0,i+j))][n]);return b+u*(c-a+u*(2*a-5*b+4*c-d+u*(3*b-a-3*c+d)))/2}
  const skin=new T.MeshLambertMaterial({color:0xfff0d2,flatShading:true}),pale=(p,x,y,z,a,b,d)=>{const m=mesh(p,new T.SphereGeometry(1,11,8),0,x,y,z);m.scale.set(a,b,d);m.material=skin;m.castShadow=false;return m}
- const dough=keep(group(mill,-2.02,0,0,0,'dough')),slab=keep(pale(dough,0,0,0,1,1,1)),head=keep(group(dough));slab.geometry=new T.SphereGeometry(1,16,22)
+ const dough=keep(group(mill,-2.02,0,0,0,'dough')),bulk=guest(group(dough)),slab=keep(pale(bulk,0,0,0,1,1,1)),head=keep(group(dough));slab.geometry=new T.SphereGeometry(1,16,22)
  keep(pale(head,0,.26,0,.9,.66,.64));for(const j of [-1,1])keep(pale(head,j*.68,-.06,.04,.36,.34,.42))
  for(const j of [-1,1]){ball(head,C.dark,j*.27,.42,.6,.07,.08,.04);keep(pale(head,j*.44,.24,.54,.14,.1,.1))}
  const smile=mesh(head,new T.TorusGeometry(.2,.028,6,12,1.9),0xb98249,0,.42,.63);smile.rotation.set(.1,0,-2.52);smile.castShadow=false
  // It is still wearing the bowl it was mixed in.
- const bowl=keep(can(group(mill),'plates',.15,D=>D.gears?'The bowl has come down again, with a chip in it.':'It outgrew the bowl. It has kept it on.')),lid=[[-2.16,3.5,-.2],[-1.25,.38,3.25]]
+ const lid=[[-2.16,3.5,-.2],[-2.06,low(-2.06,4.63)+1.02,4.63]],bowl=keep(can(group(mill,...lid[1]),'plates',.15,D=>D.gears?'The bowl has come down again, with a chip in it. The fence is wearing it now.':'It outgrew the bowl. It has kept it on.'))
  cyl(bowl,C.teal,0,.02,0,.25,.32,.43,14);cyl(bowl,C.cream,0,-.03,0,.375,.09,.41,14);cyl(bowl,C.teal,0,-.15,0,.47,.06,.47,14);cyl(bowl,C.teal,0,.2,0,.2,.06,.22,14)
  // It spreads where it reaches the ground.
- const toes=keep(group(dough));for(const [x,z,r,h] of [[-1.05,2.6,.5,.24],[1.02,2.6,.48,.25],[.35,3,.6,.2],[-.45,3.02,.5,.17]])pale(toes,x,.24,z,r,h,r*.8)
+ const toes=keep(group(bulk,0,.24,2.8));for(const [x,z,r,h] of [[-1.05,-.2,.5,.24],[1.02,-.2,.48,.25],[.35,.2,.6,.2],[-.45,.22,.5,.17]])pale(toes,x,0,z,r,h,r*.8)
  const drape=from=>{
   const g=slab.geometry,p=g.attributes.position,uv=g.attributes.uv
   for(let i=0;i<p.count;i++){
@@ -540,7 +542,7 @@ export function build(k){
    const [x,z]=place(i),[dx,dz]=drift.get(i);g.visible=!D.stamps;m.material=print(sheet[i],owners[i])
    glide(ease,g,x+dx,.1,z+dz);g.position.y+=.16*leap(hop,240)
   })
-  due.visible=!!D.sorting;drawer.name=D.sorting?'stamps':''
+  closed.visible=!(due.visible=!!D.sorting)
   drawer.userData.mend=D.sorting&&'stamp drawer';finch.userData.mend=D.stamps&&'Mica at the door'
   drawer.position.z=ease(drawer.position.z,D.sorting?-.660:-1.9);drawer.scale.z=ease(drawer.scale.z,D.sorting?1:.4)
   // Mica flies over and holds the door.
@@ -568,13 +570,13 @@ export function build(k){
   const r=span(g,.06,.52),cut=span(g,.62,.28),puff=.012*sin(air*1.7)+.09*wobble(poked.dough,800,4)
   dough.visible=r<1;oven.name=D.gears?'oven':'dough';baking.visible=!!D.gears;landing.material=mat(r<1?soot:C.light);landing.userData.mend=D.gears&&'landing window';sill.visible=!!D.oven
   if(dough.visible){
-   const spot=Math.max(.22,r),small=1-r*.55;if(slab.from!==r){slab.from=r;drape(r)}toes.visible=r<.85&&!shut;
+   const spot=Math.max(.22,r),small=1-r*.55;if(slab.from!==r){slab.from=r;drape(r)}toes.scale.setScalar(Math.min(1,2-2*r));
    head.position.set(0,along(spot,0)+.12*(1-r),along(spot,1)+.1);head.scale.setScalar(small);dough.scale.set(1+puff,1-puff*.8,1+puff)
    head.rotation.y=ease(head.rotation.y,Math.min(.6,Math.max(-.6,Math.atan2(px+2.02,pz))))   // it watches Pip
   }
   const fall=smooth(r*2.2-.5);bowl.position.set(...lid[0].map((a,n)=>a+(lid[1][n]-a)*fall));bowl.position.y+=.2*leap(poked.dough,400);bowl.rotation.z=.16*(1-fall)
   // Until the post comes it still fits its bowl, in the window. On Friday it only just does.
-  slab.visible=!shut;if(shut){head.position.set(0,2.24,-.55);head.scale.setScalar(D.name?.6:.42);bowl.position.set(-2.02,2.18,-.55);bowl.rotation.z=pi}
+  bulk.visible=!shut;if(shut){head.position.set(0,2.24,-.55);head.scale.setScalar(D.name?.6:.42);bowl.position.set(-2.02,2.18,-.55);bowl.rotation.z=pi}
   roll.visible=r>.02&&cut<1;roll.scale.setScalar((.3+.7*r)*(1-cut));roll.rotation.z=travel/gears[order[0]]*.9
   strand.visible=r>.02&&r<1
   risen.forEach((b,i)=>{const u=span(g,.62+i*.03,.12);b.visible=u>0&&u<1;b.position.set(1.2+wx+(ox-.19-1.2-wx)*u,2.82+wy+(-1.62-wy)*u+1.5*sin(pi*u),.3+(oz+1-.3)*u);b.rotation.z=u*9})
@@ -610,7 +612,7 @@ export function build(k){
    gears:[frame,-.39,-1.04,0,.1,.12,4],oven:[baking,0,1.2,.2,.2,.5,3.7],chalk:[slate,-.1,0,0,-.2,.1,1.8],heights:[jamb,0,.95,0,pi/2,.1,2.3]
   },
   // What the pages of story look at.
-  looks:{reel:[mill,-.7,1.5,1.4,.3,.2,6],sideDoor:[post,-2.8,1.15,2.3,.8,.3,3.7],baking:[mill,-1.35,1.1,1.2,.5,.34,4.4],letter:[wilf,0,.8,0,.6,.2,2.6],hook:[stack,.25,1.85,.4,.5,.14,2.4],gate:[arch,.1,1,.3,3.5,.2,3.2]},
+  looks:{reel:[mill,-.5,1.9,1,0,.15,5.6],sideDoor:[post,-2.8,1.15,2.3,.8,.3,3.7],baking:[mill,-1.35,1.1,1.2,.5,.34,4.4],letter:[wilf,0,.8,0,.6,.2,2.6],hook:[stack,.25,1.85,.4,.5,.14,2.4],gate:[arch,.1,1,.3,3.75,.2,3.2]},
   machines:{sorting:[post,-2.15,2.26,-3,0,.6,3.7,3.85],stamps:[post,-2.15,1.56,-1,0,.8,2.98,2.8],gears:[frame,-.39,-1.04,0,0,.1,3.12,2.2],oven:[tray,0,0,.36,0,1.12,2.3,1.95]},
   gates:[[out,0,3.4,.3],[quay,0,4.4,.3],[arch,0,2.5,0]],
   drags:{
