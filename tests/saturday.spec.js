@@ -38,12 +38,12 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   // Everybody has a second thing to say.
   await says('Nils','I’d only lost the sea');await says('Nils','named after me')
   await says('Tally','The chalk counts the crossings')
-  // The fog is drawn in a way of its own, and it still has to answer. It is the only soft thing out here, off the end of the quay.
+  // The fog is drawn in a way of its own, and it still has to answer. It lies off the end of the quay.
   await page.evaluate(()=>window.bellweather.stand(24.9,-51.3,1.2,1.3));await g.idle()
-  // The banks breathe, so this is a point with fog on every side of it.
+  // The banks breathe, so this is a point with the same soft thing well to both sides of it. The flag on the mast is not that wide.
   const soft=await page.evaluate(()=>{
-    const b=window.bellweather,fog=(x,y)=>document.elementFromPoint(x,y)?.id==='world'&&!b.means(x,y)&&String(b.pokes(x,y)).startsWith('cloth')
-    for(let y=60;y<innerHeight-60;y+=9)for(let x=9;x<innerWidth;x+=9)if([[0,0],[12,0],[-12,0],[0,12],[0,-12]].every(([i,j])=>fog(x+i,y+j)))return [x,y]
+    const b=window.bellweather,what=(x,y)=>document.elementFromPoint(x,y)?.id==='world'&&!b.means(x,y)&&b.pokes(x,y)
+    for(let y=60;y<innerHeight-60;y+=9)for(let x=9;x<innerWidth;x+=9){const fog=what(x,y);if(fog&&fog.startsWith('cloth')&&[[40,0],[-40,0],[0,12],[0,-12]].every(([i,j])=>what(x+i,y+j)===fog))return [x,y]}
   })
   expect(soft,'fog to poke').toBeTruthy();await g.at(...soft);await expect(g.status()).toContainText('coal smoke');await g.idle()
 
