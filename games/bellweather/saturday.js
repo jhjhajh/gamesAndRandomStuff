@@ -195,8 +195,8 @@ export function build(k){
  for(const x of [-1.7,.35,3.7]){cyl(quay,C.navy,x,.16,.93,.09,.32,.12,12);cyl(quay,C.navy,x,.34,.93,.14,.08,.14,12)}
  for(const x of [-.18,.18])rod(harbour,C.wood,[x-.3,1.15,-2.6],[x-.3,-1.2,-2.6],.035);each(8,i=>rod(harbour,C.oak,[-.48,.95-i*.25,-2.58],[-.12,.95-i*.25,-2.58],.028))
  {const g=can(group(quay,-3.93,0,-.5),'wood',.05,'Rainwater, and one small fish.');cyl(g,C.wood,0,.32,0,.2,.62,.17,14);for(const y of [.14,.5])cyl(g,C.navy,0,y,0,.205,.05,.205,14)}
- cyl(quay,C.cream,3.97,2.6,-.3,.035,5.2,.07,8);ball(quay,C.gold,3.97,5.24,-.3,.09);rod(quay,C.cream,[3.37,4,-.3],[4.57,4,-.3],.03);for(const x of [3.42,4.52])rod(quay,iron,[x,4,-.3],[3.97,.5,-.3],.012)
- const flag=keep(group(quay,3.97,4.86,-.3));facets(flag,C.red,[...quad([.04,.24,0],[.04,-.24,0],[.7,-.12,.06],[.7,.16,.06]),[[.7,.16,.06],[.7,-.12,.06],[1.4,.03,0]]].flatMap(t=>[t,t.slice().reverse()]))
+ const mast=can(group(quay,3.97,0,-.3),'cloth',.008,'Nils has run out of flags. That one is a handkerchief.');cyl(mast,C.cream,0,2.6,0,.035,5.2,.07,8);ball(mast,C.gold,0,5.24,0,.09);rod(mast,C.cream,[-.6,4,0],[.6,4,0],.03);for(const x of [-.55,.55])rod(mast,iron,[x,4,0],[0,.5,0],.012)
+ const flag=keep(group(mast,0,4.86,0));facets(flag,C.red,[...quad([.04,.24,0],[.04,-.24,0],[.7,-.12,.06],[.7,.16,.06]),[[.7,.16,.06],[.7,-.12,.06],[1.4,.03,0]]].flatMap(t=>[t,t.slice().reverse()]))
 
  // The slipway goes down from the lane to the sand, and anybody can walk down it. Seven iron rings are let into it.
  const slip=group(harbour,-6.1,.2,-2.7,0,'ropes');slip.rotation.x=.28
@@ -310,12 +310,14 @@ export function build(k){
   skin:'{vec3 d=normalize(near*lean);float b=dot(tint,d),h=b*b-dot(tint,tint)+1.;if(h<0.)discard;base=vec4(mix(skyLow,vec3(1.),.45),opacity*(1.-exp(-2.6*h*h))*smoothstep(-.05,.6,at.y-tide.x)*smoothstep(.5,4.,length(near)));}'}
  puff.setAttribute('spot',new T.Float32BufferAttribute(lumps.flatMap(([x,y,z])=>[x,y,z,0]),4));puff.setAttribute('grow',new T.Float32BufferAttribute(lumps.flatMap(v=>[...v.slice(3),1]),4));puff.boundingSphere={center:new V(3,0,1),radius:8}
  const fog=loose(can(group(harbour,6.4,0,-1.2),'cloth',.02,'It smells of salt and coal smoke.')),bank=new T.Mesh(puff,thick);fog.add(bank);bank.raycast=()=>{}
+ // Out there both can be seen and smelled from the quay. Nobody has to go nearer.
+ for(const g of [fog,ferry])g.userData.poke.close=14
 
  // What the light from the Hill does to the water: a bright round, and a wren the size of a church.
  const flat=(p,geo,col,opacity)=>{const m=keep(mesh(p,geo,C.light,0,0,0));m.material=new T.MeshBasicMaterial({color:col,transparent:true,opacity,depthWrite:false,side:T.DoubleSide});m.castShadow=false;m.raycast=()=>{};return m}
  const pool=keep(group(world.wilds));pool.rotation.x=-pi/2
  flat(pool,new T.CircleGeometry(3.2,56),0xffe39c,.6)
- brass.forEach((_,i)=>{const o=new T.Shape(shadow(i,0).map(([x,y])=>new T.Vector2((49-x)*.055,(53-y)*.055))),m=flat(pool,new T.ShapeGeometry(o),0x1d3346,1);Object.assign(m.material,{transparent:false,depthWrite:true});m.position.z=.004+i*.002})
+ brass.forEach((_,i)=>{const o=new T.Shape(shadow(i,0).map(([x,y])=>new T.Vector2((x-49)*.055,(53-y)*.055))),m=flat(pool,new T.ShapeGeometry(o),0x1d3346,1);Object.assign(m.material,{transparent:false,depthWrite:true});m.position.z=.004+i*.002})
  const ray=flat(world.wilds,new T.ConeGeometry(1,1,40,1,true).translate(0,-.5,0).rotateX(-pi/2),0xffd98a,.16);ray.material.blending=T.AdditiveBlending;ray.position.set(-10,17.15,-70)
 
  // The way up the Hill begins under an arch with a moon on it, and there are ninety-one steps, as Edda says.
@@ -497,7 +499,7 @@ export function build(k){
  const looks={
   berth:[harbour,-1.9,.35,-.3,.5,.3,4.6],fogbound:[harbour,4.6,.7,-.6,-1.1,.2,7.5],afloat:[harbour,-2.1,.9,-1.6,.35,.26,4.2],
   landing:[harbour,1.4,1.05,-2.9,-.66,.34,4.4],late:[quay,1.5,.7,.12,-.72,.3,2.4],awake:[quay,1.5,.62,.2,-.72,.3,2.2],pocket:[quay,1.99,.62,.12,-.6,.26,1.8],
-  righted:[harbour,-3.3,.6,-1,.6,.35,7.5],swept:[harbour,3.6,1,-1.5,.5,.3,11],
+  righted:[harbour,-3.3,.6,-1,.6,.35,7.5],swept:[harbour,3.2,1,-1.5,-.12,.3,11],
   counting:[edda,.1,.7,.1,.55,.42,2.3],thrown:machines.shadow
  }
  const gates=[[quay,-.5,3.05,-.8],[quay,1.3,3.05,-.8]]
