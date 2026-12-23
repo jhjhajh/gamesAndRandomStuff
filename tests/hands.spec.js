@@ -238,7 +238,7 @@ test('the opening flight ends behind Pip, with the door and the postbox in sight
     // From the first frame on there is a town to look at, and the way in stands beside it.
     await expect(page.getByRole('button',{name:'Open postcard'})).toBeVisible()
     await expect(page.locator('dialog h2')).toHaveText('A Letter for Nobody',{timeout:30000})
-    await page.keyboard.press('Escape')
+    await page.getByRole('button',{name:'Explore the garden'}).click()
     await expect.poll(()=>page.evaluate(()=>window.bellweather.idle()),{timeout:15000}).toBe(true)
     const seen=await page.evaluate(()=>({pip:window.bellweather.frame(),names:['Postbox','Entrance hall'].filter(n=>window.bellweather.find(n)),room:window.bellweather.where().room}))
     expect(seen.room).toBe(0)
