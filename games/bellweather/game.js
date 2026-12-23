@@ -340,7 +340,7 @@ function redraw(now){
   // Leaves and branches in front of what is being looked at let it show through.
   const k=canvas.width/w,near=mechanism||eye,[x,y]=near?[(clear.l+clear.r)/2,(clear.t+clear.b)/2]:onto(pip.head.clone())
   // What hangs right in front of the camera cannot be made out, so a tap goes past it.
-  veiled=near?away*.62:walk?pip.near*.35:0
+  veiled=near?away*(near.veil??.62):walk?pip.near*.35:0
   world.common.hole=arrival?[0,0,0,0]:[x*k,canvas.height-y*k,near?veiled:pip.near-.9+.55*pip.tight,(near?Math.hypot(w,h)*2:h*(.21+pip.tight*1.4))*k]
  }else{
   if(comingIn&&foot){comingIn=false;comeOut()}
@@ -2889,7 +2889,7 @@ function toTheBridge(){
  const {at,yaw,tilt,width,clear}=here().signal
  focus={id:'levers',at:at.getWorldPosition(new V),yaw,tilt,width};updateMode();clear(false)
  for(const [f,k] of [[880,0],[1175,.12]])tone(f,.9,1.2+k,.05)
- play(2700,t=>clear(t>.42),()=>{go(12);ride(evening.stops.barn-evening.stops.bridge,0,5200,bridgeStart,'bridge',{at:new V(13.5,3.9,-23.4),yaw:.75,tilt:.13,width:9.5,lens:38})},true)
+ play(2700,t=>clear(t>.42),()=>{go(12);ride(evening.stops.barn-evening.stops.bridge,0,5200,bridgeStart,'bridge',{at:new V(13.5,3.9,-23.4),yaw:.75,tilt:.13,width:9.5,lens:38,veil:.3})},true)
 }
 function bridgeStart(){
  tell([[titled('Chapter III','Tomorrow'),'The rails stop at the water. It is raining, the bridge is down, and the engine faces the wrong way with nothing written on her side.<br><br>The driver climbs down. He is exactly as tall as you remember, which is wrong, because you have grown.<br><br>“Pip,” he says. “I’ve been trying to get you home on this train for seven years. I never once thought to ask you to help.”','Step down',{look:'driver'}]])
@@ -2898,7 +2898,7 @@ function crossing(){
  go(12);couple(here());world.weather('storm',true);whistle()
  shot={at:new V(26.5,3.6,-23.4),yaw:.7,tilt:.16,width:11,lens:38}
  play(6400,t=>{evening.put(evening.stops.bridge+t*t*46);if(t>.3)world.weather('morning')},()=>{
-  state.berth='start';go(0);ride(-56,0,6000,endName,'home',{at:new V(12.5,2.7,26.2),yaw:pi-.3,tilt:.12,width:7.6,lens:38})
+  state.berth='start';go(0);ride(-56,0,6000,endName,'home',{at:new V(10.2,2.6,26.6),yaw:pi+.58,tilt:.12,width:8.2,lens:38})
  })
 }
 function endName(){
