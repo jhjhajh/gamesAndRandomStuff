@@ -31,6 +31,7 @@
 /* Two quick taps on a button are two taps, never a zoom. */
 html{touch-action:manipulation}
 html,body{height:100%}
+body>[role=alert]{position:fixed;inset:0;margin:auto;height:fit-content;max-width:19em;padding:24px;font-size:19px;line-height:1.5;text-align:center}
 body{
  margin:0;overflow:hidden;user-select:none;-webkit-user-select:none;
  color:var(--ink);font:15px/1.5 var(--sans);font-synthesis:none;

@@ -1,6 +1,5 @@
 import {batch} from './batch.js'
-import * as T from './three.js'
-import {software} from './software.js'
+import * as T from './gl.js'
 import {ambience} from './ambience.js'
 import {rescue} from './rescue.js'
 import {J,FIRST,modules} from './chapters.js'
@@ -12,8 +11,8 @@ const $=s=>document.querySelector(s),canvas=$('#world'),pi=Math.PI,sin=Math.sin,
 let seed=9234
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const scene=new T.Scene,cam=new T.OrthographicCamera(-1,1,1,-1,.1,100),V=T.Vector3
-let renderer
-try{renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap}catch{renderer=software(canvas,T)}
+const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
+renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false
 const hemi=new T.HemisphereLight(0xfff6ef,0xb6caff,1.65),sun=new T.DirectionalLight(0xffe1ae,2.45)
 sun.position.set(-6,10,5);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8});sun.shadow.bias=-.00025;sun.shadow.normalBias=.012
 scene.add(hemi,sun)

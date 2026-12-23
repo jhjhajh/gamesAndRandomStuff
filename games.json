@@ -6,7 +6,7 @@
     "description":"A postcard from Grandpa arrives seven years late. Search a clockwork house, board a train that never arrived, and find the day the town lost.",
     "url":"https://angjiahui.com/games/the-town-that-forgot",
     "entry":"games/bellweather/index.html",
-    "licenses":["THREE-LICENSE","dm-sans-LICENSE","fraunces-LICENSE"],
+    "licenses":["dm-sans-LICENSE","fraunces-LICENSE"],
     "budget":575000,
     "cover":"games/bellweather/cover.jpg"
   }

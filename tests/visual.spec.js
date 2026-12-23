@@ -2,7 +2,7 @@ import {test,expect,driver,seed,chapterOne} from './helpers.js'
 import {story} from './answers.js'
 
 // Pixel snapshots of key screens. The tolerance is small (600px) so a changed
-// label or marker fails; the software renderer is deterministic. Update them on purpose with
+// label or marker fails; without a graphics card the same build draws the same frame every time. Update them on purpose with
 //   npx playwright test --project=visual --update-snapshots
 const shot={maxDiffPixels:600,animations:'disabled',caret:'hide'}
 // Wait out the arrival toast so it never lands in a snapshot.

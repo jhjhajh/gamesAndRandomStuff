@@ -53,7 +53,8 @@ Everything about the game is in `games/bellweather`.
 | map.js | The town map |
 | ambience.js | Background sound and the theme, made in code with no audio files |
 | rescue.js | Opens a save the game cannot draw by putting its half-done puzzles away |
-| batch.js, software.js | Merging still shapes for speed, and drawing without WebGL |
+| gl.js | A small WebGL 2 renderer: shapes, lights, shadows and picking. It has the parts of three.js the game needs, under the same names |
+| batch.js | Merging still shapes for speed |
 | style.css | All styles, starting with the tokens in `:root` |
 
 ## Build and test
@@ -70,7 +71,7 @@ npm test
 npm run test:live
 ```
 
-Hooks are opt-in per clone. Pre-commit checks whitespace, catalog paths and JavaScript syntax. Pre-push builds the gallery and runs Playwright against the standalone files using the software renderer. To remove the local hook setting, run `git config --local --unset core.hooksPath`.
+Hooks are opt-in per clone. Pre-commit checks whitespace, catalog paths and JavaScript syntax. Pre-push builds the gallery and runs Playwright against the standalone files. To remove the local hook setting, run `git config --local --unset core.hooksPath`.
 
 `npm run check` lints the code for real bugs (ESLint), checks syntax and runs the puzzle unit tests in tests/unit. The unit tests prove that the clues for each puzzle lead to its answer, that the hints agree with the rules, and that no two chapters use the same name for a thing.
 
@@ -92,13 +93,13 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | robust.spec.js | Accidents that must not cost progress: double taps, a stray Escape, two tabs, a full browser, a reload during a story |
 | audio.spec.js | Audio connections and mute persistence |
 | monkey.spec.js | Seeded random play: no errors, and the save stays valid and loads (`MONKEY_SEED`, `MONKEY_STEPS`) |
-| visual.spec.js | Pixel snapshots of key screens with the software renderer |
+| visual.spec.js | Pixel snapshots of key screens |
 
 Update snapshots on purpose with `npx playwright test --project=visual --update-snapshots`. CI runs them as an advisory step, since its Chromium can draw text slightly differently. `npm run shots` saves every puzzle close-up at both sizes to screenshots/ for a quick visual review. The build fails if the single-file game grows past its size budget in `games.json`. The limit is 575 kB. With six chapters the game is 560 kB on disk, and a web server sends it as about 400 kB.
 
-Use `MOTION=1 npm test` to exercise full motion, `SOFTWARE=1 npm test` to test the non-WebGL fallback, or `BROWSER=webkit npm test` and `BROWSER=firefox npm test` for the engines of Safari and Firefox (run `npx playwright install --with-deps webkit firefox` once). Default runs request reduced motion. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
+Use `MOTION=1 npm test` to exercise full motion, or `BROWSER=webkit npm test` and `BROWSER=firefox npm test` for the engines of Safari and Firefox (run `npx playwright install --with-deps webkit firefox` once). Default runs request reduced motion. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
 
-The Game checks workflow builds the game once on pull requests and pushes to main, then runs all browser tests side by side: on a laptop and a phone, on both without WebGL, on a phone in Safari's engine and on a laptop in Firefox. It also plays the stories with full motion. Run it manually with the live option to check the current public game too. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
+The Game checks workflow builds the game once on pull requests and pushes to main, then runs all browser tests side by side: on a laptop and a phone, on a phone in Safari's engine and on a laptop in Firefox. It also plays the stories with full motion. Run it manually with the live option to check the current public game too. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
 
 ## Feature the games on a website
 

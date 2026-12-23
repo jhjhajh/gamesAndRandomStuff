@@ -32,7 +32,7 @@ jobs:
           name: portfolio-games
           path: dist/
 
-  # Every test on both screens, with and without WebGL, on a phone in Safari's engine and in Firefox.
+  # Every test on both screens, on a phone in Safari's engine and in Firefox.
   # Each run is in parts, so nobody waits for one long job. They all ask for reduced motion,
   # so the stories are played once more with everything moving.
   play:
@@ -45,8 +45,6 @@ jobs:
         run:
           - {name: laptop, size: laptop}
           - {name: phone, size: phone}
-          - {name: laptop without WebGL, size: laptop, software: 1}
-          - {name: phone without WebGL, size: phone, software: 1}
           - {name: phone in Safari, size: phone, browser: webkit}
           - {name: laptop in Firefox, size: laptop, browser: firefox}
         part: [1, 2, 3]
@@ -57,7 +55,6 @@ jobs:
           - {part: 4, run: {name: full motion, size: laptop, motion: 1, tests: spareday}}
     name: ${{ matrix.run.name }}, part ${{ matrix.part }}
     env:
-      SOFTWARE: ${{ matrix.run.software }}
       MOTION: ${{ matrix.run.motion }}
       BROWSER: ${{ matrix.run.browser }}
     steps:
