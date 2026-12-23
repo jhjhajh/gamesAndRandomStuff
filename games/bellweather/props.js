@@ -36,6 +36,7 @@ export function props(kit){
  // The four friends look the same wherever they turn up.
  function friend(p,name,x,y,z,s=.95){
   const i=['Wilf','Rosa','Edda','Nils'].indexOf(name),g=person(p,x,y,z,kit.luggage[i],[C.navy,C.gold,null,C.dark][i],s)
+  g.userData.who=name
   // Wilf has a moustache. Edda's hair comes down to just above her eyes.
   if(!i)for(const j of [-1,1])ball(g,0xe9e4da,j*.065,.955,.205,.08,.034,.04).rotation.z=j*-.3
   if(i===2)ball(g,0xe8e2da,0,1.1,-.035,.234,.178,.226)

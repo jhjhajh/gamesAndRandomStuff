@@ -2,7 +2,7 @@
 // scenery and how the machines move. The rules and answers live in friday-rules.js.
 import {props,titled,talker,shapes,symbol} from './props.js'
 import {trainNames} from './puzzles.js'
-import {addressed,homes,HOLE,sheet,LETTER,stampOwner,COLS,beside,held,worth,joined,gears,beams,pegs,TEETH,gearAnswer,gearsTouch,gearTurns,driven,SIDE,loaves,ovenDone,nextSlide,reach,stops,slideTo,SQUARE,DOOR,press,done,fresh} from './friday-rules.js'
+import {addressed,homes,HOLE,sheet,LETTER,stampOwner,COLS,beside,held,worth,joined,gears,beams,pegs,TEETH,gearAnswer,gearsTouch,touching,gearTurns,driven,SIDE,loaves,ovenDone,nextSlide,reach,stops,slideTo,SQUARE,DOOR,press,done,fresh} from './friday-rules.js'
 export {fresh}
 
 export const POST=13,MILL=14,HARBOUR=15
@@ -287,7 +287,7 @@ export function build(k){
 
  // Mica, the same finch as in the garden.
  const finch=group(post,.02,.9,-2.98,.3,'mica'),wings=[],body=group(finch)
- finch.scale.setScalar(.64);keep(finch);keep(body)
+ finch.scale.setScalar(.64);finch.userData.who='Mica';keep(finch);keep(body)
  ball(body,C.teal,0,.52,0,.46,.5,.43);ball(body,C.navy,0,1,.04,.47)
  for(const j of [-1,1]){ball(body,linen,j*.19,1,.42,.135);ball(body,C.navy,j*.19,1,.53,.058);ball(body,linen,j*.2,1.04,.578,.021)
   const w=keep(group(body,j*.36,.76,0));ball(w,0x116961,j*.06,-.19,0,.15,.34,.19);wings.push(w)}
@@ -378,7 +378,7 @@ export function build(k){
   const [a,b]=at[i-1],m=as(box(frame,C.oak,(x+a)/2,(y+b)/2,-.12,Math.hypot(x-a,y-b)+.16,.12,.07),()=>'part/gears/tile'+(gears.length+i-1));m.rotation.z=Math.atan2(y-b,x-a)})
  // Each beam wears its length on an enamel plate, on a stem that holds it clear of the gears.
  // The plate has a light behind it, which comes on when the two gears fit.
- const fits=beams.map((n,i)=>{const [a,b]=at[i],[x,y]=at[i+1],d=Math.hypot(x-a,y-b),j=[-1,1,-1,1,1][i],q=6.4*U*j,[px,py]=[(a+x)/2-(y-b)/d*q,(b+y)/2+(x-a)/d*q],tag=parts(frame,'gears',gears.length+i,px,py,.3);rod(tag,brass,[0,0,-.4],[0,0,0],.02);box(tag,brass,0,0,0,.24,.19,.03);plate(tag,String(n),0,0,.02,.21,.16);hits.push([tag,0,0,0,.3,.26,.03]);return plate(tag,String(n),0,0,.024,.21,.16,false,'#1c3650','#ffd36e')})
+ const fits=beams.map((n,i)=>{const [a,b]=at[i],[x,y]=at[i+1],d=Math.hypot(x-a,y-b),j=[-1,1,-1,1,1][i],q=6.4*U*j,[px,py]=[(a+x)/2-(y-b)/d*q,(b+y)/2+(x-a)/d*q],tag=parts(frame,'gears',gears.length+i,px,py,.3);rod(tag,brass,[0,0,-.4],[0,0,0],.02);box(tag,brass,0,0,0,.24,.19,.03);plate(tag,String(n),0,0,.02,.21,.16);hits.push([tag,0,0,0,.3,.26,.03]);const glow=plate(tag,String(n),0,0,.024,.21,.16,false,'#1c3650','#ffd36e');glow.userData.tag='fits';return glow})
  // Chalked on two corner boards, a hare by the sails and a snail by the stone.
  const chalk='#fdf3df',beast=(x,y,w,h,f)=>{box(frame,C.dark,x,y,-.04,w,h,.05);art(frame,x,y,-.01,w-.03,h-.03,c=>{fill(c,'#2f2622');c.lineCap=c.lineJoin='round';f(c)})}
  beast(-1.02,.17,.6,.36,c=>{fig(c,chalk,'M12 70Q16 44 40 44Q58 42 66 34L58 8L71 27L74 6L78 29Q92 36 88 46Q80 54 70 54L86 82M66 60L74 84M12 70Q24 62 36 68L20 88',2.4);dot(c,80,40,1.8,chalk);fig(c,chalk,'M2 30h10M2 42h10M2 54h10',1.4)})
@@ -556,7 +556,7 @@ export function build(k){
   sails.rotation.z=pi/4+.12+travel/gears[order[0]]
   gearTurns(order,at,travel).forEach((turn,i)=>{const {o,wheel,shake}=cogs[order[i]],up=view==='gears'&&pick===order[i];glide(ease,o,...at[i],up?.2:i%2?.09:0);o.scale.setScalar(ease(o.scale.x,up?1.12:1));wheel.rotation.z=turn+.12*wobble(shake,420,5)})
   const hand=order.indexOf(view==='gears'?pick:-1);lit.visible=hand>=0;if(hand>=0){const r=gears[pick]*U*1.12+.07;lit.position.set(...at[hand],.13);lit.scale.set(r,1,r)}
-  fits.forEach((m,i)=>{m.visible=gears[order[i]]+gears[order[i+1]]===beams[i]})
+  fits.forEach((m,i)=>{m.visible=touching(order,i)})
   smoke.forEach((b,i)=>{const f=(t*2.4+i/6)%1;b.visible=burnt&&t>i*.08;b.position.set(wx-.34+.22*sin(i*2+f*3),wy+.55+f*1.25,-.12);b.scale.setScalar(.08+.2*sin(pi*f))})
   // The dough is reeled in from the top, wound round the stone, cut up and put in the oven.
   const r=span(g,.06,.52),cut=span(g,.62,.28),puff=.012*sin(air*1.7)+.09*wobble(poked.dough,800,4)

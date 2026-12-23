@@ -1,5 +1,5 @@
 import {test,expect,driver,seed,chapterOne} from './helpers.js'
-import {solutions as S,fresh,homes,loaves,HOLE,LETTER,SQUARE,SIDE,gearAnswer,gearOther,cellsOf,placesFor,stops,ovenMoves} from '../games/bellweather/friday-rules.js'
+import {solutions as S,fresh,homes,loaves,HOLE,LETTER,PIECE,SQUARE,SIDE,gearAnswer,gearOther,cellsOf,placesFor,stops,ovenMoves,beams,touching} from '../games/bellweather/friday-rules.js'
 
 // Chapter IV, Friday's Post: the post office (13) and the mill (14).
 const before=[...chapterOne,'register','dial','ticket','seats','lamp','levers','weights','rings','name'],ids=['sorting','stamps','gears','oven']
@@ -30,11 +30,13 @@ function chapter(page,info){
     await page.evaluate(s=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),...s})),state(room,done))
     await page.reload();await g.idle()
   }
-  return {g,title,heading,start,solved,walk,shut,says,hears,pieces,mended,inSight,visit}
+  const {about,who}=g,lit=tag=>page.evaluate(t=>window.bellweather.lit(t),tag)
+  return {g,title,heading,start,solved,walk,shut,says,hears,pieces,mended,inSight,visit,about,lit,who}
 }
 
 test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},info)=>{
-  const {g,title,heading,start,solved,walk,shut,says,hears,pieces,mended,inSight}=chapter(page,info),story=words=>expect(page.locator('dialog')).toContainText(words)
+  const {g,title,heading,start,solved,walk,shut,says,hears,pieces,mended,inSight,about,who}=chapter(page,info),story=words=>expect(page.locator('dialog')).toContainText(words)
+  const at=async id=>{expect((await g.where()).view).toBe(id);await g.press('Back')}
   await seed(page,state(0,0,{seen:{}}))
   await page.goto(baseURL);await g.idle()
   await walk('Post office')
@@ -54,18 +56,21 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await hears('Read them to me again',...[0,1,2,3].flatMap(i=>[i,HOLE+i]))
   await g.press('Reset');expect(await pieces('sorting')).toEqual(fresh.sorting())
   await g.tiles(...S.sorting)
-  await expect(title).toHaveText('Thursdays only');await shut('Open the stamp drawer');await solved(1)
+  // The button does what it says.
+  await expect(title).toHaveText('Thursdays only');await about('mica','This is a Friday','Open the stamp drawer');await at('stamps');await solved(1)
   expect(await mended()).toEqual({'stamp drawer':1})
 
   await says('Mica','Is this what they are like')
   await g.read('Rate card','a penny a stop from Home')
   await start('Stamp drawer','stamps')
-  await hears('going to come back',...Array(LETTER).keys())
+  // Three in a row to each letter uses up the sheet, but not one letter has what it needs.
+  const [a,b,c,d,...rest]=[...Array(LETTER).keys()].flatMap(i=>Array(Math.floor(i/PIECE)+1).fill(i))
+  await hears('Three to a letter',a,b,c,d);await hears('going to come back',...rest)
   await g.press('Reset')
   await g.tiles(...S.stamps)
-  await expect(title).toHaveText('Next stop, the Mill');await g.press('To the mill')
+  await expect(title).toHaveText('Next stop, the Mill');await about('sideDoor','holds the door','To the mill')
   await expect(heading).toHaveText('The mill')
-  await expect(title).toContainText('Wilf overslept');await shut('Look at the bits')
+  await expect(title).toContainText('Wilf overslept');await shut('Look at the bits');await at('gears')
   await g.capture('The mill');expect(await mended()).toEqual({})
 
   // The oven is behind the dough until the mill has turned.
@@ -77,7 +82,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await start('Mill gears','gears')
   await hears('That’s toast',...swaps(fresh.gears(),gearOther).flat())
   await g.tiles(...swaps(gearOther,gearAnswer).flat())
-  await expect(title).toHaveText('Out of tins');await shut('Look in the oven');await solved(3)
+  await expect(title).toHaveText('Out of tins');await about('baking','runs out of tins','Look in the oven');await at('oven');await solved(3)
   expect(await mended()).toEqual({'landing window':1,smoke:4})
   expect(await inSight('The dough')).toBe(false)
   await says('Wilf','I was not thinking')
@@ -87,11 +92,14 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await g.tiles(loaves.findIndex((_,i)=>!placesFor(fresh.oven(),i).length))
   expect(await pieces('oven')).toEqual(fresh.oven())
   await g.tiles(...S.oven)
-  await expect(title).toHaveText('The man who snores');await story('Yes, I am ill')
-  await g.press('Continue');await story('There is a key in this envelope')
-  await g.press('Continue');await expect(title).toHaveText('Rosa');await story('coming on the Friday boat')
-  await g.press('Continue');await story('I would have liked to be asked')
-  await shut('Close the bag');await g.capture('The bread is out')
+  await expect(title).toHaveText('The man who snores');await about('letter','Yes, I am ill','Continue')
+  await about('hook','There is a key in this envelope','Continue')
+  // Rosa is only at the gate while she is talking.
+  await expect(title).toHaveText('Rosa');expect(await who()).toEqual(['Rosa','Wilf'])
+  await about('gate','coming on the Friday boat','Continue')
+  await expect(title).toContainText('End of Chapter IV');await about('gate','I would have liked to be asked','Stay a while')
+  await expect(heading).toHaveText('The mill');expect(await who()).toEqual(['Wilf'])
+  await g.capture('The bread is out')
 
   // The finished chapter loads again as it was left, and every way out has something to tap.
   await page.reload();await g.idle()
@@ -110,7 +118,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
 })
 
 test('letters, stamps and gears are carried to their places',async({page,baseURL},info)=>{
-  const {g,title,start,pieces,visit}=chapter(page,info)
+  const {g,title,start,pieces,visit,lit}=chapter(page,info)
   await seed(page,state(13));await page.goto(baseURL);await g.idle()
   await start('Pigeonholes','sorting')
   await g.drag('tile0','tile'+HOLE);expect(await pieces('sorting')).toEqual([0,-1,-1,-1])
@@ -129,9 +137,11 @@ test('letters, stamps and gears are carried to their places',async({page,baseURL
   await g.tiles(LETTER+3,2,3,2);expect((await pieces('stamps')).slice(0,5)).toEqual([-1,-1,-1,3,-1])
   await g.tiles(LETTER+3,3);expect((await pieces('stamps'))[3]).toBe(-1)
 
-  await visit(14,2);await start('Mill gears','gears')
+  // The number on a beam lights up when the gears at its two ends fit.
+  const fitting=a=>beams.filter((_,i)=>touching(a,i)).length
+  await visit(14,2);await start('Mill gears','gears');expect(await lit('fits')).toBe(fitting(fresh.gears()))
   await g.drag('tile0','tile5')
-  const order=await pieces('gears');expect(order).toEqual([5,2,4,0,3,1])
+  const order=await pieces('gears');expect(order).toEqual([5,2,4,0,3,1]);expect(await lit('fits')).toBe(fitting(order))
   // The numbers on the beams answer too, but a gear cannot go there.
   await g.drag('tile5','tile7');await g.tiles(8);expect(await pieces('gears')).toEqual(order)
   for(const [a,b] of swaps(order,gearAnswer))await g.drag('tile'+a,'tile'+b)

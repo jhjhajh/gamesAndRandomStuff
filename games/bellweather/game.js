@@ -3,7 +3,7 @@ import * as T from './three.js'
 import {software} from './software.js'
 import {ambience} from './ambience.js'
 import {J,FIRST,modules} from './chapters.js'
-import {titled,symbol,glyph,shapes,props} from './props.js'
+import {titled,symbol,glyph,shapes,props,talker} from './props.js'
 import {furnish,can} from './rooms.js'
 import {drawMap} from './map.js'
 import {bellFaces,bellLetters,switches,routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder,timetable,lostTime} from './puzzles.js'
@@ -318,6 +318,8 @@ function frameLoop(now=performance.now()){
  {const d=new Date;hand.rotation.z=ease(hand.rotation.z,D.name?-(d.getHours()%12+d.getMinutes()/60)*pi/6:D.final?-3:0);if(D.name)minHand.rotation.z=-d.getMinutes()*pi/30}
  duskSky.visible=!!state.dusk&&!D.name
  viaduct.visible=arrival||!state.room&&trainHere!==null&&cos(az)>.1
+ cabby.visible=!!D.dial&&(!D.name||!!show||gaze?.id==='cab')
+ if(gaze?.id==='cab'&&!reduce){waver.rotation.z=.22*sin(now*.009);dirty=true}
  if(!arrival){viaduct.position.set(0,1.1,-7.4);if(trainHere!==null)local.position.x=trainHere}
  pickable=[];scene.traverseVisible(o=>{if(o.isMesh&&o.raycast===T.Mesh.prototype.raycast)pickable.push(o)})
  const shadowKey=[state.room,view,focus?.id,left.visible,right.visible,!!D.music].join('/')
@@ -954,9 +956,10 @@ function secretLetter(){
  if(state.delivered)return secretReply()
  const tune=melody,ticket=lineMap()
  const text='<i>“Pip, the postbox has a second lock. Let each note choose a journey between two stops. Send me the way the engine moved.”</i><div class="score9">'+tune.map(n=>n+1).join(' ')+'</div>'+ticket+'<small>Postal compass</small><div class="rose9">↑ 2<br>1 ← &nbsp; + &nbsp; → 3<br>↓ 4</div>'
- panel('The seventh delivery',text,[[view==='mail'?'Continue':'Try the postbox',()=>{
+ const title=titled('An extra','The seventh delivery')
+ panel(title,text,[[view==='mail'?'Continue':'Try the postbox',()=>{
   if(view==='mail')return
-  go(0);focusOn('mail');view='mail';updateMode();sheet('The seventh delivery',text)
+  go(0);focusOn('mail');view='mail';updateMode();sheet(title,text)
  }],['Close']])
 }
 function enterSecret(key){
@@ -978,7 +981,7 @@ const recording=[
 const replay=()=>tell(recording.map(([title,words,button],i)=>[title,words,i?'Stop the cylinder':button]))
 function finish(){tell([...recording,
  ['Chapter I complete','A fresh postcard slides out of the model post office. It’s in my handwriting.<br><br><i>Dear Pip, this is the seventh time you’ve come home. This time, ask Mica who keeps sending the letters.</i><br><br>The post office lights up across the clouds.']
-],null,[[state.delivered?'Read the secret reply':'Read the seventh delivery',secretLetter],['Climb the clock tower',()=>{closeBoard();travel(8)}],['Keep exploring',closeBoard],['Replay recording',finish]])}
+],null,[['Climb the clock tower',()=>{closeBoard();travel(8)}],[state.delivered?'Read the secret reply':'Read the seventh delivery',secretLetter],['Keep exploring',closeBoard],['Replay recording',finish]])}
 const targets={
  mail:[mail,0,1.68,0,.46,.23,2.8],bird:[bird,0,.76,0,.56,.19,2.6],rear:[house,0,2,-1.72,pi,.12,3.4],
  address:[house,0,2.55,1.75,.08,.12,3.4],photos:[photos,0,0,0,1.47,.11,6.6],
@@ -1240,7 +1243,7 @@ function notes(){
  const archive=()=>panel('Solved clues','',[['Clue book',notes]],old.map(row))
  panel('Clue book',ids.length?'':'No new clues.',[['Close']],[
   ...ids.map(row),
-  ...(D.final?[[state.delivered?'The secret reply':'The seventh delivery',secretLetter,'Letter']]:[]),['Grandpa’s postcard',intro,'Letter'],
+  ...(D.final?[[state.delivered?'The secret reply':'The seventh delivery',secretLetter,state.delivered?'Letter':'An extra']]:[]),['Grandpa’s postcard',intro,'Letter'],
   ...(pages()?[['Story pages',storyPages,pages()+' of '+pageSet().length]]:[]),...(old.length?[['Solved clues',archive,old.length]]:[])])
 }
 function storyPages(){
@@ -1861,7 +1864,7 @@ for(const [o,id,y] of [[atlas,'atlas',.85],[letters,'letters',.95]])points.push(
 const worldGroup=group()
 for(let obj of [...scene.children])if(obj!==board&&obj!==worldGroup&&!obj.isLight)worldGroup.add(obj)
 batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,...passages,...hung.flat(),floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot,cornerPot],[sidePot,cornerPot,...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,...[left,right,south,east].map(w=>w.children[0]),...doors.map(d=>d.way)])
-{const own=bird.children.at(-1),body=new T.Mesh(own.geometry,own.material);body.castShadow=true;body.raycast=()=>{};pal.add(body);pal.name='pal';pal.scale.setScalar(.64);box(pal,teal,0,.76,0,.95,1.6,.95).layers.set(1)}
+{const own=bird.children.at(-1),body=new T.Mesh(own.geometry,own.material);body.castShadow=true;body.raycast=()=>{};pal.add(body);pal.name='pal';pal.userData.who=bird.userData.who='Mica';pal.scale.setScalar(.64);box(pal,teal,0,.76,0,.95,1.6,.95).layers.set(1)}
 // Once the secret letter is answered, Mica wears the blue feather that was behind the stamp.
 const feathers=[bird,pal].map(p=>{const g=group(p,.3,1.42,-.05);g.rotation.z=-.5;ball(g,0x58b7e8,0,.2,0,.055,.24,.09);g.userData={own:true,mend:'feather'};return g})
 targets.pal=[pal,0,.7,0,0,.2,2.6];points.push(mark(pal,'pal',0,1.75,0));people.push(bird,pal)
@@ -2249,6 +2252,13 @@ const viaduct=group(scene,0,1.2,6.2),local=group(viaduct,0,.13,0)
 for(let z of [-.52,.52])box(viaduct,navy,0,0,z,70,.09,.12)
 for(let j=-40;j<=40;j++)box(viaduct,wood,j*.68,-.1,0,.21,.12,1.65)
 for(let j=0;j<3;j++)carriageCar(local,-j*4.15,j)
+// Grandpa drives it. Once the tower is going he leans out of the cab and waves, until you have said goodbye.
+const cabTalk=talker(),cabby=can(group(local,1.36,1.14,.84),'horn',.02,()=>cabTalk('“Follow the sign, Pip. The platform is that way.”','“No hurry. We are on time, for once.”')),waver=group(cabby,.2,.12,.06)
+cabby.userData.who='Grandpa'
+cyl(cabby,0x9a8f80,0,.02,0,.17,.3,.2,12);ball(cabby,0xe9b48c,0,.3,.05,.19,.21,.19);ball(cabby,cream,0,.2,.18,.155,.14,.09)
+for(const j of [-1,1])ball(cabby,navy,j*.07,.34,.225,.022)
+cyl(cabby,dark,0,.46,.05,.22,.12,.195,14);box(cabby,dark,0,.42,.26,.22,.03,.12)
+rod(waver,0x9a8f80,[0,-.05,0],[.16,.26,.06],.06);ball(waver,0xe9b48c,.18,.31,.07,.075)
 // A new game opens with the train. Its clock starts on the first drawn frame, so slow devices still see the whole ride.
 arrival=!state.started&&!state.done.mail&&!reduce
 function arrive(){
@@ -2415,12 +2425,13 @@ function paintTower(ease,now){
  if(D.dial){pendulum.rotation.z=.22*sin(now*.0032);dirty=true}
  else pendulum.rotation.z=pressView==='dial'?swung(pressTime,pressed===2?.34:.1,.0042,900):0
 }
-function clockEnd(){tell([['The evening local','The pendulum catches. Gears that have not moved in seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>A whistle, from behind the house. The evening local has come in on time with every lamp lit.<br><br>Someone leans out of the cab and calls. You have not heard that voice since you were small.<br><br><i>“Pip? You kept my clock running.”</i>']],null,[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard],['Read it again',clockEnd]])}
-function registerEnd(){tell([['The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip. Returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa.</i><br><br>Below you, every clock in town stops at once. The tower falls silent.']],null,[['Look around',closeBoard],['Read it again',registerEnd]])}
+function clockEnd(){tell([['The evening local','The pendulum catches. Gears that have not moved in seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>A whistle, from behind the house. The evening local has come in on time with every lamp lit.<br><br>Someone leans out of the cab and calls. You have not heard that voice since you were small.<br><br><i>“Pip? You kept my clock running.”</i>',null,{look:'cab'}]],null,[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard],['Read it again',clockEnd]])}
+function registerEnd(){tell([['The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip. Returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa.</i><br><br>Below you, every clock in town stops at once. The tower falls silent.',null,{look:'lectern'}]],null,[['Look around',closeBoard],['Read it again',registerEnd]])}
 
 // ── Chapters II and III ────────────────────────────────────────────
 // Where the train stands behind the garden, or null when it is somewhere else.
-let trainHere=D.name||D.dial&&!D.ticket?5.4:null,lightWave=null
+const halt=5.4
+let trainHere=D.name||D.dial&&!D.ticket?halt:null,lightWave=null
 const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
 const tools={can,rooms,ways,posts,people,lantern,doors:[],T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriageCar,cliff,c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
 Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
@@ -2462,7 +2473,7 @@ function tell([[title,body,button,way],...rest],done=lead,ways){
 // Only what is in this room can be looked at. A story can also be read again from somewhere else.
 function watch(id){
  const at=id&&(here()?.looks?.[id]||targets[id]);let o=at?.[0]
- while(o&&o!==zones[state.room])o=o.parent
+ while(o&&o!==zones[state.room]&&(state.room||o!==viaduct))o=o.parent
  if(!o){gaze=null;return}
  const [object,x,y,z,yaw,tilt,width,wide]=at
  gaze={id,at:object.localToWorld(new V(x,y,z)),yaw,tilt,width,wide};comeRound(yaw);dirty=true
@@ -2484,7 +2495,8 @@ function townWakes(){
  })
 }
 function whistle(){for(const f of [587,740,880]){tone(f,.35,0,.03);tone(f,1.1,.45,.03)}}
-const rollIn=t=>5.4-34*(1-t)**3
+const rollIn=t=>halt-34*(1-t)**3
+targets.cab=[viaduct,halt+1.5,1.5,.9,.35,.12,3.6]
 function trainArrives(){go(0);whistle();play(5200,t=>{trainHere=rollIn(t)},clockEnd)}
 function toTheBridge(){
  // Look down the line until the last signal goes green, then ride on.
@@ -2494,7 +2506,7 @@ function toTheBridge(){
  play(2700,t=>clear(t>.42),()=>{go(10);whistle();play(2600,()=>{},()=>{go(12);bridgeStart()})},true)
 }
 function bridgeStart(){
- tell([[titled('Chapter III','Tomorrow'),'The rails stop at the water. It is raining, the bridge is down, and the engine faces the wrong way with nothing written on her side.<br><br>The driver climbs down. He is exactly as tall as you remember, which is wrong, because you have grown.<br><br><i>“Pip,” he says. “I’ve been trying to get you home on this train for seven years. I never once thought to ask you to help.”</i>','Step down']])
+ tell([[titled('Chapter III','Tomorrow'),'The rails stop at the water. It is raining, the bridge is down, and the engine faces the wrong way with nothing written on her side.<br><br>The driver climbs down. He is exactly as tall as you remember, which is wrong, because you have grown.<br><br><i>“Pip,” he says. “I’ve been trying to get you home on this train for seven years. I never once thought to ask you to help.”</i>','Step down',{look:'driver'}]])
 }
 function crossing(){
  go(12);whistle()
@@ -2502,9 +2514,9 @@ function crossing(){
 }
 function endName(){
  tell([
-  ['Wren','He reads the plate twice, the way you read a postcard.<br><br><i>“Wren,” he says. “That’s me, isn’t it? It’s on the front of the house.”</i><br><br>The clock forgets every name it hears spoken. In seven years, nobody had thought to write his down.','Sit with him'],
-  ['The day he kept','<i>“I turned the tower back one day so your train would never reach the water. It worked. But a day has to come from somewhere, and I took the next one.<br><br>It was the day you were meant to say goodbye to me. I thought I was sparing you that. I was only keeping you there.”</i><br><br>The rain has stopped. The train is slowing down.','Say goodbye'],
-  ['Tomorrow','You say it. It takes a long time, and then it is said.<br><br>In the morning there is no postcard. Mica does not come up the path. You worry for a moment, and then you work it out and start to laugh.<br><br>The post only comes on Thursdays. It is Friday.'+(lastPage()&&'<br><br>'+lastPage())+'<br><br><small>End of part one. You found '+pages(stories.slice(0,partOne))+' of '+partOne+' story pages'+(state.delivered?' and the secret delivery':'')+'.'+(state.hints?'':' You never asked for a hint.')+'</small>']
+  ['Wren','He reads the plate twice, the way you read a postcard.<br><br><i>“Wren,” he says. “That’s me, isn’t it? It’s on the front of the house.”</i><br><br>The clock forgets every name it hears spoken. In seven years, nobody had thought to write his down.','Sit with him',{look:'address'}],
+  ['The day he kept','<i>“I turned the tower back one day so your train would never reach the water. It worked. But a day has to come from somewhere, and I took the next one.<br><br>It was the day you were meant to say goodbye to me. I thought I was sparing you that. I was only keeping you there.”</i><br><br>The rain has stopped. The train is slowing down.','Say goodbye',{look:'cab'}],
+  ['Tomorrow','You say it. It takes a long time, and then it is said.<br><br>In the morning there is no postcard. Mica does not come up the path. You worry for a moment, and then you work it out and start to laugh.<br><br>The post only comes on Thursdays. It is Friday.'+(lastPage()&&'<br><br>'+lastPage())+'<br><br><small>End of part one. You found '+pages(stories.slice(0,partOne))+' of '+partOne+' story pages'+(state.delivered?' and the secret delivery':'')+'.'+(state.hints?'':' You never asked for a hint.')+'</small>',null,{look:'mail'}]
  ],null,[['Go and find Mica',()=>{closeBoard();travel(13)}],['Stay a while',closeBoard],['Read it again',endName]])
 }
 
@@ -2513,6 +2525,11 @@ function endName(){
 if(window.__BW_TEST__)window.bellweather={
  idle:()=>!dirty&&!travelling&&!arrival&&!show,
  where:()=>({room:state.room,view,focus:focus?.id||'',cursor:cursorKey,zoom}),
+ // What a story page is looking at, where that is on the screen, and whether the page leaves it in sight.
+ gaze:()=>{if(!gaze)return null;const v=gaze.at.clone().project(cam),x=(1+v.x)*w/2,y=(1-v.y)*h/2,b=dlg.getBoundingClientRect();return {id:gaze.id,x,y,clear:x>0&&y>0&&x<w&&y<h&&!(x>b.left&&x<b.right&&y>b.top&&y<b.bottom)}},
+ // Who is in the room, and how many things with a tag can be seen in it.
+ who:()=>{const out=new Set;scene.traverse(o=>{if(o.userData.who&&shows(o))out.add(o.userData.who)});return [...out].sort()},
+ lit:tag=>{let n=0;scene.traverse(o=>{if(o.userData.tag===tag&&shows(o))n++});return n},
  save:()=>JSON.parse(JSON.stringify(state)),
  locate:screenPoint,
  // The same for something known by its name, and what a tap at a point would mean.
@@ -2526,6 +2543,7 @@ if(window.__BW_TEST__)window.bellweather={
  point:(name,x=0,y=0,z=0)=>onScreen([scene.getObjectByName(name),x,y,z]),
  // The scene's outline on screen: [left, top, right, bottom].
  frame:()=>{const p=new V,box=new T.Box3,f=[1e9,1e9,-1e9,-1e9];for(const m of pickable){if(within(m,viaduct))continue;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();box.copy(m.geometry.boundingBox);for(let i=0;i<8;i++){p.set(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z).applyMatrix4(m.matrixWorld).project(cam);const x=(1+p.x)*w/2,y=(1-p.y)*h/2;f[0]=Math.min(f[0],x);f[1]=Math.min(f[1],y);f[2]=Math.max(f[2],x);f[3]=Math.max(f[3],y)}}return f.map(Math.round)},
+ solid:(x,y)=>!!sight(x,y),
  pokes:(x,y)=>{const o=!identify(x,y)&&loose(x,y);return o&&o.userData.poke.sound+o.id},shaking:()=>shaken.length,
  // What the repairs have changed for good, as it can be seen in the room right now.
  mended:()=>{const out={};scene.traverse(o=>{const k=o.userData.mend;if(k&&shows(o))out[k]=(out[k]||0)+1});return out},

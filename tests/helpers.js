@@ -2,7 +2,7 @@ import {test as base,expect} from '@playwright/test'
 
 // Every test gets a page that serves the built game and exposes the test hook.
 export const test=base.extend({
-  page:async({page,baseURL},use)=>{
+  page:async({page,baseURL},use,info)=>{
     if(new URL(baseURL).hostname==='games.invalid'){
       await page.route(baseURL,r=>r.fulfill({path:process.env.GAME_HTML||'dist/bellweather.html',contentType:'text/html'}))
     }
@@ -20,6 +20,8 @@ export const test=base.extend({
         if(box)new MutationObserver(look).observe(box,{attributes:true,childList:true,characterData:true,subtree:true})
       })
     })
+    // A machine that draws slowly can take longer over one tap than a message stays up. Here they stay longer.
+    if(info.project.name!=='visual')await page.addInitScript(()=>{const later=window.setTimeout.bind(window);window.setTimeout=(f,ms,...a)=>later(f,ms>=1000?ms*4:ms,...a)})
     await use(page)
     expect(errors,'uncaught page errors').toEqual([])
     expect(lost,'messages drawn off the screen').toEqual([])
@@ -54,7 +56,8 @@ export function driver(page,info){
       const p=await page.evaluate(n=>window.bellweather.find(n),name)
       if(p){await at(p.x,p.y);await idle();return}
       // Out of sight from a close-up: step back first, then walk round the room.
-      const near=await where();if(near.view||near.focus){await click(button('Back'));await idle();continue}
+      // A solved puzzle steps back by itself, so the button may be gone by the time it is pressed.
+      const near=await where();if(near.view||near.focus){await button('Back')[mobile?'tap':'click']({timeout:3000}).catch(()=>{});await idle();continue}
       await click(button('Rotate right'));await idle()
     }
     throw new Error(name+' cannot be tapped from any side')
@@ -108,5 +111,12 @@ export function driver(page,info){
   const save=()=>page.evaluate(()=>window.bellweather.save())
   const status=()=>page.getByRole('status')
   const capture=async name=>info.attach(name,{body:await page.screenshot(),contentType:'image/png'})
-  return {mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,where,save,status,capture,at}
+  // Turn a page of the story. The camera is on the thing it is about, and the page leaves that in sight.
+  const about=async(what,words,next)=>{
+    await expect(page.locator('dialog')).toContainText(words)
+    await idle();expect(await page.evaluate(()=>window.bellweather.gaze())).toMatchObject({id:what,clear:true})
+    await press(next)
+  }
+  const who=()=>page.evaluate(()=>window.bellweather.who())
+  return {mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,where,save,status,capture,at,about,who}
 }

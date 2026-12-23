@@ -110,7 +110,7 @@ Nothing is marked on screen until the player asks for it, so the scene has to do
 - An open puzzle keeps its instruction and the clues found so far on that same card. The player can fold it away.
 - A locked door says so without saying where the key is.
 
-In a browser test, `g.press('Stove')` taps the object itself and turns the room to find it. `g.read('Stove','some words')` does the same, checks the card and steps back. `g.open('Sink')` opens a puzzle, `g.tiles(3,1)` taps its parts, `g.drag('tile0','tile3')` drags one, and `g.press('Back')` steps out to the room.
+In a browser test, `g.press('Stove')` taps the object itself and turns the room to find it. `g.read('Stove','some words')` does the same, checks the card and steps back. `g.open('Sink')` opens a puzzle, `g.tiles(3,1)` taps its parts, `g.drag('tile0','tile3')` drags one, and `g.press('Back')` steps out to the room. `g.about('gate','some words','Continue')` checks that a story page looks at `gate`, that the page does not cover it, and turns the page. `g.who()` lists the people in the room: `friend()` names them, and anyone else needs `userData.who='Name'`.
 
 ## Checks
 

@@ -311,7 +311,7 @@ export function build(k){
   weights:{carry:i=>bags[i],places:[[scale,0,.2,.62],[trays[0],0,.25,0],[trays[1],0,.25,0]],at:(a,i)=>a[i]}
  }
  return {
-  spots,targets,machines,gates,drags,
+  spots,targets,machines,gates,drags,looks:{driver:[driver,.5,.95,0,.34,.2,4.4]},
   start(id){if(id==='lamp'){watch=performance.now()+700;beepOn=false}},
   setCross(v){cross=v},
   signal:{at:allClear,yaw:pi,tilt:.1,width:4.4,clear(v){green=v}},

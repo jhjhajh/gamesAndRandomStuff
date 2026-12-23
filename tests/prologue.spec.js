@@ -29,7 +29,7 @@ test('Chapter II prologue in the clock tower',async({page,baseURL},info)=>{
   await expect(g.button('Undo')).toBeDisabled()
   await g.tiles(...S.register)
   await expect(page.locator('dialog h2')).toHaveText('The Register')
-  await g.press('Look around')
+  await g.about('lectern','Returned this morning','Look around')
   await expect(page.locator('#tracker')).toContainText('Set the tower going')
 
   // Second half: restart the tower clock at the minute the day was lost.
@@ -39,7 +39,8 @@ test('Chapter II prologue in the clock tower',async({page,baseURL},info)=>{
   await expect(g.status()).toContainText('swings once and stops')
   await g.tiles(...S.dial)
   await expect(page.locator('dialog h2')).toHaveText('The evening local')
-  await g.press('Go to the station')
+  expect(await g.who()).toContain('Grandpa')
+  await g.about('cab','leans out of the cab','Go to the station')
   await expect(page.locator('h1')).toHaveText('Station')
   await expect(page.locator('#tracker')).toContainText('Board the evening local')
   const s=await g.save()

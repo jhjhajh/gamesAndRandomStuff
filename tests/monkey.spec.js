@@ -27,6 +27,7 @@ for(const [name,state] of [
     await page.goto(baseURL)
     const {width,height}=page.viewportSize()
     const checkSave=async step=>{
+      await page.waitForFunction(()=>window.bellweather)
       const s=await page.evaluate(()=>JSON.parse(localStorage.getItem('bellweather-1')||'null'))
       expect(s,'save after step '+step).toBeTruthy()
       expect(s.done&&typeof s.done,'done map').toBe('object')
@@ -44,7 +45,8 @@ for(const [name,state] of [
       }else if(roll<.65){
         await page.keyboard.press(pick(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter','Escape','q','e','l',' ']))
       }else{
-        const buttons=await page.locator('button:visible').evaluateAll(b=>b.map((e,i)=>[i,e.textContent.trim()+' '+(e.getAttribute('aria-label')||'')]))
+        // The buttons can change between the look and the click, so now and then this does press "Start again".
+        const buttons=await page.locator('button:visible').evaluateAll(b=>b.map((e,i)=>[i,e.textContent.trim()+' '+(e.getAttribute('aria-label')||'')])).catch(()=>[])
         const choices=buttons.filter(([,t])=>!avoid.test(t))
         if(choices.length){
           const [i]=pick(choices)
