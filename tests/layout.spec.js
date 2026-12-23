@@ -96,6 +96,47 @@ test('no accessibility violations in the room, a puzzle and every panel',async({
   await page.keyboard.press('Escape');await g.press('Menu');await g.press('Chapter progress');await audit('progress panel')
 })
 
+test('the town map shows where you are, fits every screen and takes you there',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','this test sets its own sizes')
+  const g=driver(page,info),{J}=await import('../games/bellweather/chapters.js')
+  await seed(page,{room:12,dusk:true,seen:Object.fromEntries(Array.from({length:19},(_,i)=>[i,true])),done:Object.fromEntries([...chapterOne,'register','dial',...J.ids].map(k=>[k,true]))})
+  await page.goto(baseURL);await g.idle()
+  const open=async()=>{await g.press('Menu');await g.press('Town map')}
+  await open()
+  const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).exclude('#world').analyze()
+  expect(violations.map(v=>v.id)).toEqual([])
+  for(const [name,[width,height]] of Object.entries(sizes)){
+    await page.setViewportSize({width,height})
+    expect(await page.evaluate(()=>{
+      const out=[],map=document.querySelector('.map').getBoundingClientRect(),names=[...document.querySelectorAll('.map span')].map(e=>[e.textContent,e.getBoundingClientRect()])
+      for(const b of document.querySelectorAll('.map button')){const r=b.getBoundingClientRect();if(Math.min(r.width,r.height)<24)out.push(b.textContent+' is too small to tap')}
+      names.forEach(([a,A],i)=>{
+        if(A.left<map.left-1||A.right>map.right+1||A.bottom>map.bottom+1)out.push(a+' leaves the map')
+        names.slice(i+1).forEach(([b,B])=>{if(Math.min(A.right,B.right)-Math.max(A.left,B.left)>1&&Math.min(A.bottom,B.bottom)-Math.max(A.top,B.top)>1)out.push(a+' overlaps '+b)})
+      })
+      return out
+    }),name).toEqual([])
+  }
+  await expect(page.locator('.map [aria-current]')).toHaveText('The bridge')
+  await expect(page.locator('.map button')).toHaveCount(10,{timeout:4000})
+  await g.press('Clock tower')
+  await expect(page.locator('h1')).toHaveText('Clock tower')
+  await open()
+  await g.click(page.locator('.map').getByRole('button',{name:'Clock tower'}));await g.idle()
+  await expect(page.locator('dialog')).toBeHidden()
+  await expect(page.locator('h1')).toHaveText('Clock tower')
+})
+
+test('the town map keeps places you have not reached to itself',async({page,baseURL},info)=>{
+  const g=driver(page,info)
+  await seed(page,{room:12,dusk:true,done:Object.fromEntries([...chapterOne,'register','dial','ticket','seats','lamp','levers','weights','rings','name'].map(k=>[k,true]))})
+  await page.goto(baseURL);await g.idle()
+  // The bridge greets a first visit with a panel.
+  if(await page.locator('dialog').isVisible())await page.keyboard.press('Escape')
+  await g.press('Menu');await g.press('Town map')
+  await expect(page.locator('.map button')).toHaveText(['The bridge','Clock tower','Post office','Front garden','Station'],{timeout:4000})
+})
+
 test('first visit: arrival screen and postcard are accessible',async({page,baseURL},info)=>{
   // Reduced motion skips the arrival, so ask for full motion here. The ride lasts
   // a few seconds, so start as soon as the document is parsed and audit only it.

@@ -4,6 +4,7 @@ import {software} from './software.js'
 import {ambience} from './ambience.js'
 import {J,FIRST,modules} from './chapters.js'
 import {titled,symbol,glyph} from './props.js'
+import {drawMap} from './map.js'
 import {bellFaces,bellLetters,switches,routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder,timetable,lostTime} from './puzzles.js'
 const $=s=>document.querySelector(s),canvas=$('#world'),pi=Math.PI,sin=Math.sin,cos=Math.cos
 let seed=9234
@@ -522,7 +523,7 @@ const clues={
  atlas:['Painted peaks','Two mountains, one shadow. Grandpa used to say you could see the day before yesterday from the ridge.'],
  letters:['Returned letters','Seven copies of the same postcard. Each has a different stamp and exactly the same crease.'],
  reels:['Projector service sheet','The three columns follow the three rows of the desk from top to bottom. The open drawer in each row picks which roller comes first. Left means upper, right means lower. Finish each pair before crossing. The arrow on the hub points to the starting height.'],
- bird:['Mica, the postal finch','“Pip? Funny. My route book says I made you a delivery every Thursday for six years. How come I don’t remember your face?”<br><br>“Your grandpa put the post combination on the back of the house. Drag the garden round.”'],
+ bird:['Mica, the postal finch','“Pip? Funny. My route book says I made you a delivery every Thursday for seven years. How come I don’t remember your face?”<br><br>“Your grandpa put the post combination on the back of the house. Drag the garden round.”'],
  rear:['Weathered tiles','Four tiles circle a little brass dial. A tiny house number has been scratched away.<div class="score9">2 4 1 3</div>'],
  address:['17 Wren Lane','The first digit tells the postman which tile to start on, counting from the left. An odd last digit sends him left, an even one right. The tiles loop like a clock.'],
  window:['The tower','Every other rooftop has a weather vane. The tower has a great brass ear. Grandpa said it listened for names.'],
@@ -1832,7 +1833,8 @@ function tell([[title,body,button,room],...rest],done){
 }
 const theEnd=()=>tell(J.scenes[J.ids.at(-1)])
 function townMap(){
- panel('Town map','',[['Stay here']],[0,8,9,12,13,14,15,16,17,18].filter(i=>i!==state.room&&!locked(i)).map(i=>[rooms[i],()=>travel(i)]))
+ panel('Town map',drawMap(state.room,i=>rooms[i],locked),[['Stay here']])
+ dlg.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{const to=Number(b.dataset.room);dlg.close();if(to!==state.room)travel(to)})
 }
 // The town lights up along the railway, then the last train passes behind the house.
 function townWakes(){
