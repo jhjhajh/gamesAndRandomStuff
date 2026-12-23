@@ -746,7 +746,7 @@ export function build(k){
 
  return {
   spots,targets,
-  looks:{lowering:[works,.1,2.3,.4,.75,.2,4.6,5],rosa:[works,-2.5,.75,3.4,.75,.3,2.9],leaf:[works,HOOK[0]-.1,LOW,HOOK[1],.75,.2,1.4,2.5],supper:[feast,-.2,.9,-1.2,.05,.62,4.1,5.6],chair:[feast,-.2,.6,0,.45,.5,3,5],minute:[square,-.9,4,-2.2,.06,.1,9.4,6],post:[feast,-.1,.7,-.1,.12,.58,2.5,3.9],whole:[square,0,4.3,-1,.08,.3,12,10]},
+  looks:{lowering:[works,.1,2.3,.4,.75,.2,4.6,5],rosa:[works,-2.5,.75,3.4,.75,.3,2.9],leaf:[works,HOOK[0]-.1,LOW,HOOK[1],.75,.2,1.4,2.5],supper:[feast,-.2,.9,-1.2,.05,.62,4.1,5.6],chair:[feast,-.2,.6,0,.45,.5,3,5],minute:[square,-.9,4,-2.2,.06,.1,9.4,6],post:[feast,-.1,.7,-.1,.12,.58,2.5,3.9],whole:[square,0,4.3,-1,-.02,.3,12,10]},
   machines:{drum:[engine,-.08,1.7,.3,.45,.12,3.55,3.8],keys:[cabinet,0,-.14,0,.75,.15,2.7,3.6],lanterns:[square,0,2.55,0,0,1.15,6.1,7.3],calendar:closeUp},
   gates:[[stairs,0,1.15,0],[gate,0,1.95,.1]],
   drags,
