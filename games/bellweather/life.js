@@ -24,9 +24,9 @@ export function life(k,land,{form,strew,open,trunks,taken,decks,flues,built,shap
  // ── Smoke ──
  // A puff swells as it climbs and is gone before it gets anywhere.
  const smoke=new T.MeshLambertMaterial({vertexColors:true});smoke.look={name:'smoke',lib:'uniform vec3 cloudInk;',
-  bend:'{float t=fract(time*.05+spot.w*.159155);at=spot.xyz+(at-spot.xyz)*(.35+t)*smoothstep(0.,.1,t)*smoothstep(1.,.66,t)+vec3(t*t*2.6+.14*sin(t*8.+spot.w),t*3.6,1.1*t*t);}',
+  bend:'{float t=fract(time*.05+spot.w*.159155);at=spot.xyz+(at-spot.xyz)*(.45+1.7*t)*smoothstep(0.,.08,t)*smoothstep(1.,.6,t)+vec3(t*t*2.4+.2*sin(t*7.+spot.w),t*3.2,t*t);}',
   skin:'base.rgb=mix(base.rgb*.75,cloudInk,.6);'}
- const puffs=flues.filter((_,i)=>i%3!==1).flatMap(({x,y,z},i)=>Array.from({length:7},(_,j)=>[x,y,z,(j/7+i*.37)*2*pi,.3+.05*sin(i*3+j*5)]))
+ const puffs=flues.filter((_,i)=>i%3!==1).flatMap(({x,y,z},i)=>Array.from({length:9},(_,j)=>[x,y,z,(j/9+i*.37+.04*sin(j*4+i))*2*pi,.27+.07*sin(i*3+j*5)]))
  strew(form(g=>{const m=k.mesh(g,new T.SphereGeometry(1,7,5),0xffffff,0,0,0);m.scale.y=.86}),puffs,{cell:400,cast:false,look:smoke,reach:5})
 
  // ── Gulls ──
