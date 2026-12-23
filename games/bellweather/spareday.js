@@ -48,12 +48,13 @@ export const stories={
  bill:['Town meeting, Friday','1. The bridge.<br>2. The clock.<br>3. Any other business.<br><br>Seven years of other business has been added underneath in pencil.']
 }
 const tune=drumAnswer.map(r=>r+1),turns=keyOrder.map(i=>friends[i]+' ('+signs[i]+')').join(', ')
-// The answer to the lanterns, drawn from the rules with nothing but a typewriter.
-const plan=()=>'<pre role="img" aria-label="Where the strings go" style="font:19px/1 monospace;text-align:center">'+count(9,Y=>count(17,X=>{
- const x=X/4,y=Y/2;let c=' '
- spans.forEach(([i,j],k)=>{const [a,b]=posts[i],[e,f]=posts[j],n=lanternAnswer[k];if(b===f?y===b&&x>a&&x<e:x===a&&y>b&&y<f)c=(b===f?' ─═':' │║')[n]})
- return posts.find(p=>p[0]===x&&p[1]===y)?.[2]||c
-}).join('')).join('\n')+'</pre>'
+// The answer to the lanterns, drawn from the rules as the square looks from above.
+const plan=()=>{
+ const at=i=>posts[i].slice(0,2).map(v=>17+v*34),hung=spans.map((pair,k)=>[...pair,lanternAnswer[k]]).filter(([,,n])=>n)
+ return '<svg class="line9" style="max-width:220px" viewBox="0 0 170 170" role="img" aria-label="Posts counted from the back left, row by row. '+hung.map(([i,j,n])=>(i+1)+' to '+(j+1)+(n>1?', two strings':'')).join('. ')+'."><path d="'
+  +hung.map(([i,j,n])=>{const [[x,y],[u,v]]=[at(i),at(j)];return (n>1?[-4.5,4.5]:[0]).map(o=>x===u?'M'+(x+o)+' '+y+'V'+v:'M'+x+' '+(y+o)+'H'+u).join('')}).join('')+'"/>'
+  +posts.map(([,,n],i)=>{const [x,y]=at(i);return '<circle cx="'+x+'" cy="'+y+'" r="13"/><text class="n" x="'+x+'" y="'+(y+5)+'">'+n+'</text>'}).join('')+'</svg>'
+}
 export const games={
  drum:['Chime drum','Slide the pins up and down. Pull the red lever to hear them.',null,null,null,'The drum plays it the way he hummed it. '+tune.join(' ')+'.'],
  keys:['Four keys','Turn all four keys, in the right order. The cabinet turns as well.',null,null,null,'Inside was one leaf from a tear-off calendar. Nothing is printed on it.'],
@@ -137,7 +138,7 @@ const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,paint,fill,line,label,mesh,parts,mat,zones,cliff,c:C}=k
  const [works,square]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g},mend=(o,what)=>{o.userData.mend=what;return o},V=(...a)=>new T.Vector3(...a)
- const {plate,person,friend}=props(k)
+ const {plate,person,friend}=props(k),{can}=k
  const sign=(c,name,x,y,size,color,cut)=>{const [d,lines]=signShapes[name];c.save();c.translate(x-size/2,y-size/2);c.scale(size/24,size/24);c.fillStyle=color;c.fill(new Path2D(d));c.strokeStyle=cut;c.lineWidth=1.5;c.lineCap='round';c.stroke(new Path2D(lines));c.restore()}
  const arrow=(p,right,r)=>{disk(p,C.gold,0,0,0,r,.05);cyl(p,C.navy,0,0,.03,r*.56,.02,r*.56,3).rotation.set(pi/2,right?pi/2:-pi/2,0)}
  // A clock wheel, cut from one sheet: square teeth round the rim, air between the spokes.
@@ -310,7 +311,7 @@ export function build(k){
  // Panes of glass in one piece, so a whole street can light up at once.
  const panes=(p,list,m)=>{const v=[];for(const [x,y,z,w,h] of list)for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])v.push(x+a*w/2,y+b*h/2,z);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('normal',new T.Float32BufferAttribute(v.map((_,i)=>i%3===2?1:0),3));p.add(keep(new T.Mesh(g,m)))}
  const lit=new T.MeshBasicMaterial({color:0x7d9fb4}),unlit=new T.MeshBasicMaterial({color:0x6f90a8})
- const rows=[[0,-3.45,0],[-3.45,0,pi/2],[0,3.45,pi],[3.45,0,-pi/2]].map(([x,z,a])=>({g:keep(group(square,x,0,z,a)),lit:[],dark:[]}))
+ const rows=[[0,-3.45,0],[-3.45,0,pi/2],[0,3.45,pi],[3.45,0,-pi/2]].map(([x,z,a])=>({g:keep(can(group(square,x,0,z,a),'wood',0,D=>D.calendar?'Nobody is in. They are all still at lunch.':D.lanterns?'The lights are on, and there is nobody in.':'You knock. Nobody is in. They are all out here.')),lit:[],dark:[]}))
  // One house front, about as deep as a bookshelf. `g` turns the gable to the square, `n` is how many windows across.
  function house(row,x,w,h,c,roof,{g=0,n=2,door=0,colour=C.teal,awning,mark,box:bloom=1,shut}){
   const p=row.g,trim=c===CREAM?C.wood:CREAM,edge=(cx,cy,ww,hh,t=trim)=>{for(const s of [-1,1]){box(p,t,cx,cy+s*hh/2,.03,ww+.1,.05,.08);box(p,t,cx+s*ww/2,cy,.03,.05,hh,.08)}}
@@ -360,9 +361,9 @@ export function build(k){
  house(east,2.92,1,2.5,CORAL,shingle,{g:1,n:1})
  // Two gardens squeezed in between the houses.
  for(const [row,x,w] of [[west,1.28,1.2],[east,-1.24,1.12]]){
-  const p=row.g;box(p,0x9a94a0,x,.3,-.06,w,.6,.16);box(p,CREAM,x,.62,-.06,w+.02,.07,.22);box(p,LEAF,x,.2,-.5,w,.4,.7);cyl(p,C.wood,x,1.1,-.5,.09,1.7,.13,8)
-  for(const [a,b,d,r,c] of [[0,2.35,-.5,.62,0x3f7d45],[-.3,1.95,-.3,.42,LEAF],[.32,2,-.42,.44,0x4d8c48],[.06,2.72,-.42,.4,0x7fb04f]])ball(p,c,x+a,b,d,r,r*.95,r*.9)
-  for(let i=0;i<6;i++)ball(p,[0xf6776b,0xffdc61,CREAM][i%3],x+(i-2.5)*w/6.5,.72,-.04,.07)
+  const p=can(group(row.g,x),'leaf',.02,'Somebody has kept this watered for seven years.');box(p,0x9a94a0,0,.3,-.06,w,.6,.16);box(p,CREAM,0,.62,-.06,w+.02,.07,.22);box(p,LEAF,0,.2,-.5,w,.4,.7);cyl(p,C.wood,0,1.1,-.5,.09,1.7,.13,8)
+  for(const [a,b,d,r,c] of [[0,2.35,-.5,.62,0x3f7d45],[-.3,1.95,-.3,.42,LEAF],[.32,2,-.42,.44,0x4d8c48],[.06,2.72,-.42,.4,0x7fb04f]])ball(p,c,a,b,d,r,r*.95,r*.9)
+  for(let i=0;i<6;i++)ball(p,[0xf6776b,0xffdc61,CREAM][i%3],(i-2.5)*w/6.5,.72,-.04,.07)
  }
 
  for(const r of rows)for(const s of [-1,1]){
@@ -372,7 +373,7 @@ export function build(k){
  for(const r of rows){panes(r.g,r.lit,lit);panes(r.g,r.dark,unlit)}
 
  // The clock tower, seen from the front at last.
- const tower=group(north.g,-1.4,0,0)
+ const tower=can(group(north.g,-1.4,0,0),'horn',0,D=>D.calendar?'It is telling the right time. You can check.':'Twelve o’clock. It has been twelve o’clock since Saturday night.')
  box(tower,SAND,0,1.05,-.4,2.6,2.1,1.1);box(tower,0x9a94a0,0,.12,-.4,2.68,.24,1.18);box(tower,C.navy,0,2.16,-.4,2.76,.14,1.24);box(tower,C.gold,0,2.07,-.4,2.68,.05,1.16)
  box(tower,SAND,0,3.08,-.45,1.66,1.76,.95);for(const x of [-.8,.8])for(const z of [0,-.9])box(tower,C.navy,x,3.08,z,.16,1.76,.12)
  const top=group(tower,0,-.36,0)
@@ -459,8 +460,8 @@ export function build(k){
  const wrenPlate=mend(keep(group(feast,-1.62,T0,0)),'plate');plateAt(wrenPlate,0,0,0)
 
  // No two chairs match.
- const chair=(x,z,a,c,kind=0,name='')=>{
-  const g=group(yard,x,0,z,a,name);box(g,c,0,.33,0,.46,.06,.42);for(const i of [-.19,.19])for(const j of [-.17,.17])box(g,c,i,.16,j,.05,.32,.05)
+ const chair=(x,z,a,c,kind=0,name='',words='It has come out of somebody’s kitchen.')=>{
+  const g=can(group(yard,x,0,z,a,name),'wood',.05,words);box(g,c,0,.33,0,.46,.06,.42);for(const i of [-.19,.19])for(const j of [-.17,.17])box(g,c,i,.16,j,.05,.32,.05)
   if(kind===0){for(const i of [-.19,.19])box(g,c,i,.6,-.19,.05,.52,.05);for(const y of [.56,.76])box(g,c,0,y,-.19,.4,.1,.035)}
   if(kind===1){box(g,c,0,.6,-.19,.44,.44,.05);disk(g,CREAM,0,.62,-.16,.07,.03)}
   if(kind===2){for(let i=-1;i<2;i++)box(g,c,i*.14,.54,-.19,.045,.4,.045);const t=cyl(g,c,0,.76,-.19,.23,.05,.23,16);t.rotation.x=pi/2;t.scale.z=.6}
@@ -468,7 +469,7 @@ export function build(k){
  }
  northX.forEach((x,i)=>chair(x,-.84,[.06,-.05,.04,-.08][i],[C.red,C.oak,0x7fb3ab,C.navy][i],[2,0,1,0][i]))
  chair(1.2,.84,pi+.06,0xdda550,1);chair(0,.84,pi-.05,C.wood,2)
- const high=chair(2.16,0,-pi/2,C.teal,0);for(const [y,c] of [[.41,C.red],[.5,C.blue]])box(high,c,0,y,.02,.36,.08,.32)
+ const high=chair(2.16,0,-pi/2,C.teal,0,'','Two books on a chair. It is for somebody small.');for(const [y,c] of [[.41,C.red],[.5,C.blue]])box(high,c,0,y,.02,.36,.08,.32)
  // Your chair. The orange case from seat five is keeping it for you.
  const mine=chair(-1.2,.9,pi+.22,CREAM,0,'yourchair');const seat=keep(group(mine,0,.36,.02));box(seat,k.luggage[4],0,.17,0,.42,.32,.2);box(seat,C.gold,0,.18,.105,.08,.09,.02);box(seat,C.gold,0,.35,0,.14,.03,.03)
  // The empty one, with arms and a cushion.

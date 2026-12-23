@@ -190,7 +190,7 @@ export function build(k){
  rod(shed,C.oak,[-.5,1.22,-.58],[-.5,.42,-.58],.015);for(const j of [0,1,2,3])ball(shed,[C.gold,C.red,C.cream,C.red][j],-.5,1.12-j*.21,-.61,.1)
  const steps=group(quay,3.52,0,.02,0,'to16')
  each(4,i=>box(steps,[0xcfc2a7,0xb5a894][i%2],0,(i+1)*.12,-.07-i*.15,1.16,(i+1)*.24,1.34-i*.3))
- for(const x of [-.5,.5]){box(steps,C.wood,x,1.62,-.55,.1,1.5,.1);rod(steps,C.oak,[x,.62,.62],[x,1.62,-.5],.035);box(steps,C.wood,x,.42,.62,.07,.5,.07)}
+ for(const x of [-.5,.5]){box(steps,C.wood,x,1.62,-.55,.1,1.5,.1);rod(steps,C.oak,[x,.62,.62],[x,1.62,-.5],.035);box(steps,C.wood,x,.42,.62,.07,.5,.07);k.lantern(steps,DOME,x,.76,.62,.08)}
  mesh(steps,new T.TorusGeometry(.5,.06,6,16,pi),C.wood,0,2.36,-.55);disk(steps,C.navy,0,2.5,-.55,.34,.08);disk(steps,C.gold,0,2.5,-.55,.36,.05)
  for(const j of [0,1]){const g=group(steps,0,2.5,-.55,j*pi);mesh(g,new T.CircleGeometry(.24,28),C.light,0,0,.045);mesh(g,new T.CircleGeometry(.19,28),C.navy,.09,.05,.05)}
  const leaf=keep(group(steps,-.44,0,.66));for(const y of [.17,.43])box(leaf,0x2f7f78,.43,y,0,.88,.07,.04);each(4,i=>box(leaf,0x2f7f78,.1+i*.22,.31,.02,.12,.5+.06*(i%3>0),.03));k.doors.push({leaf,to:DOME,turn:-1.3,bare:true})

@@ -135,6 +135,17 @@ test('help comes one step at a time, and waits where it was',async({page,baseURL
   await expect(steps()).toHaveCount(3)
 })
 
+test('the newest step of a long hint is the one in sight',async({page,baseURL},info)=>{
+  const g=await begin(page,baseURL,info,{room:18,done:before('lanterns')})
+  await g.open('Lanterns')
+  for(const ask of ['Hint','Hint','Show the answer']){
+    await g.press(ask)
+    const [step,top,bottom]=await g.note.evaluate(n=>{const box=n.getBoundingClientRect();return [n.querySelector('.help li:last-child').getBoundingClientRect().top,box.top,box.bottom]})
+    expect(step,ask+' shows the step it adds').toBeGreaterThanOrEqual(top-1)
+    expect(step,ask+' shows the step it adds').toBeLessThan(bottom-40)
+  }
+})
+
 test('a solved puzzle says how it worked',async({page,baseURL},info)=>{
   const g=await begin(page,baseURL,info,{room:1,done:after('photos')})
   await g.press('Family album')

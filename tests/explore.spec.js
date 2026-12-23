@@ -63,6 +63,8 @@ for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['t
         const from=await g.where(),all=await page.evaluate(t=>window.bellweather.reach(t),!!g.mobile),next=all.find(p=>p.acts&&!p.own&&p.leads===undefined&&!tried.has(p.key))
         if(!next)break
         tried.add(next.key);await g.at(next.x,next.y);await g.idle()
+        // The town calendar has a page to read before it opens.
+        for(const leaf=page.locator('dialog[open] button');await leaf.count();await g.idle())await g.click(leaf.first())
         const now=await g.where()
         // Someone with a word to say is heard from where you are. Anything else brings you close.
         if(next.says)await expect(page.locator('#message.speech'),next.key+' answers').toBeVisible()
@@ -101,24 +103,24 @@ test('every place a puzzle needs can be walked to at every stage',async({page,ba
 
 test('a finger on the furniture never opens the door beside it',async({page,baseURL},info)=>{
   const g=driver(page,info)
-  await seed(page,{room:1,done:before('register'),seen:everySeen,dusk:true})
+  await seed(page,{room:1,done:{},seen:everySeen,dusk:true})
   await page.goto(baseURL)
   let tried=0
-  for(const room of [1,2,3,4,5,6,7,8]){
-    await page.evaluate(room=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),room})),room)
+  for(const room of [1,2,3,4,5,6,7,8,...J.rooms.map((_,i)=>i+FIRST)]){
+    await page.evaluate(now=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),...now})),{room,done:before(room<FIRST?'register':'calendar')})
     await page.reload();await g.idle()
     for(let turn=0;turn<4;turn++){
       const {wrong,n}=await page.evaluate(touch=>{
         // Squarely on it: the light from a door may fall across its foot, and that belongs to the door.
         const {reach,pokes,means}=window.bellweather,doors=new Set(reach(touch).filter(p=>p.leads!==undefined).map(p=>p.key)),wrong=[];let n=0
-        for(let y=70;y<innerHeight-80;y+=9)for(let x=6;x<innerWidth;x+=9)if([[0,0],[5,0],[-5,0],[0,5],[0,-5]].every(([a,b])=>pokes(x+a,y+b))){n++;const key=means(x,y,touch);if(doors.has(key))wrong.push(key+' at '+x+', '+y)}
+        for(let y=70;y<innerHeight-80;y+=12)for(let x=6;x<innerWidth;x+=12)if([[0,0],[5,0],[-5,0],[0,5],[0,-5]].every(([a,b])=>pokes(x+a,y+b))){n++;const key=means(x,y,touch);if(doors.has(key))wrong.push(key+' at '+x+', '+y)}
         return {wrong:wrong.slice(0,3),n}
       },!!g.mobile)
       expect(wrong,'room '+room+', side '+turn).toEqual([]);tried+=n
       await g.press('Rotate right')
     }
   }
-  expect(tried,'points on furniture').toBeGreaterThan(300)
+  expect(tried,'points on furniture').toBeGreaterThan(400)
 })
 
 test('a label never takes a tap meant for what is beside it',async({page,baseURL},info)=>{

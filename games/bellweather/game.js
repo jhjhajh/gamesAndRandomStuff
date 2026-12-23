@@ -407,7 +407,7 @@ function panel(title,body,buttons,rows=[],kind=''){
   const at=document.createElement('div');at.className=kind
   for(const [name,fn,note] of items){
    const b=document.createElement('button');b.innerHTML='<span>'+name+'</span>'+(note?' <small>'+note+'</small>':'')
-   b.onclick=()=>{dlg.close();fn?.()};at.append(b)
+   b.onclick=()=>{dlg.close();dirty=true;fn?.()};at.append(b)
   }
   dlg.append(at);return at
  }
@@ -1016,6 +1016,9 @@ function ask(id,upTo){
  state.help[id]=Math.min(all.length,upTo||Math.max(helpFrom(id),state.help[id]||0)+1)
  if(state.help[id]>1){state.hints=(state.hints||0)+1;if(id!=='secret')state.nudge=stepKey()}
  progressed();save();updateProgress();showHelp(id)
+ // On a small screen the newest step can start below the edge of the paper.
+ const step=aside.querySelector('.help li:last-child')?.getBoundingClientRect(),edge=aside.getBoundingClientRect()
+ if(step?.bottom>edge.bottom-14)aside.scrollTop+=step.top-edge.top-16
 }
 function showHelp(id){
  if(id===view){state.folded=false;return bench()}
