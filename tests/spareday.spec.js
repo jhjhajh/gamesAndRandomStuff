@@ -37,6 +37,8 @@ const stand=async(g,page,x,z,pitch,yaw=Math.PI)=>{await page.evaluate(([x,z,pitc
 const CLOCK=[-.54,6.7,.1]
 // From the open side of the square, with the head up, it is in full view. A poke says what it makes of the time.
 const askClock=async(g,page,text)=>{await stand(g,page,0,6.5,-.05);await g.at(...await point(page,'calendar',...CLOCK));await expect(g.status()).toContainText(text);await g.idle()}
+// Space uses what the button at Pip's feet offers, and the button still has its name afterwards.
+const byKey=async(g,page,name)=>{await page.keyboard.press(' ');await g.idle();await expect(page.locator('#use')).toHaveAttribute('title',name)}
 // Whether somebody can be seen from any of the four sides of the room.
 const about=async(g,page,name)=>{let seen=false;for(let turn=0;turn<4;turn++){seen||=await page.evaluate(n=>!!window.bellweather.find(n),name);await g.press('Rotate right')}return seen}
 // How yellow a small patch of the picture is: well above nought for a lit lamp, about nought for a grey one.
@@ -56,6 +58,9 @@ test('the square is there long before its chapter, and it is asleep',async({page
   expect(await page.evaluate(list=>list.filter(n=>window.bellweather.find(n)),names)).toEqual([]);expect(await g.marks()).toEqual({})
   await askClock(g,page,'It has stopped');await g.capture('The square, asleep')
   await g.press('The clockworks, locked');await expect(said).toContainText('bolted on the other side');await expect(page.locator('h1')).toHaveText('The square')
+  // The doors can be knocked at, and the benches are for sitting on.
+  await stand(g,page,1.48,-3.4,.3);await byKey(g,page,'Knock');await expect(said).toContainText('A curtain moves')
+  await stand(g,page,-3.4,-1.9,.3,-Math.PI/2);await byKey(g,page,'Bench');expect(await page.evaluate(()=>!!window.bellweather.pip.seat),'Pip sits').toBe(true)
 })
 
 test('Chapter VI, from the keeper’s hatch to the open cabinet',async({page,baseURL},info)=>{
@@ -186,6 +191,9 @@ test('the pins and the keys are worked by hand',async({page,baseURL},info)=>{
   const g=await play(page,baseURL,info,save(WORKS,'drum'))
   // The drum stands where a game that is opened again puts Pip. Nobody could get down from the top of its plinth.
   expect(await page.evaluate(()=>window.bellweather.pip.at.y),'Pip starts on the floor').toBeLessThan(.3)
+  // Pip waits right under the cabinet, which still hangs under the roof.
+  const ground=()=>page.evaluate(()=>{const {at,floor}=window.bellweather.pip,free=(x,z,y)=>floor.stand(x,z,y)!==null;return {below:free(-.85,1.3,.1),pip:free(at.x,at.z,at.y)}})
+  await page.evaluate(()=>{const {pip}=window.bellweather;pip.put(pip.floor,-.85,1.3,0)});expect(await ground()).toEqual({below:true,pip:true})
   // Each pin slides in its own column. A finger that strays sideways does not matter.
   await g.start('Chime drum','drum')
   for(const [c,row] of drumAnswer.entries()){
@@ -195,6 +203,8 @@ test('the pins and the keys are worked by hand',async({page,baseURL},info)=>{
   await g.drag('tile'+(drumAnswer[0]),[(await middle(page,'tile0'))[0],2]);expect((await g.now('drum'))[0],'as far up as it goes').toBe(4)
   await g.drag('tile4','tile'+drumAnswer[0]);expect(await g.now('drum')).toEqual(drumAnswer)
   await g.tiles(LEVER);await g.about('lowering','going through their pockets','Look at the cabinet')
+  // It has come down in front of everybody. Nobody walks through it now, and Pip has stepped aside.
+  expect(await ground()).toEqual({below:false,pip:true})
 
   // The cabinet swings round under the finger and never turns a key by accident.
   expect((await g.where()).view).toBe('keys')
@@ -205,6 +215,32 @@ test('the pins and the keys are worked by hand',async({page,baseURL},info)=>{
   // A key turns when it is twisted.
   const lock='part/keys/tile'+keySides[0],[cx,cy]=await point(page,lock,0,-.19,.1),[ex]=await point(page,lock,.11,-.19,.1),r=Math.max(12,Math.abs(ex-cx))
   await g.drag(...Array.from({length:7},(_,k)=>[cx+r*Math.sin(k*.45),cy-r*Math.cos(k*.45)]));expect(await g.now('keys')).toEqual([keySides[0]])
+})
+
+test('the open cabinet shuts nobody in',async({page,baseURL},info)=>{
+  await play(page,baseURL,info,save(WORKS,'lanterns'))
+  // From where a game is opened again, on foot to the door of the tower and to the stairs down to the square.
+  const short=await page.evaluate(()=>{const {at,foot,floor}=window.bellweather.pip;return [[1.7,-2.5],[-3.2,.7]].map(to=>floor.route([at.x,at.z],to,foot,.3).left)})
+  for(const left of short)expect(left).toBeLessThan(.5)
+})
+
+// What the button at Pip's feet offers at each stage: where Pip stands, what it says there, and what is said then. The last spot of each opens the puzzle.
+const offers={
+  // Until the drum is right the cabinet hangs under the roof, and there is nothing to turn.
+  drum:[WORKS,[-.6,1.8,Math.PI,'Cabinet','right up to the top'],[1.8,1.6,Math.PI,'Chime drum']],
+  // Then the four of them say what the keys are about, and not what they said before.
+  keys:[WORKS,[-1.8,3,-Math.PI/2,'Rosa','I’ll go last'],[-1.8,1.7,Math.PI,'Cabinet']],
+  // In the square Nils tells about the plug, and the lanterns are hung from the ladder.
+  lanterns:[SQUARE,[3.2,.4,-Math.PI/2,'Nils','one plug'],[1.9,-1,0,'Lanterns']]
+}
+for(const [id,[room,...spots]] of Object.entries(offers))test('the button at Pip’s feet offers the right things before '+id,async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','the keyboard is for desktop')
+  const g=await play(page,baseURL,info,save(room,id))
+  for(const [x,z,yaw,name,says] of spots){
+    await page.evaluate(([x,z,yaw,y])=>{const {pip}=window.bellweather;pip.put(pip.floor,x,z,yaw,y);dispatchEvent(new Event('resize'))},[x,z,yaw,room===SQUARE?1.7:.3]);await g.idle();await byKey(g,page,name)
+    if(says)await expect(g.status()).toContainText(says)
+    expect((await g.where()).view).toBe(says?'':id)
+  }
 })
 
 test('the strings and the windows are worked by hand',async({page,baseURL},info)=>{
