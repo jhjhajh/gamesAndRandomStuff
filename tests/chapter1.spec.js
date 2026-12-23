@@ -79,8 +79,7 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   await tiles(6)
   // The camera turns to the wall behind it, where the film is showing.
   await expect(page.locator('#note .prize')).toContainText('The workshop is open')
-  await expect.poll(async()=>(await g.where()).view).toBe('');await g.idle()
-  expect((await g.where()).focus).toBe('film')
+  await g.out();expect((await g.where()).focus).toBe('film')
   await g.capture('Wall projection');await press('Back')
 
   await walk('Study');await walk('Workshop');await start('Model town')

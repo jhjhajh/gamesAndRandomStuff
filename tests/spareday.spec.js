@@ -16,7 +16,7 @@ async function play(page,baseURL,info,state){
   return {...g,title:page.locator('dialog h2').first(),panel:page.locator('dialog'),
     now:async id=>(await g.save()).pieces[id],done:async id=>!!(await g.save()).done[id],
     start:async(name,view)=>{await g.open(name);expect((await g.where()).view).toBe(view)},
-    solved:async(n,text)=>{await expect(page.locator('#note .prize')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 4'));await expect.poll(async()=>(await g.where()).view,'it steps back out').toBe('');await g.idle()},
+    solved:async(n,text)=>{await expect(page.locator('#note .prize')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 4'));await g.out()},
     // The last tap of a try, and what is said about it before the words fade.
     hears:async(tile,text)=>{await g.at(...await middle(page,'tile'+tile));await expect(g.status()).toContainText(text);await g.idle()},
     walk:async room=>{await g.press(room);await expect(page.locator('h1')).toHaveText(room)},
@@ -275,7 +275,7 @@ test('full motion: night comes down, and supper happens while it is being read a
   await g.start('Lanterns','lanterns');await g.tiles(...S.lanterns.slice(0,-1))
   const p=await middle(page,'tile'+S.lanterns.at(-1));await g.at(...p)
   await expect(page.locator('#note .prize')).toContainText('Every lamp is lit')
-  await expect(body).toHaveClass(/night/);await g.idle();await g.capture('Lamps lit')
+  await expect(body).toHaveClass(/night/);await g.out();await g.capture('Lamps lit')
   await g.press('Town calendar');await g.press('Look at the leaf')
   await g.tiles(...S.calendar.slice(0,-1))
   const h=await middle(page,'tile'+HANDLE);await g.at(...h)

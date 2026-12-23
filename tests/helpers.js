@@ -108,6 +108,8 @@ export function driver(page,info){
   }
   const tiles=(...ids)=>hit(...ids.map(i=>'tile'+i))
   const where=()=>page.evaluate(()=>window.bellweather.where())
+  // The camera steps back by itself, a moment after a puzzle is solved. Anything looked up before that is somewhere else by the time it is tapped.
+  const out=async()=>{await expect.poll(async()=>(await where()).view,{message:'the camera steps back'}).toBe('');await idle()}
   const save=()=>page.evaluate(()=>window.bellweather.save())
   const status=()=>page.getByRole('status')
   const capture=async name=>info.attach(name,{body:await page.screenshot(),contentType:'image/png'})
@@ -118,5 +120,5 @@ export function driver(page,info){
     await press(next)
   }
   const who=()=>page.evaluate(()=>window.bellweather.who())
-  return {mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,where,save,status,capture,at,about,who}
+  return {mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
 }

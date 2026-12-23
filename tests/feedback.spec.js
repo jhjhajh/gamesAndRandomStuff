@@ -30,7 +30,7 @@ test('what a repair gave stays on the paper until it is put away',async({page,ba
   const g=await begin(page,baseURL,info,{room:3,done:before('pipes')})
   await g.open('Sink');await g.tiles(...S.pipeTurns.flatMap((n,i)=>Array(n).fill(i)),...S.valves.map(n=>15+n))
   // The room comes back into view with the paper still beside it, clear of the turn buttons.
-  await expect.poll(async()=>(await g.where()).view).toBe('');await g.idle()
+  await g.out()
   await expect(reward(page)).toContainText('Winder');await expect(g.note.locator('.why')).toBeVisible()
   const paper=await g.note.boundingBox(),turn=await g.button('Rotate right').boundingBox()
   expect(paper.x+paper.width<=turn.x||paper.y+paper.height<=turn.y,'the turn buttons stay clear').toBe(true)
@@ -41,7 +41,7 @@ test('what a repair gave stays on the paper until it is put away',async({page,ba
 test('the film plays on the wall, where it can be read',async({page,baseURL},info)=>{
   const g=await begin(page,baseURL,info,{room:6,done:before('film'),items:['Reel','Bulb','Belt']})
   await g.open('Projector');await g.hit('Reel','Bulb','Belt','tile7',...S.film.map(n=>'tile'+n),'tile6')
-  await expect.poll(async()=>(await g.where()).view).toBe('');await g.idle()
+  await g.out()
   expect((await g.where()).focus).toBe('film')
   await expect(reward(page)).toContainText('The workshop is open')
 })
