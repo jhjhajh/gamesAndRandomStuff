@@ -131,5 +131,12 @@ export function driver(page,info){
     await press(next)
   }
   const who=()=>page.evaluate(()=>window.bellweather.who())
-  return {mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
+  // Tap whatever makes this sound when it is poked, and read what there is to say about it. With a number behind the sound it is that one thing.
+  const poke=async(sound,words)=>{
+    const spot=await page.evaluate(s=>{const is=(x,y)=>document.elementFromPoint(x,y)?.id==='world'&&!window.bellweather.means(x,y)&&(o=>/\d$/.test(s)?o===s:o.startsWith(s))(window.bellweather.pokes(x,y)||'');for(let y=90;y<innerHeight-90;y+=6)for(let x=6;x<innerWidth-6;x+=6)if(is(x,y)&&is(x+3,y+3))return [x,y];return null},sound)
+    expect(spot,'something in sight that says '+sound).toBeTruthy();await at(...spot)
+    if(words)await expect(page.locator('#message')).toContainText(words)
+    await idle()
+  }
+  return {poke,mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
 }

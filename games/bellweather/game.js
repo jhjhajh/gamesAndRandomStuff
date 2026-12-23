@@ -10,6 +10,7 @@ import {makers,tints,rand,fill,dot,line,label,caption} from './kit.js'
 import {outdoors,places,wild} from './outdoors.js'
 import {Floor,stroll} from './walk.js'
 import {carriage,train as local} from './train.js'
+import {post} from './post.js'
 import {bellFaces,bellLetters,switches,routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder,timetable,lostTime} from './puzzles.js'
 const $=s=>document.querySelector(s),canvas=$('#world'),pi=Math.PI,sin=Math.sin,cos=Math.cos
 const scene=new T.Scene,cam=new T.PerspectiveCamera(24,1,.1,900),V=T.Vector3
@@ -326,7 +327,7 @@ function redraw(now){
  if(state.room===4)mirror.visible=focus?.id!=='drawers'
  bed.visible=focus?.id!=='music'
  hall.visible=state.room===1&&focus?.id!=='photos'
- paintParts(ease,now);paintTower(ease,now);paintJourney(ease,now);paintTrain(now);paintWicket(ease);paintDoors(ease,now);paintPal(ease,now);shake(now);carry(ease)
+ paintParts(ease,now);paintTower(ease,now);paintJourney(ease,now);paintTrain(now);paintWicket(ease);if(wild(state.room))lost.paint(ease,now,reduce);paintDoors(ease,now);paintPal(ease,now);shake(now);carry(ease)
  // Once the day is mended the wall clock keeps the player's own time.
  sewn.visible=!D.name;minHand.visible=!!D.name
  {const d=new Date;hand.rotation.z=ease(hand.rotation.z,D.name?-(d.getHours()%12+d.getMinutes()/60)*pi/6:D.final?-3:0);if(D.name)minHand.rotation.z=-d.getMinutes()*pi/30}
@@ -1287,7 +1288,8 @@ const kit={
  Winder:['Fits the music box in the bedroom','pipes','<path d="M24 22v20m-5-3h10M24 23C0 28 4 2 17 10q7 4 7 13c0-9 7-16 13-14 11 5 3 19-13 14Z"/>'],
  Prism:['Fits the mirror in the study','music','<path fill="#65c5c8" d="M4 35 23 5 44 36 20 43Z"/><path d="M23 5 20 43M4 35l23-7 17 8"/>'],
  Bulb:['Fits the projector in the attic','train','<path fill="#ffd978" d="M18 33C17 26 10 25 10 16a14 14 0 0 1 28 0c0 9-7 10-8 17Z"/><path d="M18 37h12m-10 5h8M24 31V19l-4-4m4 4 5-5"/>'],
- Belt:['Fits the projector in the attic','drawers','<ellipse cx="24" cy="23" rx="19" ry="14"/><path d="M5 23v7c0 17 38 17 38 0v-7M18 37v5m12-5v5"/>']
+ Belt:['Fits the projector in the attic','drawers','<ellipse cx="24" cy="23" rx="19" ry="14"/><path d="M5 23v7c0 17 38 17 38 0v-7M18 37v5m12-5v5"/>'],
+ 'Lost post':['Letters without a name on them','','<rect x="4" y="11" width="40" height="27" rx="2"/><path d="m5 13 19 14 19-14"/><path fill="#d8573f" d="M33 28h7v6h-7z"/>']
 }
 const useful={...J.useful,timetable:'Tower clock',lectern:'Tower bells',chart:'Tower bells',address:'Postbox',rear:'Postbox',recipe:'Music box',quilt:'Model railway',chair:'Family album',light:'Desk drawers',ledger:'Standing mirror',reels:'Projector',clock:'Workshop',film:'Workshop',bird:'Postbox'}
 const foundAt={...J.foundAt,letters:1,atlas:2,window:3,shelf:4,frame:4,timetable:8,lectern:8,chart:8,address:0,rear:0,recipe:3,quilt:5,chair:2,light:4,ledger:4,reels:6,clock:1,film:6,bird:0}
@@ -1297,6 +1299,7 @@ const picture=id=>'<svg aria-hidden="true" viewBox="0 0 48 48"><path d="'+motifs
 const held=k=>state.items.includes(k)
 const acquired=()=>Object.keys(kit).filter(k=>D[kit[k][1]])
 function detail(k){
+ if(k==='Lost post')return lost.read()
  const [use,source]=kit[k]
  panel(titled(held(k)&&!fitted[k]?'In your bag':'Used',k),icon(k)+use+'. You found it in the '+rooms[locations[source]].toLowerCase()+'.',[['Close'],['All tools',inventory]])
 }
@@ -1352,6 +1355,7 @@ function notes(){
  panel('Clue book',ids.length?'':'No new clues.',[['Close']],[
   ...ids.map(row),
   ...(D.final?[[state.delivered?'The secret reply':'The seventh delivery',secretLetter,state.delivered?'Letter':'An extra']]:[]),['Grandpa’s postcard',intro,'Letter'],
+  ...(lost.any()?[['Mica’s lost post',lost.read,lost.note()]]:[]),
   ...(pages()?[['Story pages',storyPages,pages()+' of '+pageSet().length]]:[]),...(old.length?[['Solved clues',archive,old.length]]:[])])
 }
 function storyPages(){
@@ -1365,7 +1369,7 @@ function readNote(id,from){
  if(id==='film')return panel(title,'<p>'+outcome(id)+'</p>'+proof(id),[['Continue'],['All clues',from]])
  panel(titled(rooms[foundAt[id]],title),sketch(id)+body,[['Continue'],['All clues',from]])
 }
-const carrying=()=>state.items.filter(k=>kit[k]&&!fitted[k])
+const carrying=()=>[...state.items.filter(k=>kit[k]&&!fitted[k]),...lost.bag()?['Lost post']:[]]
 function bag(){
  updateProgress()
  slots.forEach((b,i)=>{
@@ -1399,7 +1403,7 @@ $('#hint').onclick=()=>{
  const id=helpWith(),n=Math.max(helpFrom(id),state.help?.[id]||0),open=!aside.hidden&&!!aside.querySelector('.help')
  n<=helpFrom(id)||open&&n<4&&n<helpSteps(id).length?ask(id):showHelp(id)
 }
-const slots=Array.from({length:4},()=>{let b=document.createElement('button');b.className='slot';$('#bag').append(b);return b})
+const slots=Array.from({length:5},()=>{let b=document.createElement('button');b.className='slot';$('#bag').append(b);return b})
 // A part can be carried out of the bag and dropped where it goes.
 let carried=null,carriedAt=0
 const wants=(id,k)=>!!id&&(needs[id]||[]).includes(k)&&!D[id]&&!fitted[k]
@@ -1416,6 +1420,7 @@ slots.forEach((b,i)=>{
   gift.hidden=true;gift.style.transform='';carriedAt=performance.now()
   const x=e.clientX,y=e.clientY-(e.pointerType==='touch'?44:0);if(e.target.ownerDocument.elementFromPoint(x,y)!==canvas)return
   const id=pointed(x,y,true),at=view||id&&real(id)
+  if(c.k==='Lost post')return poke(x,y)||lost.read()
   if(c.k==='House key')return outside()&&!view&&id&&leads(id)===1?travel(1):say('It fits the front door.')
   if(!wants(at,c.k))return say(kit[c.k][0]+'.')
   if(!view)approach(at)
@@ -1608,7 +1613,7 @@ function tap(id){
 }
 // Furniture with nothing to hide still answers. It gives a sound and a small shake.
 const noises={
- wood:[[196,.09],[131,.08,.03]],glass:[[1568,.3,0,.03],[2093,.22,.05,.02]],metal:[[784,.5,0,.05],[1175,.35,.01,.03]],cloth:[[110,.13,0,.05]],
+ knock:[0,.16,.32].map(lag=>[164,.06,lag,.07]),paper:[[1480,.03,0,.02],[1720,.03,.04,.02],[1390,.05,.08,.015]],wood:[[196,.09],[131,.08,.03]],glass:[[1568,.3,0,.03],[2093,.22,.05,.02]],metal:[[784,.5,0,.05],[1175,.35,.01,.03]],cloth:[[110,.13,0,.05]],
  plates:[[1760,.14,0,.025],[1976,.12,.06,.025],[1661,.16,.13,.025]],toy:[[523,.12,0,.05],[784,.18,.1,.05]],fire:[[92,.1,0,.05],[165,.05,.09,.04],[78,.1,.17,.05]],
  hum:[[98,.5,0,.05],[147,.5,0,.03]],weight:[[147,1.1,0,.06],[220,.8,0,.03]],horn:[[147,.7,0,.05],[220,.7,.02,.04],[294,.5,.05,.02]],cogs:[0,1,2,3].map(i=>[330-i*18,.05,i*.09,.05]),bell:[[1047,1,0,.05],[2093,.5,.01,.02],[1047,1,.3,.03]],baa:[0,1,2,3,4,5].map(i=>[i%2?340:372,.075,i*.055,.028-i*.003]),splash:[[523,.05,0,.03],[349,.08,.06,.03],[440,.06,.15,.02]],leaf:[[349,.05,0,.02],[415,.05,.05,.02],[370,.05,.1,.02]]
 }
@@ -1675,14 +1680,19 @@ function loose(x,y,o=sight(x,y)){
 // Out of doors Pip goes up to it first.
 function poke(x,y){
  const o=loose(x,y);if(!o)return false
- const hit=wild(state.room)&&!focus&&contact(x,y),at=hit&&ray.from.clone().addScaledVector(ray.way,hit.distance)
- if(!at||at.distanceTo(pip.at)<(o.userData.poke.close||4.5)||!pip.walk(at.x,at.z,()=>{pip.face(at.x,at.z);knock(o)},1.1,world.pull))knock(o)
+ const hit=wild(state.room)&&!focus&&contact(x,y);upTo(o,hit&&ray.from.clone().addScaledVector(ray.way,hit.distance))
  return true
 }
+// What is further off, Pip walks up to first.
+function upTo(o,at){
+ if(!at||at.distanceTo(pip.at)<(o.userData.poke.close||4.5)||!pip.walk(at.x,at.z,()=>{pip.face(at.x,at.z);knock(o)},1.1,world.pull))knock(o)
+}
 function knock(o){
- const {sound,mates,words}=o.userData.poke
+ const {sound,mates,words,who,sit,front=pi}=o.userData.poke
  misses=0;if(!focus)sheet('')
- if(words)say(typeof words==='function'?words(D,state):words,3600)
+ const said=typeof words==='function'?words(D,state):words;if(said)say(said,3600,who)
+ // The camera takes its place behind the seat, unless there is a wall. Then `front` says which side is better.
+ if(sit&&pip.seat!==sit){pip.halt();pip.seat=sit;const a=sit()[3]+front-pip.az;pip.swing(Math.atan2(sin(a),cos(a)))}
  shake(Infinity)
  shaken=(mates||[o]).map(g=>({g,rest:g.rotation.z}));shookAt=performance.now();dirty=true
  if(sound==='piano')for(const f of [1,2])tone([262,294,330,392,440,523][Math.floor(Math.random()*6)]*f,1.1/f,0,.06/f**2)
@@ -1691,8 +1701,9 @@ function knock(o){
 }
 function shake(now){
  if(!shaken.length)return
- const t=Math.min(1,(now-shookAt)/560/(shaken[0].g.userData.poke.slow||1))
- for(const {g,rest} of shaken){const {turn,step}=g.userData.poke;g.rotation.z=rest+(step?step*(1-(1-(reduce?1:t))**3):reduce?0:turn*sin(t*22)*(1-t)**2)}
+ const {slow=1,sit}=shaken[0].g.userData.poke,on=slow>9&&pip.seat===sit&&!reduce;if(on&&now-shookAt>560*slow)shookAt=now
+ const t=Math.min(1,(now-shookAt)/560/slow)
+ for(const {g,rest} of shaken){const {turn,step}=g.userData.poke;g.rotation.z=rest+(step?step*(1-(1-(reduce?1:t))**3):reduce?0:turn*sin(t*8*pi)*(on?.8:(1-t)**2))}
  if(t<1)dirty=true
  else shaken=[]
 }
@@ -2174,7 +2185,7 @@ function district(x,z){
 }
 // The nearest thing that can be used from here, with its name. The same key or button always uses it.
 // It is for whoever steers Pip. A finger or a mouse goes straight to the thing itself.
-let near=null,steering=false
+let near=null,steering=false,handy
 const hulls=new Map
 function hull(o){
  const at=o.getWorldPosition(new V);let k=hulls.get(o)
@@ -2183,19 +2194,21 @@ function hull(o){
 }
 function offer(){
  const chip=$('#use');let best=null,least=1.75
- if(steering&&onFoot()&&!travelling){
+ if(steering&&onFoot()&&!travelling&&!pip.seat){
   const {x,y,z}=pip.at,sx=sin(pip.yaw),sz=cos(pip.yaw),air=wild(state.room)
-  const weigh=(id,c,far,at)=>{const l=Math.hypot(c.x-x,c.z-z)||1,cost=far+.55*(1-((c.x-x)*sx+(c.z-z)*sz)/l);if(far<1.55&&cost<least){least=cost;best={id,at}}}
+  const weigh=(id,c,far,at,o)=>{const l=Math.hypot(c.x-x,c.z-z)||1,cost=far+.55*(1-((c.x-x)*sx+(c.z-z)*sz)/l);if(far<1.55&&cost<least){least=cost;best={id,at,o}}}
   for(const id in targets){
    const [o,a,b,c,yaw]=targets[id];if(!shows(o)||air&&!within(o,zones[state.room])||id==='cab'||id==='pal'&&!near)continue
    const p=o.localToWorld(new V(a,b,c)),k=hull(o);if(Math.abs(p.y-y-.8)>2.6)continue
    if(k.size>3){if((x-p.x)*sin(yaw)+(z-p.z)*cos(yaw)<0)continue;weigh(id,p,Math.hypot(p.x-x,p.z-z)-.5,p)}
    else weigh(id,p,Math.hypot(Math.max(k.x0-x,0,x-k.x1),Math.max(k.z0-z,0,z-k.z1)),new V((k.x0+k.x1)/2,k.top+.2,(k.z0+k.z1)/2))
   }
+  // Things in the lanes that have a name can be used as well: a gate, a bench, somebody's front door.
+  if(air)for(const o of handy??=new Set([...fronts,...zones].flatMap(r=>{const all=[];r.traverse(o=>{if(o.userData.poke?.name)all.push(o)});return all}))){const {poke:k}=o.userData;if(!shows(o)||o.getWorldPosition(new V).distanceTo(pip.at)>4)continue;const b=hull(o);weigh('',{x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2},Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.z0-z,0,z-b.z1))-(k.first?.7:0),null,o)}
   for(const d of doors){const to=doorTo(d);if(!d.way||to===undefined||!inSight(d)||d.id==='up')continue;const t=threshold(d);if((x-t.x)*t.nx+(z-t.z)*t.nz<-.2||Math.abs(t.y-y)>1.6)continue;weigh('door'+to,t,Math.hypot(t.x-x,t.z-z)-.4,new V(t.x,t.y+2.1,t.z))}
  }
  near=best;chip.hidden=!best;if(!best)return
- const to=best.id.startsWith('door')?+best.id.slice(4):undefined,name=to===undefined?targetNames[best.id]||'':wayName(to)+(locked(to)?', locked':'')
+ const to=best.id.startsWith('door')?+best.id.slice(4):undefined,name=best.o?best.o.userData.poke.name:to===undefined?targetNames[best.id]||'':wayName(to)+(locked(to)?', locked':'')
  if(chip.title!==name){chip.title=name;chip.innerHTML='<kbd>Space</kbd><span>'+name+'</span>';chip.setAttribute('aria-label',name)}
  // It lies at Pip's feet, where it never covers a clue.
  const [X,Y]=onto(pip.at.clone());chip.style.transform='translate(-50%,0) translate('+Math.round(Math.max(90,Math.min(w-90,X)))+'px,'+Math.round(Math.max(110,Math.min(h-110,Y+16)))+'px)'
@@ -2215,7 +2228,8 @@ function strollTo(x,y){
 }
 function use(){
  if(!near){steering=true;offer();if(!near)return}
- const {id}=near;clickFeedback();id.startsWith('door')?travel(+id.slice(4)):(pip.halt(),tap(id))
+ const {id,o}=near;clickFeedback();if(o){pip.halt();const {x0,x1,z0,z1}=hull(o);return upTo(o,new V((x0+x1)/2,pip.at.y,(z0+z1)/2))}
+ id.startsWith('door')?travel(+id.slice(4)):(pip.halt(),tap(id))
 }
 // Mica flies beside Pip out of doors, and comes down when Pip stands about for a while.
 const wing=new V;let idleFrom=0,flown=0
@@ -2225,8 +2239,10 @@ function accompany(now,dt){
  if(pip.pace>.1)idleFrom=now
  const rests=now-idleFrom>1500||reduce,a=pip.yaw-pi/2-.5,r=rests?.95:.75;wing.set(pip.at.x+sin(a)*r,0,pip.at.z+cos(a)*r)
  wing.y=rests?Math.max(pip.at.y-.3,world.ground(wing.x,wing.z))+.1:pip.at.y+1.35+(reduce?0:.07*sin(now*.006))
+ // A bench has room for two.
+ const s=pip.seat?.(),room=s?.[5];if(room)wing.set(s[0]+cos(s[3])*room,s[1]+.06,s[2]-sin(s[3])*room)
  const k=reduce?1:1-Math.exp(-dt*.0062);pal.position.lerp(wing,k);if(pal.position.distanceTo(wing)>.02)dirty=true
- const want=rests?az:pip.yaw,by=Math.atan2(sin(want-pal.rotation.y),cos(want-pal.rotation.y));pal.rotation.y+=by*(reduce?1:k*1.1);pal.rotation.x=rests?0:.22
+ const want=room?s[3]:rests?az:pip.yaw,by=Math.atan2(sin(want-pal.rotation.y),cos(want-pal.rotation.y));pal.rotation.y+=by*(reduce?1:k*1.1);pal.rotation.x=rests?0:.22
 }
 // A new game opens high over the bay and comes down behind Pip, who stands at the garden gate.
 const FLIGHT=9000
@@ -2565,7 +2581,8 @@ const evening=local({...make,batch},world.land);world.wilds.add(evening.root);ev
 evening.leaf.updateWorldMatrix(true,true);fitDoor({leaf:evening.leaf,to:10,turn:-1.3,depth:.7})
 // The gate on the western footbridge has its bolt on the far side.
 fronts.push(...world.town.pets)
-const {wicket}=world.town;can(wicket.g,'wood',.012,(D,s)=>s.bolt?'It swings both ways now.':pip.at.z<wicket.z?unbolt():'It is bolted from the other side.').userData.poke.close=1.7;fronts.push(wicket.g)
+const {wicket}=world.town;can(wicket.g,'wood',.012,(D,s)=>s.bolt?'It swings both ways now.':pip.at.z<wicket.z?unbolt():'It is bolted from the other side.');Object.assign(wicket.g.userData.poke,{name:'Gate',close:1.7});fronts.push(wicket.g)
+const lost=post({...make,batch,scene},world,{D,state,fronts,pip,pal,bird,say,panel,save:()=>{save();bag()},tone,redraw:()=>{dirty=true},idle:()=>onFoot()&&wild(state.room)&&!travelling&&msg.hidden})
 world.floor.solid([[wicket.x-.9,wicket.z],[wicket.x+.9,wicket.z]],wicket.y-.5,wicket.y+1.2,()=>!state.bolt,true)
 function paintWicket(ease){wicket.leaf.rotation.y=ease(wicket.leaf.rotation.y,state.bolt?1.75:0);wicket.bolt.position.x=ease(wicket.bolt.position.x,state.bolt?.95:1.2)}
 function unbolt(){state.bolt=true;tone(196,.07,0,.06);tone(147,.12,.12,.06);dirty=true;save();return 'You slide the bolt back. Now you can walk all the way round.'}
@@ -2890,7 +2907,7 @@ if(window.__BW_TEST__)window.bellweather={
  // Who is in the room, and how many things with a tag can be seen in it.
  who:()=>{const out=new Set;onView(o=>{if(o.userData.who)out.add(o.userData.who)});return [...out].sort()},
  lit:tag=>{let n=0;onView(o=>{if(o.userData.tag===tag)n++});return n},
- save:()=>JSON.parse(JSON.stringify(state)),world,pip,evening,
+ save:()=>JSON.parse(JSON.stringify(state)),world,pip,evening,post:lost,
  // Puts Pip down somewhere in the open air.
  stand:(x,z,yaw=0,y=1.5)=>{pip.put(world.floor,x,z,yaw,y);pip.behind();pip.pitch=.3;pip.step(.001,performance.now(),pip.az,true,true);district(x,z);dirty=true;return [pip.at.x,pip.at.y,pip.at.z].map(v=>+v.toFixed(2))},
  // Out of doors there is nothing to turn round. Pip goes up to the thing, and the camera looks past Pip's shoulder at it.

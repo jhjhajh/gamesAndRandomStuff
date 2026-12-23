@@ -25,7 +25,7 @@ export function town(k,land){
  // `list` holds [x, y, z, turn, size, height, brightness].
  // `reach` is how far a moving thing gets from its spot.
  function strew(shape,list,{cell=34,cast=true,look=sway,reach=0}={}){
-  const squares={};for(const v of list)(squares[floor(v[0]/cell)+'/'+floor(v[2]/cell)]??=[]).push(v)
+  const squares={},out=[];for(const v of list)(squares[floor(v[0]/cell)+'/'+floor(v[2]/cell)]??=[]).push(v)
   shape.computeBoundingSphere();const {center,radius}=shape.boundingSphere
   for(const some of Object.values(squares)){
    const g=new T.BufferGeometry;Object.assign(g.attributes,shape.attributes);g.index=shape.index
@@ -33,8 +33,9 @@ export function town(k,land){
    g.setAttribute('grow',new T.Float32BufferAttribute(some.flatMap(([,,,,s=1,h=s,b=1])=>[s,h,s,b]),4))
    const mid=new V,most=max(...some.map(v=>max(v[4]??1,v[5]??1)));for(const v of some)mid.add(new V(v[0],v[1],v[2]));mid.multiplyScalar(1/some.length)
    g.boundingSphere={center:mid,radius:max(...some.map(v=>hypot(v[0]-mid.x,v[1]-mid.y,v[2]-mid.z)))+(reach||(radius+center.length())*most)}
-   const m=new T.Mesh(g,look);m.castShadow=cast;m.raycast=()=>{};scene.add(m)
+   const m=new T.Mesh(g,look);m.castShadow=cast;m.raycast=()=>{};scene.add(m);out.push(m)
   }
+  return out
  }
  const leafy=[0x257053,0x4f9f51,0x9dca44],lump=(p,c,x,y,z,r,h=r)=>{const m=mesh(p,new T.SphereGeometry(1,7,5),c,x,y,z);m.scale.set(r,h,r);return m}
  const oak=form(g=>{cyl(g,C.wood,0,1.05,0,.15,2.2,.25,6);for(let i=0;i<7;i++)lump(g,leafy[i%3],.62*sin(i*2.4),2.2+i*.2,.66*cos(i*2.4),i>5?.7:.92,.86)})
@@ -45,6 +46,9 @@ export function town(k,land){
  const steep=(x,z)=>hypot(ground(x+.7,z)-ground(x-.7,z),ground(x,z+.7)-ground(x,z-.7))/1.4
  const taken=[],open=(x,z,r)=>free(x,z)&&free(x+r,z)&&free(x-r,z)&&free(x,z+r)&&free(x,z-r)&&ground(x,z)>1&&steep(x,z)<.7&&!taken.some(([a,b,w])=>hypot(a-x,b-z)<w+r)
  const flues=[],plots=[],walls=[]    // the tops of the chimneys; where a building stands: middle, half width, half depth, turn, whether it is round. A wall is two points and a height
+
+ const decks=[]   // boards and steps to walk on: outline and height
+ const porches=[]   // the front doors of the homes, each on a hinge of its own
 
  // Everything built from loose pieces becomes one shape per building.
  const built=[],keep=o=>{built.push(o.g||o);return o}
@@ -80,8 +84,15 @@ export function town(k,land){
   for(let i=1;i<=n;i++)box(g,trim,0,i*2.3+.3,0,w+.12,.13,d+.12)
   const face=(turn,out,list,o)=>windows(group(g,sin(turn)*out,0,cos(turn)*out,turn),list,trim,{shut,...o}),X=w>4?w*.3:w*.27
   const front=group(g,0,0,d/2),at=porch||w<4?0:-X
-  if(hung)frame(front,trim,1.16,2.33,.12);else{box(front,trim,at,1.28,.03,1.16,2.1,.12);box(front,door,at,1.24,.08,.94,1.96,.1);pane(front,at,1.75,.14,.5,.42,true);ball(front,C.gold,at+.32,1.15,.16,.055)}
-  box(front,0xa59fa6,at,.24,.32,1.5,.2,.7);box(front,0xb9b2ae,at,.12,.62,1.7,.2,.7)
+  if(hung)frame(front,trim,1.16,2.33,.12);else{
+   // The door sits in a deep frame and opens inwards. The light in the hall shows through its window, and past it.
+   for(const s of [-1,1])box(front,trim,at+s*.525,1.28,.17,.11,2.1,.38);box(front,trim,at,2.28,.17,1.16,.11,.38);pane(front,at,1.28,.012,.94,1.9,true)
+   const leaf=group(front,at-.47,.34,.29);porches.push({leaf});leaf.userData.own=true
+   for(const x of [.11,.83])box(leaf,door,x,.93,0,.22,1.86,.08);box(leaf,door,.47,.6,0,.5,1.2,.08);box(leaf,door,.47,1.74,0,.5,.24,.08)
+   box(leaf,C.gold,.47,.84,.045,.28,.07,.02);box(leaf,C.dark,.47,.84,.057,.21,.022,.01);ball(leaf,C.gold,.8,.84,.08,.055)
+  }
+  box(front,0xa59fa6,at,.24,.45,1.5,.2,.96);box(front,0xb9b2ae,at,.12,.9,1.7,.2,.7)
+  for(const [h,out,wide] of [[.34,.58,1.5],[.22,.9,1.7]])decks.push([[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{const v=g.localToWorld(new V(at+a*wide/2,0,d/2+out+b*.35));return [v.x,v.z]}),y+h])
   if(porch){box(front,trim,at,2.5,.45,1.7,.12,1.1);for(const s of [-1,1])box(front,trim,at+s*.75,1.35,.88,.12,2.3,.12)}
   windows(front,[...(porch||w<4?(w<4?[]:[[-X,1.55],[X,1.55]]):[[X*.62,1.55,1.05]]),...Array.from({length:n-1},(_,i)=>[-X,0,X].filter(v=>v||w>4.4).map(v=>[v,(i+1)*2.3+1.55])).flat()],trim,{shut,sill:true})
   face(pi,d/2,Array.from({length:n},(_,i)=>[[-X,i*2.3+1.55],[X,i*2.3+1.55]]).flat())
@@ -158,7 +169,6 @@ export function town(k,land){
  for(const s of [-1,1]){const b=box(well,s>0?0xa64037:0xc44d35,0,2.72,s*.42,2.3,.1,1.05);b.rotation.x=s*.62}
 
  // ── Ways over the water, and the halt at Home ──
- const decks=[]   // boards to walk on: outline and height
  const ways=keep(group(scene)),plank=(x,z,w,d,y,a=0)=>{box(ways,pick([0x7a4a35,0x8a553c,0x6f4231]),x,y-.06,z,w-.02,.12,d).rotation.y=a;decks.push([[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+u*w/2*cos(a)+v*d/2*sin(a),z-u*w/2*sin(a)+v*d/2*cos(a)]),y])}
  // A handrail goes from post to post.
  const rail=(list,h=.86)=>list.forEach(([x,y,z],i)=>{box(ways,C.wood,x,y+h/2-.1,z,.1,h+.2,.1);const n=list[i+1];if(n){for(const u of [h,h*.52])rod(ways,C.oak,[x,y+u,z],[n[0],n[1]+u,n[2]],.035);walls.push([[x,z],[n[0],n[2]],y])}})
@@ -193,7 +203,7 @@ export function town(k,land){
  }
  fence([-19.4,30.5],[-19.4,28.3],[-14,28.6]);fence([-46.4,-5],[-44,-12]);fence([32,8.2],[38.6,3.6],[41.7,-2]);fence([-34,-38.6],[-41,-37],[-42,-27],[-36.6,-26.6])
  // Telegraph poles run beside the line, and the wires hang between them.
- {const poles=[],wires=[];for(let i=6;i<n;i+=22){const {p}=rails[i],[a,b]=side[i],x=p.x-a*2.1,z=p.z-b*2.1;if(ground(x,z)>.8&&!(z>20&&z<32&&(abs(x+29)<11||abs(x-12)<5))&&!plots.some(([u,v,w,d])=>abs(x-u)<w+1.4&&abs(z-v)<d+1.4))poles.push([x,ground(x,z),z,atan2(a,b)+pi/2,1,1,i])}
+ const poles=[];{const wires=[];for(let i=6;i<n;i+=22){const {p}=rails[i],[a,b]=side[i],x=p.x-a*2.1,z=p.z-b*2.1;if(ground(x,z)>.8&&!(z>20&&z<32&&(abs(x+29)<11||abs(x-12)<5))&&!plots.some(([u,v,w,d])=>abs(x-u)<w+1.4&&abs(z-v)<d+1.4))poles.push([x,ground(x,z),z,atan2(a,b)+pi/2,1,1,i])}
  strew(form(g=>{cyl(g,C.wood,0,2.3,0,.07,4.6,.1,6);for(const y of [3.9,4.3]){box(g,C.wood,0,y,0,1.2,.08,.08);for(const x of [-.5,.5])cyl(g,C.cream,x,y+.1,0,.04,.12,.05,6)}}),poles.map(v=>v.slice(0,6)));for(const [x,,z] of poles)trunks.push([x,z,.15])
  poles.forEach((a,i)=>{const b=poles[(i+1)%poles.length];if((b[6]-a[6]+n)%n>23)return;for(const [h,o] of [[4.42,-.5],[4.42,.5],[4.02,-.5],[4.02,.5]])for(let j=0;j<7;j++){const at=t=>[a[0]+(b[0]-a[0])*t+cos(a[3])*o,a[1]+(b[1]-a[1])*t+h-.55*4*t*(1-t),a[2]+(b[2]-a[2])*t-sin(a[3])*o],p=at(j/7),q=at((j+1)/7);wires.push(...p,...q,p[0],p[1]+.025,p[2],...q,q[0],q[1]+.025,q[2],p[0],p[1]+.025,p[2])}})
  const m=mesh(scene,new T.BufferGeometry(wires),0x2a3340,0,0,0);m.material=new T.MeshBasicMaterial({color:0x2a3340,side:T.DoubleSide});m.raycast=()=>{};m.castShadow=false}
@@ -222,7 +232,7 @@ export function town(k,land){
  const m=new T.MeshLambertMaterial({color:0xffffff,transparent:true});m.look={name:'cloud',lib:'uniform vec3 cloudInk;',skin:'base=vec4(cloudInk,smoothstep(38.,72.,length(near)));extra+=cloudInk*.16;'}
  for(let i=0;i<15;i++){const o=new T.Mesh(puff,m),a=i*2.4,r=between(46,105);o.position.set(cos(a)*r,between(24,38),sin(a)*r-24);o.scale.set(between(1.6,3.4),between(1.3,2.2),between(1.5,2.6));o.rotation.y=rnd()*3;o.raycast=()=>{};clouds.add(o)}}
 
- const pets=life(k,land,{form,strew,open,trunks,taken,decks,flues,built,shapes:{oak}})
+ const alive=life(k,land,{form,strew,open,trunks,taken,decks,plots,flues,built,shapes:{oak}})
 
  // ── Glass ──
  // It mirrors the sky by day. In the evening somebody turns on the light behind some of it.
@@ -232,5 +242,5 @@ base.rgb=mix(vec3(.05,.10,.15),mix(skyLow,skyTop,clamp(d.y*1.6+.3,0.,1.))*.8,.3+
  land.common.lights=[0];land.common.cloudInk=land.tone(0xffffff)
  for(const g of built)batch(T,[g],[])
 
- return {pets,strew,form,house,shapes:{oak,pine,poplar,bush,rock},open,taken,trunks,plots,walls,decks,wicket,glass,rails,side,over,pick,between,steep,windows,roof,pane,lamps,boats,clouds,post,cabin:{g:cabin,at:cabinDoor,y:.13,z:.06,w:.92,h:1.68},dome:{g:dome,at:domeDoor,y:.3,z:.1,w:1.28,h:2.1},built}
+ return {...alive,porches,poles,strew,form,house,shapes:{oak,pine,poplar,bush,rock},open,taken,trunks,plots,walls,decks,wicket,glass,rails,side,over,pick,between,steep,windows,roof,pane,lamps,boats,clouds,post,cabin:{g:cabin,at:cabinDoor,y:.13,z:.06,w:.92,h:1.68},dome:{g:dome,at:domeDoor,y:.3,z:.1,w:1.28,h:2.1},built}
 }

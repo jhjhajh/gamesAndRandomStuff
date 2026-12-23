@@ -135,19 +135,19 @@ export function traveller({group,cyl,ball,box,c:C}){
   if(!still){const t=now%4300;blink=t<130?.12:1;for(const e of eyes)e.scale.y=.034*blink}
   return {step:floor(phase/pi),speed}
  }
- return {pip,move,body}
+ return {pip,move,body,crown:head}
 }
 
 // ── On foot ────────────────────────────────────────────────────────
 // Pip goes where the keys, the stick or a tap point, slides along walls, and the camera comes along behind.
 // `az` is the side the camera stands on, as everywhere in the game: at 0 it looks towards -z.
 export function stroll(k){
- const {T,reduce,sound}=k,V=T.Vector3,{pip,move}=traveller(k),keys=new Set,stick=[0,0],head=new V,back=new V
- const me={figure:pip,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null}
+ const {T,reduce,sound}=k,V=T.Vector3,{pip,move,body,crown}=traveller(k),keys=new Set,stick=[0,0],head=new V,back=new V
+ const me={figure:pip,crown,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null}
  let speed=0,path=[],then=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0
  // Put Pip somewhere at once. `y` is about how high the ground is there.
  me.put=(floor,x,z,yaw=me.yaw,y=max(-1,floor.base(x,z))+.4)=>{
-  const [X,Z,h]=floor.nearest(x,z,y);Object.assign(me,{floor,yaw,foot:h});me.at.set(X,h,Z);speed=0;path=[];then=null;near=me.far;pip.position.copy(me.at);pip.rotation.y=yaw
+  const [X,Z,h]=floor.nearest(x,z,y);Object.assign(me,{floor,yaw,foot:h});me.at.set(X,h,Z);speed=0;path=[];then=null;me.seat=null;near=me.far;pip.position.copy(me.at);pip.rotation.y=yaw
  }
  // Walk to within `close` of a point, then do something. False when there is no way there.
  me.walk=(x,z,after,close=.3,ease,tries=2)=>{
@@ -192,16 +192,16 @@ export function stroll(k){
   const drop=me.foot-at.y;at.y=abs(drop)<.004?me.foot:at.y+drop*min(1,dt*13)
   pip.position.copy(at);pip.rotation.y=me.yaw
   const g=me.glance,turn=g?max(-1.1,min(1.1,wrap(Math.atan2(g.x-at.x,g.z-at.z)-me.yaw))):0,{step}=move(dt,now,speed,abs(turn)<1.1?turn:0,reduce)
-  // Sitting down is only a pose. `seat` says where: x, the top of the seat, z and which way to look. The first step gets Pip up.
+  // Sitting down is only a pose. `seat` says where: x, the top of the seat, z, which way to look and how far to lean. The first step gets Pip up.
   if(me.seat&&want>.05)me.seat=null
-  if(me.seat){const [x,y,z,turn]=me.seat;pip.position.set(x,y-.24,z);pip.rotation.y=turn;for(const leg of pip.children.slice(1,3))leg.rotation.x=-1.45}
+  if(me.seat){const [x,y,z,turn,tip]=me.seat();pip.position.set(x,y-.24,z);pip.rotation.y=turn;body.rotation.x=tip;for(const leg of pip.children.slice(1,3))leg.rotation.x=-1.45}
   if(step!==steps){steps=step;if(speed>1)sound?.(step,at)}
   let still=!speed&&abs(drop)<.004&&turned===null;me.pace=speed
   if(follow){
    if(sweep){const by=abs(sweep)<.004?sweep:sweep*min(1,dt*9);me.az+=by;sweep-=by;looked=now;still=false}
    // The camera swings round behind by itself, but never while somebody is using it to look around.
    if(speed>.4&&now-looked>800){me.az+=sin(wrap(me.yaw+pi-me.az))*dt*min(1.5,speed*.32);me.pitch+=(.27-me.pitch)*min(1,dt*.7)}
-   head.set(at.x,at.y+1.25,at.z);back.set(sin(me.az)*cos(me.pitch),sin(me.pitch),cos(me.az)*cos(me.pitch))
+   const {x,y,z}=me.seat?pip.position:at;head.set(x,y+1.25,z);back.set(sin(me.az)*cos(me.pitch),sin(me.pitch),cos(me.az)*cos(me.pitch))
    // A wall in the way brings the camera closer, but never so close that Pip fills the picture. The rest of the wall is seen through.
    const seen=floor.sight(head,back,me.far),least=min(3.7,me.far),free=max(least,seen),gap=free-near,tight=(seen<least?1:0)-me.tight;me.tight+=abs(tight)<.01?tight:tight*min(1,reduce?1:dt*7);if(tight)still=false
    near+=gap*min(1,reduce?1:dt*(gap<0?16:2.4));if(abs(gap)>.02)still=false

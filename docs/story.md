@@ -367,6 +367,27 @@ The square stays lit and Pip can stay in it. The tower tells the real time. Wilf
 
 ---
 
+## Between the chapters: Mica's lost post
+
+Mica had six letters in the bag when the storm came. The bag came open and they blew all over the island. No name was safe on an envelope in those days, so each one only says what the house looks like. The houses are the puzzle: whoever has a letter has to go and look for a tall pink one with dark shutters.
+
+It is an extra. Nothing in the story waits for it, there is no hint for it and no marker, and it can be done at any time. Four letters lie in the southern half. The other two are across the river, and one of them can be seen from the bolted gate.
+
+| Where it lies | What it says on the front | Whose it is |
+|---|---|---|
+| against the lamp post by the garden | *The tall pink house with the dark shutters. It is about the piano.* | the piano survived, mostly |
+| in the mouth of sheep number five | *The blue house. You know which one. Nobody else had any blue left.* | the brother who borrowed the ladder |
+| on the bench on the hill | *The house with the red shutters. Your cat is at ours again.* | they do not have a cat, and then they do |
+| on a telegraph pole by the line | *The house like a flowerpot, with the blue roof. How many trains today?* | one. After Friday, two |
+| on Rosa's swing | *The little green house with the brown roof. No hurry. We know you are away.* | nobody, until the boat comes in |
+| on a fence, in view of the gate | *The yellow house with the dark blue door. I know you can hear me knocking.* | someone who was being shy |
+
+Every house in town answers a knock, with or without a letter. Nobody ever shows a face: the door does the talking, a crack open. What it says changes on Friday, and at one house once more when the boat has come. A house that has had its post lights its stove, so there is smoke from the chimney.
+
+**When all six have arrived:** "Six letters, seven years late. Nobody has complained." Mica comes over the roofs with the spare cap. It is a size too small. "It is regulation," says Mica. Pip wears it from then on.
+
+---
+
 ## Puzzle rules
 
 - Every answer can be worked out from things in the world. No answer is given by the interface, and no puzzle can be cleared by tapping at random.

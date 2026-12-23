@@ -4,7 +4,7 @@ import {can} from './rooms.js'
 import {tints as C} from './kit.js'
 const {sin,cos,abs,hypot,atan2,PI:pi}=Math
 
-export function life(k,land,{form,strew,open,trunks,taken,decks,flues,built,shapes}){
+export function life(k,land,{form,strew,open,trunks,taken,decks,plots,flues,built,shapes}){
  const {T,scene,group,box,cyl,ball,rod}=k,{ground,rails,lanes}=land,pets=[]
 
  // ── Where a lane meets the line ──
@@ -26,8 +26,13 @@ export function life(k,land,{form,strew,open,trunks,taken,decks,flues,built,shap
  const smoke=new T.MeshLambertMaterial({vertexColors:true});smoke.look={name:'smoke',lib:'uniform vec3 cloudInk;',
   bend:'{float t=fract(time*.05+spot.w*.159155);at=spot.xyz+(at-spot.xyz)*(.45+1.7*t)*smoothstep(0.,.08,t)*smoothstep(1.,.6,t)+vec3(t*t*2.4+.2*sin(t*7.+spot.w),t*3.2,t*t);}',
   skin:'base.rgb=mix(base.rgb*.75,cloudInk,.6);'}
- const puffs=flues.filter((_,i)=>i%3!==1).flatMap(({x,y,z},i)=>Array.from({length:9},(_,j)=>[x,y,z,(j/9+i*.37+.04*sin(j*4+i))*2*pi,.27+.07*sin(i*3+j*5)]))
- strew(form(g=>{const m=k.mesh(g,new T.SphereGeometry(1,7,5),0xffffff,0,0,0);m.scale.y=.86}),puffs,{cell:400,cast:false,look:smoke,reach:5})
+ const puffs=flues.flatMap(({x,y,z},i)=>Array.from({length:9},(_,j)=>[x,y,z,(j/9+i*.37+.04*sin(j*4+i))*2*pi,.27+.07*sin(i*3+j*5)]))
+ const fumes=strew(form(g=>{const m=k.mesh(g,new T.SphereGeometry(1,7,5),0xffffff,0,0,0);m.scale.y=.86}),puffs,{cell:400,cast:false,look:smoke,reach:5})
+ // Nobody lights a fire in an empty house. `lit` says who has one going.
+ let fires='';const smokes=lit=>{
+  const on=flues.map((_,i)=>lit(i)),now=on.map(Number).join('');if(now===fires)return;fires=now
+  for(const {geometry:{attributes:{spot,grow}}} of fumes){for(let n=0;n<spot.count;n++){const i=flues.findIndex(v=>hypot(v.x-spot.array[n*4],v.z-spot.array[n*4+2])<.1),size=on[i]?.27+.05*sin(n*2.4+i):0;for(const j of [0,1,2])grow.array[n*4+j]=size}grow.version++}
+ }
 
  // ── Gulls ──
  // Each flies a ring of its own: how wide, how fast, how big a bird. It beats its wings for a while and then lets itself be carried.
@@ -56,21 +61,38 @@ export function life(k,land,{form,strew,open,trunks,taken,decks,flues,built,shap
   [33.6,20.4,'It has seen the train go by every evening. It never saw one come back.','Two trains today. It has stopped chewing to think about it.'],[36.4,18,'It has found the best view in town and is facing the other way.'],
   [-21,-60,'The highest sheep in Bellweather. It does not make a fuss about it.'],[-24.6,-57.6,'It would like to know where the path goes. It is standing on it.']
  ]
- const clear=(x,z)=>{for(let r=0;r<7;r+=.6)for(let a=0;a<6.2;a+=.8){const X=x+r*cos(a),Z=z+r*sin(a);if(open(X,Z,1))return [X,Z]}}
+ const herd=[],clear=(x,z)=>{for(let r=0;r<7;r+=.6)for(let a=0;a<6.2;a+=.8){const X=x+r*cos(a),Z=z+r*sin(a);if(open(X,Z,1))return [X,Z]}}
  places.forEach(([x,z,before,after],i)=>{
   const at=clear(x,z);if(!at)return
   const g=can(group(scene,at[0],ground(...at),at[1],i*2.3+.6),'baa',.05,after?D=>D.name?after:before:before),m=new T.Mesh(sheep,wool);m.castShadow=true;g.add(m);g.scale.setScalar(.92+.13*sin(i*2.1))
-  trunks.push([...at,.5]);taken.push([...at,1.2]);pets.push(g)
+  g.userData.poke.name='Sheep';trunks.push([...at,.5]);taken.push([...at,1.2]);pets.push(g);herd[i]=g
  })
 
  // ── Rosa's oak ──
+ let swing
  {
   const [x,z]=clear(-18.6,-45.6)||[-18.6,-45.6],y=ground(x,z)-.1,turn=2.4,bark=new T.MeshLambertMaterial({vertexColors:true}),root=group(scene,x,y,z,turn),tree=new T.Mesh(shapes.oak,bark)
   tree.scale.set(1.9,1.8,1.9);tree.castShadow=true;tree.raycast=()=>{};root.add(tree);built.push(group(root));const limb=built.at(-1)
   rod(limb,C.wood,[0,2.7,0],[0,3.35,2.5],.13);rod(limb,C.wood,[0,3.3,2.3],[0,3.5,3],.09)
-  const swing=can(group(root,0,3.28,2.15),'wood',.5,D=>D.ropes?'Otto says it goes higher than the dome. Rosa says it does not.':'Rosa’s swing. She is usually right about how high it goes.');swing.userData.poke.slow=9
+  swing=can(group(root,0,3.28,2.15),'wood',.5,D=>D.ropes?'Otto says it goes higher than the dome. Rosa says it does not.':'Rosa’s swing. She is usually right about how high it goes.');
+  // It goes on for as long as Pip sits on it.
+  Object.assign(swing.userData.poke,{name:'Swing',slow:20,close:1.6,sit:()=>{const p=swing.localToWorld(new T.Vector3(0,-2.485,0));return [p.x,p.y,p.z,turn+pi/2,-swing.rotation.z]}})
   for(const s of [-.3,.3])rod(swing,C.cream,[0,.05,s],[0,-2.5,s],.022);box(swing,C.oak,0,-2.52,0,.34,.07,.86)
   trunks.push([x,z,.55]);taken.push([x,z,3]);pets.push(swing)
  }
- return pets
+ // ── Benches ──
+ // Each stands where there is something to look at.
+ const benches=[]
+ {
+  const seat=form(g=>{for(let i=0;i<3;i++){box(g,C.oak,0,.44,i*.17-.17,1.7,.06,.14);box(g,C.oak,0,.66+i*.17,-.3,1.7,.13,.05)}for(const s of [-1,1]){box(g,C.navy,s*.72,.21,0,.08,.42,.5);box(g,C.navy,s*.72,.74,-.27,.06,.62,.05)}}),oiled=new T.MeshLambertMaterial({vertexColors:true})
+  for(const [x,z,turn,...words] of [
+   [51.6,28,-pi/2-.3,'All of Bellweather. It fits in one look.'],
+   [-15.4,37.2,.15,'There is nothing out there but sea. It does it very well.','There is nothing out there but sea. The boat came from there.'],
+   [-14.5,-65.4,.3,'Edda sits here when it is cloudy.']
+  ]){
+   const y=ground(x,z)-.03,g=can(group(scene,x,y,z,turn),'wood',.004,D=>D.ropes&&words[1]||words[0]),m=new T.Mesh(seat,oiled);m.castShadow=true;g.add(m)
+   Object.assign(g.userData.poke,{name:'Bench',close:1.6,sit:()=>[x-.36*cos(turn),y+.47,z+.36*sin(turn),turn,-.06,.8]});plots.push([x,z,.9,.34,turn]);taken.push([x,z,1.3]);pets.push(g);benches.push(g)
+  }
+ }
+ return {pets,herd,wool,swing,benches,smokes}
 }
