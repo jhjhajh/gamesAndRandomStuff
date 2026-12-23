@@ -1,8 +1,9 @@
 import {defineConfig} from '@playwright/test'
 // Chromium, unless BROWSER asks for the engine of Safari (webkit) or of Firefox (firefox).
 const browserName=process.env.BROWSER||'chromium',launch=arg=>browserName==='chromium'?{executablePath:process.env.CHROME_BIN,args:[arg]}:{}
-// With full motion the scenes play at their own pace, and the tests hold every longer pause for four times as long.
-const patience=process.env.MOTION?3:1
+// With full motion the scenes play at their own pace, the tests hold every longer pause for four times as long,
+// and a machine without a graphics card takes about a second to draw the square at night, once for every step.
+export const patience=process.env.MOTION?3:1
 export default defineConfig({
   testDir:'tests',testMatch:'**/*.spec.js',timeout:process.env.MOTION?1800000:900000,expect:{timeout:15000*patience},workers:2,
   // Online a job is cut off after 40 minutes. Stopping a little earlier leaves time to write the report.

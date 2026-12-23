@@ -1,4 +1,4 @@
-import {test,expect,driver} from './helpers.js'
+import {test,expect,driver,patience} from './helpers.js'
 import {solutions as S} from '../games/bellweather/puzzles.js'
 
 // A full playthrough through the visible interface. Puzzle parts are tapped where
@@ -22,7 +22,7 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   }
 
   await page.goto(baseURL)
-  await button('Explore the garden').waitFor({timeout:30000})
+  await button('Explore the garden').waitFor({timeout:30000*patience})
   await press('Explore the garden')
   await expect(page.locator('body')).toHaveClass(/coach/)
   await press('Mute sound')

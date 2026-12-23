@@ -1,4 +1,5 @@
 import {test as base,expect} from '@playwright/test'
+import {patience} from '../playwright.config.js'
 
 // Every test gets a page that serves the built game and exposes the test hook.
 export const test=base.extend({
@@ -30,7 +31,7 @@ export const test=base.extend({
     expect(stale,'parts recoloured where nobody can see it').toEqual([])
   }
 })
-export {expect}
+export {expect,patience}
 
 export const chapterOne=['mail','enter','photos','pipes','music','train','light','drawers','film','final']
 
@@ -49,7 +50,7 @@ export function driver(page,info){
   const button=name=>page.getByRole('button',{name,exact:typeof name==='string'})
   const click=target=>mobile?target.tap():target.click()
   const at=(x,y)=>mobile?page.touchscreen.tap(x,y):page.mouse.click(x,y)
-  const idle=()=>expect.poll(()=>page.evaluate(()=>window.bellweather?.idle()),{message:'scene settles',timeout:45000}).toBe(true)
+  const idle=()=>expect.poll(()=>page.evaluate(()=>window.bellweather?.idle()),{message:'scene settles',timeout:45000*patience}).toBe(true)
   // Tap something in the scene by its name, turning the room until it comes into view.
   const look=async name=>{
     for(let turn=0;turn<5;turn++){

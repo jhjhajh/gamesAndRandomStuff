@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,patience} from './helpers.js'
 import {J} from '../games/bellweather/chapters.js'
 import {solutions as S,stakes,rocks,brassStart} from '../games/bellweather/saturday-rules.js'
 
@@ -277,17 +277,17 @@ test('full motion: the boat rights itself and the Friday boat comes in',async({p
   await page.goto(baseURL);await g.idle()
   await last('Moorings',S.ropes)
   await expect(body).toHaveClass(/cinema/)
-  await expect(title).toHaveText('The one with the boat',{timeout:30000})
+  await expect(title).toHaveText('The one with the boat',{timeout:30000*patience})
   await expect(body).not.toHaveClass(/cinema/)
 
   await jump(page,g,save(DOME,'shadow'))
   await last('Harbour lamp',S.shadow)
   // The letter is read before the light goes round.
-  await expect(title).toHaveText('The one who counts things',{timeout:30000});await g.click(g.button('Continue'))
+  await expect(title).toHaveText('The one who counts things',{timeout:30000*patience});await g.click(g.button('Continue'))
   await expect(page.locator('dialog')).toContainText('He took Friday');await g.click(g.button('Turn the light'))
   // Then it is played out down at the harbour, and a tap ends the scene early.
   await expect(page.locator('h1')).toHaveText('The harbour');await expect(body).toHaveClass(/cinema/);await expect(page.locator('dialog')).not.toBeVisible()
-  await expect(async()=>{await g.at(200,300);await expect(title).toHaveText('The Friday boat',{timeout:900})}).toPass({timeout:20000})
+  await expect(async()=>{await g.at(200,300);await expect(title).toHaveText('The Friday boat',{timeout:900})}).toPass({timeout:20000*patience})
   await expect(body).not.toHaveClass(/cinema/)
   await expect(page.locator('dialog')).toContainText('one suitcase')
 })
