@@ -478,7 +478,9 @@ export function build(k){
 
  k.batch(T,[harbour,dome,west,north,south,east,...moving.filter(g=>g.isGroup)],moving)
  // The boat, the crate and Nils are in the way only where they lie or stand.
- {const lies=(g,when)=>{g.updateWorldMatrix(true,true);g.traverse(m=>{if(m.isMesh&&m.userData.baked)world.floor.mesh(m,when)})};lies(boat,()=>!done.ropes&&boat.visible);lies(nils,()=>!done.ropes&&nils.visible);for(const high of [false,true]){stow(high);lies(crate,()=>!!done.ropes===high&&crate.visible)}}
+ {const {floor}=world,lies=(g,when,on=floor)=>{g.updateWorldMatrix(true,true);g.traverse(m=>{if(m.isMesh&&m.userData.baked)floor.mesh.call(on,m,when)})};
+  // A boat on its side is nothing to climb about on, so to the feet it is taller than it looks.
+  lies(boat,()=>!done.ropes&&boat.visible,{__proto__:floor,solid:(shape,lo,hi,when)=>floor.solid(shape,lo,hi+2,when,true)});lies(nils,()=>!done.ropes&&nils.visible);lies(raft,()=>!done.ropes&&raft.visible);for(const high of [false,true]){stow(high);lies(crate,()=>!!done.ropes===high&&crate.visible)}}
  // Whoever is still down there when the sea comes in can wade out. Nobody can go in.
  {const {floor}=world,wet=()=>world.common.feet[2]<world.tide-.2;for(let x=10;x<23;x++)for(let z=-53;z<-42;z++){const y=world.ground(x+.5,z+.5);if(y>-.5&&y<.1)floor.solid([[x,z],[x+1,z],[x+1,z+1],[x,z+1]],-3,y,wet,true)}}
  for(const [g] of away)g.parent.remove(g)
