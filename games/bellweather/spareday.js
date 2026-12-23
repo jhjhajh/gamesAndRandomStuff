@@ -547,7 +547,7 @@ export function build(k){
  const touched={}
  let leafHere=false,playing=null,lowerAt=-Infinity,clockwork=0,last=0,spring=0,turn=0,opened=-Infinity,lastTick=0
  const struck=Array(5).fill(-1e9),knew={}
- const canvas=document.querySelector('#world'),dlg=document.querySelector('dialog')
+ const canvas=document.querySelector('#world'),dlg=document.querySelector('dialog'),aside=document.getElementById('note')
  let now9={view:'',pieces:{}}                 // what the last frame was given
 
  // ── By hand ────────────────────────────────────────────────────────
@@ -718,17 +718,25 @@ export function build(k){
   const cue=hung+wrenPlate.visible+minute;if(cue>heard)cue===1?sing(110,.12,0,.06):cue===2?sing(1760,.12,0,.03):sing(196,.16,0,.06);heard=cue
  }
 
+ // What a close-up of the calendar takes in: where its middle is, which way it faces, and how tall and how wide a piece to show.
+ const closeUp=[cal,.08,1.02,.1,0,.2,2.15,1.98]
+
  return {
   spots,targets,
-  machines:{drum:[engine,-.08,1.7,.3,.45,.12,3.55,3.5],keys:[cabinet,0,-.14,0,.75,.15,2.7,3.6],lanterns:[square,0,2.55,0,0,1.15,6.1,6.7],calendar:[cal,.08,1.02,.1,0,.2,2.15,1.98]},
+  machines:{drum:[engine,-.08,1.7,.3,.45,.12,3.55,3.5],keys:[cabinet,0,-.14,0,.75,.15,2.7,3.6],lanterns:[square,0,2.55,0,0,1.15,6.1,6.7],calendar:closeUp},
   gates:[{parent:stairs,point:[0,1.15,0],from:CLOCKWORKS,to:SQUARE},{parent:gate,point:[0,1.95,.1],from:SQUARE,to:CLOCKWORKS}],
   drags,
   busy:()=>hand.down&&!!hand.by||now9.room===SQUARE&&(pageNow()!==shown||!!shown&&performance.now()-shotAt<2900),
   start(id,{tell}){
    if(id==='keys')turn=0
    if(id==='lanterns')veil.style.backgroundImage=getComputedStyle(document.body).backgroundImage
-   // The first time anyone touches the calendar, there is something to read before it opens.
-   if(id==='calendar'&&!now9.pieces.thursday){now9.pieces.thursday=true;tell([['The town calendar','It still says Thursday. The handle is not stiff. You could.<br><br>He would be at the kitchen table. He would not know you until you told him, and then it would be evening, and then it would be five past seven.<br><br>He had three hundred and sixty-five of them. You take your hand off the handle.','Look at the leaf']])}
+   // The first time anyone touches the calendar, there is something to read before it opens. The puzzle's own paper is put
+   // aside for it, so that the picture makes room for the page. On a tall screen that room is for the day and the handle.
+   if(id==='calendar'&&!now9.pieces.thursday){
+    now9.pieces.thursday=true;if(innerWidth<innerHeight*1.1){closeUp[2]=1.3;closeUp[6]=1.1}
+    queueMicrotask(()=>{aside.hidden=true;tell([['The town calendar','It still says Thursday. The handle is not stiff. You could.<br><br>He would be at the kitchen table. He would not know you until you told him, and then it would be evening, and then it would be five past seven.<br><br>He had three hundred and sixty-five of them. You take your hand off the handle.','Look at the leaf']])})
+    dlg.addEventListener('close',()=>{closeUp[2]=1.02;closeUp[6]=2.15;aside.hidden=!document.body.classList.contains('working')},{once:true,capture:true})
+   }
   },
   operate(id,i,a,api){
    sing=api.tone
