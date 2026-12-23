@@ -46,7 +46,7 @@ export const clues={
  oneplug:['Nils, by the ladder','“They all run off one plug, so every string has to join up with the others somewhere. Keep them straight and don’t cross them. Two between the same pair of posts is plenty.”<br><br>He looks at the sky. “It’ll be dark before anyone’s finished eating.”']
 }
 export const stories={
- ear:['The great brass ear','The great brass ear comes down through the roof here. A scarf has been pushed into it as far as it will go. It is Grandpa’s, and it is still wet from the storm.'],
+ ear:['The great brass ear','The great brass ear comes down through the roof here. A scarf has been pushed into it as far as it will go. It is Grandpa’s, from the same wool as yours, and it is still wet from the storm. No name gets past it now.'],
  bill:['Town meeting, Friday','1. The bridge.<br>2. The clock.<br>3. Any other business.<br><br>Seven years of other business has been added underneath in pencil.']
 }
 const tune=drumAnswer.map(r=>r+1),turns=keyOrder.map(i=>friends[i]+' ('+signs[i]+')').join(', ')
@@ -120,7 +120,7 @@ for(const [id,[name,art,...stages]] of Object.entries({
  sqOtto:['Otto',face,['Otto wants to know if the bird is a postman. Then he wants to know who posts the bird.','Otto asks if he can go up the ladder. Nils says nobody should go up the ladder.'],['Otto is counting the lanterns. He has started again twice.','Otto wants to know who turned the sky off.'],['Otto has eaten four rolls. He asks what day it is. Nobody can tell him.','Otto asks if tomorrow is Thursday. Everybody says no at once.']],
  sqMica:['Mica',face,['“There is no post today,” says Mica. “I looked. There is no today.”','“I have been invited,” says Mica. “I delivered it to myself.”'],['“It has gone dark,” says Mica. “I am usually asleep for this part.”','“Everybody keeps looking up,” says Mica. “That is where I normally am.”'],['“I have never sat down before,” says Mica. “How long do you do it for?”',()=>secret?'“I do remember all of them,” says Mica. “Every Thursday. You always had egg.”':'“There is still something in your postbox,” says Mica. “I am not allowed to say what.”']],
  emptychair:['Empty chair',seat,'Nobody has sat in it. Nobody has moved it either.','','Rosa has given it a plate and a roll. She has buttered the roll.'],
- yourchair:['Your chair',seat,'Yours. Your case has been saving it for you.','','Yours. People keep passing you the bread.'],
+ yourchair:['Your chair',seat,'Yours. Your old satchel has been saving it for you.','','Yours. People keep passing you the bread.'],
  longtable:['Table','M4 16H44V22H4ZM9 22V42M39 22V42M14 16Q24 4 34 16','There is a table under the bread.','','There is still a table under the bread.']
 })){
  const next=talker(),[first,second]=id.startsWith('idle')?ids:ids.slice(2)
@@ -132,8 +132,8 @@ for(const [id,[name,art,...stages]] of Object.entries({
 // The calendar has something to say the first time it is touched, and it says it best in the dark.
 export const waits={calendar:[['lanterns'],'It still says Thursday. There is a handle.<br><br>“Lamps first,” says Nils. “We’d be eating in the dark.”']}
 export const scenes={
- drum:[['Four pockets','The drum goes round once and plays it the way he hummed it. Something lets go in the roof, and a small cabinet comes down on its chain.<br><br>It has a keyhole on every side. All four of them are going through their pockets.','Look at the cabinet',{to:'keys',look:'lowering'}]],
- keys:[['The spare day','Inside is one leaf from a tear-off calendar. Nothing is printed on it.<br><br>Nobody says anything. He would be in the kitchen. The kettle would be on.<br><br>“Well,” says Wilf, after a while. “I’ve made far too much bread.”','Go down to the square',{to:SQUARE,stay:'Stay a minute',look:'leaf'}]],
+ drum:[['Four pockets','The drum goes round once and plays it the way he hummed it. The brake lets go in the roof, and a small cabinet comes down on its chain.<br><br>It has a keyhole on every side. All four of them are going through their pockets.','Look at the cabinet',{to:'keys',look:'lowering'}]],
+ keys:[['The spare day','Inside is one leaf from a tear-off calendar. Nothing is printed on it.<br><br>Nobody says anything. He would be in the kitchen. The kettle would be on.<br><br>“No,” says Rosa. “Before anybody asks.”<br><br>“Well,” says Wilf, after a while. “I’ve made far too much bread.”','Go down to the square',{to:SQUARE,stay:'Stay a minute',look:'leaf'}]],
  calendar:[
   ['Supper','All three windows are blank. Wilf hangs his coat on the handle and goes back for the rest of the bread.<br><br>He says Grandpa owed him for about nine hundred loaves. Edda says three hundred and sixty-five. Nils shows Otto a knot.','Sit down',{look:'supper'}],
   ['The empty chair','Otto asks who the empty chair is for.<br><br>“Wren,” says Rosa. “I’m still cross with him.” She puts a plate down in front of it.','Look at the clock',{look:'chair'}],
@@ -326,7 +326,7 @@ export function build(k){
  // Panes of glass in one piece, so a whole street can light up at once.
  const panes=(p,list,m)=>{const v=[];for(const [x,y,z,w,h] of list)for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])v.push(x+a*w/2,y+b*h/2,z);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('normal',new T.Float32BufferAttribute(v.map((_,i)=>i%3===2?1:0),3));p.add(keep(new T.Mesh(g,m)))}
  const lit=new T.MeshBasicMaterial({color:0x7d9fb4}),unlit=new T.MeshBasicMaterial({color:0x6f90a8})
- const rows=[[0,-3.45,0],[-3.45,0,pi/2],[0,3.45,pi],[3.45,0,-pi/2]].map(([x,z,a])=>({g:keep(can(group(square,x,0,z,a),'wood',0,D=>D.calendar?'Nobody is in. They are all still at supper.':D.lanterns?'The lights are on, and there is nobody in.':'You knock. Nobody is in. They are all out here.')),lit:[],dark:[]}))
+ const rows=[[0,-3.45,0],[-3.45,0,pi/2],[0,3.45,pi],[3.45,0,-pi/2]].map(([x,z,a])=>({g:keep(can(group(square,x,0,z,a),'wood',0,D=>D.calendar?'They have got to the sixth year of their post. It is mostly bills.':D.lanterns?'The lights are on. They have got to the fourth year of their post.':'You knock. “In a minute,” says somebody. They have seven years of post to read.')),lit:[],dark:[]}))
  // One house front, about as deep as a bookshelf. `g` turns the gable to the square, `n` is how many windows across.
  function house(row,x,w,h,c,roof,{g=0,n=2,door=0,colour=C.teal,awning,mark,shut}){
   const p=row.g,trim=c===CREAM?C.wood:CREAM,edge=(cx,cy,ww,hh,t=trim)=>{for(const s of [-1,1]){box(p,t,cx,cy+s*hh/2,.03,ww+.1,.05,.08);box(p,t,cx+s*ww/2,cy,.03,.05,hh,.08)}}
@@ -485,7 +485,7 @@ export function build(k){
  const butter=keep(group(feast,-.86,T0,.3,.2));box(butter,0x6f97b8,0,.015,0,.3,.03,.2);box(butter,0xffe07a,-.02,.065,0,.19,.08,.1);box(butter,C.steel,.12,.045,0,.02,.015,.18)
  const wrenPlate=mend(keep(group(feast,-1.62,T0,0)),'plate');plateAt(wrenPlate,0,0,0);cob(wrenPlate,0,.075,0,.085,2);box(wrenPlate,0xffe07a,0,.135,0,.06,.025,.05)
  // Mica has the smallest plate there is. When they go, the napkin is left on it. The plate and the chair both know.
- const unless=words=>()=>napkin.visible?'Mica has gone back to the postbox. They have folded the napkin into an envelope.':words
+ const unless=words=>()=>napkin.visible?'Mica has gone back to the postbox. They have folded the napkin into an envelope. It says Wren on it.':words
  const place=can(group(yard,southX[0],T0,.34),'plates',.02,unless('It is the smallest plate anybody had.'));cyl(place,0xfffdf6,0,.012,0,.09,.024,.06,16);cyl(place,C.gold,0,.026,0,.07,.004,.07,16)
  const napkin=keep(group(place,0,.04,0,.3));box(napkin,0xfffdf6,0,0,0,.17,.02,.11);for(const j of [-1,1])box(napkin,0x9fb6c8,j*.04,.011,-.018,.1,.006,.012).rotation.y=j*.6
 

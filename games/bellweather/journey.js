@@ -31,12 +31,12 @@ export const clues={
  codecard:['Lamp code','Pinned beside the repeater.<div class="ticket9">'+[...letters].map(c=>'<span><b>'+c+'</b><br>'+code(c)+'</span>').join('')+'</div>'],
  signalplan:['The signalman’s orders','“Pull a lever for every place the train will stop. Leave the rest standing.<br><br>Look at the brass plate before you pull. It names the levers that hold this one, and which way each must lean. '+glyph('up')+' is standing, '+glyph('down')+' is pulled.”'],
  tally:['Chalked on the scale','“The span weighs nine. Balance it and it will come down.<br><br>Every case goes on one tray or the other. Nobody’s things are left behind.”<br><br><i>The child’s satchel weighs eleven. It is full of postcards.</i>'],
- grandpa:['The driver','He has soot on his cuffs and the same way of standing. He looks at you for a long time.<br><br>“I know you kept my clock. I don’t know what they called me. I said my own name out loud in the tower, once, to see what would happen.”<br><br>He nods at the engine. There is a plate on her side with nothing on it. “She was named for me. So was the lane. I used to ride with four friends, and they had a joke about it. You could read me along the seats.”']
+ grandpa:['The driver','He has soot on his cuffs and the same way of standing. He looks at you for a long time.<br><br>“I know you kept my clock. I don’t know what they called me. I said my own name out loud in the tower, once, to see what would happen.”<br><br>He nods at the engine. There is a plate on her side with nothing on it. “She was named for me. I used to ride with four friends, and they had a joke about it. You could read me along the seats.”']
 }
 // Pages that tell the story and solve nothing. They are kept in the clue book.
 export const stories={
  paper:['A folded newspaper','<b>The Bellweather Post</b>, Thursday. The front page says a storm is expected by evening and the bridge will be inspected on Friday. Someone has filled in the crossword. Every answer is <i>Thursday</i>.'],
- logbook:['The signalman’s log','19:05. Evening local on the bridge. Line clear.<br>19:05. Evening local on the bridge. Line clear.<br>19:05. Evening local on the bridge. Line clear.<br><br>It goes on like this for three hundred pages. On the last one: <i>19:06.</i>'],
+ logbook:['The signalman’s log','19:05. Evening local on the bridge. Line clear.<br>19:05. Evening local on the bridge. Line clear.<br>19:05. Evening local on the bridge. Line clear.<br><br>It goes on like this for three hundred and sixty-five lines. The last one says <i>19:06.</i>'],
  buoy:['A lifebelt','The rope has been cut and tied again so many times that it is mostly knots. A child’s mitten is caught in one of them. It fits nobody here any more. It used to fit you.']
 }
 export const games={
@@ -46,7 +46,7 @@ export const games={
  levers:['The lever frame','Set the road for this train. The plate on each lever shows what is holding it.',null,null,null,'The last signal drops to green, all the way to the bridge.'],
  weights:['The bridge scale','Move the cases between the trays. Balance the span with every case aboard.',null,null,null,'The span comes down as gently as a lid.'],
  rings:['The turntable','Join the rails from the engine to the bridge. Each ring carries the next one in with it.',null,null,null,'The table locks. The engine rolls round to face the water.'],
- name:['The nameplate','Give the engine back its name.',null,null,null,'The letters catch the light.']
+ name:['The nameplate','Give the engine back its name.',null,null,null,'It says Wren. The plate was always the right length.']
 }
 export const tips={
  ticket:['The notice on the platform says where the train calls. The line shows which stations carry a stamp.','The stamped stations are the sun, the star and the moon. Add the first and last stops.','Punch '+ticketHoles.map(i=>trainNames[i]).join(', ')+'.'],
@@ -241,7 +241,7 @@ export function build(k){
  const allClear=keep(art(boxS,1.35,2.41,.165,.46,.46,c=>{const g=c.createRadialGradient(50,50,0,50,50,50);for(const [at,color] of [[0,'#eafff0'],[.17,'#62ee95'],[.22,'#4fdc8680'],[1,'#4fdc8600']])g.addColorStop(at,color);fill(c,g)}))
  allClear.material.transparent=true;allClear.raycast=()=>{};allClear.userData.mend='signal'
  outlook(boxS,-.1,6.6,5,[[16,86,'#ffd884'],[21,89,'#ffd884'],[25,85,'#ffd884'],[72,60,'#e8563a']],D=>D.name?'By daylight you can see the whole line.':D.levers?'The light at the far end has gone green.':'A red light, a long way down the line.')
- outlook(boxE,1.45,3.9,3,[[58,58,'#6fd08c'],[30,90,'#ffd884']],D=>D.name?'Fields, all the way to the town.':'Somebody has left a lamp on out there.')
+ outlook(boxE,1.45,3.9,3,[[58,58,'#6fd08c'],[30,90,'#ffd884']],D=>D.name?'The river, and then the town.':'Somebody has left a lamp on out there.')
  box(boxE,C.oak,-2.55,2.5,.3,1.6,.08,.44)
  const shelf=can(group(boxE,-2.55,2.54,.32),'metal',.05,'Three lamps, all of them polished.');for(let i=0;i<3;i++){const x=(i-1)*.5;box(shelf,C.navy,x,.19,0,.26,.36,.26);disk(shelf,[C.red,0x4fae72,C.light][i],x,.19,.14,.09,.03);cyl(shelf,C.navy,x,.44,0,.02,.14,.15,4)}
  together([C.red,0x4fae72].map((color,i)=>{const g=can(group(boxE,-2.84+i*.62,2.46,.28),'cloth',.2,D=>D.levers?'Green is for go. At last.':'Red is for stop. It has been red for a while.');rod(g,C.oak,[-.06,-1.16,.04],[0,-.1,0],.025);box(g,color,.18,-.38,.02,.4,.42,.02);return g}))

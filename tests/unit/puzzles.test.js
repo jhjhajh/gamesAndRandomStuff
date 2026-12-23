@@ -103,8 +103,8 @@ test('hints that quote answers are built from the answers',()=>{
 })
 
 test('tower clock shows when the evening local reached the bridge',()=>{
-  // Departs Start 6:20, ten minutes a stop, the Pier is the fifth stop, bridge five minutes on.
-  assert.equal(P.routeOrder.indexOf(P.trainNames.indexOf('Pier')),4)
+  // Departs Start 5:50, ten minutes a stop, the Barn is the eighth stop, bridge five minutes on.
+  assert.equal(P.routeOrder.indexOf(P.trainNames.indexOf('Barn')),7)
   assert.deepEqual(P.lostTime,[7,5])
   assert.deepEqual(P.dialAnswer,[7,1])
   const a=P.freshPieces('dial');for(const k of P.solutions.dial)if(k<2)a[k]=(a[k]+1)%12

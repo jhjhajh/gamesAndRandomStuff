@@ -157,7 +157,7 @@ box(sewn,navy,0,.23,.41,.034,.46,.02)
 for(const y of [.2,.32])for(const j of [-1,1])rod(sewn,0xc2331f,[-.075,y-j*.035,.425],[.075,y+j*.035,.425],.013)
 rod(sewn,0xc2331f,[.07,.2,.43],[.27,-.17,.43],.01);box(sewn,cream,.29,-.26,.43,.17,.24,.02).rotation.z=.12
 for(const y of [-.22,-.27,-.32])box(sewn,wood,.29,y,.443,.1,.014,.005).rotation.z=.12
-const rug=can(group(scene,.15,.049,.16),'cloth',.006,'Somebody has swept it this morning.')
+const rug=can(group(scene,.15,.049,.16),'cloth',.006,D=>D.name?'Nobody has swept it today. The broom is in the kitchen.':'Somebody has swept it this morning.')
 cyl(rug,navy,0,0,0,2.37,.025,2.37,96)
 art(rug,0,.015,0,4.7,4.7,c=>{
 fill(c,'#264864');for(let [r,col] of [[49,'#eeb768'],[48,'#294361'],[45,'#eeb768'],[44,'#325b79'],[38,'#efbb73'],[37.6,'#244564'],[34,'#527892'],[33.5,'#244564']])dot(c,50,50,r,col)
@@ -824,7 +824,7 @@ const clues={
  atlas:['Painted peaks','Two mountains, one shadow. Grandpa used to say you could see the day before yesterday from the ridge.'],
  letters:['Returned letters','Seven copies of the same postcard. Each has a different stamp and exactly the same crease.'],
  reels:['Projector service sheet','The three columns follow the three rows of the desk from top to bottom. The open drawer in each row picks which roller comes first. Left means upper, right means lower. Finish each pair before crossing. The arrow on the hub points to the starting height.'],
- bird:['Mica, the postal finch',D=>D.calendar?'“Lunch is at one,” says Mica. “I read the card on the way over. It says to bring me.”':D.mail?'“You got it open. Go on in, I’ll come with you. I know where everything is. I look through the letterbox.”':'“Pip? Funny. My route book says I made you a delivery every Thursday for seven years. How come I don’t remember your face?”<br><br>“The numbers for the postbox are on the back of the house. Drag the garden round. You read them by the house number, the way a postman does.”'],
+ bird:['Mica, the postal finch',D=>D.calendar?'“Lunch is at one,” says Mica. “I read the card on the way over. It says to bring me.”':D.mail?'“You got it open. Go on in, I’ll come with you. I know where everything is. I look through the letterbox.”':'“Number seventeen? Funny. My route book says I made you a delivery every Thursday for seven years. How come I don’t remember your face?”<br><br>“The numbers for the postbox are on the back of the house. Drag the garden round. You read them by the house number, the way a postman does.”'],
  rear:['Four tiles','Set into the back wall, where only the family and the postman would ever look.<div class="score9">2 4 1 3</div>'],
  address:['17 Wren Lane','The first digit tells the postman which tile to start on, counting from the left. An odd last digit sends him left, an even one right. The tiles loop like a clock.'],
  window:['The tower','Every other rooftop has a weather vane. The tower has a great brass ear. Grandpa said it listened for names.'],
@@ -835,7 +835,7 @@ const clues={
  shelf:['Maintenance log','“The tower keeps one day in reserve. If we ever lose a day, pull the emergency brake. Never wind it back twice.”'],
  clock:['The hall clock','The minute hand is sewn to the dial with a strand of red thread. A tag reads “Workshop release inside the attic projector.”'],
  lectern:['The register',D=>D.register?'Every name in Bellweather, crossed out in Grandpa’s hand. One line is fresh.<br><br><i>Pip. Returned this morning.</i>':'A great book, chained to the lectern and clasped shut.<br><br>A brass tag hangs from the clasp. <i>“The book opens only for its keeper. The keeper carries every name in town, door to door, every Thursday.”</i>'],
- timetable:['Evening local timetable','A pencilled card tucked behind the dial.<div class="ticket9"><span><b>Departs Start</b><br>'+timetable.start[0]+':'+String(timetable.start[1]).padStart(2,'0')+'</span><span><b>Between stops</b><br>'+timetable.gap+' minutes</span><span><b>The bridge</b><br>'+timetable.bridge+' minutes past the Pier</span></div><i>“Set the tower to the minute we lost the bridge, and pull the chain.”</i>'],
+ timetable:['Evening local timetable','A pencilled card tucked behind the dial.<div class="ticket9"><span><b>Departs Start</b><br>'+timetable.start[0]+':'+String(timetable.start[1]).padStart(2,'0')+'</span><span><b>Between stops</b><br>'+timetable.gap+' minutes</span><span><b>The bridge</b><br>'+timetable.bridge+' minutes past the Barn</span></div><i>“Set the tower to the minute we lost the bridge, and pull the chain.”</i>'],
  chart:['Bell-ringer’s chart','Each bell sounds a letter. Ring a name from left to right.<div class="ticket9">'+bellFaces.map((f,i)=>'<span>'+glyph(f)+' '+bellLetters[i]+'</span>').join('')+'</div>'],
  ledger:['Grandpa’s ledger','The last entry is in invisible ink. Align the standing mirror to uncover the order of the drawers.'],
  pal:['Mica',()=>unfinished(state.room)?remarks[goal()]:'“We are done in here. Somewhere there is a door with the light on.”'],
@@ -848,7 +848,7 @@ const pageSet=()=>D.name?stories:stories.slice(0,partOne),pages=(set=pageSet())=
 // The first eight are the ones Pip wrote. Knowing that takes the ending and all eight.
 const lastPage=()=>pages(stories.slice(0,partOne))===partOne?'You put the eight pages in order on the kitchen table. On the back of the last one, in your own handwriting: <i>Dear Pip, you can stop writing now.</i>':''
 const games={
- mail:['Postbox','Trace the tiles from the house number.','1 2 3 4',delivery.join(''),'House key','A key drops out with a note. “Pip, I left the door unlocked. If it’s locked again, it’s already tomorrow.”'],
+ mail:['Postbox','Trace the tiles from the house number.','1 2 3 4',delivery.join(''),'House key','A key drops out with a note. “Pip, I left the door unlocked. If it’s locked again, it’s still Thursday.”'],
  photos:['Family album','Arrange the frames using the slipped photo and the postbox.','Kite Egg Nest Wing',album.join(''),'Reel','A film reel slips from the last frame. On the tin, “For the child in the empty chair.”'],
  pipes:['Kitchen cistern','Connect all pipes. Set both pressure dials using the recipe card.',null,null,'Winder','The water lifts a little brass winder out of the drain. The kettle rattles on the stove.'],
  music:['Bedtime song','Wind the box. Read the lid before playing.','1 2 3 4 5',melody.join(''),'Prism','The lid lifts. A glass prism splits the light into seven little rainbows.'],
@@ -873,7 +873,7 @@ const whys={
  film:'The open drawers go right, left, right. So the film starts low, high, low.',
  final:'Dusk counts from Start: Well, Hill, Pier, Mill. Dawn counts from Home: Barn, Mill, Pier, Hill.',
  register:'Mica brings the post every Thursday. The chart turns the name into circle, diamond, square and star.',
- dial:'6:20, four stops of ten minutes to the Pier, and five more to the bridge.',
+ dial:'5:50, seven stops of ten minutes to the Barn, and five more to the bridge.',
  ...J.whys
 }
 const needs={music:['Winder'],light:['Prism'],film:['Reel','Bulb','Belt']}
@@ -896,7 +896,7 @@ const tips={
  light:['Each facet is a station, laid out like the railway. Compare them with the line.','Split at Start. Send one ray straight across. The lower ray follows the first five stops before turning east.','From reset tap each facet in reading order 2, 1, 0 / 2, 2, 0 / 2, 0, 0 times.'],
  drawers:['The ledger wants the stamped stations in the order a train meets them on the way home.','Follow the line backwards from the last stop: Mill, Pier, then Hill. Each has a stamp, and so does each drawer.','Sun, star, moon. Pull upper right, then middle left, then lower right.'],
  film:['The drawers you opened in the study are the guide. Look at which side each one is on.','Read the drawer sides from top to bottom. Right starts a column low. Left starts high.','Point the left arrow down. Thread lower left, upper left, upper middle, lower middle, lower right, upper right. Press PLAY.'],
- dial:['Read the timetable beside the dial, then count the stops on the line.','The Pier is the fifth stop. Count from Start to the Pier, then add the minutes to the bridge.','Set '+lostTime[0]+':'+String(lostTime[1]).padStart(2,'0')+'. Turn the hour knob '+lostTime[0]+' times and the minute knob '+lostTime[1]/5+' time'+(lostTime[1]/5===1?'':'s')+', then pull the chain.'],
+ dial:['Read the timetable beside the dial, then count the stops on the line.','The Barn is the eighth stop. Count from Start to the Barn, then add the minutes to the bridge.','Set '+lostTime[0]+':'+String(lostTime[1]).padStart(2,'0')+'. Turn the hour knob '+lostTime[0]+' times and the minute knob '+lostTime[1]/5+' time'+(lostTime[1]/5===1?'':'s')+', then pull the chain.'],
  register:['Read the register on the lectern, then the chart on the wall.','The keeper delivers the post every Thursday. You met them in the garden.','Mica. Ring the circle, the diamond, the square and the star.'],
  final:['The film gives four numbers. Each roof shows its own.','At dusk light Well, Hill, Pier and Mill. At dawn Barn takes the place of Well. From a dark town it takes three presses each time.','From a dark town press the roofs marked 3, 8 and 9. Do the same at dawn, when the numbers have changed places.'],
  secret:['The music box tells you which journeys matter. Look at the spaces between stops.','Number the eight moves starting at 1. For each note, find that move and turn its compass direction into a postbox key.',[...secretCode].map(n=>['West','North','East','South'][n]).join(', ')+'. Press '+[...secretCode].map(n=>+n+1).join(', ')+'.'],
@@ -971,13 +971,13 @@ function reveal(o){
  if(a?.bottom>b.bottom-14)aside.scrollTop+=a.top-b.top-16
 }
 function fold(){state.folded=state.folded===view?'':view;save();bench()}
-function intro(){panel('A Letter for Nobody','<i>Dear Pip,<br>I’ve left the front door unlocked. Come home before the last train leaves. And whatever happens, don’t let them take down the clock.<br><br>Grandpa</i><br><br>Grandpa died seven years ago. This postcard was stamped this morning.',[[state.started?'Close':'Explore the garden',()=>{if(state.started)return;state.started=true;save();closeBoard();if(!state.turned)document.body?.classList?.add('coach');say('Drag to look around the house. Tap anything to see it up close.',6500)} ]],[],'tale')}
+function intro(){panel('A Letter for Nobody','<i>Dear Pip,<br>I’ve left the front door unlocked. Come home before the last train leaves. And whatever happens, keep my clock running.<br><br>Grandpa</i><br><br>Grandpa died seven years ago. This postcard was stamped this morning.',[[state.started?'Close':'Explore the garden',()=>{if(state.started)return;state.started=true;save();closeBoard();if(!state.turned)document.body?.classList?.add('coach');say('Drag to look around the house. Tap anything to see it up close.',6500)} ]],[],'tale')}
 // The hidden compartment uses the original catches without rewriting the house code.
 state.delivery??=[]
 function postInput(){return D.final?state.delivery:(state.pieces.mail||[])}
 function secretActive(){return D.final&&view==='mail'&&!state.delivered}
 function secretReply(){
- panel('The eighth postcard','<i>Pip, I remember every Thursday. I had to pretend I didn’t know you. The clock forgets everyone it hears named aloud.</i><br><br>Behind the stamp is a tiny blue feather. Mica has been writing with my pen.<br><br><b>Secret found: the keeper of names.</b>',[['Keep exploring',closeBoard]],[],'tale')
+ panel('The eighth postcard','<i>Pip, I remember every Thursday. I had to pretend I didn’t know you. The clock forgets everyone it hears named aloud.</i><br><br>Behind the stamp is a tiny blue feather. Mica has been writing with your pen.<br><br><b>Secret found: the keeper of names.</b>',[['Keep exploring',closeBoard]],[],'tale')
 }
 function secretLetter(){
  if(state.delivered)return secretReply()
@@ -1002,12 +1002,12 @@ function enterSecret(key){
  syncPhysical();dirty=true;save()
 }
 const recording=[
- ['The missing day','“Pip, that evening the storm took the bridge with your train still on it. I turned the tower back one day. You made it home. But the town has been waking up on that same morning ever since.”','Listen closer'],
- ['The second voice','My own voice comes through the static. “Grandpa, let them have tomorrow. Take me out of the clock’s register. As long as one person remembers me, I can find my way back.”','Turn the cylinder']
+ ['The missing day','“Pip, that evening the storm took the bridge with your train still on it. I turned the tower back one day. You were safe. But the town has been waking up on that same morning ever since.”','Listen closer'],
+ ['The second voice','Your own voice comes through the static. “Grandpa, let them have tomorrow. Take me out of the clock’s register. As long as one person remembers me, I can find my way back.”','Turn the cylinder']
 ]
 const replay=()=>tell(recording.map(([title,words,button],i)=>[title,words,i?'Stop the cylinder':button]))
 function finish(){tell([...recording,
- ['Chapter I complete','A fresh postcard slides out of the model post office. It’s in my handwriting.<br><br><i>Dear Pip, this is the seventh time you’ve come home. This time, ask Mica who keeps sending the letters.</i><br><br>The post office lights up across the clouds.']
+ ['Chapter I complete','A fresh postcard slides out of the model post office. It is in your handwriting.<br><br><i>Dear Pip, this is the seventh time you’ve come home. This time, ask Mica who keeps sending the letters.</i><br><br>On the far side of town the post office lights up.']
 ],null,[['Climb the clock tower',()=>{closeBoard();travel(8)}],[state.delivered?'Read the secret reply':'Read the seventh delivery',secretLetter],['Keep exploring',closeBoard]])}
 const targets={
  mail:[mail,0,1.68,0,.46,.23,2.8],bird:[bird,0,.76,0,.56,.19,2.6],rear:[house,0,2,-1.72,pi,.12,3.4],
@@ -1139,7 +1139,7 @@ function approach(id){
  if(speaks(id))return speak(id)
  if(id==='bird'&&!state.started)return intro()
  focusOn(id)
- if(D.final&&(id==='mail'||id==='bird'))return secretLetter()
+ if(D.final&&(id==='mail'||id==='bird'&&!D.calendar))return secretLetter()
  if(ready(id))return start(id)
  read(id)
 }
@@ -1576,7 +1576,7 @@ const remarks={
  drawers:'“Six drawers. He only ever opened three of them.”',
  film:'“It is a machine for watching Thursday again. I don’t need one.”',
  final:'“That is our town. I am not on it. I checked.”',
- register:'“I know everybody in that book. I bring them their letters.”',
+ register:'“I know everybody in that book. I have letters for all of them.”',
  dial:'“It stopped once. Then everything else did.”',
  ticket:'“I have never been on a train. I have been over one.”',
  seats:'“Five seats. Four people and a satchel. I counted.”',
@@ -1659,7 +1659,7 @@ const stride=380
 function travel(i){
  if(!Number.isInteger(i)||i===state.room||leaving)return
  const door=doorway10(i)
- const no=i>0&&!D.enter&&!D.mail?'Locked, and the key is not under the mat.':i===7&&!D.film?'Locked. The projector in the attic opens it.':i===8&&!D.final?'The tower is sealed until the town remembers.':locked(i)?info(i).locked||'You cannot get there yet.':''
+ const no=i>0&&!D.enter&&!D.mail?'Locked, and the key is not under the mat.':i===7&&!D.film?'Locked. The projector in the attic opens it.':i===8&&!D.final?'The tower has been locked since Thursday.':locked(i)?info(i).locked||'You cannot get there yet.':''
  if(no){if(door)door.tried=performance.now();dirty=true;tone(104,.08,0,.06);tone(98,.09,.1,.05);return say(no)}
  tone(262,.24);tone(392,.28,.09)
  if(reduce)return go(i)
@@ -1834,7 +1834,7 @@ for(let j of [-1,1]){
  box(house,gold,j*1.14,3.89,2.06,2.81,.04,.028).rotation.z=-j*.53
  box(house,dark,j*2.32,3.1,0,.15,.21,3.96)
  for(let k of [-1,1])box(house,wood,j*1.13+k*.53,1.85,1.71,.14,1.48,.14)
- const tub=can(group(house),'leaf',.004,'Somebody has watered them this morning.');box(tub,wood,j*1.13,.97,1.88,.96,.32,.41)
+ const tub=can(group(house),'leaf',.004,D=>D.name?'Nobody has watered them today. You do it.':'Somebody has watered them this morning.');box(tub,wood,j*1.13,.97,1.88,.96,.32,.41)
  for(let k=0;k<8;k++)ball(tub,[0xf6776b,0xffdc61,0xffefb5][k%3],j*1.13+rand()*.81-.41,1.2+rand()*.17,1.96,.095)
  for(let k=0;k<9;k++)for(let r=0;r<6;r++){
  let col=[0xa64037,0xc44d35,0xdf6442,0xe47e46][Math.floor(rand()*4)]
@@ -2478,8 +2478,8 @@ function paintTower(ease,now){
  if(D.dial){pendulum.rotation.z=.22*sin(now*.0032);stir(now)}
  else pendulum.rotation.z=pressView==='dial'?swung(pressTime,pressed===2?.34:.1,.0042,900):0
 }
-function clockEnd(){tell([['The evening local','The pendulum catches. Gears that have not moved in seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>A whistle, from behind the house. The evening local has come in on time with every lamp lit.<br><br>Someone leans out of the cab and calls. You have not heard that voice since you were small.<br><br>“Pip? You kept my clock running.”',null,{look:'cab'}]],null,[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard]])}
-function registerEnd(){tell([['The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip. Returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa.</i><br><br>Below you, every clock in town stops at once. The tower falls silent.',null,{look:'lectern'}]],null,[['Look around',closeBoard]])}
+function clockEnd(){tell([['The evening local','The pendulum catches. Gears that have not moved in seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>A whistle, from the end of the lane. The evening local has come in on time with every lamp lit.<br><br>Someone leans out of the cab and calls. You have not heard that voice since you were small.<br><br>“Pip? You kept my clock running.”',null,{look:'cab'}]],null,[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard]])}
+function registerEnd(){tell([['The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand, so that nobody could read one aloud. One line is fresh, the ink still wet.<br><br><i>Pip. Returned this morning.</i><br><br>Under it, a second line starts to write itself.<br><br><i>Grandpa.</i><br><br>Up on the wall something clicks. The hands of the tower clock have come loose.',null,{look:'lectern'}]],null,[['Look around',closeBoard]])}
 
 // ── Chapters II and III ────────────────────────────────────────────
 // Where the train stands behind the garden, or null when it is somewhere else.

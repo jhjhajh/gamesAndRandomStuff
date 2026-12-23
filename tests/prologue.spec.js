@@ -33,7 +33,7 @@ test('Chapter II prologue in the clock tower',async({page,baseURL},info)=>{
   await expect(page.locator('#tracker')).toContainText('Set the tower going')
 
   // Second half: restart the tower clock at the minute the day was lost.
-  await g.read('Timetable','6:20')
+  await g.read('Timetable','5:50')
   await g.open('Tower clock')
   await g.tiles(2)
   await expect(g.status()).toContainText('swings once and stops')

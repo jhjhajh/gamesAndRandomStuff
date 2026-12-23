@@ -1,12 +1,15 @@
 // Where Pip can stand, how to get from one place to another, and what Pip looks like on the way.
 const {sin,cos,abs,min,max,hypot,floor,ceil,PI:pi}=Math
 const STEP=.46,HEAD=1.15,WIDE=.19
+const wrap=a=>Math.atan2(sin(a),cos(a))
 // A floor is a sheet of small squares. Each one lists what is solid above it, from how low to how high.
+// `base` gives the height of the bare ground, or something far below where there is only water.
 export class Floor{
  constructor({x,z,w,d,cell,base}){Object.assign(this,{x,z,cell,base,nx:ceil(w/cell),nz:ceil(d/cell),cells:new Map})}
  at(x,z){const i=floor((x-this.x)/this.cell),j=floor((z-this.z)/this.cell);return i<0||j<0||i>=this.nx||j>=this.nz?-1:j*this.nx+i}
  // `shape` is a round-cornered outline seen from above. `when` can switch the thing off for as long as it is away.
- solid(shape,lo,hi,when){
+ // Something `thin` stops the feet but not the view.
+ solid(shape,lo,hi,when,thin){
   const {x,z,cell}=this,hull=around(shape);let a=Infinity,b=-a,c=a,d=-a
   for(const [u,v] of hull){a=min(a,u);b=max(b,u);c=min(c,v);d=max(d,v)}
   if(b-a<.2&&d-c<.2&&hi-lo<.45)return
@@ -14,7 +17,7 @@ export class Floor{
   for(let j=max(0,floor((c-WIDE-z)/cell));j<=min(this.nz-1,(d+WIDE-z)/cell);j++)for(let i=max(0,floor((a-WIDE-x)/cell));i<=min(this.nx-1,(b+WIDE-x)/cell);i++){
    const X=x+(i+.5)*cell,Z=z+(j+.5)*cell;if(edges.some(([m,n,p])=>(X-p[0])*m+(Z-p[1])*n>WIDE))continue
    const k=j*this.nx+i,list=this.cells.get(k)
-   if(list)list.push([lo,hi,when]);else this.cells.set(k,[[lo,hi,when]])
+   if(list)list.push([lo,hi,when,thin]);else this.cells.set(k,[[lo,hi,when,thin]])
   }
  }
  // The space a mesh takes up. Boxes, balls and tins count as a whole, anything else triangle by triangle.
@@ -33,11 +36,16 @@ export class Floor{
   for(const h of [b,...list.map(s=>s[1])])if(fits(h)&&(best===null||h>best)&&!list.some(([lo,hi,when])=>lo<h+HEAD&&hi>h+.05&&(!when||when())))if(h===b||list.some(s=>s[1]===h&&(!s[2]||s[2]())))best=h
   return best
  }
+ // The closest place to stand, searched for in rings.
+ nearest(x,z,y,drop=2.5,far=5){
+  for(let r=0;r<far;r+=this.cell)for(let i=0,n=r?ceil(6*r/this.cell):1;i<n;i++){const a=i/n*2*pi,X=x+sin(a)*r,Z=z+cos(a)*r,h=this.stand(X,Z,y,drop);if(h!==null)return [X,Z,h]}
+  return [x,z,y]
+ }
  // Whether one can walk straight from a to b. Returns the height at the end.
  straight(a,b,y){const l=hypot(b[0]-a[0],b[1]-a[1]),n=ceil(l/(this.cell*.6));for(let i=1;i<=n&&y!==null;i++)y=this.stand(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,y);return y}
  // How far one can see along a line before something solid is in the way.
  sight(from,way,far){
-  for(let t=.3;t<far;t+=.18){const x=from.x+way.x*t,y=from.y+way.y*t,z=from.z+way.z*t,list=this.cells.get(this.at(x,z));if(this.base(x,z)>y-.12||list?.some(([lo,hi,when])=>y>lo-.1&&y<hi+.1&&hi-lo>.5&&(!when||when())))return max(.6,t-.3)}
+  for(let t=.3;t<far;t+=.18){const x=from.x+way.x*t,y=from.y+way.y*t,z=from.z+way.z*t,list=this.cells.get(this.at(x,z));if(this.base(x,z)>y-.12||list?.some(([lo,hi,when,thin])=>!thin&&y>lo-.1&&y<hi+.1&&hi-lo>.5&&(!when||when())))return max(.6,t-.3)}
   return far
  }
  // The way to within `near` of a point: a list of corners, or null. Lanes are easier walking than grass.
@@ -101,4 +109,64 @@ export function traveller({group,cyl,ball,box,c:C}){
   return {step:floor(phase/pi),speed}
  }
  return {pip,move,body}
+}
+
+// ── On foot ────────────────────────────────────────────────────────
+// Pip goes where the keys, the stick or a tap point, slides along walls, and the camera comes along behind.
+// `az` is the side the camera stands on, as everywhere in the game: at 0 it looks towards -z.
+export function stroll(k){
+ const {T,reduce,sound}=k,V=T.Vector3,{pip,move}=traveller(k),keys=new Set,stick=[0,0],head=new V,back=new V
+ const me={pip,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,run:false,fast:4.6,glance:null}
+ let speed=0,path=[],then=null,stuck=0,steps=0,near=me.far,looked=-1e9
+ // Put Pip somewhere at once. `y` is about how high the ground is there.
+ me.put=(floor,x,z,yaw=me.yaw,y=floor.base(x,z)+.4)=>{
+  const [X,Z,h]=floor.nearest(x,z,y);Object.assign(me,{floor,yaw,foot:h});me.at.set(X,h,Z);speed=0;path=[];then=null;near=me.far;pip.position.copy(me.at);pip.rotation.y=yaw
+ }
+ // Walk to within `close` of a point, then do something. False when there is no way there.
+ me.walk=(x,z,after,close=.3,ease)=>{
+  const {path:p,left}=me.floor.route([me.at.x,me.at.z],[x,z],me.foot,close,ease)
+  if(left>close+.7&&left>.8*hypot(x-me.at.x,z-me.at.z))return false
+  path=p;then=after||null;stuck=0
+  if(reduce){const q=p.at(-1);if(q){me.yaw=Math.atan2(x-q[0],z-q[1]);me.at.set(q[0],q[2],q[1]);me.foot=q[2]}path=[];const f=then;then=null;f?.()}
+  return true
+ }
+ me.halt=()=>{path=[];then=null;stick[0]=stick[1]=0;keys.clear()}
+ me.busy=()=>path.length>0||keys.size>0||hypot(...stick)>.12||speed>.05
+ me.look=(x,y,now)=>{me.az-=x;me.pitch=max(-.12,min(1.15,me.pitch+y));looked=now}
+ me.behind=()=>{me.az=me.yaw+pi;looked=-1e9}
+ // One moment of walking. `held` keeps the feet still while something is being looked at. Returns whether anything moved.
+ me.step=(dt,now,az,held,follow)=>{
+  const {at,floor}=me;let x=0,y=0,dx=0,dz=0,want=0,left=9
+  if(!held){x=stick[0]+keys.has('right')-keys.has('left');y=stick[1]+keys.has('down')-keys.has('up')}
+  const amount=min(1,hypot(x,y))
+  if(amount>.12){path=[];then=null;dx=cos(az)*x+sin(az)*y;dz=cos(az)*y-sin(az)*x;const l=hypot(dx,dz);dx/=l;dz/=l;want=amount*me.fast*(me.run?1.6:1)}
+  else if(path.length){
+   while(path.length&&(left=hypot(path[0][0]-at.x,path[0][1]-at.z))<(path.length>1?.3:.1))path.shift()
+   if(path.length){dx=(path[0][0]-at.x)/left;dz=(path[0][1]-at.z)/left;const all=path.length>1?9:left;want=min(me.fast*(path.length>3?1.35:1.1),all*5+.7)}
+   else{const f=then;then=null;f?.()}
+  }
+  speed+=(want-speed)*min(1,dt*(want>speed?9:14));if(speed<.03&&!want)speed=0
+  let way=min(speed*dt,path.length?left:9),gone=0
+  if(want>.05)me.yaw+=wrap(Math.atan2(dx,dz)-me.yaw)*min(1,dt*12)
+  for(const n=ceil(way/.11),part=way/n;gone<n&&want;gone++){
+   // Where the way is blocked, the feet find the nearest direction that is free.
+   const a=[0,.35,-.35,.7,-.7,1.05,-1.05,1.35,-1.35].find(a=>{const c=cos(a),s=sin(a),X=at.x+(dx*c+dz*s)*part*c,Z=at.z+(dz*c-dx*s)*part*c,h=floor.stand(X,Z,me.foot);if(h===null)return false;at.x=X;at.z=Z;me.foot=h;return true})
+   if(a===undefined){speed*=.4;break}
+  }
+  if(path.length&&speed<.4&&(stuck+=dt)>.6){path=[];const f=then;then=null;f?.()}
+  const drop=me.foot-at.y;at.y=abs(drop)<.004?me.foot:at.y+drop*min(1,dt*13)
+  pip.position.copy(at);pip.rotation.y=me.yaw
+  const g=me.glance,turn=g?max(-1.1,min(1.1,wrap(Math.atan2(g.x-at.x,g.z-at.z)-me.yaw))):0,{step}=move(dt,now,speed,abs(turn)<1.1?turn:0,reduce)
+  if(step!==steps){steps=step;if(speed>1)sound?.(step,at)}
+  let still=!speed&&abs(drop)<.004
+  if(follow){
+   // The camera swings round behind by itself, but never while somebody is using it to look around.
+   if(speed>.4&&now-looked>800){me.az+=sin(wrap(me.yaw+pi-me.az))*dt*min(1.5,speed*.32);me.pitch+=(.27-me.pitch)*min(1,dt*.7)}
+   head.set(at.x,at.y+1.25,at.z);back.set(sin(me.az)*cos(me.pitch),sin(me.pitch),cos(me.az)*cos(me.pitch))
+   const free=floor.sight(head,back,me.far),gap=free-near;near+=gap*min(1,reduce?1:dt*(gap<0?16:2.4));if(abs(gap)>.02)still=false
+   me.near=near;me.head=head
+  }
+  return !still
+ }
+ return me
 }

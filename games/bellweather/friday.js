@@ -81,7 +81,7 @@ export const motifs={
 }
 // The four letters after the story file, and what people say when they get them.
 export const scenes={
- sorting:[['Thursdays only','Mica looks at the four letters, each in its own hole.<br><br>“I do Thursdays,” they say. “This is a Friday. You do it. They’ll need stamps.”','Open the stamp drawer',{to:'stamps',look:'mica'}]],
+ sorting:[['Thursdays only','Mica looks at the four letters, each in its own hole. You ask who kept sending you the postcards. Mica hides an inky foot.<br><br>“I do Thursdays,” they say. “This is a Friday. You do it. They’ll need stamps.”','Open the stamp drawer',{to:'stamps',look:'mica'}]],
  stamps:[['Next stop, the Mill','Mica holds the door with one foot. You are the post now. The first letter is for the Mill.','To the mill',{to:MILL,look:'sideDoor'}]],
  gears:[['Out of tins','The stone turns and the dough winds round it like wool. Wilf cuts it into loaves until he runs out of tins, and puts every one of them in the oven.<br><br>“That was a mistake,” he says.','Look in the oven',{to:'oven',look:'baking'}]],
  oven:[
@@ -251,7 +251,7 @@ export function build(k){
  box(pane,C.oak,0,-1.12,.24,2.86,.1,.5);for(const x of [-1,1])box(pane,C.wood,x,-1.24,.18,.1,.16,.34)
  for(const j of [-1,1])box(pane,sun,j*1.36,.1,.14,.3,2,.12);rod(pane,brass,[-1.62,1.18,.14],[1.62,1.18,.14],.035)
  const sack=(p,x,z,s,turn,col,words)=>{const g=can(group(p,x,0,z,turn),'cloth',.05,words);g.scale.setScalar(s);ball(g,col,0,.42,0,.44,.46,.38);ball(g,col,.03,.14,0,.5,.18,.42);cyl(g,col,.02,.92,0,.21,.2,.1,10);cyl(g,C.red,.02,.84,0,.125,.06,.13,10);box(g,C.navy,0,.44,.372,.34,.05,.03);return g}
- sack(west,-1.44,.6,.78,.2,linen,'A sack that Mica has not got to yet.')
+ sack(west,-1.44,.6,.78,.2,linen,D=>D.calendar?'An empty sack. Mica got to it.':'A sack that Mica has not got to yet.')
 
  // By the stove, where the wet ones dry.
  const stove=can(group(south,2.55,0,.85),'fire',.006,'Mica keeps it lit for the wet ones.'),kettle=can(group(stove,0,1.12,.06),'metal',.12,'Still warm.')

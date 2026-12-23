@@ -41,7 +41,7 @@ export function furnish(k){
  cyl(t,C.gold,.45,1.2,.02,.2,.09,.12,12)
  const glass=can(group(hallN,-2.3,2.78),'glass',.03,'You look like someone who has been here before.');disk(glass,C.gold,0,0,.09,.62,.09);disk(glass,0x9fd0d4,0,0,.14,.52,.04)
  box(hallS,straw,-1.82,.05,1.05,1.75,.05,.95);each(4,i=>box(hallS,C.wood,-1.82,.078,.75+i*.2,1.5,.01,.06))
- const brolly=can(group(hallS,-3.4,0,.62),'wood',.05,'Three umbrellas. It has not rained yet.');cyl(brolly,C.teal,0,.4,0,.27,.8,.21,14);cyl(brolly,C.gold,0,.8,0,.29,.05,.29,14)
+ const brolly=can(group(hallS,-3.4,0,.62),'wood',.05,later('Three umbrellas. It has not rained yet.','Three umbrellas, all dry. Nobody thought of them.'));cyl(brolly,C.teal,0,.4,0,.27,.8,.21,14);cyl(brolly,C.gold,0,.8,0,.29,.05,.29,14)
  each(3,i=>{const a=i*2.1+.5,x=cos(a)*.12,z=sin(a)*.12;rod(brolly,[C.red,C.navy,C.gold][i],[x*.4,.3,z*.4],[x*1.5,1.42,z*1.5],.055);rod(brolly,C.wood,[x*1.5,1.42,z*1.5],[x*1.8,1.72,z*1.8],.025);ball(brolly,C.oak,x*1.8,1.75,z*1.8,.05)})
  box(hallE,C.wood,-1.5,2.68,.09,3.1,.24,.1)
  each(5,i=>rod(hallE,C.gold,[-2.7+i*.6,2.64,.12],[-2.7+i*.6,2.72,.32],.03))
@@ -74,7 +74,7 @@ export function furnish(k){
  for(const [x,y,a,b,col] of [[0,.86,.3,.42,0xe8622c],[-.24,.72,.17,.27,0xe8622c],[.02,.74,.19,.3,0xffa62b],[.03,.64,.1,.18,0xffe394]])ball(fire,col,x,y,1.16-a*.9,a,b,.07)
  for(const x of [-1.15,1.15]){cyl(fire,C.gold,x,2.05,.8,.1,.1,.13,12);cyl(fire,C.gold,x,2.2,.8,.04,.24,.04,10);cyl(fire,linen,x,2.42,.8,.05,.24,.05,10)}
  ball(fire,C.teal,-.35,2.12,.8,.15,.13,.13);cyl(fire,C.teal,-.35,2.29,.8,.05,.14,.08,10)
- const basket=can(group(livingS,-3.4,0,.75),'wood',.05,'Plenty of wood. Nobody has needed any.');cyl(basket,straw,0,.3,0,.42,.6,.34,14);cyl(basket,C.oak,0,.6,0,.45,.06,.45,14);each(4,i=>rod(basket,i%2?C.wood:C.dark,[-.2+i*.13,.4,-.15],[-.24+i*.16,.98-i%2*.1,.12],.08))
+ const basket=can(group(livingS,-3.4,0,.75),'wood',.05,later('Plenty of wood. Nobody has needed any.','Plenty of wood. You will need some now.'));cyl(basket,straw,0,.3,0,.42,.6,.34,14);cyl(basket,C.oak,0,.6,0,.45,.06,.45,14);each(4,i=>rod(basket,i%2?C.wood:C.dark,[-.2+i*.13,.4,-.15],[-.24+i*.16,.98-i%2*.1,.12],.08))
  const piano=can(group(livingE,-2.3,0,.48),'piano',.004,'It is still in tune.')
  box(piano,C.dark,0,.98,-.12,2.3,1.96,.6);box(piano,C.wood,0,1.98,-.1,2.42,.08,.7);box(piano,C.wood,0,1.5,.19,2.05,.62,.03)
  box(piano,C.dark,0,.98,.36,2.3,.16,.5);box(piano,linen,0,1.08,.4,2.1,.05,.36);each(10,i=>box(piano,soot,-.92+i*.2+(i>4?.05:0),1.115,.34,.07,.03,.22))

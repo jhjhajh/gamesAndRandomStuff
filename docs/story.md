@@ -8,9 +8,11 @@ Seven years ago, on Thursday 28 March, a storm took the bridge at five past seve
 
 Grandpa kept the town clock. He turned the tower back one day so the train would never reach the water. It worked, but a day has to come from somewhere, and he took the next one. Bellweather has woken up on that same Thursday ever since. Outside the town, seven years went by and Pip grew up.
 
-The Friday he took was the day he was going to die. He had been ill all winter and he knew. That is why the four friends and Pip were on the train together. They were coming to say goodbye.
+The Friday he took was the day he was going to die. He had been ill all winter, and since Monday he had known. That is why the four friends and Pip were on the train together. They were coming to say goodbye.
 
-The clock forgets every name it hears spoken. Grandpa stopped using names so he would not lose anyone. He said his own out loud in the tower, once, to see what would happen. It was Wren. It is on the front of the house. On the last evening, in the storm, he pushed his scarf into the tower's brass ear. That is why names are safe to say in part two.
+The clock forgets every name it hears spoken. Grandpa crossed everybody out of the register and stopped using their names, so that he would not lose anyone. Pip, who asked to be taken out, is the only one he still calls by name. He said his own out loud in the tower, once, to see what would happen. It was Wren. It is on the front of the house. On the last evening, in the storm, he pushed his scarf into the tower's brass ear. That is why names are safe to say in part two.
+
+Mica remembers every Thursday and sends the postcards, in Grandpa's hand and in Pip's. Pip grew up outside and has come home seven times. The story pages of part one are notes Pip left for the next visit.
 
 ## Part one (built)
 
@@ -98,7 +100,7 @@ The order of the line comes from the railway ticket in the clue book: Start, Wel
 
 **After:**
 
-> Mica looks at the four letters, each in its own hole.
+> Mica looks at the four letters, each in its own hole. You ask who kept sending you the postcards. Mica hides an inky foot.
 >
 > *"I do Thursdays," they say. "This is a Friday. You do it. They'll need stamps."*
 
@@ -219,7 +221,7 @@ The lamp works. The brass frame in front of it was knocked crooked. Three brass 
 >
 > *"You're late," says Rosa.*
 >
-> *"I came every Friday," says Ines. "There was only ever fog."* She has a proper look at her mother. *"You're exactly the same."*
+> *"I came every Friday," says Ines. "There was only ever fog. We flashed PIER at it, and this week it flashed back."* She has a proper look at her mother. *"You're exactly the same."*
 >
 > The boy wakes up and wants to know who everybody is. Rosa tells him, out loud, every name. Then she has to ask him his.
 >
@@ -267,7 +269,7 @@ The striking drum has lost its pins. Set one pin in each of six columns, on one 
 
 **After, "Four pockets":**
 
-> The drum goes round once and plays it the way he hummed it. Something lets go in the roof, and a small cabinet comes down on its chain.
+> The drum goes round once and plays it the way he hummed it. The brake lets go in the roof, and a small cabinet comes down on its chain.
 >
 > It has a keyhole on every side. All four of them are going through their pockets.
 
@@ -287,6 +289,8 @@ Answer: Edda, Nils, Wilf, Rosa. A wrong order springs all four back after the fo
 > Inside is one leaf from a tear-off calendar. Nothing is printed on it.
 >
 > Nobody says anything. He would be in the kitchen. The kettle would be on.
+>
+> *"No," says Rosa. "Before anybody asks."*
 >
 > *"Well," says Wilf, after a while. "I've made far too much bread."*
 
@@ -357,9 +361,9 @@ The pages at the end each look at what they are about, and it happens while they
 >
 > The End
 
-The square stays lit and Pip can stay in it. The tower tells the real time. Wilf falls asleep with a roll in his hand. Anyone who comes back later finds Mica's chair empty, because Mica has gone home to the postbox. There is a napkin on the smallest plate, folded like an envelope.
+The square stays lit and Pip can stay in it. The tower tells the real time. Wilf falls asleep with a roll in his hand. Anyone who comes back later finds Mica's chair empty, because Mica has gone home to the postbox. There is a napkin on the smallest plate, folded like an envelope. It says Wren on it.
 
-**Story pages:** `ear` in the clockworks, *The great brass ear comes down through the roof here. A scarf has been pushed into it as far as it will go. It is Grandpa's, and it is still wet from the storm.* `bill` in the square, a notice: *Town meeting, Friday. 1. The bridge. 2. The clock. 3. Any other business.* Seven years of other business has been added underneath in pencil.
+**Story pages:** `ear` in the clockworks, *The great brass ear comes down through the roof here. A scarf has been pushed into it as far as it will go. It is Grandpa's, from the same wool as yours, and it is still wet from the storm. No name gets past it now.* `bill` in the square, a notice: *Town meeting, Friday. 1. The bridge. 2. The clock. 3. Any other business.* Seven years of other business has been added underneath in pencil.
 
 ---
 

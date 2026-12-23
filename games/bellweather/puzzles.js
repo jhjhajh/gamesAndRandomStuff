@@ -20,10 +20,10 @@ export const dawnWindows=exposure(routeOrder.slice().reverse())
 export const bellFaces=['sun','star','circle','up','diamond','square'],bellLetters='PAMSIC'
 export const bellOrder=[2,4,5,1]             // M I C A on the tower bells
 // The evening local's timetable. The tower clock must show the moment it
-// reached the bridge, just past the Pier, which is the fifth stop of the route.
-export const timetable={start:[6,20],gap:10,bridge:5}
-const pierStop=routeOrder.indexOf(trainNames.indexOf('Pier'))
-const lost=timetable.start[0]*60+timetable.start[1]+pierStop*timetable.gap+timetable.bridge
+// reached the bridge, just past the Barn, which is the eighth stop of the route.
+export const timetable={start:[5,50],gap:10,bridge:5}
+const barnStop=routeOrder.indexOf(trainNames.indexOf('Barn'))
+const lost=timetable.start[0]*60+timetable.start[1]+barnStop*timetable.gap+timetable.bridge
 export const lostTime=[Math.floor(lost/60)%12,lost%60]   // [hour, minute] on a 12-hour dial
 export const dialAnswer=[lostTime[0],lostTime[1]/5]       // hour knob turns, five-minute turns
 
