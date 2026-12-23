@@ -948,8 +948,8 @@ const waits={dial:[['register'],'The hands are locked fast. The register comes f
 // Keep discoveries in older saves consistent with the revised mechanisms.
 const finds={light:'Illuminated ledger',film:'Dusk and dawn film'}
 for(const id of Object.keys(N)){
- if(games[id]&&D[id])N[id]=[finds[id]||games[id][0],games[id][5]]
- else if(clues[id])N[id]=clues[id].map(v=>typeof v==='function'?v(D):v)
+ if(Object.hasOwn(games,id)&&D[id])N[id]=[finds[id]||games[id][0],games[id][5]]
+ else if(Object.hasOwn(clues,id))N[id]=clues[id].map(v=>typeof v==='function'?v(D):v)
  else delete N[id]
 }
 // Two clues and the answer. Where to find each piece of evidence is the step before these.
@@ -1301,6 +1301,8 @@ const kit={
 const useful={...J.useful,timetable:'Tower clock',lectern:'Tower bells',chart:'Tower bells',address:'Postbox',rear:'Postbox',recipe:'Music box',quilt:'Model railway',chair:'Family album',light:'Desk drawers',ledger:'Standing mirror',reels:'Projector',clock:'Workshop',film:'Workshop',bird:'Postbox'}
 const foundAt={...J.foundAt,letters:1,atlas:2,window:3,shelf:4,frame:4,timetable:8,lectern:8,chart:8,address:0,rear:0,recipe:3,quilt:5,chair:2,light:4,ledger:4,reels:6,clock:1,film:6,bird:0}
 const solves={...J.solves,timetable:'dial',lectern:'register',chart:'register',address:'mail',bird:'mail',rear:'mail',quilt:'train',recipe:'music',ledger:'light',chair:'photos',light:'drawers',reels:'film',clock:'film',film:'final'}
+// Only things there are can be in the bag.
+state.items=[...new Set(state.items)].filter(k=>Object.hasOwn(kit,k))
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 48 48" class="tool">'+kit[k][2]+'</svg>'
 const picture=id=>'<svg aria-hidden="true" viewBox="0 0 48 48"><path d="'+motifs[id]+'"/></svg>'
 const held=k=>state.items.includes(k)

@@ -42,12 +42,14 @@ test('starts from a save with parts that no longer fit',async({page,baseURL},inf
 
 // Nobody edits a save by hand, but a browser can lose half of one.
 for(const [name,odd] of [['text everywhere',{at:'here',post:'all of it',valves:'9',fitted:'yes',help:7,seen:true,sides:3,berth:'the moon',delivery:{},notes:[],pieces:'gone'}],
-  ['far out at sea',{at:[4e6,-900,0,2],post:{0:5,1:'x',cap:2}}],['nowhere at all',{at:[null,1,2,3],post:[1,2,1]}]]){
+  ['far out at sea',{at:[4e6,-900,0,2],post:{0:5,1:'x',cap:2}}],['names that every object has',{items:['constructor','toString','Reel','Reel',null,'__proto__'],notes:{constructor:['<img src=x>',''],toString:['',''],mail:['<b>x</b>','<img src=x>']}}],['nowhere at all',{at:[null,1,2,3],post:[1,2,1]}]]){
   test('starts from a save with things in it that make no sense: '+name,async({page,baseURL},info)=>{
     const g=driver(page,info)
     await load(page,baseURL,JSON.stringify({room:0,started:true,turned:true,physical:true,v8:true,linked:true,done:{mail:true,enter:true},items:[],...odd}))
     await g.idle();await expect(page.locator('h1')).toHaveText('Front garden')
-    const {post}=await g.save();expect(Object.values(post).every(v=>v===1||v===2)).toBe(true);expect(post.cap).toBeUndefined()
+    const {post,items,notes}=await g.save();expect(Object.values(post).every(v=>v===1||v===2)).toBe(true);expect(post.cap).toBeUndefined()
+    // What is kept comes from the game's own words, not from the save.
+    expect(items.every(k=>k==='Reel')&&items.length<2).toBe(true);expect(JSON.stringify(notes)).not.toMatch(/<img|<b>|"(constructor|toString)"/)
     // Pip stands in the garden, and can walk.
     const spot=()=>page.evaluate(()=>window.bellweather.pip.at.toArray()),from=await spot();expect(Math.hypot(from[0]+28,from[2]-10)).toBeLessThan(9)
     await page.keyboard.down('w');await expect.poll(async()=>{const to=await spot();return Math.hypot(to[0]-from[0],to[2]-from[2])}).toBeGreaterThan(.5);await page.keyboard.up('w')

@@ -16,18 +16,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Known holes in what the build uses
+        run: npm audit --audit-level=moderate
       - name: Lint, syntax and puzzle unit tests
         run: npm run check
       - run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: portfolio-games
           path: dist/
@@ -54,10 +56,10 @@ jobs:
       MOTION: ${{ matrix.run.motion }}
       BROWSER: ${{ matrix.run.browser }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
@@ -66,12 +68,12 @@ jobs:
       # Firefox on Linux has no WebGL without a display, so it gets a virtual one.
       - if: matrix.run.browser == 'firefox'
         run: sudo apt-get install -y xvfb libegl1 libgl1-mesa-dri libglx-mesa0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: portfolio-games
           path: dist/
       - run: ${{ matrix.run.browser == 'firefox' && 'xvfb-run -a' || '' }} npx playwright test --project=${{ matrix.run.size }} ${{ matrix.run.tests }} --shard=${{ matrix.part }}/4
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: report ${{ matrix.run.name }} ${{ matrix.part }}
@@ -84,16 +86,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: portfolio-games
           path: dist/
@@ -102,7 +104,7 @@ jobs:
         run: VISUAL=1 npx playwright test --project=visual --reporter=list
       - if: inputs.live
         run: npm run test:live
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && inputs.live
         with:
           name: live-report

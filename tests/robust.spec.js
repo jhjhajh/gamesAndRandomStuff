@@ -215,3 +215,19 @@ for(const [name,more] of [['photographs that do not exist',{room:1,done:done('ma
     const s=await g.save()
     expect(s.room).toBe(more.room);expect(s.done).toEqual(more.done)
   })
+
+test('the page runs nothing but the game, and talks to nobody',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','the page is the same on every screen')
+  const g=driver(page,info)
+  await seed(page,{});await page.goto(baseURL);await g.idle()
+  test.skip(!await page.locator('meta[http-equiv="Content-Security-Policy"]').count(),'only the packed page carries its own rules')
+  const got=await page.evaluate(async()=>{
+    const ran=[];window.slip=how=>ran.push(how)
+    const box=document.createElement('div');box.innerHTML='<img src="data:," onerror="slip(\'handler\')">';document.body.append(box)
+    const script=document.createElement('script');script.textContent='slip("script")';document.body.append(script)
+    try{await fetch(location.href);ran.push('fetch')}catch{/* That is how it should be. */}
+    const picture=new Image;await new Promise(end=>{picture.onload=()=>{ran.push('picture');end()};picture.onerror=end;picture.src=location.origin+'/cover.jpg'})
+    return ran
+  })
+  expect(got).toEqual([])
+})
