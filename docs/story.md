@@ -230,6 +230,8 @@ The lamp works. The brass frame in front of it was knocked crooked. Three brass 
 
 Rooms: **17 The clockworks** (indoors, behind the tower dial, sky `spare`), **18 The square** (open air, sky `spare`, then `night` once the lanterns are lit).
 
+Wilf, Rosa, Edda and Nils are in the clockworks until the cabinet is open. After that they are in the square with Ines, Otto and Mica, and the clockworks is empty. Everybody has two lines before the lamps, two after them and two after supper.
+
 **On arriving at the clockworks**
 
 > On Saturday night the tower strikes twelve, thinks about it, and strikes again. In the morning it is not Sunday.
@@ -238,19 +240,21 @@ Rooms: **17 The clockworks** (indoors, behind the tower dial, sky `spare`), **18
 
 **Then, "The woman who is usually right":**
 
-> *"There is one day left in the tower. I never used it. I was afraid of what I would use it for. It takes four keys, and I have given them to the four people I would trust with it. One of you will say no. Listen to that one.*
->
-> *I never asked you about Ines. I knew what you would say, and then I would have had to do it. W."*
+> *"There is one day left in the tower. I never used it. I was afraid of what I would use it for. It takes four keys, and I have given them to the four people I would trust with it. One of you will say no. Listen to that one."*
+
+**"About Ines":**
+
+> *"I never asked you about Ines. I knew what you would say, and then I would have had to do it. W."*
 >
 > *"I was going to say no," says Rosa. "Now I'll have to think about it. Typical."*
 
 ### 9. `drum`, The chime drum
 
-The striking drum has lost its pins. Set one pin in each of six columns, on one of five rows, so the drum plays the lullaby the way Grandpa hummed it. Pull the lever to hear it. The tune is in the clue book from the music box, and the lid of the box said PLAY BACKWARDS, so the journal has it the wrong way round. The plate on the drum: *First note at the left. The way he hummed it, not the way the box plays it.* Rows are numbered 1 to 5 like the keys of the music box, low at the bottom. Getting it right lowers a small cabinet on a chain.
+The striking drum has lost its pins. Set one pin in each of six columns, on one of five rows, so the drum plays the lullaby the way Grandpa hummed it. Pull the lever to hear it. The tune is in the clue book from the music box, and the lid of the box said PLAY BACKWARDS, so the journal has it the wrong way round. The plate on the drum: *First note at the left. The way he hummed it, not the way the box plays it.* Rows are numbered 1 to 5 like the keys of the music box, low at the bottom. Right or wrong, the drum plays all six notes. Getting it right lowers a small cabinet on a chain.
 
 ### 10. `keys`, Four keys
 
-The cabinet has a keyhole on each side, marked with a loaf, an acorn, a moon and an anchor. Turn the room to reach them all. Tap a keyhole to turn that friend's key. The order comes from what the four of them say. Each says one true thing, and exactly one order fits.
+The cabinet has a keyhole on each side, marked with a loaf, an acorn, a moon and an anchor. Swing the cabinet round to reach them all. Tap a keyhole to turn that friend's key. The order comes from what the four of them say. Each says one true thing, and exactly one order fits.
 
 - Wilf: *"Somebody else start. I've got flour on my hands."*
 - Nils: *"Don't start with mine. I've only just found it."*
@@ -267,17 +271,29 @@ Answer: Edda, Nils, Wilf, Rosa. A wrong order springs all four back after the fo
 >
 > *"Well," says Wilf, after a while. "I've made far too much bread."*
 
-They go down to the square.
+They go down to the square, or Pip can stay a minute first.
 
 ### 11. `lanterns`, The square
 
-A long table is laid. It will be dark before anyone has finished eating. String the lanterns between nine posts. The number on a post is how many strings it holds. Strings run straight along rows and columns, never cross, at most two between the same pair, and every post is joined to the rest. Tap one post, then another in line with it, to add a string. A third tap takes them away. Exactly one answer. Nothing can run across the table to begin with until you see that something must. When it is done the lamps come on along the strings and the sky turns to `night`.
+A long table is laid. It will be dark before anyone has finished eating. String the lanterns between nine posts. The number on a post is how many strings it holds. Strings run straight along rows and columns, never cross, at most two between the same pair, and every post is joined to the rest, because there is only one plug. Pull a string from one post to another in line with it, or tap one and then the other. Tap a string to double it and again to take it down.
+
+At first it looks as if nothing hangs over the table. Something has to, or the 3 on the left comes up short. After that the numbers fit in two ways. One of them leaves three posts at the front joined only to each other. Then the strings that have power light up, those three posts turn grey, and Nils says why. He says it again to anyone who asks:
+
+> *"Every post is full," says Nils. "It would need two plugs, though."*
+
+The other way is the answer. The lamps come on along the strings, the sky turns to `night`, and the tower clock, which has said twelve since Saturday night, goes round to ten to seven.
 
 ### 12. `calendar`, The town calendar
 
 At the foot of the tower is the town calendar: three brass windows for the day, the number and the month. It has stopped at Thursday 28 March. Each window turns through its choices, and one of the choices is blank. Set it to match the leaf, then pull the handle. The leaf is blank.
 
-The first time anyone touches the calendar, before the puzzle opens. It is the best moment in the chapter, so nobody should be able to miss it:
+It waits until the lamps are lit:
+
+> It still says Thursday. There is a handle.
+>
+> *"Lamps first," says Nils. "We'd be eating in the dark."*
+
+The first time anyone touches the calendar by lamplight, before the puzzle opens. It is the best moment in the chapter, so nobody should be able to miss it:
 
 > It still says Thursday. The handle is not stiff. You could.
 >
@@ -285,13 +301,24 @@ The first time anyone touches the calendar, before the puzzle opens. It is the b
 >
 > He had three hundred and sixty-five of them. You take your hand off the handle.
 
-Pulling the handle with Thursday showing after that says: *No.* Any other wrong setting clunks.
+After that the handle has an answer for each day the town has had already:
 
-**After, "Lunch":**
+- Thursday: *No.*
+- Friday 29 March: *"We have had that one," says Wilf. "I overslept."*
+- Saturday: *"That was yesterday," says Edda.*
+- Anything else: *The handle goes down and comes back up. Nobody looks round.*
+
+The pages at the end each look at what they are about, and it happens while they are open. Wilf's coat goes on the handle, a plate goes over to the empty chair, the clock moves on to five past seven and the butter goes round. The two posts in front of the table step aside for as long as anyone is reading. The one on the corner goes with them while Rosa puts the plate down.
+
+**After, "Supper":**
 
 > All three windows are blank. Wilf hangs his coat on the handle and goes back for the rest of the bread.
 >
-> He says Grandpa owed him for about nine hundred loaves. Edda says three hundred and sixty-five. Nils shows Otto a knot. Otto asks who the empty chair is for.
+> He says Grandpa owed him for about nine hundred loaves. Edda says three hundred and sixty-five. Nils shows Otto a knot.
+
+**"The empty chair":**
+
+> Otto asks who the empty chair is for.
 >
 > *"Wren," says Rosa. "I'm still cross with him." She puts a plate down in front of it.*
 
@@ -310,6 +337,8 @@ Pulling the handle with Thursday showing after that says: *No.* Any other wrong 
 > *Lunch is at one. Bring the bird. Rosa*
 >
 > The End
+
+The square stays lit and Pip can stay in it. The tower tells the real time. Wilf falls asleep with a roll in his hand. Anyone who comes back later finds Mica's chair empty, because Mica has gone home to the postbox. There is a napkin on the smallest plate, folded like an envelope.
 
 **Story pages:** `ear` in the clockworks, *The great brass ear comes down through the roof here. A scarf has been pushed into it as far as it will go. It is Grandpa's, and it is still wet from the storm.* `bill` in the square, a notice: *Town meeting, Friday. 1. The bridge. 2. The clock. 3. Any other business.* Seven years of other business has been added underneath in pencil.
 
