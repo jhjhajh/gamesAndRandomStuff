@@ -17,15 +17,20 @@ const jump=async(page,g,state)=>{
 test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>{
   const g=driver(page,info),title=page.locator('dialog h2')
   const start=async(name,view)=>{await g.open(name);expect((await g.where()).view).toBe(view)}
-  const solved=async(n,text)=>{await expect(page.locator('#message.reward')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 4'));await g.idle()}
+  const solved=async(n,text)=>{await expect(page.locator('#message.reward')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 4'));await expect.poll(async()=>(await g.where()).view).toBe('');await g.idle()}
   const says=async(who,text)=>{await g.press(who);await expect(g.status()).toContainText(text)}
+  // Closing a story page moves the camera a frame later, so wait for that before tapping anything.
+  const turn=async name=>{await g.press(name);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await g.idle()}
+  // What each repair leaves in the room, and the line that says why the answer was the answer.
+  const mended=()=>page.evaluate(()=>window.bellweather.mended())
+  const why=async(name,text)=>{await g.press(name);await expect(g.note.locator('.why')).toContainText(text);await g.press('Back')}
 
   await seed(page,save(HARBOUR,'buoys',{seen:{13:true}}))
   await page.goto(baseURL);await g.idle()
   await expect(title).toContainText('Low Water')
-  await expect(page.locator('dialog')).toContainText('three of his own anchors')
-  await g.press('Go down to the sand')
-  await g.capture('Harbour')
+  await expect(page.locator('dialog')).toContainText('three of his own anchors');await turn('Continue')
+  await turn('Go down to the sand')
+  await g.capture('Harbour');expect(await mended()).toEqual({})
   // The way up the Hill is there to see, and shut.
   await g.press('The light, locked')
   await expect(g.status()).toContainText('until the boat is afloat')
@@ -45,6 +50,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   expect((await g.save()).done.buoys).toBeUndefined()
   await g.press('Reset');expect((await pieces(g,'buoys')).every(v=>v===0)).toBe(true)
   await g.tiles(...S.buoys);await solved(1,'The rocks are marked')
+  expect(await mended()).toEqual({'buoy lamp':7});await why('Channel','no stake touches')
 
   await says('Nils','very thorough')
   await start('Moorings','ropes')
@@ -52,17 +58,17 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   expect((await g.save()).done.ropes).toBeUndefined()
   await g.press('Reset');expect(await pieces(g,'ropes')).toEqual(J.fresh.ropes())
   await g.tiles(...S.ropes)
-  await expect(title).toHaveText('The one with the boat')
-  await expect(page.locator('dialog')).toContainText('He must have done them in the dark')
-  await g.press('Continue')
+  await expect(title).toHaveText('The one with the boat');await turn('Continue')
+  await expect(page.locator('dialog')).toContainText('He must have done them in the dark');await turn('Continue')
+  expect(await mended()).toEqual({'buoy lamp':7,'cabin light':1});await why('Moorings','only one order')
   await g.read('Old timbers','Due for inspection, Friday')
   await says('Nils','She floats')
   await g.capture('Afloat')
 
   await g.press('The light')
-  await expect(title).toContainText('The light');await g.press('Sit down')
+  await expect(title).toContainText('The light');await turn('Sit down')
   await expect(page.locator('h1')).toHaveText('The light')
-  await g.capture('Dome')
+  await g.capture('Dome');expect(await mended()).toEqual({})
   await says('Edda','the old chart is no use')
   // Edda has not found north yet, so the lamp can wait.
   await start('Harbour lamp','shadow');await g.tiles(0)
@@ -80,6 +86,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await g.tiles(7);expect(await pieces(g,'stars')).toEqual([6])
   await g.press('Reset')
   await g.tiles(...S.stars);await solved(3,'North is found')
+  expect(await mended()).toEqual({'star chart':1,'open roof':1});await why('Star chart','end at the other')
 
   await says('Edda','a storm, three hundred and sixty-five times')
   await g.read('Diary','seventy-six years')
@@ -92,13 +99,14 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   expect((await g.save()).done.shadow).toBeUndefined()
   await g.press('Reset')
   await g.tiles(...S.shadow)
-  await expect(title).toHaveText('The one who counts things');await g.press('Turn the light')
-  await expect(title).toHaveText('The Friday boat')
-  await expect(page.locator('dialog')).toContainText('You’re exactly the same');await g.press('Continue')
-  await expect(page.locator('dialog')).toContainText('Otto');await g.press('Continue')
-  await expect(title).toHaveText('Rosa’s letter');await g.press('Go down to the harbour')
+  await expect(title).toHaveText('The one who counts things');await turn('Continue')
+  await expect(page.locator('dialog')).toContainText('He took Friday');await turn('Turn the light')
+  await expect(title).toHaveText('The Friday boat');await turn('Continue')
+  await expect(page.locator('dialog')).toContainText('You’re exactly the same');await turn('Continue')
+  await expect(page.locator('dialog')).toContainText('Otto');await turn('Continue')
+  await expect(title).toHaveText('Rosa’s letter');await turn('Go down to the harbour')
   await expect(page.locator('h1')).toHaveText('The harbour')
-  await g.capture('The Friday boat')
+  await g.capture('The Friday boat');expect(await mended()).toEqual({'buoy lamp':7,'cabin light':1,'Friday boat':1,passengers:1})
   for(const [who,text] of [['Rosa','enough socks'],['Ines','button my coat'],['Otto','your crab'],['Nils','look at the knots']])await says(who,text)
 
   // It is all still there after a reload, and the way back to town is open.
@@ -106,6 +114,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   expect((await g.save()).done).toMatchObject({buoys:true,ropes:true,stars:true,shadow:true})
   await g.press('The light');await expect(page.locator('h1')).toHaveText('The light')
   await says('Edda','Two passengers and one suitcase')
+  expect(await mended()).toEqual({'star chart':1,'open roof':1,'harbour light':1});await why('Harbour lamp','one way round')
   await g.press('The harbour');await expect(page.locator('h1')).toHaveText('The harbour')
   await g.press('Post office');await expect(page.locator('h1')).toHaveText('Post office')
 })
@@ -219,7 +228,8 @@ test('full motion: the boat rights itself and the Friday boat comes in',async({p
   await jump(page,g,save(DOME,'shadow'))
   await last('Harbour lamp',S.shadow)
   // The letter is read before the light goes round, and a tap ends the scene early.
-  await expect(title).toHaveText('The one who counts things',{timeout:30000});await g.click(g.button('Turn the light'))
+  await expect(title).toHaveText('The one who counts things',{timeout:30000})
+  for(const name of ['Continue','Turn the light'])await g.click(g.button(name))
   await expect(body).toHaveClass(/cinema/)
   await expect(async()=>{await g.at(200,300);await expect(title).toHaveText('The Friday boat',{timeout:900})}).toPass({timeout:20000})
   await expect(body).not.toHaveClass(/cinema/)

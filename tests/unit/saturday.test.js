@@ -135,3 +135,27 @@ test('known answers solve all four, and none starts solved',()=>{
   for(let k=0;k<R.solutions.ropes.length;k+=2){R.swap(at,...R.solutions.ropes.slice(k,k+2));const n=R.crossings(at).length;assert.ok(n<left,'every swap helps');left=n}
   assert.equal(left,0)
 })
+
+test('words: every puzzle has its hints, a reason and a clue in the same room',()=>{
+  for(const id of S.ids){
+    assert.equal(S.tips[id].length,3,id)
+    for(const table of ['whys','objectives','quests','prizes'])assert(S[table][id],table+' '+id)
+    // The moorings are their own clue. Every other puzzle has one to find.
+    const clue=S.related[id];assert.equal(clue,S.links[id][0],id)
+    if(clue)assert(S.lookFor[clue]&&S.solves[clue]===id&&S.foundAt[clue]===S.locations[id],id)
+  }
+  const pages=[...S.rooms.flatMap(r=>r.arrive),...Object.values(S.scenes).flat()]
+  for(const [title,text] of pages)assert(plain(text).trim().split(' ').length<=60,title+' is too long')
+})
+
+test('words: the reasons given for the answers are true',()=>{
+  // One stake is in a corner, with a rock in every open square it touches.
+  const [corner,...others]=[0,4,20,24].filter(i=>i in R.stakes),near=R.around(corner).filter(i=>open.includes(i))
+  assert.deepEqual(others,[]);assert.equal(near.length,R.stakes[corner]);assert.equal(near.length,2)
+  // Five rocks touch a stake, and the squares that touch none hold the other two.
+  const lonely=open.filter(i=>!R.around(i).some(j=>j in R.stakes))
+  assert.equal(lonely.length,2);assert(lonely.every(i=>R.rocks.includes(i)));assert.equal(R.rocks.length,7)
+  // Two stars have an odd number of lines: the first one and the one the Finch ends at.
+  const odd=R.stars.map((_,i)=>R.lines.filter(l=>l.includes(i)).length).flatMap((n,i)=>n%2?[i]:[])
+  assert.deepEqual(odd.sort((a,b)=>a-b),[R.firstStar,R.finchLine.at(-1)].sort((a,b)=>a-b))
+})
