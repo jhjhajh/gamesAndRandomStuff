@@ -52,7 +52,7 @@ test('a thumb on the ring walks, and the button beside it uses things',async({pa
 test('what is further off is walked up to before it answers',async({page,baseURL},info)=>{
   const g=driver(page,info)
   await seed(page,{room:0,done:part2});await page.goto(baseURL);await g.idle()
-  await page.evaluate(()=>{const {x,z}=window.bellweather.world.town.pets[0].position;window.bellweather.stand(x+2.2,z+6.4,Math.atan2(-2.2,-6.4))});await g.idle()
+  await page.evaluate(()=>{const {x,z}=window.bellweather.world.town.herd[0].position;window.bellweather.stand(x+2.2,z+6.4,Math.atan2(-2.2,-6.4))});await g.idle()
   // Somewhere in the picture there is a sheep.
   const from=await at(page);await g.poke('baa',/grass|new here|Edda|five/)
   expect(far(from,await at(page))).toBeGreaterThan(1.5)
