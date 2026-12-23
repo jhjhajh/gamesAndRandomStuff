@@ -191,6 +191,9 @@ test('the pins and the keys are worked by hand',async({page,baseURL},info)=>{
   const g=await play(page,baseURL,info,save(WORKS,'drum'))
   // The drum stands where a game that is opened again puts Pip. Nobody could get down from the top of its plinth.
   expect(await page.evaluate(()=>window.bellweather.pip.at.y),'Pip starts on the floor').toBeLessThan(.3)
+  // Pip waits right under the cabinet, which still hangs under the roof.
+  const ground=()=>page.evaluate(()=>{const {at,floor}=window.bellweather.pip,free=(x,z,y)=>floor.stand(x,z,y)!==null;return {below:free(-.85,1.3,.1),pip:free(at.x,at.z,at.y)}})
+  await page.evaluate(()=>{const {pip}=window.bellweather;pip.put(pip.floor,-.85,1.3,0)});expect(await ground()).toEqual({below:true,pip:true})
   // Each pin slides in its own column. A finger that strays sideways does not matter.
   await g.start('Chime drum','drum')
   for(const [c,row] of drumAnswer.entries()){
@@ -200,6 +203,8 @@ test('the pins and the keys are worked by hand',async({page,baseURL},info)=>{
   await g.drag('tile'+(drumAnswer[0]),[(await middle(page,'tile0'))[0],2]);expect((await g.now('drum'))[0],'as far up as it goes').toBe(4)
   await g.drag('tile4','tile'+drumAnswer[0]);expect(await g.now('drum')).toEqual(drumAnswer)
   await g.tiles(LEVER);await g.about('lowering','going through their pockets','Look at the cabinet')
+  // It has come down in front of everybody. Nobody walks through it now, and Pip has stepped aside.
+  expect(await ground()).toEqual({below:false,pip:true})
 
   // The cabinet swings round under the finger and never turns a key by accident.
   expect((await g.where()).view).toBe('keys')

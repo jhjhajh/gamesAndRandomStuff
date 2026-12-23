@@ -608,6 +608,8 @@ export function build(k){
  const handsTo=([h,m],minutes,way=-1)=>{h.rotation.z=way*minutes/720*2*pi;m.rotation.z=way*minutes/60*2*pi}
  const today=()=>{const d=new Date;return d.getHours()%12*60+d.getMinutes()},LIT=410         // ten to seven
  let came   // the visit to the clockworks that Pip has walked in for
+ // The floor was measured while the cabinet still hung under the roof. Whoever stands where it comes down steps aside.
+ const settle=()=>{const {at,floor,yaw}=k.pip;floor.furnish(cabinet,o=>!o.visible);if(floor.stand(at.x,at.z,at.y)===null)k.pip.put(floor,at.x,at.z,yaw,at.y)}
 
  function paintWorks(ease,now,s,dt,since,P,hush){
   const {D,was,focus,look,az}=s
@@ -638,7 +640,7 @@ export function build(k){
   // The cabinet of four keys.
   const low=D.drum&&now>=lowerAt,y=cabinet.position.y
   if(D.drum&&!low)s.stir()
-  if(low&&y>LOW){cabinet.position.y=hush||lowerAt<0?LOW:Math.max(LOW,y-dt*.8);if(Math.floor(y*7)!==Math.floor(cabinet.position.y*7))sing(1250,.025,0,.02);if(cabinet.position.y===LOW){sing(131,.35,0,.05);if(!hush)landed=now}s.again()}
+  if(low&&y>LOW){cabinet.position.y=hush||lowerAt<0?LOW:Math.max(LOW,y-dt*.8);if(Math.floor(y*7)!==Math.floor(cabinet.position.y*7))sing(1250,.025,0,.02);if(cabinet.position.y===LOW){sing(131,.35,0,.05);if(!hush)landed=now;if(!first)settle()}s.again();k.reshade()}
   if(now-landed<1000)s.again()
   cabinet.rotation.y=3*since('highcabinet',1300)
   links.forEach((m,i)=>m.visible=jib.visible&&4.14-i*.14>cabinet.position.y+1.12)
@@ -655,7 +657,7 @@ export function build(k){
   }else spring=0
   keys.forEach((g,i)=>g.rotation.z=ease(g.rotation.z,turned.includes(i)?-pi/2:0));lamps.forEach((m,i)=>m.material=mat(i<turned.length?C.light:C.dim))
   // What is solid in here is settled right after the first of these. The doors of the cabinet open later, because they would shut off half the room.
-  const o=D.keys&&!first?(hush?9:(now-opened)/1000):0;if(D.keys&&o<2)s.again()
+  const o=D.keys&&!first?(hush?9:(now-opened)/1000):0;if(D.keys&&o<2){s.again();k.reshade()}
   sides.forEach((g,i)=>{const u=Math.max(0,Math.min(1,o*2.4-i*.6));g.rotation.x=1.95*u*u*(3-2*u)});leaf.visible=!!D.keys&&here;leaf.rotation.y=.75-spin.rotation.y;within.visible=o>.4
   // Four friends, who come and stand round it. Ask one of them twice, and the second time they talk about something else.
   people.forEach((g,i)=>{
@@ -663,6 +665,8 @@ export function build(k){
    // They turn towards the cabinet as it comes down (whoever is right under it stays put), and jump one after another when it lands.
    const to=low&&!D.keys&&focus!=='keys'?Math.atan2(HOOK[0]-x,HOOK[1]-z)-a:0,u=(now-landed)/400-i*.35
    g.position.x=ease(g.position.x,x);g.position.z=ease(g.position.z,z);g.rotation.y=ease(g.rotation.y,a+.5*sin(to))
+   // Their shadows go along. In a room they are only drawn again when Pip moves or the view does.
+   if(gap>.01)k.reshade()
    g.position.y=.03+(gap>.05?.14*Math.abs(sin(gap*5)):0)+Math.max(since(idle[i]),since(says[i]),u>0&&u<1?.16*sin(pi*u):0)
    call(g,D.drum&&!D.keys&&told!==says[i]?says[i]:idle[i],says[i],idle[i])
   })
