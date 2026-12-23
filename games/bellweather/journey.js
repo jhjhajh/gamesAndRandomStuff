@@ -32,7 +32,7 @@ export const clues={
  tally:['Chalked on the scale','“The span weighs nine. Balance it and it will come down.<br><br>Every case goes on one tray or the other. Nobody’s things are left behind.”<br><br><i>The child’s satchel weighs eleven. It is full of postcards.</i>'],
  grandpa:['The driver','He has soot on his cuffs and the same way of standing. He looks at you for a long time.<br><br><i>“I know you kept my clock. I don’t know what they called me. I said my own name out loud in the tower, once, to see what would happen.”</i><br><br>He nods at the blank plate on the engine. <i>“She was named for me. So was the lane. I used to ride with four friends, and they had a joke about it. You could read me along the seats.”</i>']
 }
-// Pages that tell the story and solve nothing. They are kept in the journal.
+// Pages that tell the story and solve nothing. They are kept in the clue book.
 export const stories={
  paper:['A folded newspaper','<b>The Bellweather Post</b>, Thursday. The front page says a storm is expected by evening and the bridge will be inspected on Friday. Someone has filled in the crossword. Every answer is <i>Thursday</i>.'],
  logbook:['The signalman’s log','19:05. Evening local at the Pier. Line clear.<br>19:05. Evening local at the Pier. Line clear.<br>19:05. Evening local at the Pier. Line clear.<br><br>It goes on like this for three hundred pages. On the last one: <i>19:06.</i>'],
@@ -40,17 +40,17 @@ export const stories={
 }
 export const games={
  ticket:['Evening ticket','Punch every stop the train will make.',null,null,null,'The ticket is good for one journey. On the back, in pencil, “Seat five. I kept it for you.”'],
- seats:['The passengers','Tap two seats to swap. Settle everyone using the conductor’s clipboard.',null,null,null,'One by one they look up and say hello, as if you had only stepped out for a moment. Wilf, Rosa, Edda, Nils. The train begins to move.'],
+ seats:['The passengers','Move people from seat to seat until everyone is where the clipboard wants them.',null,null,null,'One by one they look up and say hello, as if you had only stepped out for a moment. Wilf, Rosa, Edda, Nils. The train begins to move.'],
  lamp:['The signal repeater','Watch the lamp. Spell the word it sends on the four wheels.',null,null,null,'You send the word back. A long pause, then one short flash. The brakes sigh and the train stops beside a signal box.'],
  levers:['The lever frame','Set the road for this train. The plate on each lever shows what is holding it.',null,null,null,'The last signal drops to green, all the way to the bridge.'],
- weights:['The bridge scale','Tap a case to move it. Balance the span with every case aboard.',null,null,null,'The span comes down as gently as a lid.'],
+ weights:['The bridge scale','Move the cases between the trays. Balance the span with every case aboard.',null,null,null,'The span comes down as gently as a lid.'],
  rings:['The turntable','Join the rails from the engine to the bridge. Each ring carries the next one in with it.',null,null,null,'The table locks. The engine rolls round to face the water.'],
  name:['The nameplate','Give the engine back its name.',null,null,null,'The letters catch the light.']
 }
 export const tips={
- ticket:['The notice on the platform says where the train calls. The railway map in your journal shows the stamps.','The stamped stations are the sun, the star and the moon. Add the first and last stops.','Punch '+ticketHoles.map(i=>trainNames[i]).join(', ')+'.'],
+ ticket:['The notice on the platform says where the train calls. The railway map in your clue book shows the stamps.','The stamped stations are the sun, the star and the moon. Add the first and last stops.','Punch '+ticketHoles.map(i=>trainNames[i]).join(', ')+'.'],
  seats:['The conductor’s clipboard hangs at the end of the carriage.','Rosa, Edda and Nils sit in a row in that order. Try the row in each place and see where it leaves Wilf and the child.','From seat one: '+passengers.join(', ')+'.'],
- lamp:['Watch one full message. Your journal writes the flashes down. The code card is on the wall.','A long gap separates letters. The second letter is two short flashes and the third is one.','The word is '+signalWord+'.'],
+ lamp:['Watch one full message. The flashes are written down for you. The code card is on the wall.','A long gap separates letters. The second letter is two short flashes and the third is one.','The word is '+signalWord+'.'],
  levers:['Your ticket shows which places the train will stop.','Hill, Pier and Mill end pulled. Barn has to be pulled for a while to free Pier, then put back.','Pull or return, in order: Hill, Well, Hill, Barn, Pier, Barn, Hill, Mill, Well.'],
  weights:['Read the chalk on the scale. The number on each case is its weight.','The span and the cases weigh forty-two together, so each side must come to twenty-one.','Hang Wilf’s and Nils’s cases with the span. Put Rosa’s, Edda’s and the child’s on the far tray.'],
  rings:['Work from the outside in.','The outer ring moves the middle one, and the middle moves the inner. The inner ring moves alone, so finish with it.','From reset: outer twice, middle once, inner three times.'],
@@ -58,7 +58,6 @@ export const tips={
 }
 export const links={ticket:['notice','train'],seats:['seating'],lamp:['codecard','flashes'],levers:['signalplan','ticket'],weights:['tally'],rings:[],name:['grandpa','seats']}
 export const related={ticket:'notice',seats:'seating',lamp:'codecard',levers:'signalplan',weights:'tally',name:'grandpa'}
-export const actions={ticket:'Punch the ticket',seats:'Help them settle',lamp:'Answer the light',levers:'Work the levers',weights:'Load the scale',rings:'Turn the rings',name:'Set the letters',grandpa:'Talk',seating:'Read',notice:'Read'}
 export const objectives={ticket:'Punch your ticket',seats:'Settle the passengers',lamp:'Answer the light on the line',levers:'Set the levers',weights:'Balance the bridge',rings:'Line up the turntable',name:'Name the engine'}
 export const lookFor={notice:'Read the station notice',seating:'Find the conductor’s clipboard',codecard:'Find the lamp code',signalplan:'Read the signalman’s orders',tally:'Read the chalk on the scale',grandpa:'Talk to the driver'}
 export const locations={ticket:STATION,seats:CARRIAGE,lamp:CARRIAGE,levers:BOX,weights:BRIDGE,rings:BRIDGE,name:BRIDGE}
@@ -140,7 +139,7 @@ export function build(k){
   const w=group(carriage,0,0,z,face)
   box(w,0x23595a,0,.72,0,8.9,1.36,.12);box(w,C.teal,0,3.1,0,8.9,.6,.12);box(w,C.wood,0,1.43,.06,8.9,.1,.16);box(w,C.gold,0,2.82,.05,8.9,.05,.12);box(w,C.wood,0,3.42,.02,9,.14,.22)
   for(let i=0;i<6;i++)box(w,C.teal,(i-2.5)*1.66,2.12,0,.34,1.4,.12)
-  for(let i=0;i<5;i++){const m=mesh(w,new T.PlaneGeometry(1.34,1.36),view,(i-2)*1.66,2.12,.01);if(seats){box(w,C.gold,(i-2)*1.66,3.1,.07,.5,.44,.03);plate(w,String(i+1),(i-2)*1.66,3.1,.09,.43,.37)}m.name=''}
+  for(let i=0;i<5;i++){const m=mesh(w,new T.PlaneGeometry(1.34,1.36),view,(i-2)*1.66,2.12,.01);if(seats){box(w,C.gold,(i-2)*1.66,3.1,.07,.5,.44,.03);plate(w,String(i+1),(i-2)*1.66,3.1,.09,.43,.37).userData.as=()=>'part/seats/tile'+i}m.name=''}
   return w
  }
  const far=wall(-2.1,0,true),near=wall(2.1,pi,false)
@@ -155,13 +154,15 @@ export function build(k){
  }
  fingerpost(station,-3.25,.33,2.55,[0,.75,-1]);fingerpost(bridge,-3.2,.12,-.35,[BOX,.75,-1])
  const bench5=group(carriage,0,0,-2.1,0,'seats'),seatParts=[],riders=[]
+ // Whoever sits in a seat answers for it, name plate and all.
+ let seated=[0,1,2,3,4]
  for(let i=0;i<5;i++){const g=parts(bench5,'seats',i,(i-2)*1.66,.6,.62);box(g,C.gold,0,-.22,.47,1.24,.41,.03);seatParts.push(keep(g));hits.push([g,0,.5,0,1.2,1.5,.5])}
  for(const [i,name] of passengers.entries()){
   const g=group(bench5,(i-2)*1.66,.6,.62,0)
   if(i<4)person(g,0,0,0,k.luggage[i],[C.navy,C.gold,null,C.dark][i],.95)
   else{box(g,k.luggage[4],0,.24,0,.62,.46,.3);box(g,C.gold,0,.25,.16,.12,.12,.03);box(g,C.cream,.05,.52,.02,.3,.2,.02).rotation.z=.2}
   if(i===2)ball(g,0xe8e2da,0,1.06,-.05,.23,.2,.2)
-  const tag=plate(g,name.toUpperCase(),0,-.22,.49,1.17,.34);tag.name='';riders.push(keep(g))
+  plate(g,name.toUpperCase(),0,-.22,.49,1.17,.34);g.userData.as=()=>'part/seats/tile'+seated.indexOf(i);riders.push(keep(g))
  }
  const clip=group(carriage,3.95,0,.55,-.5,'seating');cyl(clip,C.gold,0,.6,0,.04,1.2,.16,10);const clipTop=group(clip,0,1.3,0);clipTop.rotation.x=-.35;board(clipTop,0,0,0,.62,.8,c=>written(c,'SEATS'))
  const cardFace=group(carriage,-4.1,0,.2,.75,'codecard');cyl(cardFace,C.gold,0,.6,0,.04,1.2,.16,10);board(cardFace,0,1.5,0,.84,.7,c=>{fill(c,'#f6e9cb');label(c,'LAMP CODE',50,13,10,'#8a5a31');[...letters].forEach((l,i)=>{const x=i%2?56:10,y=34+(i>>1)*18;label(c,l,x+4,y,13,'#a2402c');[...morse[l]].reduce((o,s)=>{s==='.'?dot(c,x+o+2,y,2.6,'#193b46'):line(c,'#193b46',4.6,x+o,y,x+o+7,y);return o+(s==='.'?7:10)},15)})})
@@ -280,8 +281,13 @@ export function build(k){
  // ── Machines in motion ────────────────────────────────────────────
  let watch=0,beepOn=false,down=-Infinity,cross=0
  const slot=(tray,i,a)=>{const n=a.slice(0,i).filter(t=>t===tray).length;return tray?[(n%2?.29:-.29),(tray===1?.31:.05)+(n>>1)*.34]:[(i-2)*.74,0]}
+ // What a finger can do besides tapping.
+ const drags={
+  seats:{carry:i=>riders[seated[i]]},lamp:{roll:8},name:{roll:8},rings:{turn:()=>[table,0,.15,0],steps:6},
+  weights:{carry:i=>bags[i],places:[[scale,0,.2,.62],[trays[0],0,.25,0],[trays[1],0,.25,0]],at:(a,i)=>a[i]}
+ }
  return {
-  spots,targets,machines,gates,
+  spots,targets,machines,gates,drags,
   start(id){if(id==='lamp'){watch=performance.now()+700;beepOn=false}},
   setCross(v){cross=v},
   busy:(view,D)=>view==='lamp'&&!D.lamp,
@@ -313,7 +319,7 @@ export function build(k){
    if(room===CARRIAGE){
     far.visible=bench5.visible=Math.cos(az)>-.02;near.visible=!far.visible
     repeater.visible=!['seats','codecard'].includes(focus);cardFace.visible=focus!=='seats'&&focus!=='lamp';clip.visible=focus!=='seats'
-    const a=P('seats');a.forEach((who,i)=>{const g=riders[who];g.position.x=ease(g.position.x,(i-2)*1.66);g.position.y=ease(g.position.y,open==='seats'&&pick===i?.78:.6)})
+    const a=seated=P('seats');a.forEach((who,i)=>{const g=riders[who];g.position.x=ease(g.position.x,(i-2)*1.66);g.position.y=ease(g.position.y,open==='seats'&&pick===i?.78:.6)})
     const w=P('lamp');lampWheels.forEach((m,i)=>m.material=faces[w[i]+1])
     let lit=!!D.lamp
     if(open==='lamp'&&!D.lamp){

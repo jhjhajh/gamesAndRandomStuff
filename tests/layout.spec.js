@@ -7,7 +7,7 @@ const sizes={
   'laptop 1440×900':[1440,900],'laptop 1280×720':[1280,720],'tablet 820×1180':[820,1180],
   'phone 390×844':[390,844],'small phone 360×640':[360,640],'phone sideways 844×390':[844,390]
 }
-const parts=['#brand','h1','#tracker','nav','footer','#action','#message','.bar','#lidToggle','#zoomBar']
+const parts=['#brand','h1','#tracker','nav','footer','#note','#message','.bar']
 
 async function problems(page){
   return page.evaluate(parts=>{
@@ -37,15 +37,18 @@ for(const [name,[width,height]] of Object.entries(sizes)){
     await page.setViewportSize({width,height})
     const g=driver(page,info)
     const check=async mode=>expect(await problems(page),mode+' at '+name).toEqual([])
-    await seed(page,{room:1,done:{mail:true,enter:true},notes:{rear:['',''],address:['',''],chair:['','']},items:['Reel']})
+    await seed(page,{room:5,done:{mail:true,enter:true,photos:true,pipes:true},items:['Reel','Winder']})
     await page.goto(baseURL);await g.idle()
     await check('room')
-    await g.press('Wall clock');await check('close look')
-    await g.press('Back');await g.press('Family album')
+    await g.press('Pillow');await check('close look')
+    // The empty socket is mentioned as the box opens, so paper, message and bag are all up at once.
+    await g.press('Back');await g.press('Music box')
     await expect(g.status()).toBeVisible();await check('puzzle with message')
-    await g.press('Journal');await check('journal');await g.press('Continue')
+    await g.press('Clue book');await check('puzzle with its paper folded')
+    await g.press('Clue book')
     await g.press('Menu');await check('menu');await g.press('Continue')
     await g.press('Back')
+    await g.press('Clue book');await check('clue book');await g.press('Close')
     await g.press('Hint');await check('hint');await g.press('Keep looking')
   })
 }
@@ -89,8 +92,10 @@ test('no accessibility violations in the room, a puzzle and every panel',async({
   await audit('room')
   await g.open('Family album')
   await audit('puzzle')
-  await g.press('Journal');await audit('journal panel')
-  await page.keyboard.press('Escape');await g.press('Hint');await audit('hint panel')
+  await g.press('Hint');await audit('hint panel')
+  await page.keyboard.press('Escape');await g.press('Back')
+  await g.press('Wall clock');await audit('a clue laid beside its object')
+  await g.press('Back');await g.press('Clue book');await audit('clue book')
   await page.keyboard.press('Escape');await g.press('Menu');await audit('menu')
   await g.press('Controls');await audit('controls panel')
   await page.keyboard.press('Escape');await g.press('Menu');await g.press('Chapter progress');await audit('progress panel')

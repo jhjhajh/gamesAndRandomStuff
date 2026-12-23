@@ -5,7 +5,7 @@ const upTo=(...more)=>Object.fromEntries([...chapterOne,'register','dial',...mor
 
 test('Chapters II and III, from the station to the last page',async({page,baseURL},info)=>{
   const g=driver(page,info),title=page.locator('dialog h2')
-  const read=async(name,close='Close')=>{await g.open(name);await expect(page.locator('dialog')).toBeVisible();await g.press(close);await g.press('Back')}
+  const {read}=g
   const start=async name=>{await g.open(name);expect((await g.where()).view).not.toBe('')}
   const solved=async(n,text)=>{await expect(page.locator('#message.reward')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n.replace('/',' of ')));await g.idle()}
   const walk=async room=>{await g.press(room);await expect(page.locator('h1')).toHaveText(room)}
@@ -20,9 +20,9 @@ test('Chapters II and III, from the station to the last page',async({page,baseUR
   await walk('Carriage');await read('Clipboard')
   await start('Passengers');await g.tiles(...S.seats);await solved('2/4','Everyone is settled')
   await read('Lamp code');await start('Signal repeater')
-  // The journal writes the flashes down once the whole message has played.
-  await expect(g.status()).toContainText('flashes written down',{timeout:30000})
-  await g.press('Journal');await expect(page.locator('dialog .missing10')).toHaveCount(0);await g.press('Continue')
+  // The flashes are written down once the whole message has played, and join the paper beside it.
+  await expect(g.note).toContainText('The light on the line',{timeout:30000})
+  await expect(g.note.locator('.missing10')).toHaveCount(0)
   await g.tiles(...S.lamp);await solved('3/4','Message answered')
 
   await walk('Signal box');await read('Signal plan');await read('Logbook')
@@ -62,19 +62,17 @@ test('guidance waits until it is asked for',async({page,baseURL},info)=>{
   await expect(page.locator('#tracker')).toContainText('Check the stove')
   await expect(g.button('Stove')).toHaveAttribute('data-important','true')
   // Once that step is done the game goes quiet again.
-  await g.open('Stove');await g.press('Close');await g.press('Back')
+  await g.read('Stove')
   await expect(page.locator('#destinations [data-important=true]')).toHaveCount(0)
 })
 
-test('story pages are kept in the journal',async({page,baseURL},info)=>{
+test('story pages are kept in the clue book',async({page,baseURL},info)=>{
   const g=driver(page,info)
   await seed(page,{room:4,done:{mail:true,enter:true}})
   await page.goto(baseURL);await g.idle()
-  await g.open('Bookshelf')
-  await expect(page.locator('dialog')).toContainText('Story page 1 of 8')
-  await g.press('Close');await g.press('Back')
+  await g.read('Bookshelf','Story page 1 of 8')
   await page.reload();await g.idle()
-  await g.press('Journal');await g.press('Story pages 1 of 8')
+  await g.press('Clue book');await g.press('Story pages 1 of 8')
   await expect(page.locator('dialog')).toContainText('Maintenance log')
 })
 
