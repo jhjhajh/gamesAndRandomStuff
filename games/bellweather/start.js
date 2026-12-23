@@ -1,0 +1,4 @@
+// Signs and labels in the world are drawn once, so the typeface has to be ready first.
+const ready=document.fonts?.load('600 20px Fraunces','WREN 17')
+const late=new Promise(done=>setTimeout(done,1500))
+Promise.race([ready,late]).catch(()=>{}).then(()=>import('./game.js'))

@@ -1,8 +1,8 @@
 // Things more than one chapter builds: people, plates, boards, lamps and letter
 // wheels. `kit` holds the drawing helpers from game.js.
 export function props(kit){
- const {T,group,box,cyl,ball,art,paint,fill,label,line,mesh,parts,c:C}=kit
- const plate=(p,s,x,y,z,w,h,flat=false,ink='#ffdf92',bg='#193b46')=>art(p,x,y,z,w,h,c=>{fill(c,bg);c.translate(50,54);c.scale(Math.min(1,h/w),1);label(c,s,0,0,Math.min(66,158*Math.max(1,w/h)/s.length),ink)},flat)
+ const {T,group,box,cyl,ball,art,paint,fill,label,caption,line,mesh,parts,c:C}=kit
+ const plate=(p,s,x,y,z,w,h,flat=false,ink='#ffdf92',bg='#193b46')=>art(p,x,y,z,w,h,c=>{fill(c,bg);caption(c,s,w,h,ink)},flat)
  const board=(p,x,y,z,w,h,f)=>{box(p,C.wood,x,y,z,w+.14,h+.14,.08);return art(p,x,y,z+.05,w,h,f)}
  const written=(c,title,n=6)=>{fill(c,'#f6e9cb');label(c,title,50,14,11,'#8a5a31');for(let j=0;j<n;j++)line(c,'#6b5544',1.5,12,28+j*11,88-(j*17)%26,28+j*11)}
  function person(p,x,y,z,coat,hat,s=1){

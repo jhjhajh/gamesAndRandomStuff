@@ -30,7 +30,12 @@ function art(p,x,y,z,w,h,f,flat=false,round=false){let m=mesh(p,round?new T.Circ
 function fill(c,color){c.fillStyle=color;c.fillRect(0,0,100,100)}
 function dot(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,pi*2);c.fill()}
 function line(c,color,w,...xy){c.strokeStyle=color;c.lineWidth=w;c.beginPath();for(let i=0;i<xy.length;i+=2)c.lineTo(xy[i],xy[i+1]);c.stroke()}
-function label(c,s,x,y,n,color='#38291e'){c.fillStyle=color;c.font='bold '+n+'px serif';c.fillText(s,x,y)}
+function label(c,s,x,y,n,color='#38291e'){c.fillStyle=color;c.font='600 '+n+'px Fraunces,Georgia,serif';c.fillText(s,x,y)}
+// Lettering for a sign of a given shape: never stretched, and shrunk to fit.
+function caption(c,s,w,h,color,most=66){
+ c.save();c.translate(50,53);c.scale(Math.min(1,h/w),Math.min(1,w/h));c.font='600 100px Fraunces,Georgia,serif'
+ label(c,s,0,0,Math.min(most,88*Math.max(1,w/h)/c.measureText(s).width*100),color);c.restore()
+}
 let storage;try{storage=window.localStorage;storage.getItem("quiet")}catch{storage={getItem(){},setItem(){},removeItem(){}}}
 function save(){storage.setItem('bellweather-1',JSON.stringify(state))}
 const floor=group()
@@ -380,9 +385,9 @@ if(!state.physical){
 const rooms=['Front garden','Entrance hall','Living room','Kitchen','Study','Bedroom','Attic','Workshop','Clock tower',...J.rooms.map(r=>r.name)],outside=()=>!state.room,info=(i=state.room)=>J.rooms[i-FIRST],open=()=>outside()||!!info()?.open
 const zones=rooms.map(()=>group()),board=group(scene,0,7,0),moving=[]
 const [garden,hall,living,kitchen,study,bedroom,attic,shop]=zones
-function sign(p,id,x,y,z,s,w=1.65,a=0){
- let g=group(p,x,y,z,a,id);box(g,gold,0,0,0,w,.58,.1)
- art(g,0,0,.057,w-.07,.5,c=>{fill(c,'#163e50');c.translate(50,50);c.scale(.5/(w-.07),1);label(c,s,0,2,Math.min(59,264*w/s.length),'#ffe3ab')})
+function sign(p,id,x,y,z,s,w=1.65,a=0,h=.58){
+ let g=group(p,x,y,z,a,id);box(g,gold,0,0,0,w,h,.1)
+ art(g,0,0,.057,w-.07,h-.07,c=>{fill(c,'#163e50');caption(c,s,w-.07,h-.07,'#ffe3ab')})
  return g
 }
 function cottage(p,x,y,z,s,id){
@@ -425,7 +430,7 @@ for(let x of [-3.28,3.13]){
 const catches=[],frames=[],ringer=[]
 let mail=group(garden,1.33,.25,2.76,.33,'mail')
 box(mail,wood,0,.78,0,.22,1.56,.23);box(mail,0xd73e2c,0,1.64,0,1.16,.94,.86)
-disk(mail,0xd73e2c,0,2,0,.58,.86);box(mail,navy,0,1.97,.44,.88,.12,.04);sign(mail,'mail',0,2.247,.47,'POST',.68).scale.y=.429
+disk(mail,0xd73e2c,0,2,0,.58,.86);box(mail,navy,0,1.97,.44,.88,.12,.04);sign(mail,'mail',0,2.247,.47,'POST',.68,0,.26)
 for(let i=0;i<4;i++){
  const g=group(mail,(i-1.5)*.267,1.57,.465,0,'catch'+i)
  box(g,gold,0,0,0,.253,.43,.052)
@@ -1305,7 +1310,7 @@ const faces=Array.from({length:6},(_,i)=>{
  const ctx=c.getContext('2d')
  ctx.fillStyle='#102837';ctx.fillRect(0,0,96,128)
  ctx.fillStyle=i?'#ffe29c':'#68868c'
- if(i){ctx.font='bold 100px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i,48,56)}
+ if(i){ctx.font='600 100px Fraunces,Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i,48,56)}
  else ctx.fillRect(26,81,44,7)
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
  return new T.MeshBasicMaterial({map})
@@ -1335,7 +1340,7 @@ function showDigits(strip,input,count){
 }
 const parts=(parent,id,n,x,y,z)=>group(parent,x,y,z,0,'part/'+id+'/'+(typeof n==='number'?'tile'+n:n))
 function nameplate(parent,str,x,y,z,w,h,flat=false){
- return art(parent,x,y,z,w,h,c=>{fill(c,'#193b46');label(c,str,50,53,Math.min(65,146/str.length),'#ffdf92')},flat)
+ return art(parent,x,y,z,w,h,c=>{fill(c,'#193b46');caption(c,str,w,h,'#ffdf92')},flat)
 }
 const leaves=[],pipes=[],facets=[],railStops=[],keys=[],pulls=[],townLights=[],spools=[],pinsFilm=[],strips=[],sockets={}
 function socket(parent,id,item,x,y,z,r){
@@ -1751,7 +1756,7 @@ let trainHere=D.name||D.dial&&!D.ticket?5.4:null,lightWave=null
 const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
 const mat=c=>{if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return mats.get(c)}
 const tints={navy,blue,wood,oak,dark,gold,light,cream,teal,red:0xb94024,steel:0x9aa7ad,dim:0x5a4a2c}
-const tools={T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,car:carriageCar,cliff,c:tints,left,right,floor}
+const tools={T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriageCar,cliff,c:tints,left,right,floor}
 Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
 // A chapter's scenery is built the first time someone walks into it.
 const built=[],here=()=>built[info()?.module]

@@ -7,7 +7,8 @@ mkdirSync('dist',{recursive:true})
 for (const game of games){
   const dir='games/'+game.slug+'/'
   const read=file=>readFileSync(dir+file,'utf8')
-  const {outputFiles}=await build({entryPoints:[dir+'game.js'],bundle:true,minify:true,write:false,format:'iife',target:'es2020'})
+  const [tag,entry]=read('index.html').match(/<script type="module" src="([\w-]+\.js)"><\/script>/)
+  const {outputFiles}=await build({entryPoints:[dir+entry],bundle:true,minify:true,write:false,format:'iife',target:'es2020'})
   const code=gzipSync(outputFiles[0].contents,{level:9}).toString('base64')
   const loader=`(async()=>{try{
     const data=Uint8Array.from(atob('${code}'),c=>c.charCodeAt(0))
@@ -19,7 +20,7 @@ for (const game of games){
   }catch(e){document.body.append('Please open in a modern browser with gzip support.');console.error(e)}})()`
   let html=read('index.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')
     .replace(/url\(([^()]+\.(webp|woff2))\)/g,(_,name,ext)=>'url(data:'+(ext==='webp'?'image/webp':'font/woff2')+';base64,'+readFileSync(dir+name).toString('base64')+')')
-    .replace('<script type="module" src="game.js"></script>',()=>'<script>'+loader+'</script>')
+    .replace(tag,()=>'<script>'+loader+'</script>')
   assert(html.includes(code)&&!/<(?:script|link|img) [^>]*(?:src|href)=/.test(html))
   for(const f of game.licenses||[])html+='\n<!--'+read(f).replaceAll('--','—')+'-->'
   writeFileSync('dist/'+game.slug+'.html',html)
