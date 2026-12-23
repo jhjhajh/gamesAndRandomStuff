@@ -30,7 +30,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await expect(title).toContainText('Low Water')
   await expect(page.locator('dialog')).toContainText('three of his own anchors');await turn('Continue')
   await turn('Go down to the sand')
-  await g.capture('Harbour');expect(await mended()).toEqual({})
+  await g.capture('Harbour');await expect.poll(mended).toEqual({})
   // The way up the Hill is there to see, and shut.
   await g.press('The light, locked')
   await expect(g.status()).toContainText('until the boat is afloat')
@@ -58,7 +58,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   expect((await g.save()).done.buoys).toBeUndefined()
   await g.press('Reset');expect((await pieces(g,'buoys')).every(v=>v===0)).toBe(true)
   await g.tiles(...S.buoys);await solved(1,'The rocks are marked')
-  expect(await mended()).toEqual({'buoy lamp':7});await why('Channel','no stake touches')
+  await expect.poll(mended).toEqual({'buoy lamp':7});await why('Channel','no stake touches')
 
   await says('Nils','very thorough')
   await start('Moorings','ropes')
@@ -70,7 +70,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   // The next puzzle is up the Hill, and nobody has to go there yet.
   await expect(page.locator('dialog')).toContainText('He must have done them in the dark');await expect(g.button('Go up to the light')).toBeVisible();await turn('Stay a while')
   await expect(page.locator('h1')).toHaveText('The harbour')
-  expect(await mended()).toEqual({'buoy lamp':7,'cabin light':1,'mooring rope':1});await why('Moorings','only one order')
+  await expect.poll(mended).toEqual({'buoy lamp':7,'cabin light':1,'mooring rope':1});await why('Moorings','only one order')
   // He has tied her to the bollard himself, and he is not proud of it.
   if(info.project.name==='laptop'){await g.at(...await page.evaluate(()=>window.bellweather.point('buoys',2.6,1.28,-2.6)));await expect(g.status()).toContainText('mostly knot');await g.idle()}
   await g.read('Buffer stop','Due for inspection, Friday')
@@ -80,7 +80,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await g.press('The light')
   await expect(title).toContainText('The light');await turn('Sit down')
   await expect(page.locator('h1')).toHaveText('The light')
-  await g.capture('Dome');expect(await mended()).toEqual({})
+  await g.capture('Dome');await expect.poll(mended).toEqual({})
   await says('Edda','the old chart is no use')
   // Edda has not found north yet, so the lamp can wait.
   await g.read('Harbour lamp','North first')
@@ -98,7 +98,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await g.tiles(7);expect(await pieces(g,'stars')).toEqual([6])
   await g.press('Reset')
   await g.tiles(...S.stars);await solved(3,'North is found')
-  expect(await mended()).toEqual({'star chart':1,'open roof':1});await why('Star chart','end at the other')
+  await expect.poll(mended).toEqual({'star chart':1,'open roof':1});await why('Star chart','end at the other')
 
   await says('Edda','a storm, three hundred and sixty-five times')
   await g.read('Diary','seventy-six years')
@@ -125,7 +125,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await expect(title).toContainText('End of Chapter V');await expect(page.locator('dialog')).toContainText('unopened')
   await expect(g.button('Climb the tower')).toBeVisible();await turn('Stay a while')
   await expect(page.locator('h1')).toHaveText('The harbour')
-  await g.capture('The Friday boat');expect(await mended()).toEqual({'buoy lamp':7,'cabin light':1,'mooring rope':1,'Friday boat':1,passengers:1})
+  await g.capture('The Friday boat');await expect.poll(mended).toEqual({'buoy lamp':7,'cabin light':1,'mooring rope':1,'Friday boat':1,passengers:1})
   for(const [who,...lines] of [['Rosa','The letter can wait','enough socks'],['Ines','button my coat','asking for my ticket'],['Otto','your crab','a cold'],['Nils','look at the knots','what the rocks are for']])for(const text of lines)await says(who,text)
 
   // It is all still there after a reload. The ones with a key have gone up the tower, and the way back to town is open.
@@ -133,7 +133,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   expect((await g.save()).done).toMatchObject({buoys:true,ropes:true,stars:true,shadow:true})
   await says('Ines','gone up the tower');await says('Otto','the fog go')
   await g.press('The light');await expect(page.locator('h1')).toHaveText('The light')
-  expect(await mended()).toEqual({'star chart':1,'open roof':1,'harbour light':1});await why('Harbour lamp','so they come first')
+  await expect.poll(mended).toEqual({'star chart':1,'open roof':1,'harbour light':1});await why('Harbour lamp','so they come first')
   await g.press('The harbour');await expect(page.locator('h1')).toHaveText('The harbour')
   await g.press('Post office');await expect(page.locator('h1')).toHaveText('Post office')
 })
@@ -150,9 +150,9 @@ test('nobody is in two places',async({page,baseURL},info)=>{
   const who=()=>page.evaluate(()=>window.bellweather.who())
   await jump(page,g,{...save(DOME,'drum'),done:Object.fromEntries(order.map(k=>[k,true]))})
   await g.press('Harbour lamp');await g.press('Read it again')
-  await expect(title).toHaveText('The one who counts things');await g.capture('Read again');expect(await who()).toEqual(['Edda'])
+  await expect(title).toHaveText('The one who counts things');await g.capture('Read again');await expect.poll(who).toEqual(['Edda'])
   await g.press('Continue');await g.press('Turn the light')
-  await expect(title).toHaveText('The Friday boat');expect(await who()).toEqual(['Ines','Nils','Otto','Rosa'])
+  await expect(title).toHaveText('The Friday boat');await expect.poll(who).toEqual(['Ines','Nils','Otto','Rosa'])
   for(const b of ['Continue','Continue','Continue','Stay a while'])await g.press(b)
   await expect(page.locator('dialog')).toBeHidden();expect(await about()).toEqual(['Ines','Nils','Otto','Rosa'])
 })
@@ -178,14 +178,14 @@ test('the buoys and the ropes can be moved by hand',async({page,baseURL},info)=>
   await page.goto(baseURL);await g.idle();await g.open('Channel')
   const on=async()=>(await pieces(g,'buoys')).flatMap((v,i)=>v?[i]:[])
   // Buoys go from the plank to a square, from there to another, and back to the plank.
-  await g.drag('tile25','tile0');expect(await on()).toEqual([0])
-  await g.drag('tile0','tile5');expect(await on()).toEqual([5])
+  await g.drag('tile25','tile0');await expect.poll(()=>on()).toEqual([0])
+  await g.drag('tile0','tile5');await expect.poll(()=>on()).toEqual([5])
   // A stake or another buoy is in the way, and so is thin air.
   await g.drag('tile26','tile6');await g.drag('tile5','tile'+Object.keys(stakes)[0]);await g.drag('tile5','tile6')
-  expect(await on()).toEqual([5,6])
+  await expect.poll(()=>on()).toEqual([5,6])
   const [x]=await spot(page,'tile5');await g.drag('tile5',[x,66]);await g.tiles(5)
   expect((await pieces(g,'buoys'))[5],'a tap after a drag that came to nothing').toBe(2)
-  await g.tiles(5);await g.drag('tile6','tile27');expect(await on()).toEqual([])
+  await g.tiles(5);await g.drag('tile6','tile27');await expect.poll(()=>on()).toEqual([])
   // Six by tapping, and the last one left on the plank by hand.
   await g.tiles(...rocks.slice(1));await g.drag('tile31','tile'+rocks[0])
   await expect(page.locator('#note .prize')).toContainText('The rocks are marked')

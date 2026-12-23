@@ -2663,14 +2663,19 @@ if(window.__BW_TEST__)window.bellweather={
  },
  // Everything a tap could land on right now, with a point that reaches it, clear of its neighbours if there is one.
  reach:touch=>{
-  const found=new Map,clean=new Set,p=new V
+  const found=new Map,clean=new Set,p=new V,free=(x,y)=>[canvas,null].includes(document.elementFromPoint(x,y))
+  // A phone hands a tap right beside a button to the button.
+  const good=(key,x,y)=>pointed(x,y,touch)===key&&(!touch||[-13,13].every(d=>free(x+d,y+d)&&free(x+d,y-d)))&&!!clean.add(key)
   for(const m of pickable){
    if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
    m.geometry.boundingBox.getCenter(p).applyMatrix4(m.matrixWorld).project(cam)
    const x=(1+p.x)*w/2,y=(1-p.y)*h/2;if(x<1||y<1||x>w-1||y>h-1||!free(x,y))continue
    const key=identify(x,y);if(!key||clean.has(key))continue
-   const good=pointed(x,y,touch)===key;if(good)clean.add(key)
-   if(good||!found.has(key))found.set(key,{key,x,y,is:real(key),acts:acts(key),says:speaks(key),aids:aids(key),leads:leads(key),own:!!(view||focus)&&own(key)})
+   if(good(key,x,y)||!found.has(key))found.set(key,{key,x,y,is:real(key),acts:acts(key),says:speaks(key),aids:aids(key),leads:leads(key),own:!!(view||focus)&&own(key)})
+  }
+  for(const f of found.values()){
+   const {key,x,y}=f
+   for(let n=0;!clean.has(key)&&n<64;n++){const r=14*(1+(n>>3)),a=n*pi/4,X=x+r*cos(a),Y=y+r*sin(a);if(X>1&&Y>1&&X<w-1&&Y<h-1&&good(key,X,Y))Object.assign(f,{x:X,y:Y})}
   }
   return [...found.values()]
  }

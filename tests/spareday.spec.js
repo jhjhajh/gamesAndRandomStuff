@@ -51,7 +51,7 @@ test('Chapter VI, from the keeper’s hatch to the open cabinet',async({page,bas
   await expect(title).toContainText('The Spare Day');await expect(panel).toContainText('it is not Sunday');await g.press('Ask what it says')
   await expect(title).toHaveText('The woman who is usually right');await expect(panel).toContainText('One of you will say no');await g.press('Read on')
   await expect(title).toHaveText('About Ines');await expect(panel).toContainText('I was going to say no');await g.press('Look for the day')
-  await g.capture('The clockworks');expect(await g.marks()).toEqual({})
+  await g.capture('The clockworks');await expect.poll(g.marks).toEqual({})
   await g.press('The square, locked');await expect(g.status()).toContainText('You have only just come up')
   await expect(page.locator('h1')).toHaveText('The clockworks')
   await g.press('Wilf');await expect(g.status()).toContainText('empty stomach')
@@ -68,7 +68,7 @@ test('Chapter VI, from the keeper’s hatch to the open cabinet',async({page,bas
   await g.tiles(...S.drum)
   await g.about('lowering','All four of them are going through their pockets','Look at the cabinet')
   expect((await g.where()).view,'straight to the cabinet').toBe('keys');await expect(page.locator('#tracker')).toHaveAttribute('aria-label',/1 of 4/);await g.press('Back')
-  expect((await g.marks()).chain,'the cabinet hangs lower').toBeGreaterThan(5)
+  await expect.poll(async()=>(await g.marks()).chain,'the cabinet hangs lower').toBeGreaterThan(5)
 
   // The cabinet has come down. Four friends each say one thing, out loud and in the clue book.
   await g.press('Rosa');await expect(g.status()).toContainText('I’ll go last')
@@ -89,12 +89,12 @@ test('Chapter VI, from the keeper’s hatch to the open cabinet',async({page,bas
   await g.tiles(...S.keys)
   await expect(title).toHaveText('The spare day');await expect(panel).toContainText('far too much bread');await g.press('Go down to the square')
   await expect(page.locator('h1')).toHaveText('The square')
-  await g.walk('The clockworks');expect(await g.marks()).toMatchObject({'open cabinet':1})
+  await g.walk('The clockworks');await expect.poll(g.marks).toMatchObject({'open cabinet':1})
 })
 
 test('Chapter VI, from the empty square to the last page',async({page,baseURL},info)=>{
   const g=await play(page,baseURL,info,save(SQUARE,'lanterns')),{title,panel}=g
-  await g.capture('The square');expect(await g.marks()).toEqual({})
+  await g.capture('The square');await expect.poll(g.marks).toEqual({})
   await askClock(g,page,'since Saturday night')
 
   // The calendar has something to say, and it keeps it until there is light to eat by.
@@ -108,7 +108,7 @@ test('Chapter VI, from the empty square to the last page',async({page,baseURL},i
   await g.press('Reset')
   await g.tiles(...S.lanterns);await g.solved(3,'Every lamp is lit')
   await expect(page.locator('body')).toHaveClass(/night/)
-  await g.capture('Night');expect(await g.marks()).toEqual({lanterns:12})
+  await g.capture('Night');await expect.poll(g.marks).toEqual({lanterns:12})
   await g.press('Close');await askClock(g,page,'Ten to seven')
 
   // Nobody can miss it now. After that it is only a calendar, and every day they have had already gets an answer.
@@ -127,26 +127,26 @@ test('Chapter VI, from the empty square to the last page',async({page,baseURL},i
   // Each page looks at what it is about. The two posts in front of the table step aside for it, with the strings they hold.
   // For the page about the chair the post on the corner goes as well.
   const left=(...gone)=>lanternAnswer.reduce((sum,n,k)=>sum+(spans[k].some(i=>gone.includes(i))?0:n),0)
-  await expect(title).toHaveText('Supper');await expect(panel).toContainText('nine hundred loaves');expect(await g.marks()).toEqual({lanterns:left(5,7),coat:1})
+  await expect(title).toHaveText('Supper');await expect(panel).toContainText('nine hundred loaves');await expect.poll(g.marks).toEqual({lanterns:left(5,7),coat:1})
   await g.beside('longtable',0,.6,0);await g.beside('calendar',.78,.8,.2);await g.beside('sqWilf',0,.9,0);await g.press('Sit down')
-  await expect(title).toHaveText('The empty chair');await expect(panel).toContainText('still cross with him');expect(await g.marks()).toEqual({lanterns:left(5,7,8),coat:1,plate:1})
+  await expect(title).toHaveText('The empty chair');await expect(panel).toContainText('still cross with him');await expect.poll(g.marks).toEqual({lanterns:left(5,7,8),coat:1,plate:1})
   await g.beside('emptychair',0,.7,0);await g.beside('sqRosa',0,.9,0);await g.beside('sqOtto',0,.9,0);await g.press('Look at the clock')
   await expect(title).toHaveText('Five past seven');await expect(panel).toContainText('Then somebody asks for the butter');await g.beside('calendar',-.36,3.09,0);await g.press('Pass the butter')
   await expect(title).toHaveText('The post');await expect(panel).toContainText('nobody remarks on it');await g.beside('longtable',0,.6,0);await g.press('Turn it over')
   await expect(panel).toContainText('Bring the bird.');await expect(panel).toContainText('The End')
   for(const name of ['longtable','emptychair','yourchair','sqRosa','sqWilf','sqNils','sqOtto'])await g.beside(name,0,.7,0)
-  await g.beside('calendar',-.36,3.09,0);expect((await g.marks()).lanterns).toBe(left(5,7))
+  await g.beside('calendar',-.36,3.09,0);await expect.poll(async()=>(await g.marks()).lanterns).toBe(left(5,7))
   await expect(panel).toContainText('You found 1 of '+pages+' story pages');await expect(panel).toContainText('You never asked for a hint.')
   await g.capture('The End')
   await g.press('Stay a while')
   await expect(page.locator('#tracker')).toContainText('The town has its days back')
-  expect(await g.marks(),'every string is back once the page is shut').toMatchObject({lanterns:12,coat:1,plate:1})
+  await expect.poll(g.marks,'every string is back once the page is shut').toMatchObject({lanterns:12,coat:1,plate:1})
 
   // It is all still there afterwards, and the player is free to walk about.
   await page.reload();await g.idle()
   await expect(page.locator('body')).toHaveClass(/night/)
   expect((await g.save()).done).toMatchObject({drum:true,keys:true,lanterns:true,calendar:true})
-  expect(await g.marks()).toMatchObject({lanterns:12,coat:1,plate:1})
+  await expect.poll(g.marks).toMatchObject({lanterns:12,coat:1,plate:1})
   await g.press('Rosa');await expect(g.status()).toContainText('given him a plate')
   await g.press('Wilf');await expect(g.status()).toContainText('asleep in his chair')
   await askClock(g,page,'the right time')
@@ -289,7 +289,7 @@ test('full motion: night comes down, and supper happens while it is being read a
   // Asked from inside the page, in the same moment that the words appear. A second later he has hung it up.
   const opening=await page.waitForFunction(()=>document.querySelector('dialog[open] h2')?.textContent==='Supper'&&window.bellweather.mended())
   expect(await opening.jsonValue(),'he still has his coat on').not.toHaveProperty('coat')
-  await expect.poll(async()=>(await g.marks()).coat,'the coat is hung up').toBe(1);expect(await g.marks()).not.toHaveProperty('plate')
+  await expect.poll(async()=>(await g.marks()).coat,'the coat is hung up').toBe(1);await expect.poll(g.marks).not.toHaveProperty('plate')
   await g.click(g.button('Sit down'));await expect(g.title).toHaveText('The empty chair')
   await expect.poll(async()=>(await g.marks()).plate,'the plate is put down').toBe(1)
   for(const [button,then] of [['Look at the clock','Five past seven'],['Pass the butter','The post']]){await g.click(g.button(button));await expect(g.title).toHaveText(then)}
