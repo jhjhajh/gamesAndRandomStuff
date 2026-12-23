@@ -45,12 +45,25 @@ Return `{spots, targets, machines, gates, operate, paint}` and optionally `start
 - `spots` `[object, id, x, y, z]` where the label sits.
 - `targets` `{id: [object, x, y, z, yaw, tilt, width]}` the close look.
 - `machines` `{puzzleId: [object, x, y, z, yaw, tilt, height, width]}` the puzzle view. The camera fits `height` between the buttons and `width` across the screen, whichever needs more room. Leave `width` out for something about square.
-- `gates` `[{parent, point:[x,y,z], from, to}]` doorways to other rooms.
+- `gates` `[{parent, point:[x,y,z], from, to, when}]` doorways to other rooms. `when(D)` is optional and says at which stage the way is open. The label is only a label: see the next section.
 - `operate(id, i, a, api)` applies tap `i` to the array `a`. Return true when solved, false when not, a string to refuse with a message. `api` has `tone(hz, seconds, delay, volume)`, `pick()` and `pick(i)` for the selected part (-1 for none), `tell(panels)`, `remember(key)`.
 - `paint(ease, now, s)` every drawn frame in this chapter's rooms. `s` has `room D view focus pieces pick az again()`. Call `ease(current, target)` for motion; it asks for more frames until it settles. **Do not ask for frames for ever**: the game draws only when something changes. Hide anything that would stand in front of a machine while `s.focus` is that machine.
 - `film(id)` returns `{time, draw(t)}` for a short scene before the panels. It is skipped with reduced motion, so `draw(1)` must leave everything in its final state.
 
 `pieces[id]` is the saved array. When `D[id]` is true, draw the solved state from the rules, because a save may not carry the pieces.
+
+## Finding things and getting about
+
+Nothing is marked on screen until the player asks for it, so the scene has to do the telling.
+
+- **Every way out needs something to tap.** Name a group `'to'+room` and a tap on it walks there: a door, a boat, a hatch, an arm on a signpost. Outdoors, `fingerpost(parent, x, y, z, [room, turn, side], …)` from `props.js` puts up a post with an arm for each room. An arm stays down until its room's `shown` puzzle is solved.
+- A way that opens or moves with the story: set `userData.own=true` on its group and push `{arm:group, to, when:D=>…}` to `k.ways`. The carriage gates in `journey.js` do this.
+- No walk may be one way. From any room the player can reach, they can reach the next puzzle and its clues. `tests/explore.spec.js` proves it at every stage.
+- Solid things stop a tap. Nothing can be tapped through furniture, so keep clues in the open from at least one side.
+- One tap on a puzzle opens it. One tap on a clue moves in close and a second one reads it. From either, a tap on anything else in sight goes there.
+- A locked door says so without saying where the key is.
+
+In a browser test, `g.press('Stove')` taps the object itself and turns the room to find it, `g.open('Stove')` also uses it, and `g.press('Back')` steps out to the room.
 
 ## Checks
 

@@ -140,11 +140,11 @@ export function furnish(k){
  plait(bedroom,1.15,1.15,3.5,3.5,['#f3e6c8','#8d6aa5','#f3e6c8','#5a8f8a','#f3e6c8','#d0705c'])
 
  // Attic: rough boards, roof timbers and everything nobody could throw away.
- const [,atticN,atticS,atticE]=walls(attic)
+ const [atticW,atticN,atticS,atticE]=walls(attic)
  each(7,i=>box(attic,[0x8d6242,0x9a6c49,0x855a3c][i%3],0,.05,(i-3)*1.195,8.34,.04,1.17))
  for(const wall of walls(attic))for(const j of [-1,1]){box(wall,C.dark,j*3.36,3.66,.2,1.75,.2,.24).rotation.z=-j*.86}
  trunk(atticN,-2.35,0,.72,2.2,1,1.1,C.teal);trunk(atticN,-2.55,1,.7,1.5,.62,.86,0x8a4a34,.1);cyl(atticN,linen,-2.6,1.8,.7,.4,.36,.4,18);cyl(atticN,C.red,-2.6,1.99,.7,.43,.07,.43,18)
- const kite=group(atticN,-.65,2.62,.2);kite.rotation.z=.32
+ const kite=group(atticW,2.55,2.75,.2);kite.rotation.z=.32
  const cloth=cyl(kite,C.red,0,.12,0,.66,.03,.66,4);cloth.rotation.x=pi/2;cloth.scale.z=1.3
  rod(kite,C.oak,[0,-.74,.03],[0,.98,.03],.022);rod(kite,C.oak,[-.64,.12,.03],[.64,.12,.03],.022);each(4,i=>{const x=.12*sin(i*1.5),y=-.95-i*.24;box(kite,i%2?C.gold:linen,x,y,.02,.24,.1,.02).rotation.z=i%2?.5:-.5})
  // The rocking horse.
