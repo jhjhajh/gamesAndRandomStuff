@@ -99,9 +99,25 @@ test('whoever comes into a room can be seen',async({page,baseURL},info)=>{
   const ways=await page.evaluate(()=>window.bellweather.doors()),hidden=[];expect(ways.length).toBeGreaterThan(20)
   for(const [from,to] of ways){
     await page.evaluate(([a,b])=>{window.bellweather.visit(a);window.bellweather.visit(b)},[from,to]);await g.idle()
-    if(!await page.evaluate(()=>window.bellweather.plain()))hidden.push(from+' to '+to)
+    // Stepping aside to be seen must not lead out by the same door again.
+    if((await g.where()).room!==to)hidden.push(from+' to '+to+' and out again')
+    else if(!await page.evaluate(()=>window.bellweather.plain()))hidden.push(from+' to '+to)
   }
   expect(hidden).toEqual([])
+})
+
+test('a tap on something in another place arrives in that place first',async({page,baseURL},info)=>{
+  const g=driver(page,info),done=Object.fromEntries([...chapterOne,'register','dial',...J.ids.slice(0,J.ids.indexOf('buoys'))].map(id=>[id,true])),title=page.locator('dialog h2')
+  await seed(page,{room:14,done,dusk:true,seen:{14:true}});await page.goto(baseURL);await g.idle()
+  // The stakes in the channel can be seen from the meadow this side of the railway.
+  await stand(page,10,-48,1.5,.5);await g.idle();expect((await g.where()).room).toBe(14)
+  const {x,y}=await page.evaluate(()=>window.bellweather.find('Channel'))
+  await (info.project.name==='phone'?page.touchscreen.tap(x,y):page.mouse.click(x,y))
+  // The chapter opens with its story. The puzzle waits for the end of it, and then it works.
+  await expect(title).toContainText('Low Water');await expect(page.locator('h1')).toHaveText('The harbour')
+  await g.press('Continue');expect((await g.where()).view).toBe('');await g.press('Go down to the sand')
+  await expect.poll(async()=>(await g.where()).view).toBe('buoys');await g.idle()
+  const before=(await g.save()).pieces.buoys;await g.tiles(0);expect((await g.save()).pieces.buoys).not.toEqual(before)
 })
 
 test('without WebGL 2 the page says so',async({page,baseURL})=>{

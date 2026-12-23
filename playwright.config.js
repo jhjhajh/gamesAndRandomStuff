@@ -23,6 +23,6 @@ export default defineConfig({
     {name:'phone',testIgnore:'**/visual.spec.js',use:{viewport:{width:390,height:844},isMobile:browserName!=='firefox',hasTouch:true,deviceScaleFactor:2}},
     // Baselines come from this repo's Linux container; on CI (another Chromium build)
     // they only run when asked with VISUAL=1, in a step that may not fail the build.
-    ...(process.env.CI&&!process.env.VISUAL?[]:[{name:'visual',testMatch:'**/visual.spec.js',use:{viewport:{width:1280,height:800}}}])
+    ...(process.env.CI&&!process.env.VISUAL?[]:[{name:'visual',testMatch:'**/visual.spec.js',use:{viewport:{width:960,height:600}}}])
   ]
 })

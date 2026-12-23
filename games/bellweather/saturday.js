@@ -109,6 +109,8 @@ export const foundAt={soundings:HARBOUR,almanac:DOME,lights:DOME,wreck:HARBOUR,m
 export const useful={soundings:'The channel',almanac:'The star chart',lights:'The light'}
 export const solves={soundings:'buoys',almanac:'stars',lights:'shadow'}
 export const prizes={buoys:['The rocks are marked','Now the ropes on the slipway'],ropes:['The boat is afloat','Edda’s light is up the steps'],stars:['North is found','Now the lamp in the middle of the dome'],shadow:['The light is lit','Down at the harbour']}
+// What the boat says before anybody is there to ask about it.
+export const early={ropes:'A boat, lying on its side. The tide went out and left it there.'}
 export const names={buoys:'Channel',soundings:'Sounding notes',ropes:'Moorings',wreck:'Buffer stop',strokes:'Tally',stars:'Star chart',almanac:'Almanac',shadow:'Harbour lamp',lights:'Harbour lights',margins:'Diary',nilsPier:'Nils',eddaLight:'Edda',rosaQuay:'Rosa',inesQuay:'Ines',ottoQuay:'Otto'}
 export const motifs={
  buoys:'M16 26h16l5 12H11ZM20 26l2-12h4l2 12M24 14V7M5 42q5-4 10 0t10 0 10 0 8 0',soundings:'M9 7h30v34H9ZM9 18h30M9 30h30M19 7v34M29 7v34',

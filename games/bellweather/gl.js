@@ -499,6 +499,15 @@ in vec3 near,tint,lean;in vec2 st;out vec4 result;
 uniform vec3 eye,ink,glow,above,below,sunWay,sunInk;uniform float opacity,time,ease;uniform mat4 toShade,toWide;
 uniform vec4 lampAt[8],lampInk[8],mist,hole;uniform int lamps;
 uniform sampler2D map;uniform highp sampler2DShadow shade,wide;
+// How much of a surface is there. One that is in the way thins out: smoothly where every dot has several samples, otherwise dot by dot.
+float whole=1.;
+void thin(float s){float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+#ifdef SOFT
+s=s*1.25-grain*.25;
+#else
+s=s>grain?1.:0.;
+#endif
+if(s<=0.)discard;whole=min(whole,s);}
 ${lib}
 float sunny(vec3 at,vec3 n){
 vec3 q=(toShade*vec4(at+n*ease,1.)).xyz;vec2 e=abs(q.xy-.5);float edge=smoothstep(.44,.49,max(e.x,e.y)),s=0.;
@@ -512,7 +521,7 @@ return s;}
 void main(){
 vec3 at=near+eye;vec4 base=vec4(ink,opacity);float dim=1.;
 #ifndef FIRM
-if(hole.w>0.){vec2 h=(gl_FragCoord.xy-hole.xy)/hole.w;float d=max(dot(h,h),smoothstep(hole.z-.8,hole.z,length(near)));if(d<1.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=smoothstep(.55,1.,d))discard;}
+if(hole.w>0.){vec2 h=(gl_FragCoord.xy-hole.xy)/hole.w;float d=max(dot(h,h),smoothstep(hole.z-.8,hole.z,length(near)));if(d<1.)thin(smoothstep(.55,1.,d));}
 #endif
 #ifdef MAP
 #ifdef DOTS
@@ -549,7 +558,7 @@ base.rgb=mix(base.rgb,mist.rgb,f);
 #endif
 }
 #endif
-result=vec4(mix(pow(base.rgb,vec3(.41666))*1.055-.055,base.rgb*12.92,lessThanEqual(base.rgb,vec3(.0031308))),base.a);
+result=vec4(mix(pow(base.rgb,vec3(.41666))*1.055-.055,base.rgb*12.92,lessThanEqual(base.rgb,vec3(.0031308))),base.a*whole);
 }`
 const slots={position:0,uv:1,color:2,spot:3,grow:4,normal:5},units=['map','shade','wide']
 export class WebGLRenderer{
@@ -564,7 +573,7 @@ export class WebGLRenderer{
  }
  begin(){
   const {gl}=this;this.life=(this.life||0)+1;this.programs={};this.shades=[];this.fresh=true
-  this.sharp=gl.getExtension('EXT_texture_filter_anisotropic')
+  this.sharp=gl.getExtension('EXT_texture_filter_anisotropic');this.soft=gl.getParameter(gl.SAMPLES)>1
   gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0)
  }
  setSize(w,h){const c=this.domElement;if(c.width!==w)c.width=w;if(c.height!==h)c.height=h}
@@ -572,7 +581,7 @@ export class WebGLRenderer{
   const {gl}=this,on=[[g.attributes.spot,'MANY'],...depth?[]:[[m.lit,'LIT'],[m.map,'MAP'],[m.vertexColors&&g.attributes.color,'TINT'],[m.isDots,'DOTS'],[g.attributes.normal,'SMOOTH'],[this.wide,'WIDE'],[m.blending===AdditiveBlending,'ADD'],[m.look?.clear,'CLEAR'],[m.look?.firm,'FIRM']]].filter(v=>v[0]).map(v=>v[1])
   const key=on.join()+depth+(m.look?.name||'');let p=this.programs[key]
   if(!p){
-   const head='#version 300 es\nprecision highp float;\n'+on.map(d=>'#define '+d+'\n').join(''),id=gl.createProgram(),own=m.look||{}
+   const head='#version 300 es\nprecision highp float;\n'+(this.soft?'#define SOFT\n':'')+on.map(d=>'#define '+d+'\n').join(''),id=gl.createProgram(),own=m.look||{}
    for(const [type,text] of [[gl.VERTEX_SHADER,corner(own)],[gl.FRAGMENT_SHADER,depth?'void main(){}':surface(own)]]){const s=gl.createShader(type);gl.shaderSource(s,head+text);gl.compileShader(s);gl.attachShader(id,s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(s))}
    gl.linkProgram(id);p=this.programs[key]={id,at:{}}
    for(let i=gl.getProgramParameter(id,gl.ACTIVE_UNIFORMS);i--;){const {name}=gl.getActiveUniform(id,i);p.at[name]=gl.getUniformLocation(id,name)}
@@ -679,7 +688,7 @@ export class WebGLRenderer{
   gl.viewport(0,0,width,height);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   this.shades.forEach((s,i)=>{gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,s.map)});Object.values(this.sheets).forEach((t,i)=>this.bind(t,units.length+i))
   solid.sort((a,b)=>a.renderOrder-b.renderOrder||a.far-b.far);clear.sort((a,b)=>a.renderOrder-b.renderOrder||b.far-a.far||a.id-b.id)
-  let last;const begun=new Set
+  let last;const begun=new Set,holed=this.common.hole?.[3]>0
   for(const o of [...solid,...clear]){
    const g=o.geometry,m=o.material;o.onBeforeRender?.(this,scene,cam,g,m)
    const p=this.program(m,g,false),u=p.at
@@ -700,8 +709,11 @@ export class WebGLRenderer{
    if(m.map){this.bind(m.map);if(m.map.draw){const t=m.map,{x,y,z}=tmpV.copy(ballOf(g).center).applyMatrix4(o.matrixWorld),e=lens.elements;t.want=max(t.want||0,1.3*ballOf(g).radius*reach(o.matrixWorld)*height*cam.projectionMatrix.elements[5]/2/max(.1,e[3]*x+e[7]*y+e[11]*z+e[15]))}}
    m.side?gl.disable(gl.CULL_FACE):gl.enable(gl.CULL_FACE);m.depthTest?gl.enable(gl.DEPTH_TEST):gl.disable(gl.DEPTH_TEST);gl.depthMask(m.depthWrite)
    if(m.transparent){gl.enable(gl.BLEND);m.blending===AdditiveBlending?gl.blendFunc(gl.SRC_ALPHA,gl.ONE):gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}else gl.disable(gl.BLEND)
+   holed&&!m.transparent?gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE):gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
    gl.frontFace(spin(o.matrixWorld)<0?gl.CW:gl.CCW);this.load(g);this.run(g,o.isPoints?0:4)
   }
+  // Out of doors the picture has no gaps, so the page behind it must not shine through what was thinned out.
+  if(holed){gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.colorMask(true,true,true,true);gl.clearColor(0,0,0,0)}
   gl.frontFace(gl.CCW);gl.bindVertexArray(null);scene.onAfterRender(this,scene,cam)
  }
 }

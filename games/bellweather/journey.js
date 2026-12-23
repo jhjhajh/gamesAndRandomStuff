@@ -75,6 +75,11 @@ export const waits={
  name:[['weights','rings'],D=>D.rings?'She is ready to go. The bridge is not.':'She is facing the wrong way. Turn her round first.']
 }
 export const objectives={ticket:'Punch your ticket',seats:'Settle the passengers',lamp:'Answer the light on the line',levers:'Set the levers',weights:'Balance the bridge',rings:'Line up the turntable',name:'Name the engine'}
+// What things out of doors say before their chapter has come. A number stands for everything in that place.
+export const early={
+ notice:'It is about the evening train. There is no evening train today.',ticket:'No train, no tickets. It has switched itself off.',paper:'Thursday’s paper. It will do for the next time you have to wait for a train.',
+ grandpa:'Somebody is standing by the engine. He is too far off to hear you.',[BRIDGE]:'It is on the far side of the barrier.'
+}
 export const lookFor={notice:'Read the station notice',seating:'Find the conductor’s clipboard',codecard:'Find the lamp code',signalplan:'Read the signalman’s orders',tally:'Read the chalk on the scale',grandpa:'Talk to the driver'}
 export const locations={ticket:STATION,seats:CARRIAGE,lamp:CARRIAGE,levers:BOX,weights:BRIDGE,rings:BRIDGE,name:BRIDGE}
 export const foundAt={notice:STATION,seating:CARRIAGE,codecard:CARRIAGE,signalplan:BOX,tally:BRIDGE,grandpa:BRIDGE,paper:STATION,logbook:BOX,buoy:BRIDGE}

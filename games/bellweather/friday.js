@@ -61,6 +61,8 @@ export const whys={
  oven:'The plait was the only loaf across the way out. The others had to move until it could go right.'
 }
 export const links={sorting:['routebook','train'],stamps:['rates','sorting','train'],gears:['chalk']}
+// What things out of doors say before the letters have their stamps.
+export const early={chalk:'Chalk marks, about sails and stones. Somebody will have to explain them.',dough:'A bowl of dough. Something in it moved.'}
 export const related={sorting:'routebook',stamps:'rates',gears:'chalk'}
 export const quests={sorting:'Sort Grandpa’s four letters',stamps:'Put stamps on the letters',gears:'Set the mill turning',oven:'Get the bread out of the oven'},objectives=quests
 export const lookFor={routebook:'Read Mica’s route book',rates:'Read the rate card',chalk:'Read the chalk on the gear frame'}

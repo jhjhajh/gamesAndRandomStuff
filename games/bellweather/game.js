@@ -263,8 +263,10 @@ function frameLoop(now=performance.now()){
 const onFoot=()=>!view&&!focus&&!gaze&&!show&&!arrival&&!leaving&&!dlg.open
 // What the camera looks at when it takes in a whole place.
 const middle=()=>zones[state.room].localToWorld(new V(0,wild(state.room)?1.95:portrait()?1.6:1.91,0))
+// Q and E turn by a step. Held down, they keep turning.
+let spin=0,spun=0
 function redraw(now){
- if(leaving&&now-leaving.at>stride){const {to}=leaving;leaving=null;go(to);if(state.room===to&&!wild(to)){az=angle-.38;swing=now+1100}}
+ if(leaving&&now-leaving.at>stride){const {to,cut}=leaving;leaving=null;enter(to,cut);if(state.room===to&&!wild(to)){az=angle-.38;swing=now+1100}}
  const air=wild(state.room)
  // Ambient motion runs at a low frame rate and rests after 45 s without input, to spare batteries. Out of doors there is always some wind.
  if(!dirty&&!restless&&!arrival&&!show&&!(here()?.busy?.(view,D)&&now-ambientTime>45)&&(reduce||focus&&!air||dlg.open||now-ambientTime<(air?31:48)||now-lastInput>45000))return
@@ -285,6 +287,7 @@ function redraw(now){
  // A tall screen is narrow, so the camera stands further back.
  pip.far=(portrait()?8.6:6.4)/closeness
  const mechanism=machine(),eye=gaze||focus||shot,walk=air&&!eye&&!view&&!show&&!arrival,foot=onFoot()
+ if(spin){dirty=true;if(walk&&foot&&now-spun>300)pip.look(-spin*step*.0022,0,now)}
  const moved=pip.step(Math.min(.12,dt/1000),now,air?pip.az:az,!foot,walk);if(moved)dirty=true
  if(foot)roam(now,moved)
  // The camera takes its time over a story. Behind Pip it soon keeps up exactly.
@@ -337,11 +340,11 @@ function redraw(now){
  list=null;veiled=0
  if(air){
   if(world.tick(now,Math.min(.12,dt/1000),pip.at,cam.position,moved||dirty,mechanism||eye?center:pip.at))dirty=true
-  // Leaves and branches in front of what is being looked at let it show through.
+  // Leaves and branches in front of what is being looked at let it show through. Round Pip the gap is just as tall as Pip is in the picture.
   const k=canvas.width/w,near=mechanism||eye,[x,y]=near?[(clear.l+clear.r)/2,(clear.t+clear.b)/2]:onto(pip.head.clone())
   // What hangs right in front of the camera cannot be made out, so a tap goes past it.
   veiled=near?away*(near.veil??.62):walk?pip.near*.35:0
-  world.common.hole=arrival?[0,0,0,0]:[x*k,canvas.height-y*k,near?veiled:pip.near-.9+.55*pip.tight,(near?Math.hypot(w,h)*2:h*(.21+pip.tight*1.4))*k]
+  world.common.hole=arrival?[0,0,0,0]:[x*k,canvas.height-y*k,near?veiled:pip.near-.9+.55*pip.tight,(near?Math.hypot(w,h)*2:h*(.97/span+pip.tight*1.4))*k]
  }else{
   if(comingIn&&foot){comingIn=false;comeOut()}
   const key=[state.room,view,focus?.id,left.visible,right.visible,!!D.music,pal.visible&&Math.min(1,(now-landed)/520),pip.at.toArray().map(v=>v.toFixed(2)),pip.figure.visible].join('/')
@@ -579,7 +582,7 @@ function pointed(x,y,touch){
  const id=identify(x,y),seen=view?null:sight(x,y),thing=seen&&!acts(keyOf(seen))&&loose(x,y,seen)
  // A thing that answers for itself gives way only to something smaller, and it is never a way out.
  // Anything else solid can still be a near miss, but walking off needs the closest aim.
- const fits=(k,r=0)=>view?partKey.test(k):acts(k)&&(thing?leads(k)===undefined&&bulk(targets[real(k)][0])<bulk(thing):!seen||r<12||leads(k)===undefined)
+ const fits=(k,r=0)=>view?partKey.test(k):acts(k)&&(thing?leads(k)===undefined&&bulk(targets[real(k)][0])<bulk(thing):!seen&&!wild(state.room)||r<12||leads(k)===undefined)
  // Someone standing beside an open puzzle can still be spoken to, and its own clues can be read from there.
  if(fits(id)||view&&id&&(speaks(id)||aids(id)))return id
  // A finger is wide, but a thing it lands on squarely gives way only to a part right beside it.
@@ -1202,6 +1205,9 @@ function updateMode(keep){
 const ready=id=>games[id]&&!D[id]&&!early(id)&&!(needs[id]||[]).some(k=>!held(k))
 // One tap does the whole thing: move in, then open the puzzle or read the clue.
 function approach(id){
+ // Out of doors a thing belongs to the place it stands in, also for somebody who reaches it from outside.
+ const at=wild(state.room)?site(id):undefined
+ if(at!==undefined&&at!==state.room){if(barred(at)){const why=refusal(at);return why&&say(why)}nowIn(at);if(dlg.open)return}
  if(id==='music'&&D.music)lullaby()
  if(id==='register'&&D.register)peal()
  here()?.touch?.(id)
@@ -1739,8 +1745,8 @@ document.querySelectorAll('.turn').forEach((b,i)=>b.onclick=()=>rotate(i?1:-1))
 window.addEventListener('keydown',e=>{if(e.repeat&&/^(Enter| |Escape)$/.test(e.key)){e.preventDefault();e.stopPropagation()}},true)
 // Which way a key walks. The letters count by their place on the keyboard, so every layout works.
 const strides={KeyW:'up',KeyA:'left',KeyS:'down',KeyD:'right',ArrowUp:'up',ArrowLeft:'left',ArrowDown:'down',ArrowRight:'right'}
-window.addEventListener('keyup',e=>{pip.keys.delete(strides[e.code]);if(e.key==='Shift')pip.run=false})
-for(const [o,type] of [[window,'blur'],[document,'visibilitychange']])o.addEventListener(type,()=>{pip.keys.clear();pip.run=false})
+window.addEventListener('keyup',e=>{pip.keys.delete(strides[e.code]);if(e.key==='Shift')pip.run=false;if(/^[qe]$/i.test(e.key))spin=0})
+for(const [o,type] of [[window,'blur'],[document,'visibilitychange']])o.addEventListener(type,()=>{pip.keys.clear();pip.run=false;spin=0})
 window.addEventListener('keydown',e=>{if(dlg.open)return
  if(e.key==='Shift')pip.run=true
  // Shift alone, the volume keys and the browser's own shortcuts are not meant for the game.
@@ -1757,7 +1763,8 @@ window.addEventListener('keydown',e=>{if(dlg.open)return
  if(key==='escape'){sheet('');closeBoard()}
  if(key==='+'||key==='=')setZoom(zoomed()*1.2)
  if(key==='-')setZoom(zoomed()/1.2)
- const press={q:()=>rotate(-1),e:()=>rotate(1),j:notes,i:inventory,l:toggleTags,m:townMap}[key];press?.()
+ const turning=i=>{if(!e.repeat){rotate(i);spin=i;spun=performance.now()}}
+ const press={q:()=>turning(-1),e:()=>turning(1),j:notes,i:inventory,l:toggleTags,m:townMap}[key];press?.()
 })
 // Four cutaway walls. Only the far pair is shown from any camera angle.
 const south=group(scene,0,0,4,pi),east=group(scene,4,0,0,-pi/2)
@@ -1783,14 +1790,23 @@ function afoot(i){
 }
 let heading=null
 // Having got there on foot, Pip and the camera turn to the place itself.
-function admire(i){const {x,z}=zones[i].position;pip.face(x,z);pip.swing(Math.atan2(sin(Math.atan2(x-pip.at.x,z-pip.at.z)+pi-pip.az),cos(Math.atan2(x-pip.at.x,z-pip.at.z)+pi-pip.az)))}
+function admire(i,{x,z}=zones[i].position){pip.face(x,z);pip.swing(Math.atan2(sin(Math.atan2(x-pip.at.x,z-pip.at.z)+pi-pip.az),cos(Math.atan2(x-pip.at.x,z-pip.at.z)+pi-pip.az)))}
 // What to say at a place that is not open yet. It can depend on how far the story has come.
 const refusal=i=>{const why=info(i)?.locked;return typeof why==='function'?why(D):why}
 // `fast` is for the map. Otherwise a way that can be walked is walked, and asking again skips it.
+// The map also leads to a place that somebody has walked to before its chapter has come. Nothing opens there yet.
+function enter(i,cut){
+ if(!wild(i)||!barred(i))return go(i,cut)
+ if(!wild(state.room))go(0,true)
+ pip.put(world.floor,...world.stops[i]);pip.behind();pip.landed();dirty=true
+}
 function travel(i,fast){
- if(!Number.isInteger(i)||leaving||i===state.room&&!(wild(i)&&world.room(pip.at.x,pip.at.z,i)!==i))return
+ if(!Number.isInteger(i)||leaving||i===state.room&&!(wild(i)&&(fast||world.room(pip.at.x,pip.at.z,i)!==i)))return
  const door=doorway10(i)
- const no=i>0&&!D.enter&&!D.mail?'Locked, and the key is not under the mat.':i===7&&!D.film?'Locked. The projector in the attic opens it.':i===8&&!D.final?'The tower has been locked since Thursday.':locked(i)?refusal(i)||'You cannot get there yet.':''
+ const been=fast&&wild(i)&&barred(i)&&state.seen?.['w'+i],no=been?'':i>0&&!D.enter&&!D.mail?'Locked, and the key is not under the mat.':i===7&&!D.film?'Locked. The projector in the attic opens it.':i===8&&!D.final?'The tower has been locked since Thursday.':locked(i)?refusal(i)||'You cannot get there yet.':''
+ const front=!fast&&wild(state.room)&&!wild(i)&&afoot(i)
+ // Somebody far away goes and sees for themselves that it is locked.
+ if(no&&front&&Math.hypot(pip.at.x-front[0],pip.at.z-front[1])>6&&!(heading===i&&pip.busy())&&pip.walk(...front,()=>{heading=null;travel(i)},.45,world.pull)===true){heading=i;dirty=true;return}
  if(no){if(door)door.tried=performance.now();dirty=true;tone(104,.08,0,.06);tone(98,.09,.1,.05);return say(no)}
  if(!fast&&!reduce&&wild(state.room)&&!(heading===i&&pip.busy())){
   const to=afoot(i),far=to?Math.hypot(pip.at.x-to[0],pip.at.z-to[1]):0
@@ -1800,8 +1816,8 @@ function travel(i,fast){
   }
  }
  heading=null;tone(262,.24);tone(392,.28,.09)
- if(reduce)return go(i)
- leaving={to:i,at:performance.now(),door};dirty=true
+ const cut=i===state.room;if(reduce)return enter(i,cut)
+ leaving={to:i,at:performance.now(),door,cut};dirty=true
  canvas.animate?.([{opacity:1},{opacity:1,offset:.42},{opacity:0,offset:.6},{opacity:1}],stride/.6)
 }
 const motifs={
@@ -2163,7 +2179,7 @@ function comeOut(){
   const x=at.x+r*sin(i*pi/8),z=at.z+r*cos(i*pi/8),y=floor.stand(x,z,at.y)
   // What counts is where the walk really ends.
   const end=y!==null&&inView(x,z,y)&&floor.route([at.x,at.z],[x,z],pip.foot,.1).path.at(-1)
-  if(end&&inView(...end)&&inView(...end,1.5)){pip.walk(end[0],end[1],null,.05);dirty=true;return}
+  if(end&&inView(...end)&&inView(...end,1.5)){pip.walk(end[0],end[1],null,.05,undefined,true);dirty=true;return}
  }
 }
 // Where Pip stands is part of the save.
@@ -2189,7 +2205,7 @@ function roam(now,moved){
   district(x,z);if(!state.bolt&&z<wicket.z&&Math.hypot(x-wicket.x,z-wicket.z)<1.5)say(unbolt(),4600)
   if(now-noted>1500){noted=now;remember();save()}
  }
- const {yaw,pace:v}=pip;if(v<.4){return}
+ const {yaw,pace:v}=pip;if(v<.4||pip.quiet)return
  let at=null
  for(const d of doors){
   if(!d.way||!inSight(d)||doorTo(d)===undefined)continue
@@ -2207,9 +2223,14 @@ function district(x,z){
  const i=world.room(x,z,state.room)
  $('h1').textContent=i===undefined?'Bellweather':rooms[i]
  if(i===undefined||i===state.room){barredAt=-1;return}
- if(barred(i)){if(barredAt!==i){barredAt=i;const why=refusal(i);if(why)say(why)}return}
- barredAt=-1;state.room=i;was={...D};angle=info(i)?.angle??.54;markDoors();updateSky();sounds.room(i);bag();save();welcome(i)
+ if(barred(i)){if(barredAt!==i){barredAt=i;if(linked(state.room,i))state.seen={...state.seen,['w'+i]:true};const why=refusal(i);if(why)say(why)}return}
+ nowIn(i)
 }
+function nowIn(i){barredAt=-1;state.room=i;$('h1').textContent=rooms[i];was={...D};angle=info(i)?.angle??.54;markDoors();updateSky();sounds.room(i);bag();save();welcome(i)}
+// Without a walk to watch, Pip is there at once and looks round then.
+pip.landed=()=>roam(performance.now(),true);pip.waits=()=>dlg.open||!!show
+// Which of the open-air places a thing stands in.
+const site=id=>{const i=zones.findIndex((z,i)=>wild(i)&&targets[id]&&within(targets[id][0],z));return i<0?undefined:i}
 // The nearest thing that can be used from here, with its name. The same key or button always uses it.
 // It is for whoever steers Pip. A finger or a mouse goes straight to the thing itself.
 let near=null,steering=false,handy
@@ -2231,7 +2252,7 @@ function offer(){
    else weigh(id,p,Math.hypot(Math.max(k.x0-x,0,x-k.x1),Math.max(k.z0-z,0,z-k.z1)),new V((k.x0+k.x1)/2,k.top+.2,(k.z0+k.z1)/2))
   }
   // Things in the lanes that have a name can be used as well: a gate, a bench, somebody's front door.
-  if(air)for(const o of handy??=new Set([...fronts,...zones].flatMap(r=>{const all=[];r.traverse(o=>{if(o.userData.poke?.name)all.push(o)});return all}))){const {poke:k}=o.userData;if(!shows(o)||o.getWorldPosition(new V).distanceTo(pip.at)>4)continue;const b=hull(o);weigh('',{x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2},Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.z0-z,0,z-b.z1))-(k.first?.7:0),null,o)}
+  if(air)for(const o of handy??=new Set([...fronts,...zones].flatMap(r=>{const all=[];r.traverse(o=>{if(o.userData.poke?.name)all.push(o)});return all}))){const {poke:k}=o.userData;if(!shows(o)||o.getWorldPosition(new V).distanceTo(pip.at)>4||k.until&&!barred(k.until))continue;const b=hull(o);weigh('',{x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2},Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.z0-z,0,z-b.z1))-(k.first?.7:0),null,o)}
   for(const d of doors){const to=doorTo(d);if(!d.way||to===undefined||!inSight(d)||d.id==='up')continue;const t=threshold(d);if((x-t.x)*t.nx+(z-t.z)*t.nz<-.2||Math.abs(t.y-y)>1.6)continue;weigh('door'+to,t,Math.hypot(t.x-x,t.z-z)-.4,new V(t.x,t.y+2.1,t.z))}
  }
  near=best;chip.hidden=!best;if(!best)return
@@ -2240,10 +2261,25 @@ function offer(){
  // It lies at Pip's feet, where it never covers a clue.
  const [X,Y]=onto(pip.at.clone());chip.style.transform='translate(-50%,0) translate('+Math.round(Math.max(90,Math.min(w-90,X)))+'px,'+Math.round(Math.max(110,Math.min(h-110,Y+16)))+'px)'
 }
+// Something with a name, seen from far away: Pip sets off for it. A house keeps its door shut until Pip is standing in front of it.
+function seekOut(i){
+ if(world.room(pip.at.x,pip.at.z,state.room)===i)return false
+ if(wild(i)&&linked(state.room,i)&&!barred(i)){travel(i);return true}
+ const door=wild(i)?null:doorway10(i),t=door?threshold(door):undefined,shut=i===12&&!linked(0,12),to=t?[t.x+t.nx*2.2,t.z+t.nz*2.2]:shut?[29.9,-22.3]:world.stops[i]
+ const off=()=>Math.hypot(pip.at.x-to[0],pip.at.z-to[1]);if(!to||off()<3)return false
+ const there=()=>{admire(i,t);if(shut)say('The bridge is closed.');else if(off()>2.4)say('The river is in the way.')},way=pip.walk(to[0],to[1],there,.45,world.pull)
+ if(!way)there()
+ else if(way===true&&!reduce)say('Off to the '+rooms[i].replace(/^The /,'').toLowerCase()+'.')
+ return true
+}
 // A tap on the ground, and Pip walks there.
 function strollTo(x,y){
- const solid=contact(x,y),{from,way}=ray;let far=solid?.distance??90,to=null
- if(wild(state.room))to=world.spot(from,way,far)||solid&&from.clone().addScaledVector(way,far)
+ const solid=contact(x,y),{from,way}=ray;let far=solid?.distance??200,to=null
+ if(wild(state.room)){
+  // A house or a hill in the line of sight is what was meant, not the meadow behind it.
+  const sees=world.clear(from,way,far),i=world.landmark(from,way,Math.min(far,sees+1));if(i!==undefined&&seekOut(i))return true
+  to=world.spot(from,way,Math.min(far,sees+.7))||(solid||sees<far)&&from.clone().addScaledVector(way,Math.min(far,sees))
+ }
  else if(way.y<0){far=Math.min(far,(from.y-.05)/-way.y);to=from.clone().addScaledVector(way,far)}
  // The sea answers with a splash.
  if(wild(state.room)&&way.y<0&&(!to||world.ground(to.x,to.z)<world.tide-.15)&&(from.y-world.tide)/-way.y<far+1){
@@ -2812,6 +2848,11 @@ function raise(n){
  for(const [o,id,x,y,z] of m.spots){
   points.push(mark(o,id,x,y,z))
  }
+ // What matters later has a word to say before that, to a tap and to the key that uses the nearest thing.
+ for(const id in m.targets){
+  const at=site(id),[o]=m.targets[id],words=J.early[id]||J.early[at];if(at===undefined)continue
+  const p=o.userData.poke??=words&&{sound:'wood',turn:0,words:()=>barred(at)?words:''};if(p&&targetNames[id])Object.assign(p,{name:targetNames[id],until:at})
+ }
  m.gates.forEach((at,k)=>doorway(modules[n].roads[k],...at))
  if(m.engine&&D.name)couple(m)
  scene.updateMatrixWorld();for(const d of tools.doors.splice(0))fitDoor(d)
@@ -2860,7 +2901,7 @@ const theEnd=()=>{const id=J.ids.at(-1);if(state.room!==locations[id])go(locatio
 function townMap(){
  const far=locations[goal()],fresh=!finished()&&far!==state.room&&!state.sides?.[far]
  const {x,z}=pip.at,air=wild(state.room)
- panel('Town map',drawMap(air?world.room(x,z,state.room):state.room,i=>rooms[i],i=>i!==state.room&&!firstStep.has(i),air&&[x,z],fresh?far>7?far:0:-1),[['Stay here']])
+ panel('Town map',drawMap(air?world.room(x,z,state.room):state.room,i=>rooms[i],i=>i!==state.room&&!firstStep.has(i)&&!state.seen?.['w'+i],air&&[x,z],fresh?far>7?far:0:-1),[['Stay here']])
  dlg.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{const to=Number(b.dataset.room);dlg.close();travel(to,true)})
 }
 // The town lights up along the railway, then the last train passes behind the house.
@@ -2963,9 +3004,13 @@ if(window.__BW_TEST__)window.bellweather={
  film:name=>({wake:townWakes,arrive:trainArrives,ride:toTheBridge,cross:crossing})[name](),
  // Straight to a room the player could walk to by now. False if its door is still shut.
  visit:i=>!locked(i)&&(go(i),true),
+ // Where a point in the town is on the screen.
+ spot:(x,y,z)=>onto(new V(x,y,z)),
  // Which rooms with a roof can be walked into, by way of which place, and whether Pip can be seen there.
  doors:()=>rooms.flatMap((_,i)=>barred(i)?[]:[...new Set(exits(i))].filter(j=>j!==undefined&&!wild(j)&&!barred(j)).map(j=>[i,j])),plain:()=>inView(...['x','z','y'].map(v=>pip.figure.position[v])),
  locate:screenPoint,
+ // Everything that can be used out of doors: which place it belongs to, where Pip stands to use it, and which place that spot counts as.
+ grounds:()=>Object.keys(targets).flatMap(id=>{const at=site(id);if(at===undefined||!shows(targets[id][0]))return [];const [x,z]=beside(id);return [{id,at,x,z,is:world.room(x,z)}]}),
  // The same for something known by its name, and what a tap at a point would mean.
  find:name=>{
   const plain=name.replace(/, (locked|done)$/,''),keys=new Set(things().map(keyOf))

@@ -23,6 +23,11 @@ const stops={
  15:[24.9,-51.3,-1,1.3],
  18:[1.2,9.4,pi,1.7]
 }
+// What is seen from far away and has a name: the room it stands for, its middle, from how low to how high it goes, and how wide it is.
+const sights=[
+ [0,-28.5,6,1,8.5,3.2],[9,-30,30,1,5,4.6],[11,-3,-29.2,1,7,2.7],[12,24,-22,-1,6.5,5],[13,24,2.6,1,7.5,3.6],
+ [14,-28.7,-34,3,13,3.4],[15,22.5,-50,-.6,5.5,6.5],[16,-10,-70,10,19,4],[18,-2,-4,1.5,18,2.6]
+]
 // Nothing grows, and no sky light falls, where these stand: x, z, width, depth, how dark.
 const covered=[
  [-28.5,6.3,5.4,4.6,.95],[-28.5,10,1.7,3.6,.4],                                // the house and its path
@@ -94,16 +99,23 @@ export function outdoors(k){
   pull:(x,z)=>l.free(x,z)?1:.7,
   // How far one can see from a point before a house or a hill is in the way.
   clear(from,way,far){
-   for(const [x,z,w,d,a,round] of t.plots){
+   for(const [x,z,w,d,a,round,high] of t.plots){
     // The line is measured along the walls of the house.
     const c=cos(a),s=sin(a),u=from.x-x,v=from.z-z,p=u*c-v*s,q=u*s+v*c,m=way.x*c-way.z*s,n=way.x*s+way.z*c;let lo=0,hi=far
     for(const [o,k,r] of [[p,m,w-.1],[q,n,(round?w:d)-.1]]){if(abs(k)<1e-6){if(abs(o)>r)hi=-1;continue}const i=(-r-o)/k,j=(r-o)/k;lo=max(lo,Math.min(i,j));hi=Math.min(hi,max(i,j))}
-    if(lo<hi&&from.y+way.y*lo<ground(x,z)+max(w,d)*1.1+1)far=Math.min(far,lo)
+    // It can also come in through the roof.
+    const top=ground(x,z)+high,into=from.y+way.y*lo<top?lo:way.y<0?(top-from.y)/way.y:hi;if(lo<hi&&into<hi)far=Math.min(far,into)
    }
    for(let i=1;i<far;i+=.7)if(from.y+way.y*i<ground(from.x+way.x*i,from.z+way.z*i)-.25)return i
    return far
   },
   far(i,x,z){const [a,,b]=places[i];return hypot(a-x,b-z)},
+  // Which of the things with a name is in this line of sight, more than a few steps off and before `far`.
+  landmark(from,way,far){
+   const flat=hypot(way.x,way.z);let best=far,at
+   for(const [i,x,z,low,high,r] of sights){const t=((x-from.x)*way.x+(z-from.z)*way.z)/flat**2,y=from.y+way.y*t;if(t*flat>16&&t-r<best&&y>low&&y<high&&hypot(from.x+way.x*t-x,from.z+way.z*t-z)<r){best=t-r;at=i}}
+   return at
+  },
   // The two banks of the river. They meet at the bridge.
   north:(x,z)=>z<-16.5&&x<26.4,
   get tide(){return tide},set tide(y){if(abs(y-tide)>.001){tide=y;known.fill(0);feet.low=null;l.surface.position.y=y;common.tide=[y,0];for(const b of t.boats)b.position.y=y}},

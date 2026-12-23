@@ -475,7 +475,7 @@ export function build(k){
 
  // The cat sleeps on the table for as long as nobody needs it. After that it has the bench.
  let woke=-1e9;const cat=answers(keep(group(square)),'cloth',D=>{woke=performance.now();return D.calendar?'Somebody has given the cat some butter. Then somebody else did.':D.keys?'The cat has had its table taken away. It is being very good about it.':D.name?'The cat has been told that it is not Thursday any more. It has turned over.':'The cat opens one eye. It has had this Thursday before.'})
- const fur=0xfaf0dd,ginger=0xd88640;ball(cat,fur,0,.12,0,.28,.14,.2);ball(cat,ginger,-.1,.17,-.03,.17,.105,.15);ball(cat,fur,.21,.17,.09,.125,.11,.115);for(const s of [-1,1])cyl(cat,ginger,.21+s*.07,.285,.08,0,.11,.055,4);ball(cat,0xe59a8c,.235,.16,.205,.018)
+ const fur=0xfaf0dd,ginger=0xd88640;cat.userData.poke.name='Cat';ball(cat,fur,0,.12,0,.28,.14,.2);ball(cat,ginger,-.1,.17,-.03,.17,.105,.15);ball(cat,fur,.21,.17,.09,.125,.11,.115);for(const s of [-1,1])cyl(cat,ginger,.21+s*.07,.285,.08,0,.11,.055,4);ball(cat,0xe59a8c,.235,.16,.205,.018)
  for(let i=0;i<7;i++)ball(cat,i>4?fur:ginger,-.28*cos(i*.36),.06,.22*sin(i*.36)+.02,.06);const eye=keep(ball(cat,C.navy,.285,.2,.175,.022))
 
  // No two chairs match.

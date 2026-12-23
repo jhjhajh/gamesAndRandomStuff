@@ -143,21 +143,29 @@ export function traveller({group,cyl,ball,box,c:C}){
 // `az` is the side the camera stands on, as everywhere in the game: at 0 it looks towards -z.
 export function stroll(k){
  const {T,reduce,sound}=k,V=T.Vector3,{pip,move,body,crown}=traveller(k),keys=new Set,stick=[0,0],head=new V,back=new V
- const me={figure:pip,crown,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null}
- let speed=0,path=[],then=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0
+ const me={figure:pip,crown,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null}
+ let speed=0,path=[],then=null,later=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0
  // Put Pip somewhere at once. `y` is about how high the ground is there.
  me.put=(floor,x,z,yaw=me.yaw,y=max(-1,floor.base(x,z))+.4)=>{
-  const [X,Z,h]=floor.nearest(x,z,y);Object.assign(me,{floor,yaw,foot:h});me.at.set(X,h,Z);speed=0;path=[];then=null;me.seat=null;near=me.far;pip.position.copy(me.at);pip.rotation.y=yaw
+  const [X,Z,h]=floor.nearest(x,z,y);Object.assign(me,{floor,yaw,foot:h});me.at.set(X,h,Z);speed=0;path=[];then=later=null;me.quiet=false;me.seat=null;near=me.far;pip.position.copy(me.at);pip.rotation.y=yaw
  }
- // Walk to within `close` of a point, then do something. False when there is no way there.
- me.walk=(x,z,after,close=.3,ease,tries=2)=>{
+ // What comes at the end of a walk waits for as long as somebody is talking. If that has led somewhere else, it is forgotten.
+ const finish=()=>{const f=then;then=null;if(f&&me.waits())later=f;else f?.()}
+ // Walk to within `close` of a point, then do something. False when there is no way there, and 'part' when it ends short of it. A `quiet` walk goes through no doors, not even with the last of its swing.
+ me.walk=(x,z,after,close=.3,ease,quiet,tries=2)=>{
   const {path:p,left}=me.floor.route([me.at.x,me.at.z],[x,z],me.foot,close,ease)
-  if(left>close+.7&&left>.8*hypot(x-me.at.x,z-me.at.z))return false
-  path=p;then=after||null;stuck=0;least=99;again=tries&&(()=>me.walk(x,z,after,close,ease,tries-1))
-  if(reduce){const q=p.at(-1);if(q){me.yaw=Math.atan2(x-q[0],z-q[1]);me.at.set(q[0],q[2],q[1]);me.foot=q[2]}path=[];const f=then;then=null;f?.()}
-  return true
+  // Where there is no way all through, nobody goes far round to be only a little nearer.
+  if(left>close+.7){let [a,b]=[me.at.x,me.at.z],long=0;for(const [u,v] of p){long+=hypot(u-a,v-b);[a,b]=[u,v]}const off=hypot(x-me.at.x,z-me.at.z);if(left>.8*off||off-left<long*.35)return false}
+  path=p;then=after||null;later=null;me.quiet=!!quiet;stuck=0;least=99;again=tries&&(()=>me.walk(x,z,after,close,ease,quiet,tries-1))
+  if(reduce){
+   const q=p.at(-1),[a,b]=p.at(-2)||[me.at.x,me.at.z],long=q&&hypot(q[0]-me.at.x,q[1]-me.at.z)>5
+   // After a long way the camera would have come round behind Pip.
+   if(q){if(hypot(q[0]-a,q[1]-b)>.05)me.yaw=Math.atan2(q[0]-a,q[1]-b);me.at.set(q[0],q[2],q[1]);me.foot=q[2];if(long)me.az=me.yaw+pi}
+   path=[];if(q)me.landed?.();finish()
+  }
+  return left>close+.7?'part':true
  }
- me.halt=()=>{path=[];then=null;stick[0]=stick[1]=0;keys.clear()}
+ me.halt=()=>{path=[];then=later=null;me.quiet=false;stick[0]=stick[1]=0;keys.clear()}
  me.busy=()=>path.length>0||keys.size>0||hypot(...stick)>.12||speed>.05
  me.look=(x,y,now)=>{me.az-=x;me.pitch=max(-.12,min(1.15,me.pitch+y));looked=now}
  // The camera goes behind Pip, or round to the front of somebody who has just come out of a door.
@@ -167,19 +175,22 @@ export function stroll(k){
  me.face=(x,z)=>{turned=Math.atan2(x-me.at.x,z-me.at.z);if(reduce){me.yaw=turned;turned=null}}
  // One moment of walking. `held` keeps the feet still while something is being looked at. Returns whether anything moved.
  me.step=(dt,now,az,held,follow)=>{
+  if(later&&!me.waits()){const f=later;later=null;if(!held)f()}
   const {at,floor}=me;let x=0,y=0,dx=0,dz=0,want=0,left=9
   if(!held){x=stick[0]+keys.has('right')-keys.has('left');y=stick[1]+keys.has('down')-keys.has('up')}
   const amount=min(1,hypot(x,y))
-  if(amount>.12){path=[];then=null;dx=cos(az)*x+sin(az)*y;dz=cos(az)*y-sin(az)*x;const l=hypot(dx,dz);dx/=l;dz/=l;want=amount*me.fast*(me.run?1.6:1)}
+  if(amount>.12){path=[];then=later=null;me.quiet=false;dx=cos(az)*x+sin(az)*y;dz=cos(az)*y-sin(az)*x;const l=hypot(dx,dz);dx/=l;dz/=l;want=amount*me.fast*(me.run?1.6:1)}
   else if(path.length){
    // A corner may be cut only where the next one can be walked to in a straight line.
    while(path.length&&(left=hypot(path[0][0]-at.x,path[0][1]-at.z))<(path[1]?.3:.1)&&(!path[1]||left<.06||floor.straight([at.x,at.z],path[1],me.foot)!==null)){path.shift();least=99}
    if(left<least-.02){least=left;stuck=0}
    if(path.length){dx=(path[0][0]-at.x)/left;dz=(path[0][1]-at.z)/left;const all=path.length>1?9:left;want=min(me.fast*(path.length>3?1.35:1.1),all*5+.7)}
-   else{const f=then;then=null;f?.()}
+   else finish()
   }
   speed+=(want-speed)*min(1,dt*(want>speed?9:14));if(speed<.03&&!want)speed=0
   let way=min(speed*dt,path.length?left:9),gone=0
+  // Somebody may have come to stand just where Pip is. The first step then leads to the nearest free place.
+  if(want>.05&&floor.stand(at.x,at.z,me.foot)===null){const [x,z,h]=floor.nearest(at.x,at.z,me.foot,STEP,2);at.x=x;at.z=z;me.foot=h}
   if(want>.05){turned=null;me.yaw+=wrap(Math.atan2(dx,dz)-me.yaw)*min(1,dt*12)}
   else if(turned!==null){const by=wrap(turned-me.yaw);me.yaw+=by*min(1,dt*11);if(abs(by)<.02)turned=null}
   for(const n=ceil(way/.11),part=way/n;gone<n&&want;gone++){
@@ -188,7 +199,7 @@ export function stroll(k){
    if(a===undefined){speed*=.4;break}
   }
   // Whoever has not come any closer for a while is stuck, however fast the legs go. Then the way is looked for again from here.
-  if(path.length&&(stuck+=dt)>.6&&!(again&&again())){path=[];const f=then;then=null;f?.()}
+  if(path.length&&(stuck+=dt)>.6&&!(again&&again())){path=[];finish()}
   const drop=me.foot-at.y;at.y=abs(drop)<.004?me.foot:at.y+drop*min(1,dt*13)
   pip.position.copy(at);pip.rotation.y=me.yaw
   const g=me.glance,turn=g?max(-1.1,min(1.1,wrap(Math.atan2(g.x-at.x,g.z-at.z)-me.yaw))):0,{step}=move(dt,now,speed,abs(turn)<1.1?turn:0,reduce)

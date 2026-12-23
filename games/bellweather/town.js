@@ -2,6 +2,7 @@
 import {DECK} from './land.js'
 import {tints as C} from './kit.js'
 import {life} from './life.js'
+import {can} from './rooms.js'
 const {sin,cos,abs,max,hypot,floor,atan2,PI:pi}=Math
 // Who lives where: x, z, which way the front looks, and what the house is like.
 export const homes=[
@@ -21,7 +22,7 @@ export function town(k,land){
  // One shape is built once and drawn wherever it stands, in squares, so that what lies behind you costs nothing.
  const form=f=>{const g=new T.Group;f(g);batch(T,[g],[]);return g.children.at(-1).geometry}
  // Leaves right in front of the camera thin out, so nobody ends up looking at the inside of a tree.
- const sway=new T.MeshLambertMaterial({vertexColors:true});sway.look={name:'sway',skin:'{float d=length(near);if(d<4.4&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=smoothstep(2.2,4.4,d))discard;}',bend:'tint*=grow.w;{float h=p.y-spot.y;at.xz+=h*h*.0045*vec2(sin(time*1.2+spot.x*.4),cos(time*.9+spot.z*.5));}'}
+ const sway=new T.MeshLambertMaterial({vertexColors:true});sway.look={name:'sway',skin:'{float d=length(near);if(d<4.4)thin(smoothstep(2.2,4.4,d));}',bend:'tint*=grow.w;{float h=p.y-spot.y;at.xz+=h*h*.0045*vec2(sin(time*1.2+spot.x*.4),cos(time*.9+spot.z*.5));}'}
  // `list` holds [x, y, z, turn, size, height, brightness].
  // `reach` is how far a moving thing gets from its spot.
  function strew(shape,list,{cell=34,cast=true,look=sway,reach=0}={}){
@@ -78,7 +79,7 @@ export function town(k,land){
  const frame=(g,c,w,h,d)=>{for(const s of [-1,1])box(g,c,s*(w/2-.055),h/2,.03,.11,h,d);box(g,c,0,h-.055,.03,w,.11,d)}
  function house(x,z,turn,{w=4.6,d=3.8,n=1,wall=C.cream,tiles='red',trim=C.wood,door=C.teal,rise=d*.52,shut,porch,sign,hung}={}){
   const y=ground(x,z),g=group(scene,x,y,z,turn),h=.3+n*2.3
-  plots.push([x,z,w/2+.1,d/2+.1,turn]);taken.push([x,z,max(w,d)*.6+.6]);shade(x,z,abs(cos(turn))>.7?w+.8:d+.8,abs(cos(turn))>.7?d+.8:w+.8,.95)
+  plots.push([x,z,w/2+.1,d/2+.1,turn,false,h+rise*.8]);taken.push([x,z,max(w,d)*.6+.6]);shade(x,z,abs(cos(turn))>.7?w+.8:d+.8,abs(cos(turn))>.7?d+.8:w+.8,.95)
   box(g,0x8d8791,0,.05,0,w+.16,.7,d+.16);box(g,wall,0,h/2+.1,0,w,h,d)
   for(const a of [-1,1])for(const b of [-1,1])box(g,trim,a*w/2,h/2+.1,b*d/2,.2,h,.2)
   for(let i=1;i<=n;i++)box(g,trim,0,i*2.3+.3,0,w+.12,.13,d+.12)
@@ -131,17 +132,17 @@ export function town(k,land){
  for(const [x,z,a,o] of homes)house(x,z,a,o)
 
  // ── Landmarks ──
- const stand=(x,z,turn,w,d,y=ground(x,z),round)=>{const g=group(scene,x,y,z,turn),flat=abs(cos(turn))>.7;plots.push([x,z,w/2,d/2,turn,round]);taken.push([x,z,max(w,d)*.6]);shade(x,z,flat?w:d,flat?d:w,.95);return keep(g)}
+ const stand=(x,z,turn,w,d,high,round)=>{const g=group(scene,x,ground(x,z),z,turn),flat=abs(cos(turn))>.7;plots.push([x,z,w/2,d/2,turn,round,high]);taken.push([x,z,max(w,d)*.6]);shade(x,z,flat?w:d,flat?d:w,.95);return keep(g)}
  // The post office. Its umbrella has been up for seven years.
  const post=(()=>{
   const {g,front,h}=house(24,2.6,0,{w:6.4,d:4.4,n:1,wall:0x2f7f7a,trim:C.cream,tiles:'red',door:C.red,rise:2.7,porch:true,hung:true})
   box(front,C.gold,0,2.86,.62,3.6,.62,.1);art(front,0,2.86,.68,3.5,.54,c=>{fill(c,'#193b46');caption(c,'POST OFFICE','#ffdf92')})
-  const box2=group(g,2.3,.42,3.1);cyl(box2,C.red,0,.62,0,.3,1.24,.32,12);cyl(box2,C.red,0,1.3,0,.34,.12,.34,12);ball(box2,C.red,0,1.36,0,.32,.14,.32);box(box2,C.dark,0,1.02,.3,.34,.06,.06);box(box2,C.cream,0,.74,.31,.3,.24,.03)
+  const box2=can(group(g,2.3,.42,3.1),'metal',.012,D=>D.name?'“Next collection: Thursday.” Somebody has crossed out Thursday and written Friday.':'“Next collection: Thursday.” It is Thursday. Nobody has come.');box2.userData.poke.name='Letter box';cyl(box2,C.red,0,.62,0,.3,1.24,.32,12);cyl(box2,C.red,0,1.3,0,.34,.12,.34,12);ball(box2,C.red,0,1.36,0,.32,.14,.32);box(box2,C.dark,0,1.02,.3,.34,.06,.06);box(box2,C.cream,0,.74,.31,.3,.24,.03)
   const vane=group(g,-1.7,h+2.75,0);rod(vane,C.navy,[0,0,0],[0,1,0],.03);rod(vane,C.gold,[-.4,.7,0],[.4,.7,0],.025);ball(vane,C.teal,0,1.1,0,.2,.15,.12);ball(vane,C.teal,.2,1.25,0,.1);cyl(vane,C.gold,.34,1.25,0,.01,.14,.05,5).rotation.z=-pi/2
-  return {g,front,at:group(front),y:.26,z:.08,w:.94,h:1.96}
+  return {g,front,box:box2,at:group(front),y:.26,z:.08,w:.94,h:1.96}
  })()
  // The signal box stands over the line at Barn, with the barn behind it.
- const cabin=stand(-3,-29.2,0,4.6,3.6)
+ const cabin=stand(-3,-29.2,0,4.6,3.6,4.8)
  box(cabin,0x9a5a44,0,.55,0,4.2,1.9,3.2);box(cabin,C.navy,0,1.56,0,4.4,.14,3.4);box(cabin,0x9c3f35,0,2.05,0,4.1,.9,3.1);for(let x=-1.95;x<2;x+=.3)for(const z of [-1.56,1.56])box(cabin,0x863329,x,2.05,z,.05,.9,.04)
  box(cabin,C.cream,0,2.52,0,4.3,.1,3.3);box(cabin,C.cream,0,3.72,0,4.3,.14,3.3);for(const x of [-2.02,2.02])for(const z of [-1.52,1.52])box(cabin,C.cream,x,3.1,z,.16,1.2,.16)
  for(const [turn,out,w] of [[0,1.5,3.9],[pi,1.5,3.9],[pi/2,2,2.9],[-pi/2,2,2.9]]){const f=group(cabin,sin(turn)*out,0,cos(turn)*out,turn),n=w>3?4:3;for(let i=0;i<n;i++)pane(f,(i+.5-n/2)*w/n,3.12,0,w/n-.06,1.1,true);for(let i=1;i<n;i++)box(f,C.cream,(i-n/2)*w/n,3.12,0,.08,1.14,.06);box(f,C.cream,0,3.2,.01,w,.05,.04)}
@@ -149,13 +150,13 @@ export function town(k,land){
  const cabinDoor=group(cabin,-1.1,0,1.6)
  {frame(cabinDoor,C.cream,1.12,1.91,.12);box(cabinDoor,0xb9b2ae,0,.05,.4,1.3,.16,.8)
  box(cabin,C.gold,1.05,1.2,1.64,1.7,.5,.08);art(cabin,1.05,1.2,1.69,1.6,.42,c=>{fill(c,'#193b46');caption(c,'BARN','#ffdf92')})}
- const barn=stand(4.3,-33.2,-pi/2,5.4,4.4)
+ const barn=stand(4.3,-33.2,-pi/2,5.4,4.4,4.6)
  box(barn,0xa5402f,0,1.5,0,5,3,4);for(let i=0;i<12;i++)for(const z of [-2.02,2.02])box(barn,0x8f3527,i*.42-2.3,1.5,z,.05,3,.04);for(const x of [-2.5,2.5])for(const z of [-2,2])box(barn,C.cream,x,1.5,z,.2,3,.2)
  {const f=group(barn,0,0,2.02);box(f,C.cream,0,1.15,.02,2.3,2.4,.08);box(f,0x8f3527,0,1.12,.05,2.1,2.2,.08);for(const s of [-1,1]){const b=box(f,C.cream,s*.52,1.12,.11,.12,2.36,.04);b.rotation.z=s*.43}box(f,C.cream,0,1.12,.11,.12,2.2,.04)}
  roof(barn,3,5,4,1.9,roofs.brown,0xa5402f)
- for(const [x,z] of [[1.6,-35.2],[2.5,-35.8],[1.2,-36.2]]){const b=stand(x,z,rnd()*3,1.2,1.2,undefined,true);cyl(b,0xd9b35c,0,.5,0,.55,1,.55,12).rotation.z=pi/2}
+ for(const [x,z] of [[1.6,-35.2],[2.5,-35.8],[1.2,-36.2]]){const b=stand(x,z,rnd()*3,1.2,1.2,1.1,true);cyl(b,0xd9b35c,0,.5,0,.55,1,.55,12).rotation.z=pi/2}
  // The light: a green dome on the highest hill, with a lamp that can be seen from every street.
- const dome=stand(-10,-70,0,7.8,7.8,undefined,true)
+ const dome=stand(-10,-70,0,7.8,7.8,6.6,true)
  cyl(dome,0x9b929a,0,.2,0,3.7,.7,3.9,20);cyl(dome,C.cream,0,1.5,0,3.3,2.3,3.4,20);cyl(dome,C.gold,0,2.68,0,3.5,.14,3.5,20)
  const green=0x5fa38f;for(let i=0;i<5;i++){const a=i*pi/10,b=a+pi/10;cyl(dome,i%2?green:0x529484,0,2.75+3.3*(sin(a)+sin(b))/2,0,3.35*cos(b),3.3*(sin(b)-sin(a))+.02,3.35*cos(a),20)}
  for(let i=0;i<5;i++){const a=i*pi*.4+.63,f=group(dome,sin(a)*3.32,0,cos(a)*3.32,a);if(i){box(f,C.navy,0,1.6,0,.9,1.2,.14);pane(f,0,1.6,.08,.74,1.04,true);box(f,C.navy,0,1.6,.09,.05,1.04,.03)}}
@@ -164,8 +165,9 @@ export function town(k,land){
  const domeDoor=group(dome,0,0,3.42)
  {const f=domeDoor;frame(f,C.navy,1.5,2.5,.3);box(f,0xb9b2ae,0,.1,.5,1.8,.4,1);box(f,0xa59fa6,0,-.05,1.1,2.1,.3,1)}
  // The well.
- const well=stand(-46,-9,.3,2.2,2.2,undefined,true)
- cyl(well,0x8d8791,0,.42,0,.95,.9,1.02,14);cyl(well,0xa9a3a8,0,.9,0,1.06,.14,1.06,14);cyl(well,0x14303c,0,.96,0,.78,.05,.78,14);for(const s of [-1,1])rod(well,C.wood,[s*.86,.8,0],[s*.86,2.5,0],.08);rod(well,C.oak,[-.95,1.9,0],[.95,1.9,0],.07);rod(well,C.cream,[0,1.9,0],[0,1.35,0],.02);cyl(well,C.oak,0,1.2,0,.2,.32,.16,10)
+ const well=can(stand(-46,-9,.3,2.2,2.2,3,true),'splash',0,D=>D.name?'Only the penny now. Somebody has come back for the hat.':'There is a penny at the bottom, and somebody’s hat.'),bucket=can(group(well,0,1.9,0),'splash',.16)
+ Object.assign(well.userData.poke,{name:'Well',mates:[bucket]})
+ cyl(well,0x8d8791,0,.42,0,.95,.9,1.02,14);cyl(well,0xa9a3a8,0,.9,0,1.06,.14,1.06,14);cyl(well,0x14303c,0,.96,0,.78,.05,.78,14);for(const s of [-1,1])rod(well,C.wood,[s*.86,.8,0],[s*.86,2.5,0],.08);rod(well,C.oak,[-.95,1.9,0],[.95,1.9,0],.07);rod(bucket,C.cream,[0,0,0],[0,-.55,0],.02);cyl(bucket,C.oak,0,-.7,0,.2,.32,.16,10)
  for(const s of [-1,1]){const b=box(well,s>0?0xa64037:0xc44d35,0,2.72,s*.42,2.3,.1,1.05);b.rotation.x=s*.62}
 
  // ── Ways over the water, and the halt at Home ──
@@ -224,7 +226,7 @@ export function town(k,land){
  {const list=[];for(let i=0;i<900&&list.length<150;i++){const x=between(-62,30),z=between(-22,-11),y=ground(x,z);if(y>.1&&y<.62&&!plots.some(([u,v,w,d])=>abs(x-u)<w+1.4&&abs(z-v)<d+1.4)&&abs(x+48)>3)list.push([x,y-.05,z,rnd()*6.3,between(.8,1.3)])}
  strew(form(g=>{for(let i=0;i<6;i++){const a=i*1.05,x=.16*cos(a),z=.16*sin(a);mesh(g,new T.ConeGeometry(.022,1.1,3),i%2?0x5d8f4a:0x7ba65a,x,.55,z).rotation.z=.14*cos(a);if(i%2)cyl(g,0x7a4a2c,x*1.2,1,z*1.2,.035,.22,.035,5)}}),list,{cast:false})}
  // Small boats at anchor.
- const boats=[[17,-34,.6,C.red],[28,-39,2.2,C.blue],[33,-31,-.5,C.teal]].map(([x,z,a,c])=>{const g=keep(group(scene,x,0,z,a));g.userData.boat=true
+ const boats=[[17,-34,.6,C.red],[28,-39,2.2,C.blue],[33,-31,-.5,C.teal]].map(([x,z,a,c])=>{const g=keep(can(group(scene,x,0,z,a),'splash',.07,D=>D.name?'The paint is dry at last.':'Freshly painted on Thursday. It has not had the time to dry.'));g.userData.boat=true
   for(let i=0;i<5;i++)box(g,i%2?C.cream:c,0,.12+i*.09,0,.9+i*.09,.1,2+i*.1);for(const s of [-1,1]){const b=box(g,c,0,.34,s*1.2,.7,.42,.5);b.rotation.y=pi/4;b.scale.set(.7,.42,.7)}box(g,C.oak,0,.5,.3,1.1,.06,.3);rod(g,C.wood,[0,.4,-.3],[0,2.6,-.3],.05);const sail=mesh(g,new T.BufferGeometry([0,2.5,-.3,0,.8,-.3,0,.8,.8]),C.cream,.02,0,0);sail.material=new T.MeshLambertMaterial({color:0xf6ecd6,side:T.DoubleSide});return g})
  // Clouds, made of the same round lumps as the trees.
  const clouds=group(scene),puff=form(g=>{for(const [x,y,z,r] of [[0,0,0,1.5],[1.6,-.2,.2,1.15],[-1.7,-.15,-.1,1.2],[.7,.6,-.2,1.1],[-.8,.5,.3,1.05],[2.7,-.45,0,.75],[-2.8,-.45,.1,.8]])lump(g,0xffffff,x,y,z,r,r*.72)})
@@ -242,5 +244,6 @@ base.rgb=mix(vec3(.05,.10,.15),mix(skyLow,skyTop,clamp(d.y*1.6+.3,0.,1.))*.8,.3+
  land.common.lights=[0];land.common.cloudInk=land.tone(0xffffff)
  for(const g of built)batch(T,[g],[])
 
+ alive.pets.push(well,post.box,...boats)
  return {...alive,porches,poles,strew,form,house,shapes:{oak,pine,poplar,bush,rock},open,taken,trunks,plots,walls,decks,wicket,glass,rails,side,over,pick,between,steep,windows,roof,pane,lamps,boats,clouds,post,cabin:{g:cabin,at:cabinDoor,y:.13,z:.06,w:.92,h:1.68},dome:{g:dome,at:domeDoor,y:.3,z:.1,w:1.28,h:2.1},built}
 }

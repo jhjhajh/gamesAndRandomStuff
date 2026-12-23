@@ -91,7 +91,7 @@ export function life(k,land,{form,strew,open,trunks,taken,decks,plots,flues,buil
    [-14.5,-65.4,.3,'Edda sits here when it is cloudy.']
   ]){
    const y=ground(x,z)-.03,g=can(group(scene,x,y,z,turn),'wood',.004,D=>D.ropes&&words[1]||words[0]),m=new T.Mesh(seat,oiled);m.castShadow=true;g.add(m)
-   Object.assign(g.userData.poke,{name:'Bench',close:1.6,sit:()=>[x-.36*cos(turn),y+.47,z+.36*sin(turn),turn,-.06,.8]});plots.push([x,z,.9,.34,turn]);taken.push([x,z,1.3]);pets.push(g);benches.push(g)
+   Object.assign(g.userData.poke,{name:'Bench',close:1.6,sit:()=>[x-.36*cos(turn),y+.47,z+.36*sin(turn),turn,-.06,.8]});plots.push([x,z,.9,.34,turn,false,.9]);taken.push([x,z,1.3]);pets.push(g);benches.push(g)
   }
  }
  return {pets,herd,wool,swing,benches,smokes}
