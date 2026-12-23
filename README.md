@@ -20,7 +20,7 @@ Fourteen story pages are hidden along the way. They solve nothing and are kept i
 
 ## How it plays
 
-- Nothing is marked on screen. Tap whatever looks interesting and turn the room to see its other side. "Show what you can tap" in the menu, or L, marks everything.
+- Nothing is marked on screen. Tap whatever looks interesting and turn the room to see its other side. "Show clues and puzzles" in the menu, or L, marks everything.
 - A clue is read where it lies, and a puzzle is worked where it stands: by tapping, by dragging or with the keyboard.
 - A door with light behind it leads to something unfinished. Out of doors a small lamp does the same.
 - The lamp button gives help one step at a time: what to do, where to look, two clues, then the answer. It glows after two and a half minutes without progress.

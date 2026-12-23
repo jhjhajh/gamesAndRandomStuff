@@ -110,7 +110,7 @@ const BEAT=300
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,zones,car,cliff,c:C}=k
  const pi=Math.PI,[station,carriage,cabin,bridge]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g}
- const {plate,board,written,person,lampPost,fingerpost,letterFaces,wheels}=props(k),{can}=k
+ const {plate,board,written,person,friend,lampPost,fingerpost,letterFaces,wheels}=props(k),{can}=k
 
  // Station: a platform on its own small cliff, with the train waiting behind it.
  cliff(station)
@@ -177,9 +177,8 @@ export function build(k){
  for(let i=0;i<5;i++){const g=parts(bench5,'seats',i,(i-2)*1.66,.6,.62);box(g,C.gold,0,-.22,.47,1.24,.41,.03);seatParts.push(keep(g));hits.push([g,0,.5,0,1.2,1.5,.5])}
  for(const [i,name] of passengers.entries()){
   const g=group(bench5,(i-2)*1.66,.6,.62,0)
-  if(i<4)person(g,0,0,0,k.luggage[i],[C.navy,C.gold,null,C.dark][i],.95)
+  if(i<4)friend(g,name,0,0,0)
   else{box(g,k.luggage[4],0,.24,0,.62,.46,.3);box(g,C.gold,0,.25,.16,.12,.12,.03);box(g,C.cream,.05,.52,.02,.3,.2,.02).rotation.z=.2}
-  if(i===2)ball(g,0xe8e2da,0,1.06,-.05,.23,.2,.2)
   plate(g,name.toUpperCase(),0,-.22,.49,1.17,.34);g.userData.as=()=>'part/seats/tile'+seated.indexOf(i);riders.push(keep(g))
  }
  const clip=group(carriage,3.95,0,.55,-.5,'seating');cyl(clip,C.gold,0,.6,0,.04,1.2,.16,10);const clipTop=group(clip,0,1.3,0);clipTop.rotation.x=-.35;board(clipTop,0,0,0,.62,.8,c=>written(c,'SEATS'))
@@ -249,7 +248,10 @@ export function build(k){
  const beam=disk(engine,C.gold,1.42,.95,0,.17,.06);beam.rotation.set(0,0,pi/2)
  const nameplate=group(engine,.28,.98,.5,0,'name');box(nameplate,C.gold,0,0,-.01,1.36,.42,.05);box(nameplate,C.navy,0,0,.015,1.28,.35,.03)
  const nameWheels=wheels(nameplate,'name',faces,0,.03,.3,.25,keep)
- const driver=keep(person(bridge,-1.05,.12,-.12,0x315677,C.navy,1.15));driver.name='grandpa';driver.rotation.y=.3;ball(driver,0xf1ece2,0,.93,.15,.15,.1,.09)
+ // Grandpa: a grey coat with brass buttons, soot on the cuffs, a cap and a beard. He is not dressed like any of the others.
+ const driver=keep(person(bridge,-1.05,.12,-.12,0x9a8f80,null,1.05));driver.name='grandpa';driver.rotation.y=.3;ball(driver,0xf1ece2,0,.9,.14,.17,.15,.1)
+ cyl(driver,C.dark,0,1.2,0,.24,.13,.215,14);box(driver,C.dark,0,1.15,.23,.24,.03,.12);box(driver,C.gold,0,1.2,.225,.07,.06,.03)
+ for(const y of [.68,.52,.36])ball(driver,C.gold,0,y,.36-.19*y,.025);for(const j of [-1,1])ball(driver,C.dark,j*.3,.27,.075,.075,.06,.085)
  const table=group(bridge,-2.35,.14,1.55,0,'rings')
  cyl(table,C.dark,0,0,0,1.55,.06,1.55,40)
  // The way in comes from the engine, the way out leads to the bridge.

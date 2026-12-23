@@ -30,7 +30,11 @@ Lists: `ids` (puzzles in order), `rooms`, `chapters` `[{name,title,list}]`, `sai
 - `arrive` panels for the first visit, in the same form as a scene.
 - `cosy` true for an open room that is warm inside, such as the carriage. The light behind its door is lamplight instead of sky.
 
-**scenes** `{puzzleId: [[title, html or function, button, room], ...]}` shown when solved and again on review. A function gets `{D, state, pages, total}`. A room number on the last panel walks there.
+**scenes** `{puzzleId: [[title, html or function, button, way], ...]}` shown when solved and again on review. A function gets `{D, state, pages, total}`. The way is optional:
+- On the last page, a room number walks there and the id of a thing in this room opens it. A button must do what it says, so *Open the stamp drawer* opens the drawer.
+- `{to, stay, look}` does more. `to` is the same number or id. `stay` is the label of a second button that only closes the page. `look` is what the camera turns to while the page is open: a key of `looks` or of `targets`. Whoever is speaking, or whatever has just changed, should be in the picture.
+
+The last page of a chapter has `titled('End of Chapter IV', …)` for a heading, a button to where the next chapter starts, and `stay:'Stay a while'`.
 
 ## `build(k)`
 
@@ -45,14 +49,15 @@ Called once, the first time the player walks in. `k.zones` are this chapter's em
 - `k.batch(T,roots,moving)` at the end merges still geometry into one mesh per root. Every group that moves or hides must be in `roots` as well as `moving`, as `journey.js` does with `keep`. A single mesh that changes colour goes in `moving`. Miss one and it still changes, but on a copy nobody sees. Every browser test ends by asking `window.bellweather.stale()` for parts like that.
 - Large invisible boxes on layer 1 (`.layers.set(1)`) make small parts easier to tap. They must not cover each other.
 
-Return `{spots, targets, machines, gates, drags, operate, paint}` and optionally `start(id,{tell}) busy(view,D) progress(id,a) ambient(t,s) film(id) touch(id)`.
+Return `{spots, targets, machines, gates, drags, operate, paint}` and optionally `looks` and `start(id,{tell}) busy(view,D) progress(id,a) ambient(t,s) film(id) touch(id)`.
 
 - `spots` `[object, id, x, y, z]` where the label sits.
 - `targets` `{id: [object, x, y, z, yaw, tilt, width]}` the close look.
 - `machines` `{puzzleId: [object, x, y, z, yaw, tilt, height, width]}` the puzzle view. The camera fits `height` between the buttons and `width` across the screen, whichever needs more room. Leave `width` out for something about square.
+- `looks` `{name: [object, x, y, z, yaw, tilt, height, width]}` what a story page looks at, in the same form. The point is worked out as the page opens, so choose something that is not about to walk away.
 - `gates` `[{parent, point:[x,y,z], from, to, when}]` doorways to other rooms. `when(D)` is optional and says at which stage the way is open. The label is only a label: see the next section.
 - `operate(id, i, a, api)` applies tap `i` to the array `a`. Return true when solved, false when not, a string to refuse with a message. `api` has `tone(hz, seconds, delay, volume)`, `pick()` and `pick(i)` for the selected part (-1 for none), `tell(panels)`, `remember(key)`.
-- `paint(ease, now, s)` every drawn frame in this chapter's rooms. `s` has `room D view focus pieces pick az again()`. Call `ease(current, target)` for motion; it asks for more frames until it settles. **Do not ask for frames for ever**: the game draws only when something changes. Hide anything that would stand in front of a machine while `s.focus` is that machine.
+- `paint(ease, now, s)` every drawn frame in this chapter's rooms. `s` has `room D view focus look pieces pick az again()`. `look` is what the open page is looking at, so somebody can be there for as long as it is read. Call `ease(current, target)` for motion; it asks for more frames until it settles. **Do not ask for frames for ever**: the game draws only when something changes. Hide anything that would stand in front of a machine while `s.focus` is that machine.
 - `touch(id)` is called when the player taps something of yours, just before its words appear, so a person can turn round or a drawer can rattle.
 - `film(id)` returns `{time, draw(t)}` for a short scene before the panels. It is skipped with reduced motion, so `draw(1)` must leave everything in its final state.
 
@@ -85,7 +90,7 @@ A tap that changes nothing in the room feels like a form. Whatever the player do
 - **A repair leaves a mark for good.** Draw it in `paint` from `D[id]`, so it is there on every later visit: a lamp that turns green, water that runs, a shutter that is up. Give the group `userData.mend='name'` and a test can see it with `window.bellweather.mended()`.
 - **What it gave stays on the paper.** The reward heads the card beside the thing just mended, and the card stays until the player puts it away.
 - **People react.** Anyone made with `person()` or `friend()` from `props.js` hops when something is solved and shakes their head at a wrong answer. For any other living thing, give its group `userData.own=true` and push it onto `k.people`. Move it only in `paint`; the game adds the hop on top.
-- **Furniture has something to say.** `k.can(group, sound, turn, words)` makes a thing answer a poke with a sound, a small swing in radians and a short line, which can be a function of the solved map. The sounds are listed at `noises` in `game.js`. The line is only ever talk, so it must not sound like a clue.
+- **Furniture has something to say.** `k.can(group, sound, turn, words)` makes a thing answer a poke with a sound, a small swing in radians and a short line, which can be a function of the solved map. Somebody with more to say gets `talker()` from `props.js`, which gives the next line at each tap. The sounds are listed at `noises` in `game.js`. The line is only ever talk, so it must not sound like a clue.
 - **A move says what it did.** `progress(id, a)` returns a few words after each move when the picture alone is not enough: which stops a ray passes, how the scale leans. Say what happened, not whether it was right.
 - **Mica comes along** in the first thirteen rooms and has a line for each puzzle (`remarks` in `game.js`). Later chapters place their own Mica.
 
@@ -100,6 +105,7 @@ Nothing is marked on screen until the player asks for it, so the scene has to do
 - A way that opens or moves with the story: set `userData.own=true` on its group and push `{arm:group, to, when:D=>…}` to `k.ways`. The carriage gates in `journey.js` do this.
 - No walk may be one way. From any room the player can reach, they can reach the next puzzle and its clues. `tests/explore.spec.js` proves it at every stage.
 - Solid things stop a tap. Nothing can be tapped through furniture, so keep clues in the open from at least one side.
+- What is tapped squarely wins. Something with an answer of its own gives way only to something smaller, never to a way out. A tap that lands on nothing much finds the nearest thing within a finger's width.
 - One tap is enough. On a puzzle it moves in and opens it. On a clue it moves in and lays the words on a card beside the object. From either, a tap on anything else in sight goes there.
 - An open puzzle keeps its instruction and the clues found so far on that same card. The player can fold it away.
 - A locked door says so without saying where the key is.

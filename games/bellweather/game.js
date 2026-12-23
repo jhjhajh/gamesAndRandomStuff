@@ -207,7 +207,8 @@ for(let x of [-.81,.81])box(lid,gold,x,.111,.52,.1,.23,1.11)
 box(lid,navy,0,.22,.52,1.45,.046,.65)
 const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 let arrival=false,depart=0,ambientTime=0
-let focus=null,zoom=1
+// `focus` is the thing being looked at up close. `gaze` is what an open page of story is about, for as long as it is open.
+let focus=null,gaze=null,zoom=1
 let view='' ,angle=.54,az=angle,pitch=.51,span=12,center=new V(0,1.58,0),dirty=true
 let w,h,pad,lastFrame=0,lastShadow='',fast=false,slowFrames=0,shiftX=0,shiftY=0,clear={l:0,t:0,r:1,b:1}
 const gpu=!!renderer.isWebGLRenderer
@@ -261,7 +262,10 @@ function frameLoop(now=performance.now()){
  breeze(now)
  const dt=now-lastFrame;lastFrame=now
  if(leaving&&now-leaving.at>stride){const {to}=leaving;leaving=null;go(to);if(state.room===to){az=angle-.38;swing=now+1100}}
- const blend=reduce?1:1-Math.exp(-Math.min(220,Math.max(12,dt))/59)
+ const step=Math.min(220,Math.max(12,dt)),blend=reduce?1:1-Math.exp(-step/59)
+ if(!dlg.open)gaze=null
+ // The camera takes its time over a story.
+ const eye=gaze||focus,pan=gaze&&!reduce?1-Math.exp(-step/380):blend
  dirty=false
  if(show){
   dirty=true;show.start??=now
@@ -269,27 +273,27 @@ function frameLoop(now=performance.now()){
   show.draw(t)
   if(t===1){const done=show.done;show=null;document.body.classList.remove('cinema');done?.()}
  }
- function ease(a,b){if(Math.abs(a-b)<.001)return b;dirty=true;return a+(b-a)*blend}
+ function ease(a,b,k=blend){if(Math.abs(a-b)<.001)return b;dirty=true;return a+(b-a)*k}
  const mechanism=machine()
- let target=mechanism?mechanism[0].localToWorld(new V(...mechanism.slice(1,4))):focus?focus.at:new V(0,outside()?1.95:portrait()?1.6:1.91,0)
+ let target=mechanism?mechanism[0].localToWorld(new V(...mechanism.slice(1,4))):eye?eye.at.clone():new V(0,outside()?1.95:portrait()?1.6:1.91,0)
  if(leaving){dirty=true;if(leaving.door)target.lerp(leaving.door.way.getWorldPosition(new V),.4)}
- let dest=mechanism?mechanism[4]:focus?focus.yaw:angle
+ let dest=mechanism?mechanism[4]:eye?eye.yaw:angle
  const ride=arrival?Math.min(1,(now-depart)/6200)**2*(3-2*Math.min(1,(now-depart)/6200)):1
  if(arrival){dest=.2+.34*ride;pitch=.16+.35*ride}
  // A room turns a little as you come in, which shows that it can be turned.
- const turning=Math.atan2(sin(dest-az),cos(dest-az));if(now<swing&&!drag){az+=turning*blend*.32;dirty=true}else az=ease(az,az+turning)
- const tilt=mechanism?mechanism[5]:focus?focus.tilt:portrait()&&!outside()?.7:.51
- if(!arrival)pitch=ease(pitch,tilt)
+ const turning=Math.atan2(sin(dest-az),cos(dest-az));if(now<swing&&!drag){az+=turning*blend*.32;dirty=true}else az=ease(az,az+turning,pan)
+ const tilt=mechanism?mechanism[5]:eye?eye.tilt:portrait()&&!outside()?.7:.51
+ if(!arrival)pitch=ease(pitch,tilt,pan)
  const [size,wide]=bounds()
  // A whole room keeps its place in the middle until a paper is laid beside it.
  const room=!focus&&!view&&!overlay()&&!arrival,tall=h-pad-(w<721&&h>560?135:46),middle=h/2-(w<721&&h>560?0:pad*.37)
  const {l,t:top,r,b}=room?{l:0,r:w,t:middle-tall/2,b:middle+tall/2}:clear
  const extent=Math.max(size*h/Math.max(120,b-top),wide*h/(r-l))*(leaving?.84:1),want={x:(w/2-(l+r)/2)/h,y:((top+b)/2-h/2)/h}
  // The ride starts a little way off and draws in, so the house is never cut off.
- span=arrival?extent*(1.2-.13*ride):ease(span,extent/(view?1:zoom))
- shiftX=arrival?want.x:ease(shiftX,want.x);shiftY=arrival?want.y:ease(shiftY,want.y)
- center.lerp(target,blend);if(center.distanceTo(target)>.001)dirty=true
- cameraMoving(!!leaving||!arrival&&now>swing&&((view==='music'&&Math.abs(lid.rotation.x-(state.wound&&!state.lidClosed?-2.02:0))>.01)||Math.abs(Math.sin((dest-az)/2))>.002||Math.abs(pitch-tilt)>.003||center.distanceTo(target)>.006||Math.abs(span-extent/(view?1:zoom))>.01||Math.abs(shiftX-want.x)>.003||Math.abs(shiftY-want.y)>.003))
+ span=arrival?extent*(1.2-.13*ride):ease(span,extent/(view||gaze?1:zoom),pan)
+ shiftX=arrival?want.x:ease(shiftX,want.x,pan);shiftY=arrival?want.y:ease(shiftY,want.y,pan)
+ center.lerp(target,pan);if(center.distanceTo(target)>.001)dirty=true
+ cameraMoving(!!leaving||!arrival&&now>swing&&((view==='music'&&Math.abs(lid.rotation.x-(state.wound&&!state.lidClosed?-2.02:0))>.01)||Math.abs(Math.sin((dest-az)/2))>.002||Math.abs(pitch-tilt)>.003||center.distanceTo(target)>.006||Math.abs(span-extent/(view||gaze?1:zoom))>.01||Math.abs(shiftX-want.x)>.003||Math.abs(shiftY-want.y)>.003))
  let dir=new V(sin(az)*cos(pitch),sin(pitch),cos(az)*cos(pitch))
  cam.position.copy(center).addScaledVector(dir,23);cam.lookAt(center)
  cam.translateX(shiftX*span);cam.translateY(shiftY*span)
@@ -327,8 +331,8 @@ function frameLoop(now=performance.now()){
 // The open puzzle, and what has to fit on the screen: height then width, in the world's own units.
 const machine=()=>view==='music'&&!state.wound?[chest,0,.56,.35,.63,.24,2.5]:activeMachine[view]
 function bounds(){
- const m=machine(),room=outside()?11.6:10.96
- return m?[m[6],m[7]||m[6]*1.08]:focus?[focus.width,focus.width*1.08]:[room,Math.max(portrait()?12.1:12.85,girth())]
+ const m=machine(),room=outside()?11.6:10.96,eye=gaze||focus
+ return m?[m[6],m[7]||m[6]*1.08]:eye?[eye.width,eye.wide||eye.width*1.08]:[room,Math.max(portrait()?12.1:12.85,girth())]
 }
 // How wide this place is from any side: twice the way from its middle to its farthest corner.
 const girths=[]
@@ -494,14 +498,23 @@ const leads=id=>id==='home'?1:id==='clock'?(state.room===1&&D.film?7:state.room=
 const acts=id=>!!id&&(!!targets[real(id)]||leads(id)!==undefined)
 // The part, or the thing, that belongs to the close-up already open.
 const own=id=>partKey.test(id)||real(id)===(view||focus?.id)
+// The solid thing that can be seen at a point. The invisible boxes round small things do not count.
+function sight(x,y){
+ ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},cam)
+ return ray.intersectObjects(pickable,false).find(({object:o})=>(o.userData.baked||!(o.layers.mask&2))&&!o.material.transparent)?.object
+}
+const bulk=o=>o.userData.bulk??=new T.Box3().setFromObject(o).getSize(new V).length()
 // What a tap means: the thing under it, or else the nearest one within a finger's width.
 function pointed(x,y,touch){
- const id=identify(x,y),solid=!view&&!id&&loose(x,y),fits=k=>view?partKey.test(k):acts(k)&&!(solid&&leads(k)!==undefined)
+ const id=identify(x,y),seen=view?null:sight(x,y),thing=seen&&!acts(keyOf(seen))&&loose(x,y,seen)
+ // A thing that answers for itself gives way only to something smaller, and it is never a way out.
+ // Anything else solid can still be a near miss, but walking off needs the closest aim.
+ const fits=(k,r=0)=>view?partKey.test(k):acts(k)&&(thing?leads(k)===undefined&&bulk(targets[real(k)][0])<bulk(thing):!seen||r<12||leads(k)===undefined)
  // Someone standing beside an open puzzle can still be spoken to.
  if(fits(id)||view&&id&&speaks(id))return id
  // A finger is wide, but a thing it lands on squarely gives way only to a part right beside it.
- for(const r of !touch?[7]:acts(id)?[11]:[11,22])for(let i=0;i<8;i++){const k=identify(x+r*cos(i*pi/4),y+r*sin(i*pi/4));if(fits(k))return k}
- return acts(id)?id:''
+ for(const r of !touch?[7]:thing||acts(id)?[11]:[11,22])for(let i=0;i<8;i++){const k=identify(x+r*cos(i*pi/4),y+r*sin(i*pi/4));if(fits(k,r))return k}
+ return acts(id)&&!thing?id:''
 }
 let pickable=[];let drag=null
 // ── Dragging ───────────────────────────────────────────────────────
@@ -920,12 +933,12 @@ function speak(id){
 }
 // An open puzzle keeps its instruction and every clue found for it at hand.
 function bench(){
- const id=view,[found,missing]=[true,false].map(k=>(links[id]||[]).filter(i=>!!(D[i]||N[i])===k)),open=!state.folded
+ const id=view,[found,missing]=[true,false].map(k=>(links[id]||[]).filter(i=>!!(D[i]||N[i])===k)),open=state.folded!==id
  sheet('<button class="fold" aria-expanded="'+open+'">'+games[id][0]+'</button>',!open?'':'<div class="instruction">'+games[id][1]+'</div>'+helpList(id)+found.map(evidence).join('')
   +(missing.length?'<div class="missing10">'+['One clue','Two clues','Three clues','Four clues','Five clues'][missing.length-1]+' still to find.</div>':''),open&&state.help?.[id]?helpMore(id):[])
  aside.querySelector('.fold').onclick=fold
 }
-function fold(){state.folded=!state.folded;save();bench()}
+function fold(){state.folded=state.folded===view?'':view;save();bench()}
 function intro(){panel('A Letter for Nobody','<i>Dear Pip,<br>I’ve left the front door unlocked. Come home before the last train leaves. And whatever happens, don’t let them take down the clock.<br><br>Grandpa</i><br><br>Grandpa died seven years ago. This postcard was stamped this morning.',[[state.started?'Close':'Explore the garden',()=>{if(state.started)return;state.started=true;save();closeBoard();if(!state.turned)document.body?.classList?.add('coach');say('Drag to look around the house. Tap anything to see it up close.',6500)} ]],[],'tale')}
 // The hidden compartment uses the original catches without rewriting the house code.
 state.delivery??=[]
@@ -991,7 +1004,7 @@ function nextStep(){
 }
 // Guidance is given once for each step, when the player asks for it.
 const stepKey=()=>D.mail&&!D.enter?'enter':aim(),guided=()=>state.nudge===stepKey()&&!finished()
-let stuckFor=0
+let stuckFor=0,nudged=false
 function progressed(){stuckFor=0;document.body.classList.remove('stuck')}
 // A hint comes one step at a time, on the card beside the puzzle: what to do, where, a clue, another, the answer.
 const helpNames=['To do','Where','Clue','Clue','Answer'],helpAsks=['','Where is that?','Give me a clue','Another clue','Show the answer']
@@ -1021,19 +1034,21 @@ function ask(id,upTo){
  if(step?.bottom>edge.bottom-14)aside.scrollTop+=step.top-edge.top-16
 }
 function showHelp(id){
- if(id===view){state.folded=false;return bench()}
+ if(id===view){state.folded='';return bench()}
  sheet(games[id]?.[0]||(id==='enter'?'Front door':'The seventh delivery'),helpList(id),[...helpMore(id),['Close',()=>sheet('')]])
 }
 function nudge(){closeBoard();const id=helpWith();ask(id,Math.max(2,state.help?.[id]||0))}
 function updateProgress(){
  const {name:part,list}=chapter(),count=list.filter(k=>D[k]).length,[title,i]=nextStep(),help=guided()
- tracker.innerHTML='<span class="pips" aria-hidden="true">'+list.map(k=>'<i'+(D[k]?' class="on"':'')+'></i>').join('')+'</span><span class="next"><strong>'+(help?title:quest())+'</strong>'+(help?'<small>'+rooms[i]+'</small>':'')+'</span>'
+ // A place nobody has been to yet is named until they have.
+ const far=locations[goal()],whereTo=help?rooms[i]:!finished()&&far!==state.room&&info(far)&&!state.sides?.[far]?rooms[far]:''
+ tracker.innerHTML='<span class="pips" aria-hidden="true">'+list.map(k=>'<i'+(D[k]?' class="on"':'')+'></i>').join('')+'</span><span class="next"><strong>'+(help?title:quest())+'</strong>'+(whereTo?'<small>'+whereTo+'</small>':'')+'</span>'
  $('#brand').textContent=finished()?'Epilogue':part
  // Each place has its own sky once the town has its days back.
  const place=info()?.sky,sky=(typeof place==='function'?place(D):place)||(D.name?'morning':state.room===12?'storm':state.dusk?'dusk':'')
  for(const name of ['morning','storm','dusk','low','evening','spare','night'])document.body.classList.toggle(name,sky===name)
  document.body.classList.toggle('marks',!!state.marks);document.body.classList.toggle('line',!state.room&&!!(D.name||D.dial&&!D.ticket))
- tracker.title='Progress';tracker.setAttribute('aria-label',part+', '+count+' of '+list.length+' done. '+(help?title+'. '+rooms[i]:quest()))
+ tracker.title='Progress';tracker.setAttribute('aria-label',part+', '+count+' of '+list.length+' done. '+(help?title:quest())+(whereTo?'. '+whereTo:''))
 }
 function prize(id){
  const item=games[id][4]
@@ -1094,10 +1109,12 @@ function approach(id){
  if(ready(id))return start(id)
  read(id)
 }
+// Stepping back must not hide what was just being looked at, so the room comes round as well.
+function comeRound(yaw){if(cos(yaw-angle)<-.05)angle+=Math.round(Math.atan2(sin(yaw-angle),cos(yaw-angle))/(pi/2))*pi/2}
 function focusOn(id){
  view='';moving.length=0
  const [object,x,y,z,yaw,tilt,width]=id==='film'&&D.film?[filmGlow,0,0,0,pi/2,.06,4.35]:targets[id]
- focus={id,at:object.localToWorld(new V(x,y,z)),yaw,tilt,width}
+ focus={id,at:object.localToWorld(new V(x,y,z)),yaw,tilt,width};comeRound(yaw)
  zoom=1;dirty=true;hover.hidden=true;tone(280,.12);say('')
  updateMode()
 }
@@ -1146,8 +1163,10 @@ function go(i){
  sounds.room(i)
  bag();save();if(i){if(entering)say('The key turns, and the door swings open.');else if(i===1&&!D.photos)say('Tap a door to go through. The bright ones still need you.',4200)}
  // The first visit opens with a few words. They stay unread until the last page is closed.
- if(place?.arrive&&!state.seen?.[i])tell(place.arrive,()=>{state.seen={...state.seen,[i]:true};save()})
+ if(place?.arrive&&!state.seen?.[i])tell(place.arrive,to=>{state.seen={...state.seen,[i]:true};save();updateProgress();lead(to)})
 }
+// Where the last button of a story leads: a room by its number, a thing in this one by its name.
+const lead=to=>typeof to==='string'?approach(to):to&&go(to)
 function map(){if(view||focus)closeBoard();else if(outside())angle=.54;else angle=cos(az)>0?3.92:.75;dirty=true}
 const kit={
  'House key':['Opens the front door','mail','<circle cx="17" cy="16" r="10"/><path d="M24 23 43 42m-9-9 6-6m0 12 5-5"/>'],
@@ -1245,11 +1264,11 @@ $('#inventory').onclick=inventory
 $('#notes').onclick=localNotes
 const controls=()=>panel('Controls','<div class="table">'+[
  ['Turn','Drag, or ← and →'],['Look closer','Tap anything'],['Zoom','Pinch or scroll'],['Step back','Zoom out, or Esc'],
- ['Clue book','J'],['Tools','I'],['Show what you can tap','L'],['Inside a puzzle','Arrows move, Enter presses']
+ ['Clue book','J'],['Tools','I'],['Show clues and puzzles','L'],['Inside a puzzle','Arrows move, Enter presses']
 ].map(([a,b])=>'<div class="row"><span>'+a+'</span><small>'+b+'</small></div>').join('')+'</div>',[['Close']])
 $('#menu').onclick=()=>panel(titled(chapter().name+', '+chapter().title,'The Town That Forgot'),'',[['Continue']],[
  ['Chapter progress',()=>tracker.onclick()],['Clue book',notes],...(D.name?[['Town map',townMap]]:[]),
- ['Show what you can tap',toggleTags,state.marks?'On':'Off'],['Controls',controls],
+ ['Show clues and puzzles',toggleTags,state.marks?'On':'Off'],['Controls',controls],
  ['Watch the arrival again',()=>{go(0);arrival=true;viaduct.position.set(0,1.2,6.2);depart=performance.now();document.body.classList.toggle('arriving',true);lay()}],
  ['Start again',()=>panel('Start again?','This clears everything you have found, in every chapter.',[['Keep my progress'],['Start again',reset]])]
 ])
@@ -1438,7 +1457,7 @@ function solved(id){
   if(id==='name'){if(dlg.open)dlg.close();return crossing()}
   if(J.scenes[id]){
    if(dlg.open)dlg.close()
-   const film=here()?.film?.(id),next=()=>{updateProgress();tell(J.scenes[id],room=>{if(room)go(room)})}
+   const film=here()?.film?.(id),next=()=>{updateProgress();tell(J.scenes[id])}
    return film?play(film.time,film.draw,next):next()
   }
  },reduce?480:1300)
@@ -1518,16 +1537,14 @@ const remarks={
  name:'“Everybody on this train had a letter from me. He never got one. There was no name on it.”'
 }
 let shaken=[],shookAt=0
-function loose(x,y){
- ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},cam)
- let o=ray.intersectObjects(pickable,false).find(hit=>!hit.object.material.transparent)?.object
+function loose(x,y,o=sight(x,y)){
  while(o&&!o.userData.poke)o=o.parent
  return o
 }
 function poke(x,y){
  const o=loose(x,y);if(!o)return false
  const {sound,mates,words}=o.userData.poke
- if(!focus)sheet('')
+ misses=0;if(!focus)sheet('')
  if(words)say(typeof words==='function'?words(D):words,3600)
  shake(Infinity)
  shaken=(mates||[o]).map(g=>({g,rest:g.rotation.z}));shookAt=performance.now();dirty=true
@@ -1543,11 +1560,11 @@ function shake(now){
  if(t<1)dirty=true
  else shaken=[]
 }
-// Tapping plain wall is part of looking. Only a run of misses earns a word of advice.
+// Tapping plain wall is part of looking, near or far. Only a run of misses earns a word of advice.
 let misses=0
-function missed(){tone(150,.05,0,.03);if(++misses%4===0)say('Drag to look around. Tap anything you want to see up close.',3600)}
+function missed(){tone(150,.05,0,.03);if(++misses%4===0)say(focus?'Press Back, or zoom out, to step away.':'Drag to look around. Tap anything you want to see up close.',3600)}
 canvas.onpointercancel=()=>{fingers.clear();drag=null;if(grip){grip.over=-1;grip.how={...grip.how,places:null};drop()}dirty=true}
-canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);drag=null;dirty=true;drop();if(click){let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');if(!k&&!view&&!show&&!arrival&&poke(e.clientX,e.clientY)){ripple(e.clientX,e.clientY,true);return}ripple(e.clientX,e.clientY,!!k);if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
+canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);if(drag?.m&&!focus&&!view)rest();drag=null;dirty=true;drop();if(click){let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');const free=!k&&!view&&!show&&!arrival;if(free&&poke(e.clientX,e.clientY)){ripple(e.clientX,e.clientY,true);return}ripple(e.clientX,e.clientY,!!k);if(free&&focus&&sight(e.clientX,e.clientY))return missed();if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
 // A phone gives a finger's near miss to the closest button. Beside a label, what lies under the finger is what was meant.
 let stray=false
 $('#destinations').addEventListener('pointerdown',e=>{
@@ -1556,8 +1573,11 @@ $('#destinations').addEventListener('pointerdown',e=>{
  if(stray)canvas.onpointerdown(e)
 })
 $('#destinations').addEventListener('click',e=>{if(stray&&e.detail){stray=false;e.stopPropagation()}},true)
+// A room has four proper views. A drag that ends near one settles on it, and the buttons always go to the next.
+const quarter=()=>{const home=info()?info().angle??.75:state.room?.75:.54;return [home,(angle-home)/(pi/2)]}
+function rest(){const [home,q]=quarter(),n=Math.round(q);if(Math.abs(q-n)<.16){angle=home+n*pi/2;dirty=true}}
 function turned(){if(!state.turned){state.turned=true;save()}document.body?.classList?.remove('coach')}
-function rotate(i){if(view)return closeBoard();turned();if(focus){focus.yaw=targets[focus.id][4]+i*.56;dirty=true;return}cameraMoving();angle+=i*pi/2;dirty=true;tone(180,.21)}
+function rotate(i){if(view)return closeBoard();turned();if(focus){focus.yaw=targets[focus.id][4]+i*.56;dirty=true;return}cameraMoving();const [home,q]=quarter();angle=home+(i>0?Math.floor(q+.3)+1:Math.ceil(q-.3)-1)*pi/2;dirty=true;tone(180,.21)}
 document.querySelectorAll('.turn').forEach((b,i)=>b.onclick=()=>rotate(i?1:-1))
 window.addEventListener('keydown',e=>{if(dlg.open)return;if(arrival)return arrive()
  if(show){show.skip=true;dirty=true;return}
@@ -1623,7 +1643,7 @@ motifs.Hour=motifs.clock;motifs.Wren=motifs.pal=motifs.bird
 
 const targetNames={pal:'Mica',dial:'Tower clock',timetable:'Timetable',register:'Tower bells',lectern:'Register',chart:'Bell chart',bird:'Mica',rear:'Roof tiles',home:'Front door',mail:'Postbox',photos:'Family album',chair:'Armchair',recipe:'Stove',train:'Railway',pipes:'Sink',music:'Music box',quilt:'Pillow',light:'Mirror',drawers:'Desk',film:'Projector',final:'Model town',reels:'Film crates',clock:'Wall clock',shelf:'Bookshelf',frame:'Picture',window:'Window',atlas:'Painting',letters:'Letters',address:'House sign',ledger:'Ledger',desk:'Desk',chest:'Music box',up:'Stairs'}
 const hover=$('#hover')
-function toggleTags(){state.marks=!state.marks;save();updateProgress();dirty=true;say(state.marks?'Everything you can tap is marked.':'Marks hidden.',1500)}
+function toggleTags(){state.marks=!state.marks;save();updateProgress();dirty=true;say(state.marks?'Clues and puzzles are marked.':'Marks hidden.',1500)}
 const points=[
  [house,'address',0,2.62,1.75],[bird,'bird',0,1.6,0],[mail,'mail',0,2.65,0],[house,'rear',0,2,-1.8],
  [photos,'photos',0,1,0],[clock,'clock',0,.83,0],[chair,'chair',0,1.7,0],
@@ -2281,7 +2301,10 @@ setInterval(()=>{
  if(document.hidden||arrival||performance.now()-lastInput>45000)return
  sounds.tick(state.room,{lullaby:D.music?melody.map(i=>[262,294,330,392,440][i]*2):null,storm:!D.name})
  info()?.tick?.(tone)
- if(!dlg.open&&!show&&!finished()&&!guided()&&++stuckFor===150){document.body.classList.add('stuck');say('Need a nudge? The lamp at the top can help.',5000)}
+ if(dlg.open||show||finished()||guided())return
+ // The lamp glows for anyone who has been stuck a while. It is only mentioned once, and never over a puzzle or another voice.
+ if(++stuckFor===150)document.body.classList.add('stuck')
+ if(stuckFor>=150&&!nudged&&!view&&!focus&&msg.hidden){nudged=true;say('Need a nudge? The lamp at the top can help.',5000)}
 },1000)
 
 
@@ -2407,7 +2430,7 @@ function raise(n){
 function doorway(gate){pin(gate.parent,gate.point,0,null);labels.at(-1).gate=gate}
 doorway({parent:garden,point:[2.55,3.3,1.25],from:0,to:9});doorway({parent:garden,point:[2.55,2.5,1.25],from:0,to:13});doorway({parent:hatch,point:[0,.56,.1],from:8,to:17})
 function paintJourney(ease,now){
- here()?.paint(ease,now,{room:state.room,D,still:reduce,view,focus:focus?.id,pieces,pick,az,again:()=>{dirty=true},
+ here()?.paint(ease,now,{room:state.room,D,still:reduce,view,focus:focus?.id,look:gaze?.id||'',pieces,pick,az,again:()=>{dirty=true},
   beep:([a,b])=>tone(640,(b-a)*.28,0,.03)})
 }
 function operateJourney(id,i,a){
@@ -2417,10 +2440,22 @@ function operateJourney(id,i,a){
  if(result)return solved(id)
  const note=machine.progress?.(id,a);if(note)say(note,2200)
 }
-// Pages of story over the place they happen in: [title, words, button, room to walk to]. `ways` are the buttons on the last page.
-function tell([[title,body,button,room],...rest],done,ways){
+// Pages of story over the place they happen in: [title, words, button, way]. The way is where the last button leads,
+// or {to, stay, look}: `stay` is a second button that only closes, and `look` is what the camera turns to.
+// `ways` are the buttons on the last page, when the chapter does not name them.
+function tell([[title,body,button,way],...rest],done=lead,ways){
+ const {to,stay,look}=Object(way)===way?way:{to:way}
  if(dlg.open)dlg.close()
- panel(title,typeof body==='function'?body({D,state,pages:pages(),total:stories.length}):body,!rest.length&&ways||[[button||'Continue',()=>rest.length?tell(rest,done,ways):done?.(room)]],[],'tale')
+ panel(title,typeof body==='function'?body({D,state,pages:pages(),total:stories.length}):body,!rest.length&&ways||[[button||'Continue',()=>rest.length?tell(rest,done,ways):done?.(to)],...(stay&&done?[[stay,()=>done()]]:[])],[],'tale')
+ watch(look)
+}
+// Only what is in this room can be looked at. A story can also be read again from somewhere else.
+function watch(id){
+ const at=id&&(here()?.looks?.[id]||targets[id]);let o=at?.[0]
+ while(o&&o!==zones[state.room])o=o.parent
+ if(!o){gaze=null;return}
+ const [object,x,y,z,yaw,tilt,width,wide]=at
+ gaze={id,at:object.localToWorld(new V(x,y,z)),yaw,tilt,width,wide};comeRound(yaw);dirty=true
 }
 const theEnd=()=>tell(J.scenes[J.ids.at(-1)])
 function townMap(){

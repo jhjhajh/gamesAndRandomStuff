@@ -37,9 +37,9 @@ test('nothing is marked until the player asks',async({page,baseURL},info)=>{
   await page.goto(baseURL);await g.idle()
   expect(await page.locator(markers).count(),'the marks exist for the keyboard').toBeGreaterThan(3)
   expect(await showing(page)).toBe(0)
-  await g.press('Menu');await g.press(/Show what you can tap/)
+  await g.press('Menu');await g.press(/Show clues and puzzles/)
   expect(await showing(page)).toBeGreaterThan(3)
-  await g.press('Menu');await g.press(/Show what you can tap/)
+  await g.press('Menu');await g.press(/Show clues and puzzles/)
   expect(await showing(page)).toBe(0)
   // A hint marks one thing and leaves the rest alone.
   await g.press('Hint');await g.press('Where is that?')

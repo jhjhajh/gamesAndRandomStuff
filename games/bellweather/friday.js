@@ -1,6 +1,6 @@
 // Chapter IV, Friday's Post: the post office and the mill. This file holds the words, the
 // scenery and how the machines move. The rules and answers live in friday-rules.js.
-import {props,titled,shapes,symbol} from './props.js'
+import {props,titled,talker,shapes,symbol} from './props.js'
 import {trainNames} from './puzzles.js'
 import {addressed,homes,HOLE,sheet,LETTER,stampOwner,COLS,beside,held,worth,joined,gears,beams,pegs,TEETH,gearAnswer,gearsTouch,gearTurns,driven,SIDE,loaves,ovenDone,nextSlide,reach,stops,slideTo,SQUARE,DOOR,press,done,fresh} from './friday-rules.js'
 export {fresh}
@@ -11,21 +11,25 @@ export const rooms=[
  {name:'Post office',part:'Chapter IV',angle:.75,props:['floor'],wall:0xdb8d7c,exits:[0],shown:'name',needs:'name',sky:'morning',bed:['lowpass',320,.5,.02],arrive:[
   [titled('Chapter IV','Friday’s Post'),'Mica is not late. Mica has never had a Friday before and does not know what one is for.<br><br>You find them at the post office, behind a door that only opens halfway. Seven years of letters are leaning on the other side.<br><br><i>“Everyone was crossed out except you,” says Mica. “I can’t deliver to nobody. So I kept them dry.”</i>','Squeeze inside']]},
  {name:'The mill',part:'Chapter IV',open:true,angle:.5,shown:'stamps',needs:'stamps',locked:'The letters have no stamps on them yet.',sky:'morning',bed:['lowpass',620,.4,.034],arrive:[
-  [titled('The mill','Wilf overslept'),'Wilf slept in his own bed for the first time in seven years and overslept. The dough did not. He left it to prove on a Thursday. It has gone up the stairs and is looking out of the landing window.<br><br>The oven door is behind the dough. The only thing strong enough to move it is the mill, and the mill has been taken to bits for cleaning.','Look at the bits']]}
+  [titled('The mill','Wilf overslept'),'Wilf slept in his own bed for the first time in seven years and overslept. The dough did not. He left it to prove on a Thursday. It has gone up the stairs, out of the landing window and down over the oven.<br><br>The oven door is behind it. Only the mill is strong enough to move it, and the mill has been taken to bits for cleaning.','Look at the bits','gears']]}
 ]
 export const chapters=[{name:'Chapter IV',title:'Friday’s Post',list:ids}]
 
 // ── Words ──────────────────────────────────────────────────────────
 // `now` is what the last frame showed. `poked` is when each thing was last touched, so that it can jump.
-const now={D:{}},poked={}
+const now={D:{}},poked={},micaSays=talker(),wilfSays=talker()
 export const clues={
  routebook:['Mica’s route book','“The boat is moored halfway down the line. You can see both ends from there.<br><br>The baker and the woman who is usually right are next-door stops. She is nearer the boat.<br><br>The one who counts is as many stops before the boat as the baker is after it.<br><br>Nobody lives at the Well. It is a well. Start is Pip. Home is me.<br><br>Stops go in the order the train calls, not the order the pigeonholes were nailed up in.”'],
  rates:['Rate card','A penny to begin with, and a penny a stop from Home.<br><br>Three stamps to a letter, torn off in one piece. Mica has a small beak.'],
  chalk:['Chalked on the frame','There is a hare by the sails and a snail by the stone.<br><br><i>Sails quick, stone slow. Fast flour is burnt flour.</i>'],
- mica:['Mica',D=>D.stamps?'“You go,” says Mica. “I have the door.”':D.sorting?'“Is this what they are like?” says Mica. “Fridays?”':'“I counted the Thursdays,” says Mica. “There was one.”'],
+ mica:['Mica',D=>D.stamps?micaSays('“You go,” says Mica. “I have the door.”','“Nobody has posted anything on a Friday before,” says Mica. “You are the record.”')
+  :D.sorting?micaSays('“Is this what they are like?” says Mica. “Fridays?”','“Tear them carefully,” says Mica. “I have a small beak.”')
+  :micaSays('“I counted the Thursdays,” says Mica. “There was one.”','“I know who they are for,” says Mica. “He asked me not to say.”')],
  drift:['Seven years of letters','You pull one out. The pile leans a little further.'],
  dough:['The dough','You push it. It gives a little, then takes it back.'],
- wilf:['Wilf',D=>D.oven?'“Take one for the walk,” says Wilf.':D.gears?'“Eight loaves,” says Wilf. “One oven. I was not thinking.”':'“It was only meant to double,” says Wilf.']
+ wilf:['Wilf',D=>D.oven?wilfSays('“Take one for the walk,” says Wilf.','“I’ll go and tell the others,” says Wilf. “After the bread.”')
+  :D.gears?wilfSays('“Eight loaves,” says Wilf. “One oven. I was not thinking.”','“Don’t lift them,” says Wilf. “They slide. Lifting is how you lose a loaf.”')
+  :wilfSays('“It was only meant to double,” says Wilf.','“I left it a note,” says Wilf. “It ate the note.”')]
 }
 // Pages that tell the story and solve nothing. They are kept in the clue book.
 export const stories={
@@ -35,7 +39,7 @@ export const stories={
 export const games={
  sorting:['Pigeonholes','Four letters in Grandpa’s handwriting. Put each one in the pigeonhole it belongs in.',null,null,null,'The man who snores lives at the Mill. The woman who is usually right is at the Oak. The one who counts things is on the Hill, and the one with the boat is at the Pier.'],
  stamps:['Postage','Share the whole sheet between the four letters. Drag each stamp to a letter, or tap it to pass it along.',null,null,null,'Four letters with three stamps each. The drawer is empty.'],
- gears:['The mill gears','Swap the gears until every one of them touches the next.',null,null,null,'The sails go round quickly and the stone goes round slowly. It smells of flour, which is right.'],
+ gears:['The mill gears','Swap the gears until each one just meets the next, with no gap and no overlap. The number on a beam lights up when its two gears fit.',null,null,null,'The sails go round quickly and the stone goes round slowly. It smells of flour, which is right.'],
  oven:['The oven','Slide the loaves along until the long one can come out of the door.',null,null,null,'The long loaf came out in one piece. Wilf ate the end of it before he read his letter.']
 }
 const stop=who=>trainNames[homes[who]],list=a=>a.slice(0,-1).join(', ')+' and '+a.at(-1)
@@ -74,18 +78,16 @@ export const motifs={
  oven:'M7 40V26a17 17 0 0 1 34 0v14ZM16 40V30a8 8 0 0 1 16 0v10M4 40h40',chalk:'M8 8h32v25H8ZM14 16h20M14 24h14',
  heights:'M14 5v38M33 5v38M14 12h9M14 19h9M14 26h9M14 38h6'
 }
-// A page that shows in the scene as well: Wilf hangs up the key, and Rosa comes to the gate.
-const page=(scene,title,text,button)=>[title,()=>{now.scene=scene;now.wake?.();return text},button]
 // The four letters after the story file, and what people say when they get them.
 export const scenes={
- sorting:[['Thursdays only','Mica looks at the four letters, each in its own hole.<br><br><i>“I do Thursdays,” they say. “This is a Friday. You do it. They’ll need stamps.”</i>','Open the stamp drawer']],
- stamps:[['Next stop, the Mill','Mica holds the door with one foot. You are the post now. The first letter is for the Mill.','To the mill',MILL]],
- gears:[['Out of tins','The stone turns and the dough winds round it like wool. Wilf cuts it into loaves until he runs out of tins, and puts every one of them in the oven.<br><br><i>“That was a mistake,” he says.</i>','Look in the oven']],
+ sorting:[['Thursdays only','Mica looks at the four letters, each in its own hole.<br><br><i>“I do Thursdays,” they say. “This is a Friday. You do it. They’ll need stamps.”</i>','Open the stamp drawer',{to:'stamps',look:'mica'}]],
+ stamps:[['Next stop, the Mill','Mica holds the door with one foot. You are the post now. The first letter is for the Mill.','To the mill',{to:MILL,look:'sideDoor'}]],
+ gears:[['Out of tins','The stone turns and the dough winds round it like wool. Wilf cuts it into loaves until he runs out of tins, and puts every one of them in the oven.<br><br><i>“That was a mistake,” he says.</i>','Look in the oven',{to:'oven',look:'baking'}]],
  oven:[
-  page('letter','The man who snores','Wilf wipes his hands and reads it standing up.<br><br><i>“You never once asked me a question before breakfast, so I will answer one. Yes, I am ill. I have known since Monday. I asked you all onto Thursday’s train so you would be here by Friday and could say whatever it is people say.”</i>'),
-  page('key','The man who snores','<i>“There is a key in this envelope. Keep it where you would keep a key. W.”</i><br><br>He puts it in the flour bin. He thinks again and puts it on a hook.'),
-  page('rosa','Rosa','Rosa is at the gate with her coat still on. She looks at the envelope and does not take it.<br><br><i>“My Ines was coming on the Friday boat,” she says. “She was twenty. It has been seven years out there. You know that, Pip, you grew up in it. Does he mention it?”</i>'),
-  page('rosa','Rosa','You say you haven’t read it.<br><br><i>“No. Well. I’m usually right, and I would have liked to be asked.”</i><br><br>She goes home. You put her letter back in the bag.','Close the bag')
+  ['The man who snores','Wilf wipes his hands and reads it standing up.<br><br><i>“You never once asked me a question before breakfast, so I will answer one. Yes, I am ill. I have known since Monday. I asked you all onto Thursday’s train so you would be here by Friday and could say whatever it is people say.”</i>','Continue',{look:'letter'}],
+  ['The man who snores','<i>“There is a key in this envelope. Keep it where you would keep a key. W.”</i><br><br>He puts it in the flour bin. He thinks again and puts it on a hook.','Continue',{look:'hook'}],
+  ['Rosa','Rosa is at the gate with her coat still on. She looks at the envelope and does not take it.<br><br><i>“My Ines was coming on the Friday boat,” she says. “She was twenty. It has been seven years out there. You know that, Pip, you grew up in it. Does he mention it?”</i>','Continue',{look:'gate'}],
+  [titled('End of Chapter IV','Rosa'),'You say you haven’t read it.<br><br><i>“No. Well. I’m usually right, and I would have liked to be asked.”</i><br><br>She goes home. You put her letter back in the bag. The next one is for the one with the boat.','To the harbour',{to:HARBOUR,stay:'Stay a while',look:'gate'}]
  ]
 }
 
@@ -116,9 +118,12 @@ export function build(k){
 
  // ── The post office ────────────────────────────────────────────────
  // On the floor, a rug like an airmail envelope.
- box(post,C.navy,.75,.042,1.35,4.5,.02,3.1)
- art(post,.75,.056,1.35,4.42,3.02,c=>{
-  for(let i=-3;i<24;i++)fig(c,i%2?'#f3e6c8':i%4?'#b94024':'#1c3650','M'+i*5+' 0h5l-18 100h-5Z')
+ const rug=can(group(post,.75,0,1.35),'cloth',.004,'It is a very large envelope. Nobody has put a stamp on it.')
+ box(rug,C.navy,0,.042,0,4.5,.02,3.1)
+ art(rug,0,.056,0,4.42,3.02,c=>{
+  // Stripes of one width all the way round.
+  const stripes=(n,d)=>{for(let i=0;i<n;i++)fig(c,i%2?'#f3e6c8':i%4?'#b94024':'#1c3650',d(i))}
+  stripes(13,i=>'M0 '+(8+i*7)+'v7l5.5-2v-7ZM94.5 '+(8+i*7)+'v7l5.5-2v-7Z');stripes(22,i=>'M'+i*5+' 0h5l-1.5 8h-5ZM'+i*5+' 92h5l-1.5 8h-5Z')
   c.fillStyle='#f3e6c8';c.fillRect(5.5,8,89,84)
   fig(c,'#d8b98a','M5.5 92L41 47M94.5 92L59 47',1.3);for(const w of [0,1.3])fig(c,w?'#d8b98a':'#ecd7ab','M5.5 8L50 57L94.5 8',w)
   symbol(c,'circle',50,54,28,'#b94024');symbol(c,'circle',50,54,20,'#96331d');symbol(c,'anchor',50,54,9,'#f1cdb9')
@@ -142,12 +147,12 @@ export function build(k){
  })
 
  // The counter, with a wide stamp drawer pulled out on its runners.
- const desk=group(post,-1.72,0,-1.98)
+ const desk=can(group(post,-1.72,0,-1.98),'wood',.003,'String, sealing wax and birdseed.')
  box(desk,C.navy,0,.08,0,4.3,.16,.72);box(desk,C.wood,0,.6,0,4.4,.96,.8)
  box(desk,C.oak,0,1.12,0,4.56,.1,.96);box(desk,brass,0,1.06,0,4.5,.03,.9)
  for(const x of [1.36,-1.98])box(desk,C.teal,x,.58,.41,x>0?1.36:.24,.68,.04)
  // From behind, a row of cubbyholes.
- each(4,i=>{box(desk,C.dark,-1.62+i*1.08,.66,-.4,.94,.62,.02);box(desk,k.luggage[i],-1.7+i*1.08,.52,-.42,.42,.34,.02)})
+ each(4,i=>{box(desk,C.dark,-1.62+i*1.08,.66,-.4,.94,.62,.02);box(desk,paper[i],-1.7+i*1.08,.52,-.42,.42,.34,.02)})
  const drawer=keep(group(post,-2.15,.74,-.66,0,'stamps')),due=group(drawer)
  box(desk,C.dark,-.43,.8,.41,2.6,.34,.03)
  box(drawer,C.oak,0,-.02,0,2.62,.06,1.82);box(drawer,C.navy,0,.05,0,2.5,.09,1.72)
@@ -202,7 +207,8 @@ export function build(k){
   for(const j of [-1,1])box(g,0xb49a6c,-.03+j*.105,.014,.03,.25,.005,.01).rotation.y=-j*.6;return g
  }
  each(16,i=>{const a=i%7,b=i*3%6,y=tall(a,b);if(y>.2)envelope(drift,.98+a*.455-y*.035,y+.03,.37+b*.37,noise(i)*3,(noise(i+40)-.5)*.3,.2*noise(i+80),i)})
- each(15,i=>envelope(post,.8+noise(i+3)*3-.4*noise(i),.075+i%3*.02,-1.6+noise(i+9)*1.5*(1-noise(i+3)*.4),noise(i)*6,0,0,i))
+ const dropped=can(group(post),'leaf',.002,'The name has been crossed out.')
+ each(15,i=>envelope(dropped,.8+noise(i+3)*3-.4*noise(i),.075+i%3*.02,-1.6+noise(i+9)*1.5*(1-noise(i+3)*.4),noise(i)*6,0,0,i))
  const brolly=can(group(north,3.12,3.4,1),'cloth',.05);brolly.rotation.set(.18,.3,-.1)
  rod(brolly,C.wood,[0,-.9,0],[0,.62,0],.035);ball(brolly,brass,0,.68,0,.06)
  const canopy=mesh(brolly,new T.SphereGeometry(1,8,3,0,pi*2,0,pi/2),sun,0,.08,0);canopy.scale.set(1.18,.56,1.18)
@@ -251,17 +257,20 @@ export function build(k){
  ball(kettle,C.teal,0,.18,0,.22,.18,.22);ball(kettle,brass,0,.36,0,.05);rod(kettle,C.teal,[.18,.18,0],[.38,.3,0],.04)
  // A line to hang things on. It sags, and the answer is how high it is at any x.
  const cord=(p,x,n,y,z)=>{const at=q=>y-.28*(1-((q-x)*4/n-1)**2);each(n,i=>rod(p,linen,[x+i*.5,at(x+i*.5),z],[x+.5+i*.5,at(x+.5+i*.5),z],.014));return at}
- const sag=cord(south,-3.65,11,3.42,.34);for(const x of [-3.65,1.85])rod(south,brass,[x,sag(x),.02],[x,sag(x),.38],.03)
- const dry=each(8,i=>{const x=-3.25+i*.63,g=keep(can(group(south,x,sag(x)-.02,.35),'leaf',.4,'It is nearly dry.'));g.rotation.z=(noise(i)-.5)*.16;box(g,paper[i%6],0,-.2,0,.48,.34,.02);box(g,[C.red,C.teal,C.navy][i%3],.16,-.11,.01,.08,.09,.01);box(g,0xb49a6c,-.05,-.22,.01,.24,.03,.01);for(const j of [-1,1])box(g,C.oak,j*.15,.01,.012,.04,.13,.04);return g})
+ const sag=cord(south,-2.95,10,3.42,.34);for(const x of [-2.95,2.05])rod(south,brass,[x,sag(x),.02],[x,sag(x),.38],.03)
+ const dry=each(8,i=>{const x=-2.55+i*.59,g=keep(can(group(south,x,sag(x)-.02,.35),'leaf',.4,'It is nearly dry.'));g.rotation.z=(noise(i)-.5)*.16;box(g,paper[i%6],0,-.2,0,.48,.34,.02);box(g,[C.red,C.teal,C.navy][i%3],.16,-.11,.01,.08,.09,.01);box(g,0xb49a6c,-.05,-.22,.01,.24,.03,.01);for(const j of [-1,1])box(g,C.oak,j*.15,.01,.012,.04,.13,.04);return g})
  // Mica sleeps in a parcel basket. A cap for every Thursday hangs above it.
  const nest=can(group(south,.75,0,.82),'cloth',.02,'Mica sleeps in a parcel basket. It is a tight fit.');cyl(nest,0xc9975a,0,.3,0,.72,.5,.6,16).scale.z=.7;cyl(nest,C.wood,0,.55,0,.75,.08,.75,16).scale.z=.7;ball(nest,linen,-.32,.62,0,.3,.13,.36);ball(nest,C.teal,.16,.58,.02,.5,.17,.46);for(const x of [.02,.3])box(nest,sun,x,.735,.02,.07,.03,.62)
- box(south,C.oak,-2.25,2.08,.08,3.3,.5,.08)
- each(7,i=>{const x=-3.66+i*.470,free=i===6;rod(south,brass,[x,2.18,.1],[x,2.22,.3],.03);plate(south,free?'FRI':'THU',x,1.93,.126,.36,.15,false,free?'#1c3650':'#ffdf92',free?'#ffd884':'#193b46');if(!free){cyl(south,C.teal,x,2.26,.3,.2,.2,.09,12);cyl(south,brass,x,2.35,.3,.21,.03,.21,12);box(south,C.dark,x,2.17,.42,.24,.03,.16)}})
- const seat=can(group(south,-2.25,0,.6),'wood',.01,'A bench for people who are waiting for a letter.');box(seat,C.oak,0,.5,0,3,.1,.6);for(const x of [-1.3,1.3])box(seat,C.wood,x,.24,0,.12,.48,.5);cyl(seat,brass,.9,.63,0,.11,.16,.09,12);box(seat,C.navy,-.7,.6,0,.62,.1,.44)
+ const caps=can(group(south,-1.5,2.08,.08),'cloth',.004,'Six caps for Thursday. The one for Friday is out.');box(caps,C.oak,0,0,0,3.04,.5,.08)
+ each(7,i=>{const x=-1.29+i*.43,free=i===6;rod(caps,brass,[x,.1,.02],[x,.16,.24],.03);plate(caps,free?'FRI':'THU',x,-.15,.046,.34,.14,false,free?'#1c3650':'#ffdf92',free?'#ffd884':'#193b46');if(free)return
+  // Each one hangs by its band, with the top to the room.
+  const cap=group(caps,x,.12,.13);cap.rotation.x=1.2;cyl(cap,C.teal,0,.07,0,.15,.1,.19,14);cyl(cap,brass,0,.02,0,.185,.04,.185,14);ball(cap,brass,0,.125,0,.025)})
+ const seat=can(group(south,-1.62,0,.6),'wood',.01,'A bench for people who are waiting for a letter.');box(seat,C.oak,0,.5,0,2.6,.1,.6);for(const x of [-1.1,1.1])box(seat,C.wood,x,.24,0,.12,.48,.5);cyl(seat,brass,.9,.63,0,.11,.16,.09,12);box(seat,C.navy,-.7,.6,0,.62,.1,.44)
 
  // The opening hours, with a correction.
- box(east,C.wood,-1.9,2.75,.08,1.9,1.3,.1);art(east,-1.9,2.75,.14,1.76,1.16,c=>{fill(c,'#193b46');label(c,'OPEN ON',50,26,15,'#ffdf92');label(c,'THURSDAYS',50,50,20,'#ffdf92')})
- const slip=group(east,-1.7,2.36,.17);slip.rotation.z=.07;box(slip,linen,0,0,0,1.1,.34,.02);art(slip,0,0,.015,1.08,.32,c=>{fill(c,'#fbf1d8');hand(c,'and Fridays',50,68,52,'#b94024')});disk(slip,brass,0,.12,.02,.035,.03)
+ const hours=can(group(east,-1.9,2.75,0),'wood',.01,'The second line is Mica’s. The ink is still wet.')
+ box(hours,C.wood,0,0,.08,1.9,1.3,.1);art(hours,0,0,.14,1.76,1.16,c=>{fill(c,'#193b46');label(c,'OPEN ON',50,26,15,'#ffdf92');label(c,'THURSDAYS',50,50,20,'#ffdf92')})
+ const slip=group(hours,.2,-.39,.17);slip.rotation.z=.07;box(slip,linen,0,0,0,1.1,.34,.02);art(slip,0,0,.015,1.08,.32,c=>{fill(c,'#fbf1d8');hand(c,'and Fridays',50,68,52,'#b94024')});disk(slip,brass,0,.12,.02,.035,.03)
 
  // Parcels nobody called for. Some of them are easy to guess.
  const shelves=can(group(east,1.95,0,.5),'wood',.006,'Parcels nobody called for. One of them is certainly a trumpet.')
@@ -277,15 +286,15 @@ export function build(k){
  const fish=group(shelves,.2,1.33,.08);ball(fish,kraft,0,0,0,.46,.2,.16);const tail=cyl(fish,kraft,.56,0,0,.03,.3,.24,4);tail.rotation.z=pi/2;tail.scale.z=.4;for(const x of [-.2,.1])cyl(fish,C.red,x,0,0,.185,.03).rotation.z=pi/2
 
  // Mica, the same finch as in the garden.
- const finch=group(post,.02,.68,-2.98,.3,'mica'),wings=[],body=group(finch)
- finch.scale.setScalar(.84);keep(finch);keep(body)
+ const finch=group(post,.02,.9,-2.98,.3,'mica'),wings=[],body=group(finch)
+ finch.scale.setScalar(.64);keep(finch);keep(body)
  ball(body,C.teal,0,.52,0,.46,.5,.43);ball(body,C.navy,0,1,.04,.47)
  for(const j of [-1,1]){ball(body,linen,j*.19,1,.42,.135);ball(body,C.navy,j*.19,1,.53,.058);ball(body,linen,j*.2,1.04,.578,.021)
   const w=keep(group(body,j*.36,.76,0));ball(w,0x116961,j*.06,-.19,0,.15,.34,.19);wings.push(w)}
  ball(body,C.oak,0,.86,.5,.1,.09,.16);cyl(body,C.teal,0,1.39,0,.38,.16,.49);cyl(body,brass,0,1.39,0,.45,.05)
  box(body,C.oak,0,.47,.41,.55,.38,.13);box(body,C.cream,0,.58,.5,.41,.19,.05)
  ball(finch,brass,.19,0,0,.13,.08,.2);const foot=keep(group(finch,-.19,.1,0));ball(foot,brass,0,-.1,0,.13,.08,.2);rod(foot,brass,[0,-.08,-.06],[0,.12,-.03],.045)
- const perch=group(post,.02,0,-2.98);cyl(perch,C.wood,0,.05,0,.3,.1,.36,14);rod(perch,C.oak,[0,.05,0],[0,.58,0],.06);rod(perch,C.oak,[-.42,.6,0],[.42,.6,0],.06)
+ const perch=group(post,.02,0,-2.98);cyl(perch,C.wood,0,.05,0,.3,.1,.36,14);rod(perch,C.oak,[0,.05,0],[0,.8,0],.06);rod(perch,C.oak,[-.34,.82,0],[.34,.82,0],.06)
 
  // The four letters. A face is drawn again whenever something is stuck on it.
  const lines=[['The man','who snores'],['The woman who','is usually right'],['The one who','counts things'],['The one','with the boat']]
@@ -341,14 +350,15 @@ export function build(k){
  }
  rod(home,0xb98249,[-2.02,4.1,0],[1.9,4.1,0],.2);each(7,i=>{for(const j of [-1,1])rod(home,C.wood,[-1.86+i*.6,4.24,-.2*j],[-1.5+i*.6,4.24,.2*j],.025)})
  const glass=(p,x,y,z,turn,w=.72,h=.9,pane=C.light)=>{const g=group(p,x,y,z,turn);box(g,C.navy,0,0,0,w+.14,h+.14,.1);box(g,pane,0,0,.03,w,h,.08);box(g,C.wood,0,0,.08,.05,h,.03);box(g,C.wood,0,.05,.08,w,.05,.03);box(g,C.wood,0,-h/2-.1,.1,w+.24,.08,.24);return g}
- glass(home,-1.86,1.3,.1,-pi/2);glass(home,-1.86,2.35,-.2,-pi/2,.6,.7);for(const x of [-.9,.6])glass(home,x,1.6,-1.17,pi,.8,1.1);
+ can(glass(home,-1.86,1.75,-.1,-pi/2,.76,.94),'glass',.006,'His bed. It has been slept in.');for(const x of [-.9,.6])can(glass(home,x,1.6,-1.17,pi,.8,1.1),'glass',.006,'His kitchen. The kettle is on.')
  // The landing window, with its shutters pushed right back.
- box(home,C.navy,-.25,2.27,1.14,1.3,1.14,.12);const landing=keep(box(home,soot,-.25,2.27,1.18,1.12,.96,.08));box(home,C.wood,-.25,1.68,1.24,1.5,.09,.3);for(const j of [-1,1]){box(home,C.teal,-.25+j*.92,2.27,1.22,.5,1.08,.06);each(4,i=>box(home,0x116961,-.25+j*.92,1.9+i*.24,1.26,.38,.05,.03))}
+ const upstairs=can(group(home,-.25,2.27,1.14),'wood',.004,D=>D.gears?'There is flour all over the landing.':'That is how it got out.')
+ box(upstairs,C.navy,0,0,0,1.3,1.14,.12);const landing=keep(box(upstairs,soot,0,0,.04,1.12,.96,.08));box(upstairs,C.wood,0,-.59,.1,1.5,.09,.3);for(const j of [-1,1]){box(upstairs,C.teal,j*.92,0,.08,.5,1.08,.06);each(4,i=>box(upstairs,0x116961,j*.92,-.37+i*.24,.12,.38,.05,.03))}
  // The tower: eight sides, a red cap and four cloth sails.
- const tower=group(mill,1.2,G,-1.75,pi/8)
+ const tower=can(group(mill,1.2,G,-1.75,pi/8),'weight',.002,D=>D.gears?'You can feel it turning through the wall.':'It has not turned since Thursday.')
  cyl(tower,stone,0,.16,0,1.58,.32,1.62,8);cyl(tower,plaster,0,2.4,0,1.12,4.2,1.54,8);cyl(tower,C.wood,0,3.14,0,1.27,.1,1.28,8);cyl(tower,C.wood,0,4.5,0,1.34,.16,1.24,8)
  each(4,i=>cyl(tower,clay[i],0,4.72+i*.3,0,1.36-i*.34-.33,.33,1.36-i*.34,8));ball(tower,brass,0,5.88,0,.13)
- glass(mill,1.2+1.17*sin(pi/4),3.95,-1.75+1.17*cos(pi/4),pi/4,.4,.56);glass(mill,1.2,1.6,-3.2,pi,.5,.7);glass(mill,1.2,3.9,-2.94,pi,.4,.56)
+ for(const at of [[1.2+1.17*sin(pi/4),3.95,-1.75+1.17*cos(pi/4),pi/4,.4,.56],[1.2,1.6,-3.2,pi,.5,.7],[1.2,3.9,-2.94,pi,.4,.56]])can(glass(mill,...at),'glass',.006,'Sacks of flour, all the way up.')
  const axle=[1.2,4.86],SAIL=.72;box(mill,C.wood,1.2,4.86,-.62,.5,.46,.7);rod(mill,C.wood,[1.2,4.86,-1],[1.2,4.86,SAIL+.14],.12);ball(mill,brass,1.2,4.86,SAIL+.16,.16)
  rod(mill,C.wood,[1.2,4.8,-.12],[1.2,2.8,.08],.07);for(const y of [4.4,3.5])cyl(mill,brass,1.2,y,-.01-(y-3.5)*.09,.1,.08,.1,10)
  const sails=keep(parts(mill,'gears',gears.length+beams.length,...axle,SAIL));sails.rotation.z=pi/4
@@ -367,7 +377,8 @@ export function build(k){
  at.forEach(([x,y],i)=>{rod(frame,brass,[x,y,-.14],[x,y,.05],.05);if(!i)return
   const [a,b]=at[i-1],m=as(box(frame,C.oak,(x+a)/2,(y+b)/2,-.12,Math.hypot(x-a,y-b)+.16,.12,.07),()=>'part/gears/tile'+(gears.length+i-1));m.rotation.z=Math.atan2(y-b,x-a)})
  // Each beam wears its length on an enamel plate, on a stem that holds it clear of the gears.
- beams.forEach((n,i)=>{const [a,b]=at[i],[x,y]=at[i+1],d=Math.hypot(x-a,y-b),j=[-1,1,-1,1,1][i],q=6.4*U*j,[px,py]=[(a+x)/2-(y-b)/d*q,(b+y)/2+(x-a)/d*q],tag=parts(frame,'gears',gears.length+i,px,py,.3);rod(tag,brass,[0,0,-.4],[0,0,0],.02);box(tag,brass,0,0,0,.24,.19,.03);plate(tag,String(n),0,0,.02,.21,.16);hits.push([tag,0,0,0,.3,.26,.03])})
+ // The plate has a light behind it, which comes on when the two gears fit.
+ const fits=beams.map((n,i)=>{const [a,b]=at[i],[x,y]=at[i+1],d=Math.hypot(x-a,y-b),j=[-1,1,-1,1,1][i],q=6.4*U*j,[px,py]=[(a+x)/2-(y-b)/d*q,(b+y)/2+(x-a)/d*q],tag=parts(frame,'gears',gears.length+i,px,py,.3);rod(tag,brass,[0,0,-.4],[0,0,0],.02);box(tag,brass,0,0,0,.24,.19,.03);plate(tag,String(n),0,0,.02,.21,.16);hits.push([tag,0,0,0,.3,.26,.03]);return plate(tag,String(n),0,0,.024,.21,.16,false,'#1c3650','#ffd36e')})
  // Chalked on two corner boards, a hare by the sails and a snail by the stone.
  const chalk='#fdf3df',beast=(x,y,w,h,f)=>{box(frame,C.dark,x,y,-.04,w,h,.05);art(frame,x,y,-.01,w-.03,h-.03,c=>{fill(c,'#2f2622');c.lineCap=c.lineJoin='round';f(c)})}
  beast(-1.02,.17,.6,.36,c=>{fig(c,chalk,'M12 70Q16 44 40 44Q58 42 66 34L58 8L71 27L74 6L78 29Q92 36 88 46Q80 54 70 54L86 82M66 60L74 84M12 70Q24 62 36 68L20 88',2.4);dot(c,80,40,1.8,chalk);fig(c,chalk,'M2 30h10M2 42h10M2 54h10',1.4)})
@@ -386,6 +397,9 @@ export function build(k){
   hits.push([o,0,0,-.02,Math.max(.4,r*1.6),Math.max(.4,r*1.6),.02])
   return {o,wheel}
  })
+
+ // A ring of light behind the gear in your hand.
+ const lit=keep(disk(frame,0xffd36e,0,0,0,1,.02));lit.castShadow=false
 
  // A round brick oven against the house. Its dome lifts away for a look at the tray.
  const [ox,oz]=[-2.05,.56],oven=group(mill,ox,0,oz,0,'oven'),tray=group(oven,.12,1.03,0),CELL=.31,dome=keep(group(oven,0,.98,0)),baking=group(oven)
@@ -407,18 +421,20 @@ export function build(k){
  const glow=0xe4b961,mark=(n,x,z,d)=>{const g=parts(tray,'oven',n,x,0,z);box(g,0x54433c,0,.004,0,CELL-.02,.02,d);const m=keep(box(g,glow,0,.02,0,CELL-.1,.012,d-.08));m.castShadow=false;return m}
  const squares=[...each(SIDE*SIDE,i=>mark(SQUARE+i,(i%SIDE-2)*CELL,((i/SIDE|0)-2)*CELL,CELL-.02)),mark(DOOR,-CELL,3.05*CELL,.44)]
  const crust=[0xd58a3a,0xc4702b,0xe3a854,0xa85c2a,0xba6b2c,0xd58a3a,0xe9c274,0x7c4a2a],flour=0xfff0d2
+ // A row of floured cuts that rides over the top of a loaf of this length.
+ const cuts=(g,long,n,gap,w,wide,turn)=>each(n,i=>{const x=(i-(n-1)/2)*gap,q=Math.sqrt(1-(x/long)**2);box(g,flour,x,.093+.1*q,0,w,.022,wide*q).rotation.y=turn})
  const bread=[
-  g=>{ball(g,crust[0],0,.09,0,.44,.1,.125);each(5,i=>{box(g,flour,-.26+i*.13,.183-Math.abs(i-2)*.012,0,.035,.02,.17).rotation.y=.6})},
+  g=>{ball(g,crust[0],0,.09,0,.44,.1,.125);cuts(g,.44,5,.13,.035,.17,.6)},
   g=>each(8,i=>{const b=ball(g,i%2?crust[1]:0xd58a3a,-.2+i*.057,.085,i%2?.05:-.05,.115,.075,.058);b.rotation.y=i%2?.75:-.75}),
   g=>each(6,i=>{const x=(i%3-1)*.175,z=(i/3|0)*.13-.065;ball(g,crust[2],x,.08,z,.093,.085,.075);ball(g,flour,x,.15,z,.045,.02,.04)}),
   g=>{box(g,crust[3],0,.075,0,.54,.13,.22);const t=cyl(g,0xc4702b,0,.13,0,.125,.55,.125,12);t.rotation.z=pi/2;t.scale.x=.62;box(g,flour,0,.212,0,.42,.012,.03)},
   g=>{ball(g,crust[4],0,.09,0,.28,.1,.13);each(17,i=>box(g,i%4?flour:C.dark,.21*sin(i*2.4)*(i/17)**.5,.186-.05*(i/17),.085*cos(i*2.4)*(i/17)**.5,.03,.014,.016).rotation.y=i)},
-  g=>{ball(g,crust[5],-.11,.09,0,.165,.1,.135);ball(g,0xe3a854,.14,.1,0,.115,.1,.105);ball(g,C.wood,.14,.19,0,.028,.02,.028);for(const a of [-.5,.5])box(g,flour,-.11,.186,0,.2,.012,.02).rotation.y=a},
+  g=>{ball(g,crust[5],-.11,.09,0,.165,.1,.135);ball(g,0xe3a854,.14,.1,0,.115,.1,.105);ball(g,C.wood,.14,.19,0,.028,.02,.028);for(const a of [-.5,.5])box(g,flour,-.11,.19,0,.2,.016,.024).rotation.y=a},
   g=>{box(g,crust[6],0,.045,0,.55,.08,.25);each(8,i=>ball(g,i%3?0xc99642:[leaf,C.dark][i%2],-.2+(i%4)*.135,.086,(i/4|0)*.12-.06,.034,.014,.034))},
-  g=>{ball(g,crust[7],0,.09,0,.28,.1,.13);each(5,i=>box(g,flour,-.18+i*.09,.178-Math.abs(i-2)*.018,0,.028,.02,.16-Math.abs(i-2)*.025))}
+  g=>{ball(g,crust[7],0,.09,0,.28,.1,.13);cuts(g,.28,5,.09,.028,.17,0)}
  ]
  // Some of them end up on the sill of the landing window, where the dough was.
- const sill=keep(group(home,-.25,1.72,1.28));sill.userData.mend='bread';[3,5,7].forEach((n,i)=>bread[n](group(sill,i*.44-.44,0,0,i-1)))
+ const sill=keep(can(group(home,-.25,1.72,1.28),'wood',.01,'Three of them, cooling where the dough got out.'));sill.userData.mend='bread';[3,5,7].forEach((n,i)=>bread[n](group(sill,i*.44-.44,0,0,i-1)))
  const loavesAt=(a,i)=>{const [r,c,l,across]=loaves[i],mid=(l-1)/2;return across?[(a[i]+mid-2)*CELL,(r-2)*CELL]:[(c-2)*CELL,(a[i]+mid-2)*CELL]}
  const buns=loaves.map(([,,l,across],i)=>{const g=keep(parts(tray,'oven',i,0,.02,0)),b=group(g);b.rotation.y=across?0:pi/2;bread[i](b);hits.push([g,0,.05,0,across?l*CELL-.02:CELL-.02,.1,across?CELL-.02:l*CELL-.02]);return {g,shake:-1e4}})
  const peel=as(keep(group(mill,ox+.12-CELL,1.02,oz+1.95)),()=>'part/oven/tile'+DOOR);box(peel,0xd99350,0,0,-.05,.46,.035,.98);box(peel,C.oak,0,0,.9,.08,.05,1.1);for(const j of [-1,1])rod(peel,C.wood,[0,-.02,.72],[j*.28,-.8,.72+j*.05],.03)
@@ -426,7 +442,6 @@ export function build(k){
  // Wilf, dusted with flour, and Rosa, who only comes as far as the gate.
  const wilf=keep(group(mill,-.62,G,2.12,.5,'wilf')),baker=friend(wilf,'Wilf',0,0,0,1)
  ball(baker,flour,.06,1.33,.04,.09,.03,.08);for(const [a,y,r] of [[.5,.6,.07],[-.4,.4,.08],[1.1,.4,.06]])ball(baker,flour,(.37-.2*y)*sin(a),y,(.37-.2*y)*cos(a),r,r*.8,.02).rotation.y=a
- for(const j of [-1,1])ball(baker,0xe9e4da,j*.07,.95,.2,.08,.035,.04)
  const note=keep(group(baker,.1,.62,.36));note.rotation.x=-.3;box(note,linen,0,0,0,.3,.22,.02)
  const rosa=keep(group(mill,1.95,G,2.95,.35));friend(rosa,'Rosa',0,0,0,1)
 
@@ -441,15 +456,17 @@ export function build(k){
 
  // The dough: out of the landing window, over the oven, down to the grass. It is one skin drawn
  // along a lane of [height, depth, half width, half thickness], so it can be reeled in from the top.
+ // It has broad facets, like everything else here.
  const lane=[[2.44,-1.1,.5,.4],[2.5,-.72,.54,.46],[2.42,-.24,.7,.44],[2.24,.32,.8,.4],[2.1,1.02,.98,.42],[1.6,1.7,1.1,.42],[.96,2.12,1.14,.4],[.5,2.4,1.24,.34],[.3,2.84,1,.16],[.24,3.08,0,0]]
  const along=(t,n)=>{const f=t*(lane.length-1),i=Math.min(lane.length-2,f|0),u=f-i,[a,b,c,d]=[-1,0,1,2].map(j=>lane[Math.min(lane.length-1,Math.max(0,i+j))][n]);return b+u*(c-a+u*(2*a-5*b+4*c-d+u*(3*b-a-3*c+d)))/2}
- const skin=new T.MeshLambertMaterial({color:0xfff0d2}),pale=(p,x,y,z,a,b,d)=>{const m=mesh(p,new T.SphereGeometry(1,26,18),0,x,y,z);m.scale.set(a,b,d);m.material=skin;m.castShadow=false;return m}
- const dough=keep(group(mill,-2.02,0,0,0,'dough')),slab=keep(pale(dough,0,0,0,1,1,1)),head=keep(group(dough));slab.geometry=new T.SphereGeometry(1,24,32)
+ const skin=new T.MeshLambertMaterial({color:0xfff0d2,flatShading:true}),pale=(p,x,y,z,a,b,d)=>{const m=mesh(p,new T.SphereGeometry(1,11,8),0,x,y,z);m.scale.set(a,b,d);m.material=skin;m.castShadow=false;return m}
+ const dough=keep(group(mill,-2.02,0,0,0,'dough')),slab=keep(pale(dough,0,0,0,1,1,1)),head=keep(group(dough));slab.geometry=new T.SphereGeometry(1,12,15)
  keep(pale(head,0,.26,0,.9,.66,.64));for(const j of [-1,1])keep(pale(head,j*.68,-.06,.04,.36,.34,.42))
  for(const j of [-1,1]){ball(head,C.dark,j*.27,.42,.6,.07,.08,.04);keep(pale(head,j*.44,.24,.54,.14,.1,.1))}
- const smile=mesh(head,new T.TorusGeometry(.2,.028,6,12,1.9),0xb98249,0,.42,.63);smile.rotation.set(.1,0,-2.52)
- const pan=keep(can(group(mill),'plates',.15,D=>D.gears?'The pan has come down again, with a dent in it.':'The dough took the pan with it.')),lid=[[-2.16,3.4,-.2],[-1.25,.38,3.25]]
- cyl(pan,C.teal,0,0,0,.33,.3,.36,18);cyl(pan,C.dark,0,-.13,0,.38,.04,.38,18);rod(pan,C.wood,[.3,.02,.1],[.86,.1,.3],.045)
+ const smile=mesh(head,new T.TorusGeometry(.2,.028,6,12,1.9),0xb98249,0,.42,.63);smile.rotation.set(.1,0,-2.52);smile.castShadow=false
+ // It is still wearing the bowl it was mixed in.
+ const bowl=keep(can(group(mill),'plates',.15,D=>D.gears?'The bowl has come down again, with a chip in it.':'It outgrew the bowl. It has kept it on.')),lid=[[-2.16,3.5,-.2],[-1.25,.38,3.25]]
+ cyl(bowl,C.teal,0,.02,0,.25,.32,.43,14);cyl(bowl,C.cream,0,-.03,0,.375,.09,.41,14);cyl(bowl,C.teal,0,-.15,0,.47,.06,.47,14);cyl(bowl,C.teal,0,.2,0,.2,.06,.22,14)
  // It sags over the sides of the oven and spreads where it reaches the grass.
  const blobs=[[-.95,.3,2.55,.5,.2],[1,.3,2.5,.55,.22],[.2,.27,2.95,.62,.13],[-.5,.26,3,.42,.1],[.98,1.66,.86,.42,.44],[-1,1.6,1,.4,.5],[1.02,1.02,1.72,.3,.42],[-1.04,.98,1.7,.32,.4]].map(([x,y,z,a,b])=>keep(pale(dough,x,y,z,a,b,a*.85)))
  const drape=from=>{
@@ -474,7 +491,8 @@ export function build(k){
   if(i)for(const j of [-1,1]){box(g,leaf,j*.13,-.2,0,.13,.4,.05);box(g,leaf,j*.13+.05,-.38,0,.22,.12,.05);box(g,linen,j*.13,-.06,0,.135,.06,.056)}
   else{box(g,linen,0,-.5,0,.66,.98,.05);for(const j of [-1,1])box(g,linen,j*.42,-.2,0,.26,.36,.05).rotation.z=j*.5;for(const y of [-.3,-.54,-.78])box(g,0x4f97b4,0,y,0,.67,.05,.056)}
   return g})
- each(4,r=>each(5-r,c=>{cyl(mill,c%2?C.wood:C.oak,1.05+(c+r*.5)*.27,.36+r*.23,-3.6,.13,.62,.13,8).rotation.x=pi/2}))
+ const logs=can(group(mill),'wood',.003,'Enough wood for one Thursday.')
+ each(4,r=>each(5-r,c=>{cyl(logs,c%2?C.wood:C.oak,1.05+(c+r*.5)*.27,.36+r*.23,-3.6,.13,.62,.13,8).rotation.x=pi/2}))
  // Wheat, a tree, and something growing everywhere else.
  const wheat=can(group(mill,-3.1,G,2.9),'leaf',.05,'Next month’s bread.'),tree=can(group(mill,3.35,G,-3.2),'leaf',.02,'Somebody has tied a swing here before. The rope has worn a groove.')
  each(44,i=>{const x=-.52+(i%5)*.23+noise(i)*.12,z=-.85+(i/5|0)*.2+noise(i+50)*.1,h=.62+noise(i+90)*.22,a=(noise(i+9)-.5)*.16;rod(wheat,0xc99642,[x,-.04,z],[x+a,h,z],.016);ball(wheat,i%3?0xe4b961:C.light,x+a*1.1,h+.08,z,.05,.13,.05)})
@@ -485,7 +503,7 @@ export function build(k){
  // Mica and the dough react when the others do.
  k.people.push(finch,head)
  // Small things get a tap box the size of a finger.
- hits.push([book,0,.1,.1,1,1.1,.2],[rates,0,0,.05,1.1,1.3,.1],[parcel,0,.25,0,.9,.9,.6],[finch,0,.8,0,1.2,1.7,1],[slate,0,0,0,1,1.2,.1],[wilf,0,.7,0,1.1,1.5,.8],[arch,0,1,0,1.7,2.1,.2])
+ hits.push([book,0,.1,.1,1,1.1,.2],[rates,0,0,.05,1.1,1.3,.1],[parcel,0,.25,0,.9,.9,.6],[finch,0,.8,0,1.2,1.7,1],[slate,0,0,0,1,1.2,.1],[wilf,0,.7,0,1.1,1.5,.8],[arch,0,.95,0,1.5,1.9,.1])
  for(const [g,...a] of hits)box(g,C.gold,...a).layers.set(1)
  // The light is only worked out when the view changes, so things that move in a puzzle cast no shadow.
  for(const {g,o=g} of [...letters,...buns,...cogs,{o:sails}])o.traverse(m=>{m.castShadow=false})
@@ -523,18 +541,20 @@ export function build(k){
   drawer.position.z=ease(drawer.position.z,D.sorting?-.660:-1.9);drawer.scale.z=ease(drawer.scale.z,D.sorting?1:.4)
   // Mica flies over and holds the door.
   const go=D.stamps?shown('stamps'):0,f=smooth(go*1.35),h=leap(poked.mica,420)
-  finch.position.set(.02-1.97*f,.68-.62*f+1.5*sin(pi*f)+.24*h,-2.98+5.18*f);finch.rotation.y=.3+.45*f
+  finch.position.set(.02-2.5*f,.9-.86*f+1.5*sin(pi*f)+.24*h,-2.98+5.18*f);finch.rotation.y=.3+.45*f
   wings.forEach((w,i)=>{w.rotation.z=(i?1:-1)*(f>0&&f<1?.9+.8*sin(go*70):.9*h)})
   foot.rotation.x=go===1?-1.3:0;body.rotation.z=.04*sin(air*1.1)
   dry.forEach((g,i)=>{g.rotation.z=(noise(i)-.5)*.16+.035*sin(air*1.3+i)})
   pile.rotation.z=.02*wobble(poked.drift,700,3)
  }
- function paintMill(ease,{D,view,pieces,pick}){
+ function paintMill(ease,{D,view,pieces,pick,look}){
   const order=now.order=D.gears?gearAnswer:pieces.gears||fresh.gears(),g=D.gears?shown('gears'):0,burnt=!D.gears&&gearsTouch(order)
   // The sails push the first gear, and it pushes as many more as it can reach.
   const t=since(push,burnt?2400:700),travel=D.gears?RUN*smooth(g)+spin:burnt?gears[order[0]]*8*pi*smooth(t):3*wobble(push,700,2)
-  sails.rotation.z=pi/4+travel/gears[order[0]]
-  gearTurns(order,at,travel).forEach((turn,i)=>{const {o,wheel,shake}=cogs[order[i]],up=view==='gears'&&pick===order[i];glide(ease,o,...at[i],up?.14:i%2?.09:0);o.scale.setScalar(ease(o.scale.x,up?1.14:1));wheel.rotation.z=turn+.12*wobble(shake,420,5)})
+  sails.rotation.z=pi/4+.12+travel/gears[order[0]]
+  gearTurns(order,at,travel).forEach((turn,i)=>{const {o,wheel,shake}=cogs[order[i]],up=view==='gears'&&pick===order[i];glide(ease,o,...at[i],up?.2:i%2?.09:0);o.scale.setScalar(ease(o.scale.x,up?1.12:1));wheel.rotation.z=turn+.12*wobble(shake,420,5)})
+  const hand=order.indexOf(view==='gears'?pick:-1);lit.visible=hand>=0;if(hand>=0){const r=gears[pick]*U*1.12+.07;lit.position.set(...at[hand],.13);lit.scale.set(r,1,r)}
+  fits.forEach((m,i)=>{m.visible=gears[order[i]]+gears[order[i+1]]===beams[i]})
   smoke.forEach((b,i)=>{const f=(t*2.4+i/6)%1;b.visible=burnt&&t>i*.08;b.position.set(wx-.34+.22*sin(i*2+f*3),wy+.55+f*1.25,-.12);b.scale.setScalar(.08+.2*sin(pi*f))})
   // The dough is reeled in from the top, wound round the stone, cut up and put in the oven.
   const r=span(g,.06,.52),cut=span(g,.62,.28),puff=.012*sin(air*1.7)+.09*wobble(poked.dough,800,4)
@@ -543,7 +563,7 @@ export function build(k){
    const spot=Math.max(.22,r),small=1-r*.55;if(slab.from!==r){slab.from=r;drape(r)}
    head.position.set(0,along(spot,0)+.12*(1-r),along(spot,1)+.1);head.scale.setScalar(small);dough.scale.set(1+puff,1-puff*.8,1+puff);blobs.forEach(b=>{b.visible=b.position.y<along(r,0)})
   }
-  const fall=smooth(r*2.2-.5);pan.position.set(...lid[0].map((a,n)=>a+(lid[1][n]-a)*fall));pan.position.y+=.2*leap(poked.dough,400);pan.rotation.z=.16*(fall-1)
+  const fall=smooth(r*2.2-.5);bowl.position.set(...lid[0].map((a,n)=>a+(lid[1][n]-a)*fall));bowl.position.y+=.2*leap(poked.dough,400);bowl.rotation.z=.16*(1-fall)
   roll.visible=r>.02&&cut<1;roll.scale.setScalar((.3+.7*r)*(1-cut));roll.rotation.z=travel/gears[order[0]]*.9
   strand.visible=r>.02&&r<1
   risen.forEach((b,i)=>{const u=span(g,.62+i*.03,.12);b.visible=u>0&&u<1;b.position.set(1.2+wx+(ox-.19-1.2-wx)*u,2.82+wy+(-1.62-wy)*u+1.5*sin(pi*u),.3+(oz+1-.3)*u);b.rotation.z=u*9})
@@ -557,8 +577,7 @@ export function build(k){
    glide(ease,b.g,x,up?.14:.02,z);b.g.scale.setScalar(ease(b.g.scale.x,up?1.07:1));b.g.rotation.y=.13*wobble(b.shake,340,5)
   })
   // The key is in its envelope until that page is turned, and Rosa stays as long as hers is open.
-  const told=document.querySelector('dialog').open&&now.scene
-  peel.visible=r>.7;note.visible=!!D.oven;key.visible=!!D.oven&&told!=='letter';rosa.visible=told==='rosa'
+  peel.visible=r>.7;note.visible=!!D.oven;key.visible=!!D.oven&&look!=='letter';rosa.visible=look==='gate'
   hens.forEach((o,i)=>{o.rotation.z=-1.1*Math.max(0,sin(air*(1.1+i*.3)+i*2))**6})
   wash.forEach((o,i)=>{o.rotation.x=.09*sin(air*1.2+i*.7)})
   smokeOut.forEach((b,i)=>{const f=(air*.14+i*.27+.1)%1;b.visible=r===1;b.position.set(-3.3+.75*f*f,4.82+f*.95,-.42);b.scale.setScalar(.05+.22*sin(pi*f**.8))})
@@ -569,10 +588,12 @@ export function build(k){
    [frame,'gears',-.39,-.3,.3],[baking,'oven',-.1,1.75,.9],[slate,'chalk',0,.3,.1],[jamb,'heights',0,1.2,.1],[dough,'dough',.1,1.3,2.2],[wilf,'wilf',0,1.45,0]
   ],
   targets:{
-   mica:[finch,0,.9,0,.5,.18,2.8],drift:[drift,2.2,1.9,.8,.35,.3,5.4],wilf:[wilf,0,.8,0,0,.2,3],dough:[dough,.2,1.7,1,.4,.3,5.6],
+   mica:[finch,0,.9,0,.5,.18,2.5],drift:[drift,2.2,1.9,.8,.35,.3,5.4],wilf:[wilf,0,.8,0,0,.2,3],dough:[dough,.2,1.7,1,.4,.3,5.6],
    sorting:[cab,0,.9,.5,0,.6,5],stamps:[drawer,0,.1,-.1,0,.8,3.6],routebook:[book,0,0,.1,.3,.16,1.6],rates:[rates,0,0,.05,0,.06,2],parcel:[parcel,0,.2,0,.4,.45,1.9],
    gears:[frame,-.39,-1.04,0,.1,.12,4],oven:[oven,0,1.2,.2,.2,.5,3.7],chalk:[slate,-.1,0,0,-.2,.1,1.8],heights:[jamb,0,.95,0,pi/2,.1,2.3]
   },
+  // What the pages of story look at.
+  looks:{sideDoor:[post,-2.8,1.15,2.3,.8,.3,3.7],baking:[mill,-1.35,1.1,1.2,.5,.34,4.4],letter:[wilf,0,.8,0,.6,.2,2.6],hook:[stack,.25,1.85,.4,.5,.14,2.4],gate:[mill,2.35,1,2.95,.55,.24,3.2]},
   machines:{sorting:[post,-2.15,2.26,-3,0,.6,3.7,3.85],stamps:[post,-2.15,1.56,-1,0,.8,2.98,2.8],gears:[frame,-.39,-1.04,0,0,.1,3.12,2.2],oven:[tray,0,0,.36,0,1.12,2.3,1.95]},
   gates:[{parent:out,point:[0,3.4,.3],from:POST,to:MILL},{parent:quay,point:[0,4.4,.3],from:POST,to:HARBOUR},{parent:arch,point:[0,2.5,0],from:MILL,to:POST}],
   drags:{
@@ -602,6 +623,7 @@ export function build(k){
    // A loaf that cannot move shakes. So does one that is asked to go where it cannot.
    if(id==='oven'){if(moved){tone(147,.16);tone(110,.12,.06)}else if(hand<0?had!==i:hand===had){const b=buns[hand<0?i:hand];if(b)b.shake=t;tone(98,.12)}}
    reel=won&&(id==='stamps'||id==='gears')?{id,t:0}:null
+   if(moved&&id==='stamps'&&a[i]>=0&&held(a,a[i]).length>3)return '“Three to a letter,” says Mica. “It is a small letter.”'
    // Everything has a place, and it is the wrong one.
    if(moved&&!won&&!a.includes(-1))return {sorting:'“Read them to me again,” says Mica.',stamps:'“One of these is going to come back,” says Mica.'}[id]||false
    return won

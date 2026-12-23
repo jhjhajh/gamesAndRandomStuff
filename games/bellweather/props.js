@@ -15,6 +15,9 @@ export function symbol(c,name,x,y,size,color){
 }
 export const glyph=name=>'<svg class="glyph" viewBox="0 0 24 24" role="img" aria-label="'+name+'"><path d="'+shapes[name]+'"/></svg>'
 
+// Somebody with more than one thing to say. Each tap gets the next line, and new lines start from the first.
+export const talker=()=>{let n=0,first;return (...lines)=>{if(lines[0]!==first){first=lines[0];n=0}return lines[n++%lines.length]}}
+
 // Things more than one chapter builds: people, plates, boards, lamps and letter
 // wheels. `kit` holds the drawing helpers from game.js.
 const pi=Math.PI
@@ -33,10 +36,12 @@ export function props(kit){
  // The four friends look the same wherever they turn up.
  function friend(p,name,x,y,z,s=.95){
   const i=['Wilf','Rosa','Edda','Nils'].indexOf(name),g=person(p,x,y,z,kit.luggage[i],[C.navy,C.gold,null,C.dark][i],s)
-  if(i===2)ball(g,0xe8e2da,0,1.06,-.05,.23,.2,.2)
+  // Wilf has a moustache. Edda's hair comes down to just above her eyes.
+  if(!i)for(const j of [-1,1])ball(g,0xe9e4da,j*.065,.955,.205,.08,.034,.04).rotation.z=j*-.3
+  if(i===2)ball(g,0xe8e2da,0,1.1,-.035,.234,.178,.226)
   return g
  }
- const lampPost=(p,x,z)=>{cyl(p,C.navy,x,1.4,z,.05,2.8,.09,10);box(p,C.navy,x,2.86,z,.34,.06,.34);box(p,C.light,x,2.64,z,.24,.34,.24);cyl(p,C.navy,x,2.96,z,0,.18,.24,4)}
+ const lampPost=(p,x,z)=>{const g=kit.can(group(p,x,0,z),'metal',.008,'The moths have gone home.');cyl(g,C.navy,0,1.4,0,.05,2.8,.09,10);box(g,C.navy,0,2.86,0,.34,.06,.34);box(g,C.light,0,2.64,0,.24,.34,.24);cyl(g,C.navy,0,2.96,0,0,.18,.24,4)}
  // A wooden signpost with an arm for each way out, `[room, turn, side]`. Tap an arm to go there.
  // Side 1 points right and -1 points left when you face it.
  function fingerpost(p,x,y,z,...arms){

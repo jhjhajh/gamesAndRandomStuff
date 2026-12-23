@@ -114,9 +114,9 @@ Tap a stamp to pass it to the next letter. Each letter has its colour. Show the 
 
 ### 3. `gears`, The mill gears (the mill)
 
-Wilf slept in his own bed for the first time in seven years and overslept. The dough did not. He left it to prove on a Thursday. It has gone up the stairs and is looking out of the landing window.
+Wilf slept in his own bed for the first time in seven years and overslept. The dough did not. He left it to prove on a Thursday. It has gone up the stairs, out of the landing window and down over the oven.
 
-The oven door is behind the dough. The only thing strong enough to move it is the mill, and the mill has been taken to bits for cleaning. Put six gears back on six fixed pegs so that every gear touches the next and the stone turns. Tap two gears to swap them. Every gear has its size painted on it, and every beam between two pegs has its length, because two gears touch when their sizes add up to the beam. The sizes are 4, 6, 7, 8, 9 and 11, and the beams are 15, 17, 15, 11 and 15.
+The oven door is behind it. Only the mill is strong enough to move it, and the mill has been taken to bits for cleaning. Put six gears back on six fixed pegs so that every gear touches the next and the stone turns. Tap two gears to swap them. Every gear has its size painted on it, and every beam between two pegs has its length, because two gears touch when their sizes add up to the beam. The sizes are 4, 6, 7, 8, 9 and 11, and the beams are 15, 17, 15, 11 and 15.
 
 They fit two ways, and one of them grinds too fast. Clue, chalked on the frame with a hare by the sails and a snail by the stone: *Sails quick, stone slow. Fast flour is burnt flour.* So the gear on the stone has to be the bigger of the two at the ends. If the gears fit the wrong way round, the mill runs, smoke comes off the stone and Wilf says what it is.
 
