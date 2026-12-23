@@ -6,14 +6,13 @@ permissions:
 jobs:
   try:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         run:
-          - {name: low water, tests: saturday, grep: from low water to the Friday boat}
-          - {name: empty square, tests: spareday, grep: from the empty square to the last page}
-          - {name: strings, tests: spareday, grep: the strings and the windows are worked by hand}
+          - {name: both chapters one, tests: saturday spareday}
+          - {name: both chapters two, tests: saturday spareday}
     name: ${{ matrix.run.name }}
     env:
       MOTION: 1
@@ -28,7 +27,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - run: npx playwright test --project=laptop --repeat-each=2 --global-timeout=2100000 ${{ matrix.run.tests }} -g "${{ matrix.run.grep }}"
+      - run: npx playwright test --project=laptop --global-timeout=4800000 ${{ matrix.run.tests }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
