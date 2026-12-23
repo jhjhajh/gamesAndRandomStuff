@@ -2698,7 +2698,7 @@ function registerEnd(){tell([['The Register','The book opens at a page that was 
 const berth=()=>D.dial?state.berth||(!D.name&&(state.room===11||state.room===12)?'bridge':'start'):null
 let lightWave=null
 const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
-const tools={reshade(){sun.shades[0].stale=true},can,rooms,ways,posts,people,lantern,doors:[],T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriage(make),c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
+const tools={reshade(){sun.shades[0].stale=true},world,can,rooms,ways,posts,people,lantern,doors:[],T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriage(make),c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
 Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
 // Out of doors nobody walks through the furniture either.
 function settle10(zone,engine){if(wild(zones.indexOf(zone)))world.floor.furnish(zone,o=>o===engine||o===pal);if(engine)world.floor.solid([[20.3,-24.7],[24.8,-24.7],[24.8,-23.3],[20.3,-23.3]],2.8,5,()=>!evening.lead)}
@@ -2723,7 +2723,7 @@ doorway(roads[0],garden,2.55,3.3,1.25);doorway(roads[1],garden,2.55,2.5,1.25);do
 function paintJourney(ease,now){
  const all={D,was,still:reduce,show:!!show,pieces,pick,az,again:()=>{dirty=true},stir:()=>stir(now),beep:([a,b])=>tone(640,(b-a)*.28,0,.03)}
  // Out in the town every place goes on with what it does. Only the one Pip is in can have something open.
- inPlace(i=>built[info(i)?.module]?.paint(ease,now,{...all,room:i,shut:barred(i),...i===state.room?{view,focus:focus?.id,look:gaze?.id||''}:{view:'',look:''}}))
+ inPlace(i=>built[info(i)?.module]?.paint(ease,now,{...all,room:i,shut:barred(i),far:wild(i)?world.far(i,pip.at.x,pip.at.z):0,...i===state.room?{view,focus:focus?.id,look:gaze?.id||''}:{view:'',look:''}}))
 }
 function inPlace(fn){
  if(wild(state.room))for(const i in places)fn(+i)
@@ -2825,6 +2825,19 @@ if(window.__BW_TEST__)window.bellweather={
  who:()=>{const out=new Set;scene.traverse(o=>{if(o.userData.who&&shows(o))out.add(o.userData.who)});return [...out].sort()},
  lit:tag=>{let n=0;scene.traverse(o=>{if(o.userData.tag===tag&&shows(o))n++});return n},
  save:()=>JSON.parse(JSON.stringify(state)),world,pip,evening,
+ // Puts Pip down somewhere in the open air.
+ stand:(x,z,yaw=0,y=1.5)=>{pip.put(world.floor,x,z,yaw,y);pip.behind();pip.pitch=.3;pip.step(.001,performance.now(),pip.az,true,true);district(x,z);dirty=true;return [pip.at.x,pip.at.y,pip.at.z].map(v=>+v.toFixed(2))},
+ // Out of doors there is nothing to turn round. Pip goes up to the thing, and the camera looks past Pip's shoulder at it.
+ face:(name,turn=.6)=>{
+  const plain=name.replace(/, (locked|done)$/,''),is=k=>acts(k)&&(targetNames[real(k)]===plain||rooms[leads(k)]===plain),d=doors.find(d=>d.way&&inSight(d)&&is('to'+doorTo(d)));let to
+  if(d){const t=threshold(d);to=[t.x+t.nx*1.6,t.z+t.nz*1.6,t]}
+  else{
+   const id=Object.keys(targets).find(k=>is(k)&&shows(targets[k][0]));if(id)to=beside(id)
+   else{let o;scene.traverse(m=>{if(!o&&m.name&&is(m.name)&&shows(m))o=m});if(!o)return false;const c=o.getWorldPosition(new V),n=o.localToWorld(new V(0,0,1)).sub(c);to=[c.x+n.x*1.8,c.z+n.z*1.8,c]}
+  }
+  const [x,z,c]=to;pip.put(world.floor,x,z,Math.atan2(c.x-x,c.z-z),c.y);pip.behind();pip.pitch=.3;pip.az+=turn;pip.step(.001,performance.now(),pip.az,true,true);district(pip.at.x,pip.at.z);dirty=true
+  return true
+ },
  // The scenes that play between two stories.
  film:name=>({wake:townWakes,arrive:trainArrives,ride:toTheBridge,cross:crossing})[name](),
  // Straight to a room the player could walk to by now. False if its door is still shut.
