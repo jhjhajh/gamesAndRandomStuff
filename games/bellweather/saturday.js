@@ -260,7 +260,7 @@ export function build(k){
  // A gull or two, and a crab with somewhere to be.
  const gull=(p,x,y,z,a)=>{const g=can(group(p,x,y,z,a),'toy',.22);ball(g,0xfaf6ea,0,.13,0,.12,.11,.2);ball(g,0xfaf6ea,0,.27,.13,.08);for(const j of [-1,1])ball(g,0x9fb0b8,j*.09,.15,-.03,.05,.08,.19);box(g,0x44505e,0,.14,-.2,.1,.03,.12);const m=mesh(g,new T.ConeGeometry(.03,.1,5),C.gold,0,.26,.235);m.rotation.x=pi/2;return g}
  gull(quay,2.28,1.95,-.12,.5);gull(harbour,2.62-.02,1.52,-2.87,-.5)
- const crab=keep(can(group(harbour,-1.9,.08,3.3),'wood',.3));ball(crab,0xd8622f,0,.08,0,.15,.08,.11);for(const j of [-1,1]){ball(crab,0xd8622f,j*.2,.1,.09,.06,.05,.05);ball(crab,C.navy,j*.05,.17,.07,.02);each(3,i=>rod(crab,0xb94e24,[j*.1,.07,i*.06-.07],[j*.22,-.02,i*.09-.1],.016))}
+ const crab=keep(can(group(harbour,-2.08,.08,3.3),'wood',.3));ball(crab,0xd8622f,0,.08,0,.15,.08,.11);for(const j of [-1,1]){ball(crab,0xd8622f,j*.2,.1,.09,.06,.05,.05);ball(crab,C.navy,j*.05,.17,.07,.02);each(3,i=>rod(crab,0xb94e24,[j*.1,.07,i*.06-.07],[j*.22,-.02,i*.09-.1],.016))}
 
  // The Friday boat. Only her funnel and masthead lamp show until the fog lifts.
  const ferry=keep(can(group(harbour,0,0,-1.94),'horn',.012)),deck=keep(group(ferry)),top=keep(group(ferry))
@@ -432,7 +432,7 @@ export function build(k){
  // ── In motion ──────────────────────────────────────────────────────
  // `film` names the short scene that is running and `reel` says how far it has got.
  const dialog=document.querySelector('dialog'),tidy=fresh.ropes();for(let i=0;i<untangle.length;i+=2)swap(tidy,untangle[i],untangle[i+1])
- let look=-1,last=-1,film='',reel=0,sway=0,abroad=false,api,again=()=>{},taken=-1,came=-1,lifted=0,az=0,fright=0
+ let look=-1,last=-1,film='',reel=0,sway=0,abroad=false,api,again=()=>{},taken=-1,came=-1,lifted=0,az=0,fright=0,soon=false
  // Everyone turns to face whoever speaks to them, the shorter way round.
  const people={nilsPier:nils,eddaLight:edda,rosaQuay:rosa,inesQuay:ines,ottoQuay:otto},facing={}
  const turn=(ease,id,rest)=>{const g=people[id],a=(facing[id]??rest)-g.rotation.y;g.rotation.y=ease(g.rotation.y,g.rotation.y+Math.atan2(sin(a),cos(a)))}
@@ -440,11 +440,12 @@ export function build(k){
  lineOf[0].onBeforeRender=eye.onBeforeRender=r=>{gl=r}
  // Slower than the engine's own easing, for things with some weight. Settles at once with reduced motion.
  const heavy=(ease,a,b,share)=>{const n=ease(a,b);return n===b?b:a+(n-a)*share}
- dialog?.addEventListener('close',()=>{if(abroad)again()})
+ // Without the film, the harbour comes into view when Wilf's letter is put away.
+ dialog?.addEventListener('close',()=>{if(soon){soon=false;abroad=true}if(abroad)again()})
  // `taken` is the square a buoy is being dragged from. A new touch or key starts clean.
  for(const type of ['pointerdown','keydown'])addEventListener(type,()=>{taken=-1},true)
 
- function paintHarbour(ease,s){
+ function paintHarbour(ease,now,s){
   const {D,pieces}=s,free=film==='ropes'?smooth(.12,.74,reel):D.ropes?1:0,home=film==='shadow'?reel:D.shadow?1:0
   const up=free,rock=film==='ropes'?.2*sin(reel*21)*smooth(.3,.7,reel)*(1-smooth(.62,1,reel)):0,swell=free*(.012*sin(sway*1.1))
   tide.position.y=film==='ropes'?LEVEL[1]+(LEVEL[2]-LEVEL[1])*smooth(0,.6,reel):heavy(ease,tide.position.y,LEVEL[D.ropes?2:D.buoys?1:0],.3)
@@ -472,7 +473,9 @@ export function build(k){
   lineOf.forEach((m,i)=>{const bad=tangled.has(i);m.material=mat(bad?C.red:0xe6c48e);m.userData.calm=ease(m.userData.calm,bad?0:1)})
   chalk.forEach((m,i)=>{m.visible=i<cross.length})
   boat.visible=nils.visible=s.focus!=='buoys'
-  fright=ease(fright,0);crab.position.set(-1.9+.45*sin(sway*.35),.08+.45*sin(pi*fright),3.3);crab.rotation.y=.12*sin(sway*6)+3*fright
+  // Startled, the crab jumps twice and turns right round.
+  const u=fright&&ease(0,1)<1?min(1,(now-fright)/950):1;if(u===1)fright=0
+  crab.position.set(-2.08+.2*sin(sway*.35),.08+.5*Math.abs(sin(2*pi*u))*(1-.5*u),3.3);crab.rotation.y=.12*sin(sway*6)+2*pi*u
   // The light goes round, the fog lets go, and the Friday boat comes in.
   const sail=smooth(.42,.95,home),lift=smooth(.66,.97,home)
   rosa.visible=home>0;turn(ease,'rosaQuay',.5);turn(ease,'inesQuay',-.35);turn(ease,'ottoQuay',-.2);ferry.position.set(-5.15+3.4*sail,-.95+(LEVEL[2]+.35)*smooth(0,.4,sail)+(home===1?.01*sin(sway*.9):0),-1.94);deck.visible=home>.42;met.visible=home===1
@@ -527,7 +530,7 @@ export function build(k){
   },
   start(){look=last=-1},
   // Edda looks up when somebody goes near her lamp too early. The crab under the timbers is easily startled.
-  touch(id){const who=id==='shadow'&&!done.stars?'eddaLight':id;if(people[who])facing[who]=az;if(id==='wreck')fright=1},
+  touch(id){const who=id==='shadow'&&!done.stars?'eddaLight':id;if(people[who])facing[who]=az;if(id==='wreck')fright=performance.now()},
   // Returns true when solved, false when not, or a message to refuse the move.
   operate(id,i,a,tools){
    api=tools;film='';const {tone,pick}=tools
@@ -577,7 +580,7 @@ export function build(k){
     if(t<1&&!step){step=1;api.tell([letter])}
     if(t<1&&step===1){if(dialog.open){this.start=performance.now();reel=0;return}step=2;abroad=true;for(const [f,d,at] of [[262,1.6,.3],[330,1.6,.9],[392,2,1.5],[139,1.5,5.2],[175,1.5,5.2],[139,2,7],[175,2,7]])api.tone(f,d,at,.05)}
     reel=max(0,t);if(t<1)return
-    film='';abroad=step>0
+    film='';abroad=step>0;soon=!step
     if(step){scenes.shadow.shift();queueMicrotask(()=>scenes.shadow.unshift(letter))}
    }}
   },
@@ -588,7 +591,7 @@ export function build(k){
    const away=s.room===DOME&&abroad
    harbour.visible=s.room===HARBOUR||away;harbour.rotation.y=away?s.az-rooms[0].angle:0
    if(s.room===DOME){dome.visible=k.floor.visible=!away;if(away)for(const g of [west,north,south,east])g.parent.visible=false}
-   if(harbour.visible)paintHarbour(ease,s)
+   if(harbour.visible)paintHarbour(ease,now,s)
    if(dome.visible)paintDome(ease,s)
   }
  }

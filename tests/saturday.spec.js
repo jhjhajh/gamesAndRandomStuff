@@ -156,6 +156,30 @@ test('Low Water can be played by hand',async({page,baseURL},info)=>{
   await expect(title).toHaveText('The one who counts things')
 })
 
+test('Low Water with the keyboard only',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','keyboard play is for desktop')
+  const g=driver(page,info),key=async k=>{await page.keyboard.press(k);await g.idle()}
+  // Steer the ring by comparing where it is with where it should be. Back in the same place, try the other way.
+  const goTo=async target=>{
+    const been={}
+    for(let n=0;n<16;n++){
+      const {cursor}=await g.where();if(cursor===target)return
+      if(!cursor){await key('ArrowRight');continue}
+      const [a,b]=await page.evaluate(both=>both.map(k=>window.bellweather.locate(k)),[cursor,target]),dx=b.x-a.x,dy=b.y-a.y
+      been[cursor]=!been[cursor]
+      await key((Math.abs(dx)>Math.abs(dy))===been[cursor]?dx>0?'ArrowRight':'ArrowLeft':dy>0?'ArrowDown':'ArrowUp')
+    }
+    throw new Error('the ring never reached '+target)
+  }
+  await page.goto(baseURL)
+  for(const [id,room,name] of [['buoys',HARBOUR,'Channel'],['ropes',HARBOUR,'Moorings'],['stars',DOME,'Star chart'],['shadow',DOME,'Harbour lamp']]){
+    await jump(page,g,save(room,id))
+    await g.button(name).focus();await key('Enter');expect((await g.where()).view).toBe(id)
+    for(const i of S[id]){await goTo('tile'+i);await key('Enter')}
+    await expect.poll(async()=>(await g.save()).done[id],{message:id+' is solved'}).toBe(true)
+  }
+})
+
 test('every part of Low Water can be tapped on the smallest phone',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='phone','a phone is the hard case')
   const g=driver(page,info)
