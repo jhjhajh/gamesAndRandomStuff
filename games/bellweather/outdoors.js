@@ -20,7 +20,7 @@ const stops={
  9:[-26.6,33.6,-2.5,1.4],
  12:[21.6,-19.4,2.4,2.9],
  14:[-27,-26.4,pi,3],
- 15:[18.6,-54.4,.6,1.3],
+ 15:[24.9,-51.3,-1,1.3],
  18:[1.2,9.4,pi,1.7]
 }
 // Nothing grows, and no sky light falls, where these stand: x, z, width, depth, how dark.

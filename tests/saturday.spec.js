@@ -38,7 +38,8 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   // Everybody has a second thing to say.
   await says('Nils','I’d only lost the sea');await says('Nils','named after me')
   await says('Tally','The chalk counts the crossings')
-  // The fog is drawn in a way of its own, and it still has to answer. It is the only soft thing out here.
+  // The fog is drawn in a way of its own, and it still has to answer. It is the only soft thing out here, off the end of the quay.
+  await page.evaluate(()=>window.bellweather.stand(24.9,-51.3,1.2,1.3));await g.idle()
   // The banks breathe, so this is a point with fog on every side of it.
   const soft=await page.evaluate(()=>{
     const b=window.bellweather,fog=(x,y)=>document.elementFromPoint(x,y)?.id==='world'&&!b.means(x,y)&&String(b.pokes(x,y)).startsWith('cloth')
@@ -148,7 +149,15 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
 // Whoever is needed somewhere else has gone there by the next time this room is entered.
 test('nobody is in two places',async({page,baseURL},info)=>{
   const g=driver(page,info),title=page.locator('dialog h2')
-  const about=async()=>{const all=new Set;for(let i=0;i<4;i++){for(const n of ['Nils','Rosa','Ines','Otto','Edda'])if(await page.evaluate(n=>!!window.bellweather.find(n),n))all.add(n);await g.press('Rotate right')}return [...all].sort()}
+  // Out of doors Pip goes up to each of them, and whoever is not here cannot be spoken to here. Indoors the room turns.
+  const about=async()=>{
+    const all=[],{room,wild}=await g.where()
+    for(const n of ['Nils','Rosa','Ines','Otto','Edda'])for(const turn of [.6,-.6,1.3,-1.3]){
+      if(!wild)await g.press('Rotate right');else if(await page.evaluate(([n,a])=>window.bellweather.face(n,a),[n,turn]))await g.idle();else break
+      if((await g.where()).room===room&&await page.evaluate(n=>!!window.bellweather.find(n),n)){all.push(n);break}
+    }
+    return all.sort()
+  }
   await page.goto(baseURL)
   for(const [room,goal,who] of [[HARBOUR,'buoys',['Nils']],[HARBOUR,'shadow',['Nils']],[HARBOUR,'drum',['Ines','Otto']],[HARBOUR,'lanterns',[]],[DOME,'shadow',['Edda']],[DOME,'drum',[]]]){
     await jump(page,g,save(room,goal));expect(await about(),room+' before '+goal).toEqual(who)

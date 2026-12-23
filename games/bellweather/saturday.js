@@ -318,16 +318,6 @@ export function build(k){
  brass.forEach((_,i)=>{const o=new T.Shape(shadow(i,0).map(([x,y])=>new T.Vector2((49-x)*.055,(53-y)*.055))),m=flat(pool,new T.ShapeGeometry(o),0x1d3346,1);Object.assign(m.material,{transparent:false,depthWrite:true});m.position.z=.004+i*.002})
  const ray=flat(world.wilds,new T.ConeGeometry(1,1,40,1,true).translate(0,-.5,0).rotateX(-pi/2),0xffd98a,.16);ray.material.blending=T.AdditiveBlending;ray.position.set(-10,17.15,-70)
 
- // Gulls go round over the quay. From the bridge they show where the harbour is.
- {
-  const p=[0,.03,.36,-.07,0,-.1,.07,0,-.1,-.07,0,-.1,0,.02,-.36,.07,0,-.1],ink=Array(18).fill(.95),g=new T.BufferGeometry
-  for(const s of [-1,1]){p.push(0,.02,.14,0,.02,-.12,.42*s,.1,.05,0,.02,-.12,.42*s,.1,-.1,.42*s,.1,.05,.42*s,.1,.05,.42*s,.1,-.1,s,.02,-.16);ink.push(...Array(18).fill(.9),...Array(9).fill(.35))}
-  for(const [name,list,n] of [['position',p,3],['color',ink,3],['spot',each(6,i=>[3.5+i*1.1,6+i*1.7%4,i*2.3,0]).flat(),4],['grow',Array(24).fill(.75),4]])g.setAttribute(name,new T.Float32BufferAttribute(list,n))
-  g.boundingSphere={center:new V(0,8,0),radius:11}
-  const m=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});m.look={name:'gulls',bend:`{float a=time*.3+spot.z,f=sin(time*8.+spot.z*9.)*smoothstep(.1,.6,sin(time*.9+spot.z*5.));vec2 u=vec2(sin(a),cos(a));vec3 q=position*grow.x;
-float r=spot.x+q.x;at=model[3].xyz+vec3(u.x*r+u.y*q.z,spot.y+q.y+abs(q.x)*(f*.7+.12)+q.x*.3+.6*sin(time*.37+spot.z*3.),u.y*r-u.x*q.z);}`}
-  const birds=new T.Mesh(g,m);birds.raycast=()=>{};world.wilds.add(birds);birds.position.set(22,0,-49)
- }
  // The way up the Hill begins under an arch with a moon on it, and there are ninety-one steps, as Edda says.
  {
   const {p}=world.land.lanes[8],at=t=>{const i=Math.floor(t),a=p[i],b=p[i+1];return [a.x+(b.x-a.x)*(t-i),a.z+(b.z-a.z)*(t-i),Math.atan2(b.x-a.x,b.z-a.z)]},{form,strew}=world.town
@@ -497,7 +487,7 @@ float r=spot.x+q.x;at=model[3].xyz+vec3(u.x*r+u.y*q.z,spot.y+q.y+abs(q.x)*(f*.7+
 
  const spots=[[channel,'buoys',X0+HALF,.9,Z0+HALF],[slip,'ropes',0,.9,0],[crate,'soundings',0,1,0],[wreck,'wreck',0,1,0],[chart,'stars',0,1.5,0],[stand,'almanac',0,1.5,0],[rig,'shadow',FROM[0],2.6,0],[lights,'lights',0,.5,0],[diary,'margins',0,.5,0]]
  // Where some of it is gone up to: on the sand at low water, and from the quay when the tide is in.
- const shores={buoys:[[channel,.72,0,Z0+HALF,-pi/2,.7,5.2],[channel,.9,0,-1.7,pi,.5,5.2]],soundings:[[crate,0,.5,0,-1.2,.7,1.9],[crate,0,.5,0,0,.7,1.9]]}
+ const shores={buoys:[[channel,.72,0,Z0+HALF,-pi/2,.7,5.2],[channel,2.4,0,-1,pi+.4,.75,5.6]],soundings:[[crate,0,.5,0,-1.2,.7,1.9],[crate,0,.5,0,0,.7,1.9]]}
  const targets={strokes:[strokes,0,0,1.37,-pi/2,.8,3],ropes:[slip,-.3,.1,-.6,-pi/2,.6,5.2],buoys:shores.buoys[0].slice(),soundings:shores.soundings[0].slice(),wreck:[wreck,0,.42,0,pi-.5,.42,2.6],stars:[chart,0,0,0,.1,.1,3],almanac:[stand,0,1,0,.25,.62,1.7],shadow:[rig,-1.4,1.7,0,1.05,.5,5.6],lights:[lights,0,0,0,1.35,.72,1.5],margins:[diary,0,0,0,-1.35,.72,1.5]}
  const people={nilsPier:nils,eddaLight:edda,rosaQuay:rosa,inesQuay:ines,ottoQuay:otto},facing={}
  for(const id in people){spots.push([people[id],id,0,1.7,0]);targets[id]=[people[id],0,.9,0,id==='eddaLight'?.4:.3,.3,3]}
@@ -672,8 +662,6 @@ float r=spot.x+q.x;at=model[3].xyz+vec3(u.x*r+u.y*q.z,spot.y+q.y+abs(q.x)*(f*.7+
    const [time,...notes]={ropes:[3600,[98,.9,.1],[74,1.1,.5],[523,.5,2.5],[659,.7,2.65]],boat:[8600,[262,1.6,.3],[330,1.6,.9],[392,2,1.5],[139,1.5,5.2],[175,1.5,5.2],[139,2,7],[175,2,7]]}[id]||[]
    if(!time)return
    let quiet=true;film=id;reel=0
-   // The light is turned up on the Hill, and the next page is told down on the quay. That is where Pip is by then.
-   if(id==='boat'){k.pip.put(world.floor,20.9,-51.6,pi/2,1.3);k.pip.behind()}
    return {time,look:id==='boat'?'swept':'righted',draw(t){
     if(t<1&&quiet){quiet=false;for(const [f,d,at] of notes)tone(f,d,at,id==='boat'?.05:.085)}
     reel=t;if(t===1)film=''
