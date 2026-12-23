@@ -2952,7 +2952,7 @@ if(window.__BW_TEST__)window.bellweather={
  point:(name,x=0,y=0,z=0)=>onScreen([scene.getObjectByName(name),x,y,z]),
  // The scene's outline on screen: [left, top, right, bottom].
  // Out of doors it is Pip who must never be cut off.
- frame:()=>{const p=new V,box=new T.Box3,f=[1e9,1e9,-1e9,-1e9],all=wild(state.room)?[]:things();if(wild(state.room))pip.figure.traverse(m=>m.geometry&&all.push(m));for(const m of all){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();box.copy(m.geometry.boundingBox);for(let i=0;i<8;i++){p.set(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z).applyMatrix4(m.matrixWorld).project(cam);const x=(1+p.x)*w/2,y=(1-p.y)*h/2;f[0]=Math.min(f[0],x);f[1]=Math.min(f[1],y);f[2]=Math.max(f[2],x);f[3]=Math.max(f[3],y)}}return f.map(Math.round)},
+ frame:()=>{const p=new V,box=new T.Box3,f=[1e9,1e9,-1e9,-1e9],all=wild(state.room)?[]:things();const worn=o=>{if(o.visible){if(o.geometry)all.push(o);o.children.forEach(worn)}};if(wild(state.room))worn(pip.figure);for(const m of all){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();box.copy(m.geometry.boundingBox);for(let i=0;i<8;i++){p.set(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z).applyMatrix4(m.matrixWorld).project(cam);const x=(1+p.x)*w/2,y=(1-p.y)*h/2;f[0]=Math.min(f[0],x);f[1]=Math.min(f[1],y);f[2]=Math.max(f[2],x);f[3]=Math.max(f[3],y)}}return f.map(Math.round)},
  solid:(x,y)=>!!sight(x,y),
  pokes:(x,y)=>{const o=!identify(x,y)&&loose(x,y);return o&&o.userData.poke.sound+o.id},shaking:()=>shaken.length,
  // What the repairs have changed for good, as it can be seen in the room right now.
