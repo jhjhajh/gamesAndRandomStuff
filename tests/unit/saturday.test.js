@@ -4,6 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as R from '../../games/bellweather/saturday-rules.js'
 import * as S from '../../games/bellweather/saturday.js'
+import {modules} from '../../games/bellweather/chapters.js'
 
 const permutations=a=>a.length<2?[a]:a.flatMap((x,i)=>permutations([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]))
 const plain=html=>html.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ')
@@ -206,6 +207,12 @@ test('words: the last hints say what the rules say',()=>{
   assert(S.tips.ropes[2].endsWith('Swap '+[0,2,4,6].map(k=>R.untangle[k]+1+' and '+(R.untangle[k+1]+1)).join(', then ')+'.'))
   const times=['','once','twice','three times','four times','five times','six times','seven times']
   assert(S.tips.shadow[2].endsWith('Turn the '+R.shaft.map((i,k)=>['head ','tail ','legs '][i]+times[R.brassTurns[k]]).join(', then the ')+'.'))
+})
+
+test('words: no name here is taken by another chapter',()=>{
+  // The chapters are laid on top of each other, so a second clue of the same name would hide the first.
+  for(const other of modules.filter(m=>m!==S))for(const table of ['clues','stories','names','games','scenes'])
+    assert.deepEqual(Object.keys(S[table]||{}).filter(id=>id in (other[table]||{})),[],table)
 })
 
 test('words: the reasons given for the answers are true',()=>{

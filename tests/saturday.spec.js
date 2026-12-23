@@ -36,6 +36,10 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await expect(g.status()).toContainText('until the boat is afloat')
   await expect(page.locator('h1')).toHaveText('The harbour')
   await says('Nils','I’d only lost the sea')
+  await says('Tally','The chalk counts the crossings')
+  // The fog is drawn in a way of its own, and it still has to answer. It is the only soft thing out here.
+  const soft=await page.evaluate(()=>{const b=window.bellweather;for(let y=60;y<innerHeight-60;y+=9)for(let x=9;x<innerWidth;x+=9)if(document.elementFromPoint(x,y)?.id==='world'&&!b.means(x,y)&&String(b.pokes(x,y)).startsWith('cloth'))return [x,y]})
+  expect(soft,'fog to poke').toBeTruthy();await g.at(...soft);await expect(g.status()).toContainText('coal smoke');await g.idle()
 
   // A floating boat brings the tide up over the stakes, so the rocks come before the ropes.
   await g.read('Moorings','find the rocks before I do');expect((await g.where()).view).toBe('')
@@ -63,8 +67,10 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await g.tiles(...S.ropes)
   await expect(title).toHaveText('The one with the boat');await turn('Continue')
   await expect(page.locator('dialog')).toContainText('He must have done them in the dark');await turn('Continue')
-  expect(await mended()).toEqual({'buoy lamp':7,'cabin light':1});await why('Moorings','only one order')
-  await g.read('Old timbers','Due for inspection, Friday')
+  expect(await mended()).toEqual({'buoy lamp':7,'cabin light':1,'mooring rope':1});await why('Moorings','only one order')
+  // He has tied her to the bollard himself, and he is not proud of it.
+  if(info.project.name==='laptop'){await g.at(...await page.evaluate(()=>window.bellweather.point('buoys',2.6,1.28,-2.6)));await expect(g.status()).toContainText('mostly knot');await g.idle()}
+  await g.read('Buffer stop','Due for inspection, Friday')
   await says('Nils','She floats')
   await g.capture('Afloat')
 
@@ -113,7 +119,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await expect(page.locator('dialog')).toContainText('Otto');await turn('Continue')
   await expect(title).toHaveText('Rosa’s letter');await turn('Go down to the harbour')
   await expect(page.locator('h1')).toHaveText('The harbour')
-  await g.capture('The Friday boat');expect(await mended()).toEqual({'buoy lamp':7,'cabin light':1,'Friday boat':1,passengers:1})
+  await g.capture('The Friday boat');expect(await mended()).toEqual({'buoy lamp':7,'cabin light':1,'mooring rope':1,'Friday boat':1,passengers:1})
   for(const [who,text] of [['Rosa','enough socks'],['Ines','button my coat'],['Otto','your crab'],['Nils','look at the knots']])await says(who,text)
 
   // It is all still there after a reload, and the way back to town is open.

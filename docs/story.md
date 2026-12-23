@@ -172,7 +172,7 @@ The one channel that still has water in it, as a grid, 5 by 5. The rocks are und
 
 ### 6. `ropes`, The moorings
 
-Seven years of ropes. Seven rings around the slipway, ropes between them, everything crossed over everything. Tap two rings to swap what is tied to them until no rope crosses another. Crossing ropes show in red. Ten ropes, eighteen crossings to begin with, and any untangled ring will do. Then the boat rolls upright.
+Seven years of ropes. Seven rings around the slipway, ropes between them, everything crossed over everything. Tap two rings to swap what is tied to them until no rope crosses another. Crossing ropes show in red. Ten ropes, eighteen crossings to begin with, and any untangled ring will do. A rope that is clear goes slack and turns to straw. The tally on the slipway has a stroke for each crossing left. Tap it: *The chalk counts the crossings.* When none is left the boat rolls upright, and Nils ties her to the quay with one rope. *It is mostly knot.*
 
 **After, "The one with the boat":**
 
@@ -229,7 +229,7 @@ The lamp works. The brass frame in front of it was knocked crooked. Three brass 
 >
 > Her letter is at the bottom of the bag.
 
-**Story pages:** `wreck` in the harbour, a piece of the old bridge with a brass tag: *Due for inspection, Friday.* `almanac` margins in the dome (use the id `margins`), Edda's list of what the sky did without her: two eclipses and a comet. The comet is back in seventy-six years. She has put it in the diary.
+**Story pages:** `wreck` in the harbour, a buffer stop off the old bridge with a plate on the beam: *Due for inspection, Friday.* `almanac` margins in the dome (use the id `margins`), Edda's list of what the sky did without her: two eclipses and a comet. The comet is back in seventy-six years. She has put it in the diary.
 
 ---
 
