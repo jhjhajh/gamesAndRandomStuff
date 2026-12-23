@@ -237,7 +237,9 @@ export function build(k){
   for(let i=1;i<panes;i++)box(p,C.wood,x-w/2+i*w/panes,2.62,.18,.09,2.06,.06)
   box(p,C.wood,x,2.62,.18,w,.08,.06)
  }
- const allClear=disk(boxS,0x4fdc86,1.35,2.41,.165,.13,.02);allClear.castShadow=false;allClear.userData.mend='signal';keep(allClear)
+ // It covers the red light painted on the window. A tap goes through it, to the window.
+ const allClear=keep(art(boxS,1.35,2.41,.165,.46,.46,c=>{const g=c.createRadialGradient(50,50,0,50,50,50);for(const [at,color] of [[0,'#eafff0'],[.17,'#62ee95'],[.22,'#4fdc8680'],[1,'#4fdc8600']])g.addColorStop(at,color);fill(c,g)}))
+ allClear.material.transparent=true;allClear.raycast=()=>{};allClear.userData.mend='signal'
  outlook(boxS,-.1,6.6,5,[[16,86,'#ffd884'],[21,89,'#ffd884'],[25,85,'#ffd884'],[72,60,'#e8563a']],D=>D.name?'By daylight you can see the whole line.':D.levers?'The light at the far end has gone green.':'A red light, a long way down the line.')
  outlook(boxE,1.45,3.9,3,[[58,58,'#6fd08c'],[30,90,'#ffd884']],D=>D.name?'Fields, all the way to the town.':'Somebody has left a lamp on out there.')
  box(boxE,C.oak,-2.55,2.5,.3,1.6,.08,.44)
@@ -354,7 +356,7 @@ export function build(k){
   },
   paint(ease,now,s){
    const {room,D,view:open,focus,pieces,pick,az}=s,P=id=>D[id]?solved[id]:pieces[id]||freshPieces(id)
-   allClear.visible=!!D.levers&&green
+   allClear.visible=!!D.levers&&green;allClear.scale.setScalar(D.name?.5:1)
    if(room===STATION){const a=P('ticket');holes.forEach((m,i)=>m.material=mat(a[i]?C.light:C.navy))}
    if(room===CARRIAGE){
     far.visible=Math.cos(az)>-.02;near.visible=!far.visible
