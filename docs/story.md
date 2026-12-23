@@ -4,13 +4,13 @@ Spoilers. This is the reference for anyone writing or building a chapter.
 
 ## What happened
 
-Seven years ago, on a Thursday, a storm took the bridge at five past seven in the evening. The evening local was on it. Pip was in seat five, a child. Grandpa's four friends were in the other seats: Wilf, Rosa, Edda and Nils.
+Seven years ago, on Thursday 28 March, a storm took the bridge at five past seven in the evening. The evening local was on it. Pip was in seat five, a child. Grandpa's four friends were in the other seats: Wilf, Rosa, Edda and Nils.
 
 Grandpa kept the town clock. He turned the tower back one day so the train would never reach the water. It worked, but a day has to come from somewhere, and he took the next one. Bellweather has woken up on that same Thursday ever since. Outside the town, seven years went by and Pip grew up.
 
-The Friday he took was the day he was going to die. He had been ill all spring and he knew. That is why the four friends and Pip were on the train together. They were coming to say goodbye.
+The Friday he took was the day he was going to die. He had been ill all winter and he knew. That is why the four friends and Pip were on the train together. They were coming to say goodbye.
 
-The clock forgets every name it hears spoken. Grandpa stopped using names so he would not lose anyone. In time nobody remembered his. It was Wren. It is on the front of the house.
+The clock forgets every name it hears spoken. Grandpa stopped using names so he would not lose anyone. He said his own out loud in the tower, once, to see what would happen. It was Wren. It is on the front of the house. On the last evening, in the storm, he pushed his scarf into the tower's brass ear. That is why names are safe to say in part two.
 
 ## Part one (built)
 
@@ -33,6 +33,10 @@ Part one ends when Pip lets Grandpa go. Part two is about the days after that. G
 
 **Each chapter is a day.** A town that had one day gets three more, then an ordinary week.
 
+### The line
+
+The railway is a loop. It leaves from the station beside Pip's garden, which is Start, and comes back over the bridge to the post office, which is Home. In between it calls at Well, Hill, Pine, Pier, Oak, Mill and Barn, in that order. The bridge is between Barn and Home.
+
 ### The people
 
 | | Lives | Carries | How they talk |
@@ -42,9 +46,12 @@ Part one ends when Pip lets Grandpa go. Part two is about the days after that. G
 | Edda | The Hill | Counts everything, keeps the harbour light | Exact numbers, no comfort, very kind |
 | Nils | The Pier | Boats and knots, loses things | Cheerful, then suddenly not |
 | Mica | Everywhere | The postal finch. "They" | Literal. Has never had a Friday before |
-| Ines | Away | Rosa's daughter, twenty then, twenty-seven now, with a small boy | Dry, like her mother |
+| Ines | Away | Rosa's daughter, twenty then, twenty-seven now | Dry, like her mother |
+| Otto | Away | Ines's son, about four. Nobody in town knows his name until Rosa asks him | Questions |
 
-Coats: Wilf blue, Rosa red with a gold hat, Edda purple with white hair, Nils green with a dark hat.
+Coats: Wilf blue, Rosa red with a gold hat, Edda purple with white hair, Nils green with a dark hat, Ines mustard, Otto a red hat too big for him.
+
+Signs, on keyholes and anywhere else a friend needs a mark: Wilf a loaf, Rosa an acorn, Edda a moon, Nils an anchor. (The railway map already gives the star to the Pier and the moon to the Hill.)
 
 ### How it is written
 
@@ -67,37 +74,45 @@ Rooms: **13 Post office** (indoors, clear morning), **14 The mill** (open air, c
 >
 > You find them at the post office, behind a door that only opens halfway. Seven years of letters are leaning on the other side.
 >
-> *"Nobody had a name," says Mica. "I couldn't deliver to nobody. So I kept them dry."*
+> *"Everyone was crossed out except you," says Mica. "I can't deliver to nobody. So I kept them dry."*
 
 ### 1. `sorting`, Pigeonholes
 
-Four letters in Grandpa's handwriting. No names, because names were not safe. Each says who it is for in his own way: *The man who snores* (Wilf), *The woman who is usually right* (Rosa), *The one who counts things* (Edda), *The one with the boat* (Nils).
+Four letters in Grandpa's handwriting. No names, because Mica reads envelopes out loud. Each says who it is for in his own way: *The man who snores* (Wilf), *The woman who is usually right* (Rosa), *The one who counts things* (Edda), *The one with the boat* (Nils).
 
 Put each into one of nine pigeonholes, labelled with the nine stops in the grid order of the railway map. Tap a letter, then a hole. A letter in a hole can be moved.
 
-Clue, Mica's round book:
+Clue, Mica's route book:
 
 - The boat is moored halfway down the line. You can see both ends from there.
 - The baker and the woman who is usually right are next-door stops. She is nearer the boat.
 - The one who counts is as many stops before the boat as the baker is after it.
-- Nobody lives at the Well. It is a well. Nobody lives at Start or Home either.
+- Nobody lives at the Well. It is a well. Start is Pip. Home is me.
 - Stops go in the order the train calls, not the order the pigeonholes were nailed up in.
 
-The order of the line comes from the railway ticket in the journal: Start, Well, Hill, Pine, Pier, Oak, Mill, Barn, Home. Answer: Wilf Mill, Rosa Oak, Edda Hill, Nils Pier. The player also needs to know who the baker is, which the flour on the first envelope gives away.
+The order of the line comes from the railway ticket in the journal: Start, Well, Hill, Pine, Pier, Oak, Mill, Barn, Home. Answer: Wilf Mill, Rosa Oak, Edda Hill, Nils Pier. The baker is the man who snores, because the other three are spoken for.
+
+**After:**
+
+> Mica looks at the four letters, each in its own hole.
+>
+> *"I do Thursdays," they say. "This is a Friday. You do it. They'll need stamps."*
 
 ### 2. `stamps`, Postage
 
 Twelve stamps left in the drawer, a sheet of three rows by four, each worth 1, 2 or 3 pence. Share the whole sheet between the four letters. Each letter gets three stamps, still joined edge to edge, that add up to its postage.
 
-Rate card: *A penny to begin with, and a penny a stop from here. Three stamps to a letter, torn off in one piece. Mica has a small beak.* The post office is at Home. So Mill 3, Oak 4, Pier 5, Hill 7, which makes 19.
+Rate card: *A penny to begin with, and a penny a stop from Home. Three stamps to a letter, torn off in one piece. Mica has a small beak.* So Mill 3, Oak 4, Pier 5, Hill 7, which makes 19.
 
 Tap a stamp to pass it to the next letter. Each letter has its colour. Show the running total beside each letter. Exactly one way to do it.
 
-**After:** Mica will not carry the letters. "I do Thursdays," they say. "You do it." They hold the door. The mill gate opens.
+**After:**
+
+> Mica holds the door with one foot. You are the post now. The first letter is for the Mill.
 
 ### 3. `gears`, The mill gears (the mill)
 
-Wilf slept in his own bed for the first time in seven years and overslept. The dough did not. He left it to prove on a Thursday. It has filled the kitchen, gone up the stairs and is looking out of a window.
+Wilf slept in his own bed for the first time in seven years and overslept. The dough did not. He left it to prove on a Thursday. It has gone up the stairs and is looking out of the landing window.
 
 The oven door is behind the dough. The only thing strong enough to move it is the mill, and the mill has been taken to bits for cleaning. Put six gears back on six fixed pegs so that every gear touches the next and the stone turns. Tap two gears to swap them. Every gear has its size painted on it, and every beam between two pegs has its length, because two gears touch when their sizes add up to the beam. The sizes are 4, 6, 7, 8, 9 and 11, and the beams are 15, 17, 15, 11 and 15.
 
@@ -105,15 +120,21 @@ They fit two ways, and one of them grinds too fast. Clue, chalked on the frame w
 
 The way in: 11 can only be 4 and 7.
 
+**After:**
+
+> The stone turns and the dough winds round it like wool. Wilf cuts it into loaves until he runs out of tins, and puts every one of them in the oven.
+>
+> *"That was a mistake," he says."*
+
 ### 4. `oven`, The oven
 
-Sliding loaves. The tray is jammed with loaves of different shapes. Slide them until the long one can come out of the door. Tap a loaf, then the space it should slide to. Loaves only slide along their length, and nothing slides through another loaf. A slide of any length is one move. Five squares by five, eight loaves, fifteen moves at best, and every loaf has to move.
+Sliding loaves. The tray is jammed with loaves of different shapes. Slide them until the long one can come out of the door. Tap a loaf, then the space it should slide to. Loaves only slide along their length, and nothing slides through another loaf. A slide of any length is one move. Five squares by five, eight loaves, fifteen moves at best, and every loaf has to move. A loaf with only one place to go slides on the first tap.
 
 **After, "The man who snores":**
 
 > Wilf wipes his hands and reads it standing up.
 >
-> *"You never once asked me a question before breakfast, so I will answer one. Yes, I was ill. I knew on the Monday. I asked you all onto Thursday's train so you would be here by Friday and could say whatever it is people say. There is a key in this envelope. Keep it where you would keep a key. W."*
+> *"You never once asked me a question before breakfast, so I will answer one. Yes, I am ill. I have known since Monday. I asked you all onto Thursday's train so you would be here by Friday and could say whatever it is people say. There is a key in this envelope. Keep it where you would keep a key. W."*
 >
 > He puts it in the flour bin. He thinks again and puts it on a hook.
 
@@ -139,39 +160,45 @@ Rooms: **15 The harbour** (open air, a wide wet low tide, sky `low`), **16 The l
 
 **On arriving at the harbour**
 
-> Saturday. The tide has gone out further than anyone remembers, as if it had been waiting for permission.
+> Saturday. The tide has gone out further than anyone remembers. Nils has found three of his own anchors.
 >
-> Nils is standing beside a boat that is lying on its side. *"The Friday boat's still out there," he says. "Every Friday she comes as far as our fog and goes home again. The channel has moved and the light's out. Buoy the rocks, sort out my ropes, and get Edda to light the light. Then she can come in."*
+> He is standing beside a boat that is lying on its side. *"The Friday boat's still out there," he says. "She got as far as our fog yesterday and stopped. The channel has moved, so she can't come in. I can't go and fetch her, because of those."* He means his ropes.
 
 ### 5. `buoys`, The channel
 
-A grid of the harbour bed, 5 by 5. Some squares have a sounding stake with a number, which is how many of the squares around it hide a rock, diagonals included. Tap a square to put a buoy over it. Buoy every rock and nothing else. Exactly one answer, and it can be reached by reasoning without guessing. Clue: Nils's sounding notes explain what the number means and that there are seven rocks. A second tap marks a square as clear water, for keeping track. A third puts it back.
+The one channel that still has water in it, as a grid, 5 by 5. The rocks are under the surface. Some squares have a sounding stake with a number, which is how many of the squares around it hide a rock, diagonals included. Tap a square to put a buoy over it. Buoy every rock and nothing else. Exactly one answer, and it can be reached by reasoning without guessing. Clue: Nils's sounding notes explain what the number means and that there are seven rocks. A second tap marks a square as clear water, for keeping track. A third puts it back.
 
 ### 6. `ropes`, The moorings
 
-Seven years of ropes. Seven rings around the slipway, ropes between them, everything crossed over everything. Tap two rings to swap what is tied to them until no rope crosses another. Crossing ropes show in red. Ten ropes, eighteen crossings to begin with, and any untangled ring will do. Then the boat floats free.
+Seven years of ropes. Seven rings around the slipway, ropes between them, everything crossed over everything. Tap two rings to swap what is tied to them until no rope crosses another. Crossing ropes show in red. Ten ropes, eighteen crossings to begin with, and any untangled ring will do. Then the boat rolls upright.
 
 **After, "The one with the boat":**
 
-> *"Every Thursday at five past seven I stood on the quay with your rope, in case the clock let go. I never got the knots right. I am sorry about the rope. There is a key in here. You will lose it, so tie it to something. W."*
+> *"Every Thursday I left your rope ready on the quay, in case the clock let go. I never got the knots right. I am sorry about the rope. There is a key in here. You will lose it, so tie it to something. W."*
 >
-> Nils laughs. Then he goes and looks at the lifebelt for a while. *"These are terrible," he says. "Look at this one. He must have done it in the dark."*
+> Nils laughs. Then he walks up to the bridge to look at the lifebelt. *"Those knots are terrible," he says when he comes back. "He must have done them in the dark."*
+>
+> He looks at the fog. *"She'll want a light," he says. "That's Edda."*
+
+(The lifebelt is at the bridge, from Chapter III. There is not one in the harbour.)
 
 ### 7. `stars`, The chart (Edda's dome)
 
 > *"Three hundred and sixty-five weeks," says Edda. "One whole year, made entirely of Thursdays. I have been over it twice. Sit down. Don't touch that."*
 
-Edda's star chart has to be redrawn so she can find north and aim the light. Draw the constellation of the Finch in one line, using every faint line once and none twice. Tap the stars in order. Tapping the last star takes the last line back. Clue: the almanac says the brightest star rises first, so the start is fixed (under the tail). Two of the lines carry a small arrow and can only be drawn that way, so a lucky wander does not finish it. The figure looks like a small bird facing right. Any correct single line is accepted.
+Edda's star chart has to be redrawn so she can find north and aim the light. Draw the constellation of the Finch in one line, using every faint line once and none twice. Tap the stars in order. Tapping the last star takes the last line back. Clue, the almanac: *One line, never lifted, never drawn twice. The brightest star rises first. Where there is an arrow, follow it.* The brightest is under the tail. Two of the lines carry a small arrow, so a lucky wander does not finish it. The figure looks like a small bird facing right. Any correct single line is accepted.
 
 ### 8. `shadow`, The light
 
-The lamp works. The brass frame in front of it was knocked crooked. Three brass pieces hang in front of the lamp and throw one shadow on the wall. Turn each piece, a step at a time, until the shadow is a wren. Boats know this harbour by its bird. The player should be able to see they are getting closer. Clue: the harbour's entry in the almanac, with its small drawing.
+The lamp works. The brass frame in front of it was knocked crooked. Three brass pieces hang in front of the lamp and throw one shadow on the wall. Turn each piece, a step at a time, until the shadow is a wren. Boats know this harbour by its bird. The player should be able to see they are getting closer, and which part of the shadow they are turning, so tint it. Clue: the harbour's entry in the almanac, with its small drawing.
 
 **After, "The one who counts things":**
 
 > *"You will have the number by now. I would be glad if you did not tell Rosa. There is one more day than there should be. You will work out where I put it. The key is part of the answer. W."*
 >
-> *"I told Rosa," says Edda. "This morning, on the stairs." She writes something down. "He took Friday. The tower keeps one day in reserve, and he never used it. There is a day up there that nobody has had."*
+> *"Rosa told me," says Edda. "Yesterday, on the stairs."*
+>
+> She writes something down. *"He took Friday. The tower keeps a spare, and it wasn't Friday. So it's still up there."*
 
 **Then, "The Friday boat"** (a short scene: the light goes round, a wren the size of a church crosses the water, a lit boat comes in):
 
@@ -181,11 +208,19 @@ The lamp works. The brass frame in front of it was knocked crooked. Three brass 
 >
 > *"You're late," says Rosa.*
 >
-> *"You're exactly the same," says Ines.*
+> *"I came every Friday," says Ines. "There was only ever fog."* She has a proper look at her mother. *"You're exactly the same."*
 >
-> The boy wakes up and wants to know who everybody is. Rosa tells him. She says all the names out loud, one after another, and nobody forgets any of them.
+> The boy wakes up and wants to know who everybody is. Rosa tells him, out loud, every name. Then she has to ask him his.
+>
+> *"Otto," he says.*
 
-**Story pages:** `wreck` in the harbour, a piece of the old bridge with a brass tag: *Inspected. Will need attention by Friday.* `almanac` margins in the dome (use the id `margins`), Edda's list of what the sky did without her: two eclipses and a comet. The comet is back in seventy-six years. She has put it in the diary.
+(Next panel.)
+
+> Later Rosa holds out her hand to you without looking round. *"Go on, then."*
+>
+> Her letter is at the bottom of the bag.
+
+**Story pages:** `wreck` in the harbour, a piece of the old bridge with a brass tag: *Due for inspection, Friday.* `almanac` margins in the dome (use the id `margins`), Edda's list of what the sky did without her: two eclipses and a comet. The comet is back in seventy-six years. She has put it in the diary.
 
 ---
 
@@ -195,7 +230,7 @@ Rooms: **17 The clockworks** (indoors, behind the tower dial, sky `spare`), **18
 
 **On arriving at the clockworks**
 
-> On Saturday night the tower strikes twelve, thinks about it, and strikes again. In the morning no calendar in town will say what day it is.
+> On Saturday night the tower strikes twelve, thinks about it, and strikes again. In the morning it is not Sunday.
 >
 > Edda says she expected that. Nils has lost his key and found it again. Rosa comes up the stairs last, with her letter open in her hand.
 
@@ -213,7 +248,7 @@ The striking drum has lost its pins. Set one pin in each of six columns, on one 
 
 ### 10. `keys`, Four keys
 
-The cabinet has a keyhole on each side, marked with a loaf, an apple, a star and an anchor. Turn the room to reach them all. Tap a keyhole to turn that friend's key. The order comes from what the four of them say. Each says one true thing, and exactly one order fits.
+The cabinet has a keyhole on each side, marked with a loaf, an acorn, a moon and an anchor. Turn the room to reach them all. Tap a keyhole to turn that friend's key. The order comes from what the four of them say. Each says one true thing, and exactly one order fits.
 
 - Wilf: *"Somebody else start. I've got flour on my hands."*
 - Nils: *"Don't start with mine. I've only just found it."*
@@ -226,7 +261,7 @@ Answer: Edda, Nils, Wilf, Rosa. A wrong order springs all four back after the fo
 
 > Inside is one leaf from a tear-off calendar. Nothing is printed on it.
 >
-> Nobody says anything. All of you have thought of the same thing. He would be in the kitchen. The kettle would be on.
+> Nobody says anything. He would be in the kitchen. The kettle would be on.
 >
 > *"Well," says Wilf, after a while. "I've made far too much bread."*
 
@@ -238,19 +273,23 @@ A long table is laid. It will be dark before anyone has finished eating. String 
 
 ### 12. `calendar`, The town calendar
 
-At the foot of the tower is the town calendar: three brass windows for the day, the number and the month. It has stopped at Thursday 30 May. Each window turns through its choices, and one of the choices is blank. Set it to match the leaf, then pull the handle. The leaf is blank.
+At the foot of the tower is the town calendar: three brass windows for the day, the number and the month. It has stopped at Thursday 28 March. Each window turns through its choices, and one of the choices is blank. Set it to match the leaf, then pull the handle. The leaf is blank.
 
-A player who sets the day to Thursday and pulls gets this, and nothing is lost:
+The first time anyone touches the calendar, before the puzzle opens. It is the best moment in the chapter, so nobody should be able to miss it:
 
-> You could. He would be at the kitchen table. He would not know you until you told him, and then it would be evening, and then it would be five past seven.
+> It still says Thursday. The handle is not stiff. You could.
 >
-> He did it three hundred and sixty-five times. You put your hand back in your pocket.
-
-**After, "Nobody's day":**
-
-> It is nobody's day, so everybody takes it.
+> He would be at the kitchen table. He would not know you until you told him, and then it would be evening, and then it would be five past seven.
 >
-> Wilf says Grandpa owed him for about nine hundred loaves. Nils shows the boy a knot. Edda says he never could count. The boy asks who the empty chair is for.
+> He had three hundred and sixty-five of them. You take your hand off the handle.
+
+Pulling the handle with Thursday showing after that says: *No.* Any other wrong setting clunks.
+
+**After, "Lunch":**
+
+> All three windows are blank. Wilf hangs his coat on the handle and goes back for the rest of the bread.
+>
+> He says Grandpa owed him for about nine hundred loaves. Edda says three hundred and sixty-five. Nils shows Otto a knot. Otto asks who the empty chair is for.
 >
 > *"Wren," says Rosa. "I'm still cross with him." She puts a plate down in front of it.*
 
@@ -270,7 +309,7 @@ A player who sets the day to Thursday and pulls gets this, and nothing is lost:
 >
 > The End
 
-**Story pages:** `ear` in the clockworks, the great brass ear, with a scarf pushed down it as far as it will go. It is Grandpa's scarf. That would be why it has not heard a name since. `bill` in the square, a notice: *Town meeting, Friday. 1. The bridge. 2. The clock. 3. Any other business.* Seven years of other business has been added underneath in pencil.
+**Story pages:** `ear` in the clockworks, *The great brass ear comes down through the roof here. A scarf has been pushed into it as far as it will go. It is Grandpa's, and it is still wet from the storm.* `bill` in the square, a notice: *Town meeting, Friday. 1. The bridge. 2. The clock. 3. Any other business.* Seven years of other business has been added underneath in pencil.
 
 ---
 
@@ -279,5 +318,5 @@ A player who sets the day to Thursday and pulls gets this, and nothing is lost:
 - Every answer can be worked out from things in the world. No answer is given by the interface, and no puzzle can be cleared by tapping at random.
 - Exactly one answer, proved by a unit test that searches every possibility, unless the design above says otherwise.
 - A wrong try costs nothing but the try.
-- No two puzzles in the game work the same way.
+- No two puzzles ask for the same reasoning.
 - Three hints per puzzle: where to look, how to think, the answer.
