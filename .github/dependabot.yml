@@ -1,0 +1,27 @@
+version: 2
+updates:
+  # Build and test tools. Grouped so a week of bumps arrives as one PR.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # A hijacked release is usually caught within days, so new ones wait a week.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      dev:
+        dependency-type: development
+    commit-message:
+      prefix: 'deps'
+
+  # Action versions in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: 'ci'
