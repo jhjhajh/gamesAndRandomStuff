@@ -17,7 +17,7 @@ export const channelOk=a=>buoys(a).join()===rocks.join()
 
 // The moorings. at[ring] is the knot tied there. Rings 0 to 6 go once round the slipway on an oval,
 // [x, z] from its middle. No two sides run square to each other, so nothing looks like a corner.
-export const rings=[...Array(7).keys()].map(i=>[1.62*Math.sin(.2+i*Math.PI*2/7),-1.45*Math.cos(.2+i*Math.PI*2/7)])
+export const rings=[...Array(7).keys()].map(i=>[1.42*Math.sin(.2+i*Math.PI*2/7),-.14-1.2*Math.cos(.2+i*Math.PI*2/7)])
 export const ropes=[[2,5],[5,0],[0,6],[6,3],[3,1],[1,4],[4,2],[2,3],[5,6],[5,3]]
 export const ropeStart=[0,3,4,5,6,1,2]
 export const swap=(a,i,j)=>{[a[i],a[j]]=[a[j],a[i]]}
