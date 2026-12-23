@@ -2,11 +2,11 @@
 // notes, so the game needs no audio files. game.js passes in its own `tone`.
 const beds=[
  ['lowpass',520,.4,.030],['lowpass',210,.4,.016],['lowpass',240,.4,.014],['bandpass',900,.5,.008],['lowpass',230,.4,.014],['lowpass',180,.4,.013],
- ['bandpass',420,.9,.024],['lowpass',150,.6,.026],['bandpass',330,1.2,.036],['lowpass',420,.4,.026],['lowpass',170,.8,.050],['bandpass',380,.9,.024],['lowpass',640,.5,.058]
+ ['bandpass',420,.9,.024],['lowpass',150,.6,.026],['bandpass',330,1.2,.036]
 ]
 // A simple theme in C. It never repeats the lullaby before the player has found it.
 const theme=[[523,659,784],[440,523,659],[392,494,587],[349,440,523],[523,587,659,784],[659,587,523]]
-export function ambience({tone,context,muted}){
+export function ambience({tone,context,muted,rooms}){
  let bed=null,buffer=null,beat=0,phrase=0
  function drop(fade){
   if(!bed)return
@@ -26,7 +26,7 @@ export function ambience({tone,context,muted}){
    // Blend the ends so the loop has no click.
    for(let k=0;k<4000;k++)d[k]=d[k]*k/4000+d[n-4000+k]*(1-k/4000)
   }
-  const [type,freq,q,level]=beds[i]||beds[0]
+  const [type,freq,q,level]=[...beds,...rooms][i]||beds[0]
   const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
   source.buffer=buffer;source.loop=true;source.loopEnd=buffer.duration-4000/ctx.sampleRate
   filter.type=type;filter.frequency.value=freq;filter.Q.value=q

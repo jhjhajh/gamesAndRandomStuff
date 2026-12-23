@@ -1,0 +1,59 @@
+# Building a chapter
+
+A chapter is one file in `games/bellweather/` plus a rules file. `chapters.js` lists them in play order and merges their words. `game.js` runs taps, saves, camera, panels and hints and never names a chapter. `journey.js` (Chapters II and III) is the worked example.
+
+| File | Holds |
+| --- | --- |
+| `<chapter>-rules.js` | Answers, starting positions, pure rule functions and one known solution per puzzle as a list of taps. No imports from the scene. |
+| `<chapter>.js` | Words, rooms, scenery and how the machines move. |
+| `tests/unit/<chapter>.test.js` | Proof that each puzzle has the answer the design says, that the solution reaches it, and that it does not start solved. |
+| `tests/<chapter>.spec.js` | A browser playthrough at both sizes, reading clues and solving with the taps from the rules file. |
+
+## Exports of `<chapter>.js`
+
+Tables keyed by id: `clues` `[title, html]`, `stories` `[title, html]`, `games` `[title, instruction, null, null, null, text kept in the journal once solved]`, `tips` `[where to look, how to think, the answer]`, `links` (clue ids shown beside a puzzle), `related` (puzzle to its main clue), `actions` (button verb), `objectives`, `quests` (short line for the tracker), `lookFor`, `locations` (puzzle to room number), `foundAt` (clue to room number), `useful` (clue to the name of its puzzle), `solves` (clue to puzzle id), `prizes` `[what happened, where next]`, `names` (label for every object), `motifs` (48×48 SVG path for every object), `scenes`, `fresh` (puzzle id to a function returning the starting array).
+
+Lists: `ids` (puzzles in order), `rooms`, `chapters` `[{name,title,list}]`. Function: `evidence(id)` returns HTML for a solved puzzle.
+
+**rooms** `{name, part, open, angle, shown, needs, locked, props, wall, exits, sky, bed, tick, arrive}`
+- `open` true for an island in the open air. Otherwise the room gets walls, and `props` picks from `'floor','win','rug'`, `wall` a colour name, `exits` `[n,n,n]` where its door leads.
+- `angle` starting turn in radians. `shown` and `needs` are puzzle ids: when a doorway label appears, and when it opens. `locked` is said when it does not.
+- `sky` one of `morning low evening spare night`, or a function of the solved map. `bed` `[filter, Hz, Q, level]` for the background sound.
+- `arrive` panels for the first visit.
+
+**scenes** `{puzzleId: [[title, html or function, button, room], ...]}` shown when solved and again on review. A function gets `{D, state, pages, total}`. A room number on the last panel walks there.
+
+## `build(k)`
+
+Called once, the first time the player walks in. `k.zones` are this chapter's empty rooms, in order. A room is about 8.4 units square with y up and the ground near y = 0.1. The camera is orthographic and looks down from the corner; the player turns the room a quarter at a time.
+
+`k` gives `group box cyl disk ball rod art paint fill dot line label mesh parts mat batch cliff rand luggage T c` (see the top of `game.js` for signatures) and `left right floor` for indoor rooms. `props(k)` from `props.js` gives `plate board written person friend lampPost letterFaces wheels`.
+
+- `group(parent,x,y,z,angle,id)`: give an object its id here to make it tappable.
+- `parts(parent,puzzle,n,x,y,z)`: a tappable part, reported as `tileN`. Keep part numbers in the same order as the puzzle's array where you can.
+- `cliff(zone)`: the flowering rock edge for open rooms.
+- `k.batch(T,roots,moving)` at the end merges still geometry into one mesh per root. Every group that moves, hides or changes material on its own must be in `roots` as well as `moving`, as `journey.js` does with `keep`.
+- Large invisible boxes on layer 1 (`.layers.set(1)`) make small parts easier to tap. They must not cover each other.
+
+Return `{spots, targets, machines, gates, operate, paint}` and optionally `start(id) busy(view,D) progress(id,a) ambient(t,s) film(id)`.
+
+- `spots` `[object, id, x, y, z]` where the label sits.
+- `targets` `{id: [object, x, y, z, yaw, tilt, width]}` the close look.
+- `machines` `{puzzleId: [object, x, y, z, yaw, tilt, width, least width on a phone?]}` the puzzle view.
+- `gates` `[{parent, point:[x,y,z], from, to}]` doorways to other rooms.
+- `operate(id, i, a, api)` applies tap `i` to the array `a`. Return true when solved, false when not, a string to refuse with a message. `api` has `tone(hz, seconds, delay, volume)`, `pick()` and `pick(i)` for the selected part (-1 for none), `tell(panels)`, `remember(key)`.
+- `paint(ease, now, s)` every drawn frame in this chapter's rooms. `s` has `room D view focus pieces pick az again()`. Call `ease(current, target)` for motion; it asks for more frames until it settles. **Do not ask for frames for ever**: the game draws only when something changes. Hide anything that would stand in front of a machine while `s.focus` is that machine.
+- `film(id)` returns `{time, draw(t)}` for a short scene before the panels. It is skipped with reduced motion, so `draw(1)` must leave everything in its final state.
+
+`pieces[id]` is the saved array. When `D[id]` is true, draw the solved state from the rules, because a save may not carry the pieces.
+
+## Checks
+
+```sh
+npm run check && npm run build
+npx playwright test tests/<chapter>.spec.js
+npm run shots -- <puzzle ids>        # screenshots/<size>-<id>.png
+npm run shots -- room:13 room:14     # whole rooms from all four sides
+```
+
+Every part must be reachable at 1440×900, 390×844 and 360×640. The page has a size budget, so prefer a few well-placed shapes to many.

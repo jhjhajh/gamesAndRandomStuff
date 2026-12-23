@@ -2,7 +2,7 @@ import {batch} from './batch.js'
 import * as T from './three.js'
 import {software} from './software.js'
 import {ambience} from './ambience.js'
-import * as J from './journey.js'
+import {J,FIRST,modules} from './chapters.js'
 import {switches,routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder,timetable,lostTime} from './puzzles.js'
 const $=s=>document.querySelector(s),canvas=$('#world'),pi=Math.PI,sin=Math.sin,cos=Math.cos
 let seed=9234
@@ -180,7 +180,7 @@ window.addEventListener('resize',resize);resize()
 function frameLoop(now=performance.now()){
  requestAnimationFrame(frameLoop)
  // Ambient motion runs at a low frame rate and rests after 45 s without input, to spare batteries.
- if(!dirty&&!arrival&&!show&&!(journey.busy(view,D)&&now-ambientTime>45)&&(reduce||focus||dlg.open||now-ambientTime<(gpu?48:105)||now-lastInput>45000))return
+ if(!dirty&&!arrival&&!show&&!(here()?.busy?.(view,D)&&now-ambientTime>45)&&(reduce||focus||dlg.open||now-ambientTime<(gpu?48:105)||now-lastInput>45000))return
  ambientTime=now
  breeze(now)
  const dt=now-lastFrame;lastFrame=now
@@ -207,7 +207,7 @@ function frameLoop(now=performance.now()){
  if(!arrival)pitch=ease(pitch,tilt)
  const size=mechanism?mechanism[6]:view==='mail'?1.9:view==='photos'?4.6:focus?focus.width:outside()?11.6:10.96
  const margin=focus?(h<560?110:205):pad+(w<721&&h>560?135:46)
- const extent=Math.max(size*h/Math.max(140,h-margin),(view==='photos'?6.7:view==='seats'?8.5:focus?size*1.08:portrait()?11.9:12.85)*h/w)
+ const extent=Math.max(size*h/Math.max(140,h-margin),(view==='photos'?6.7:mechanism?.[7]?mechanism[7]:focus?size*1.08:portrait()?11.9:12.85)*h/w)
  if(!arrival)span=ease(span,extent/(view?1:zoom))
  center.lerp(target,blend);if(center.distanceTo(target)>.001)dirty=true
  cameraMoving(!arrival&&((view==='music'&&Math.abs(lid.rotation.x-(state.wound&&!state.lidClosed?-2.02:0))>.01)||Math.abs(Math.sin((dest-az)/2))>.002||Math.abs(pitch-tilt)>.003||center.distanceTo(target)>.006||Math.abs(span-extent/(view?1:zoom))>.01))
@@ -371,13 +371,13 @@ let state=(()=>{try{const s=JSON.parse(storage.getItem('bellweather-1')||'null')
 state.notes??={};state.pieces??={};state.items=Array.isArray(state.items)?state.items:[]
 // A save can only place you in a room you could have reached: indoors needs the
 // front door, the workshop the film, the tower the finale.
-{const r=state.room,d=state.done;if(!(Number.isInteger(r)&&r>=0&&r<=12)||r>0&&!d.enter||r===7&&!d.film||r===8&&!d.final||r===9&&!d.dial||r===10&&!d.ticket||r===11&&!d.lamp||r===12&&!d.levers)state.room=0}
+{const r=state.room,d=state.done;const place=J.rooms[r-FIRST];if(!(Number.isInteger(r)&&r>=0&&r<FIRST+J.rooms.length)||r>0&&!d.enter||r===7&&!d.film||r===8&&!d.final||place?.needs&&!d[place.needs])state.room=0}
 if(!state.physical){
  for(let id of ['pipes','music','train','final','film','drawers','light'])delete state.pieces[id]
  state.physical=true;state.fitted={}
  for(let [k,id] of Object.entries({Winder:'music',Prism:'light',Bulb:'film',Reel:'film',Belt:'film'}))if(state.done[id])state.fitted[k]=true
 }
-const rooms=['Front garden','Entrance hall','Living room','Kitchen','Study','Bedroom','Attic','Workshop','Clock tower',...J.roomNames],outside=()=>!state.room,open=()=>J.openAir.includes(state.room)
+const rooms=['Front garden','Entrance hall','Living room','Kitchen','Study','Bedroom','Attic','Workshop','Clock tower',...J.rooms.map(r=>r.name)],outside=()=>!state.room,info=(i=state.room)=>J.rooms[i-FIRST],open=()=>outside()||!!info()?.open
 const zones=rooms.map(()=>group()),board=group(scene,0,7,0),moving=[]
 const [garden,hall,living,kitchen,study,bedroom,attic,shop]=zones
 function sign(p,id,x,y,z,s,w=1.65,a=0){
@@ -518,7 +518,9 @@ const clues={
  ...J.clues,...J.stories
 }
 // Story pages solve nothing and are worth finding anyway.
-const stories=['letters','atlas','window','shelf','frame',...Object.keys(J.stories)],pages=()=>stories.filter(id=>N[id]).length
+// Part one ends at the bridge with eight pages. The rest only count once it is over.
+const stories=['letters','atlas','window','shelf','frame',...Object.keys(J.stories)],partOne=8
+const pageSet=()=>D.name?stories:stories.slice(0,partOne),pages=(set=pageSet())=>set.filter(id=>N[id]).length
 const games={
  mail:['Postbox','Trace the tiles from the house number.','1 2 3 4',delivery.join(''),'House key','A key drops out with a note. “Pip, I left the door unlocked. If it’s locked again, it’s already tomorrow.”'],
  photos:['Family album','Arrange the frames using the slipped photo and the postbox.','Kite Egg Nest Wing',album.join(''),'Reel','A film reel slips from the last frame. On the tin, “For the child in the empty chair.”'],
@@ -556,17 +558,18 @@ const tips={
 const chapterOne=['mail','photos','pipes','music','train','light','drawers','film','final']
 const chapters=[
  {name:'Chapter I',title:'A Letter for Nobody',list:chapterOne},{name:'Prologue',title:'The Register',list:['register','dial']},
- {name:'Chapter II',title:'The Evening Local',list:['ticket','seats','lamp','levers']},{name:'Chapter III',title:'Tomorrow',list:['weights','rings','name']}
+ ...J.chapters
 ]
-const chapter=()=>chapters.find(c=>c.list.some(k=>!D[k]))||chapters.at(-1),finished=()=>!!D.name
+const chapter=()=>chapters.find(c=>c.list.some(k=>!D[k]))||chapters.at(-1),finished=()=>J.ids.every(k=>D[k])
 // What the chapter is about. Where to look next is only shown when asked for.
-const quest=()=>finished()?'It is tomorrow':{register:'Open the keeper’s register',dial:'Set the tower going',ticket:'Board the evening local',seats:'Help the passengers remember',lamp:'Answer the light on the line',levers:'Clear the road to the bridge',weights:'Mend the bridge',rings:'Turn the engine',name:'Remember his name'}[goal()]||(!D.enter?'Find a way inside':!D.film?'Learn what Grandpa left behind':'Find the day the town lost')
-const goal=()=>D.dial?J.journeyIds.find(k=>!D[k])||'name':D.final?(D.register?'dial':'register'):!D.mail?'mail':!D.photos?'photos':!D.pipes?'pipes':!D.music?'music':!D.train?'train':!D.light?'light':!D.drawers?'drawers':!D.film?'film':'final'
+const quests={register:'Open the keeper’s register',dial:'Set the tower going',...J.quests}
+const quest=()=>finished()?'The town has its days back':quests[goal()]||(!D.enter?'Find a way inside':!D.film?'Learn what Grandpa left behind':'Find the day the town lost')
+const goal=()=>D.dial?J.ids.find(k=>!D[k])||J.ids.at(-1):D.final?(D.register?'dial':'register'):!D.mail?'mail':!D.photos?'photos':!D.pipes?'pipes':!D.music?'music':!D.train?'train':!D.light?'light':!D.drawers?'drawers':!D.film?'film':'final'
 const locations={mail:0,photos:1,pipes:3,music:5,train:2,light:4,drawers:4,film:6,final:7,register:8,dial:8,...J.locations}
 function write(id,title,body){
  if(stories.includes(id)){
   const fresh=!N[id];N[id]=[title,body];save();dirty=true;progressed()
-  return panel(title,'<span class="stamp">Story page · '+pages()+' of '+stories.length+'</span><br><br>'+body+(fresh&&pages()===stories.length?'<br><br><b>Every page found.</b> They tell one story if you read them in order.':''),[['Close'],['Story pages',storyPages]])
+  return panel(title,'<span class="stamp">Story page · '+pages()+' of '+pageSet().length+'</span><br><br>'+body+(fresh&&pages()===pageSet().length?'<br><br><b>Every page found.</b> They tell one story if you read them in order.':''),[['Close'],['Story pages',storyPages]])
  }
  if(!useful[id])return say(body.replaceAll('<br>',' '),5300)
  const fresh=!N[id];N[id]=[title,body];save();dirty=true;if(fresh)progressed();updateProgress()
@@ -644,10 +647,10 @@ function nudge(){
 function updateProgress(){
  const {name:part,list}=chapter(),count=list.filter(k=>D[k]).length,[title,,i]=nextStep(),help=guided()
  tracker.innerHTML='<span class="pips" aria-hidden="true">'+list.map(k=>'<i'+(D[k]?' class="on"':'')+'></i>').join('')+'</span><span class="next"><small>'+(help?'Next':part)+' · '+count+'/'+list.length+'</small><strong>'+(help?title:quest())+'</strong>'+(help?'<small>'+rooms[i]+'</small>':'')+'</span>'
- document.body.classList.toggle('morning',finished())
- document.body.classList.toggle('storm',state.room===12&&!finished())
+ // Each place has its own sky once the town has its days back.
+ const place=info()?.sky,sky=(typeof place==='function'?place(D):place)||(D.name?'morning':state.room===12?'storm':state.dusk?'dusk':'')
+ for(const name of ['morning','storm','dusk','low','evening','spare','night'])document.body.classList.toggle(name,sky===name)
  document.body.classList.toggle('marks',!!state.marks)
- document.body?.classList?.toggle('dusk',!!state.dusk)
  tracker.title='Progress';tracker.setAttribute('aria-label',part+' progress '+count+' of '+list.length+'. '+(help?title+' · '+rooms[i]:quest()))
 }
 function prize(id){
@@ -664,8 +667,8 @@ function reward(id){
 tracker.onclick=()=>{
  const {name,title,list}=chapter(),left=list.filter(k=>!D[k]).length,row=k=>'<span class="row">✓ '+games[k][0]+'<small class="earned">'+prize(k).join(' · ')+'</small></span>'
  const now=guided()?nextStep():null
- panel('Chapter progress','<b>'+name+' · '+title+'</b><br>'+quest()+(now?'<br><small>'+now[0]+' · '+rooms[now[2]]+'</small>':'')+'<br><br>'+chapters.slice(0,chapters.indexOf(chapter())+1).flatMap(c=>c.list).filter(k=>D[k]).map(row).join('')+(left?'<span class="row">○ '+left+' still to find</span>':'')+'<span class="row">Story pages · '+pages()+' of '+stories.length+'</span>',
-  [['Return'],...(finished()?[['Read the ending again',endName]]:now?[]:[['Show me where to look',nudge]]),...(D.final?[['Replay Chapter I ending',finish]]:[]),['Clue book',notes]])
+ panel('Chapter progress','<b>'+name+' · '+title+'</b><br>'+quest()+(now?'<br><small>'+now[0]+' · '+rooms[now[2]]+'</small>':'')+'<br><br>'+chapters.slice(0,chapters.indexOf(chapter())+1).flatMap(c=>c.list).filter(k=>D[k]).map(row).join('')+(left?'<span class="row">○ '+left+' still to find</span>':'')+'<span class="row">Story pages · '+pages()+' of '+pageSet().length+'</span>',
+  [['Return'],...(finished()?[['Read the ending again',theEnd]]:now?[]:[['Show me where to look',nudge]]),...(D.final?[['Replay Chapter I ending',finish]]:[]),['Clue book',notes]])
 }
 function updateMode(){
  cameraMoving()
@@ -702,7 +705,6 @@ function useFocus(){
  const id=focus.id
  if(id==='bird')return !state.started?intro():D.final?secretLetter():write(id,...clues[id])
  if(id==='clock'&&state.room===7&&D.final)return travel(8)
- if(id==='grandpa'&&finished())return endName()
  if(id==='clock'&&D.film&&state.room!==7)return travel(7)
  if(games[id])return start(id)
  if(clues[id])write(id,...clues[id])
@@ -729,15 +731,18 @@ function distance(){const [a,b]=[...fingers.values()];return Math.hypot(a.client
 function go(i){
  const entering=i>0&&!D.enter;if(entering){if(!D.mail)return say('The door is locked. Try the red postbox.');if(selected!=='House key')return say('Select the house key first.');D.enter=true;state.items=state.items.filter(x=>x!=='House key')}
  if(i===7&&!D.film)return say('The attic projector hides the release.')
- closeBoard();state.room=i;angle=i===10?.42:i===12||i===9?.5:i?.75:.54;zones.forEach((g,j)=>g.visible=j===i)
- for(let [o,list] of [[floor,[0,1,2,3,4,5,6,7,8,11]],[photos,[1]],[chair,[2,4,5]],[desk,[4]],[win,[2,3,4,5,6,7,11]],[frame,[2,4]],[clock,[1,7]],[shelf,[2,4,6]],[chest,[5]],[rug,[1,2,4,5,7,11]]])o.visible=list.includes(i)
- left.children[0].material=mats.get([blue,blue,teal,blue,navy,teal,wood,navy,dark,blue,blue,wood,blue][i])
+ const place=info(i);if(place)raise(place.module)
+ closeBoard();state.room=i;angle=place?place.angle??.75:i?.75:.54;zones.forEach((g,j)=>g.visible=j===i)
+ for(let [o,list,prop] of [[floor,[0,1,2,3,4,5,6,7,8],'floor'],[photos,[1]],[chair,[2,4,5]],[desk,[4]],[win,[2,3,4,5,6,7],'win'],[frame,[2,4]],[clock,[1,7]],[shelf,[2,4,6]],[chest,[5]],[rug,[1,2,4,5,7],'rug']])o.visible=list.includes(i)||!!prop&&!!place?.props?.includes(prop)
+ left.children[0].material=mats.get(place?tints[place.wall]||blue:[blue,blue,teal,blue,navy,teal,wood,navy,dark][i])
  for(const p of passages)p.visible=i<8
  right.children[0].material=left.children[0].material
  $('h1').textContent=i?rooms[i]:'A Letter for Nobody'
- $('#brand span').textContent=i===8?'Prologue':i===12?'Chapter III':i>8?'Chapter II':finished()?'Epilogue':'Chapter I'
+ $('#brand span').textContent=place?place.part:finished()?'Epilogue':D.name?chapter().name:i===8?'Prologue':'Chapter I'
  sounds.room(i)
  bag();save();if(i){if(entering)say('House key used · Front door unlocked',1800);else if(i===1&&!D.photos)say('Tap a doorway or stairs · Rotate for more exits',2200)}
+ // The first visit opens with a few words. They stay unread until the last page is closed.
+ if(place?.arrive&&!state.seen?.[i])tell(place.arrive,()=>{state.seen={...state.seen,[i]:true};save()})
 }
 function map(){if(view||focus)closeBoard();else if(outside())angle=.54;else angle=cos(az)>0?3.92:.75;dirty=true}
 const kit={
@@ -807,11 +812,11 @@ function notes(){
  const old=all.filter(id=>D[match[id]])
  const archive=()=>panel('Filed clues','',[['Return',notes],...old.map(id=>[N[id][0],()=>readNote(id)])])
  // The current lead comes first, so it carries the primary style; Close sits last.
- panel('Clue book',ids.length?'':'No open leads.',[...(!D[goal()]&&links[goal()].length?[[games[goal()][0]+' · Compare clues',()=>compare(goal())]]:[]),...(pages()?[['Story pages · '+pages()+' of '+stories.length,storyPages]]:[]),...(D.final?[[state.delivered?'Secret reply':'The seventh delivery',secretLetter]]:[]),...ids.map(id=>[N[id][0],()=>readNote(id)]),...(old.length?[['Filed clues',archive]]:[]),['Grandpa’s postcard',intro],['Close']])
+ panel('Clue book',ids.length?'':'No open leads.',[...(!D[goal()]&&links[goal()].length?[[games[goal()][0]+' · Compare clues',()=>compare(goal())]]:[]),...(pages()?[['Story pages · '+pages()+' of '+pageSet().length,storyPages]]:[]),...(D.final?[[state.delivered?'Secret reply':'The seventh delivery',secretLetter]]:[]),...ids.map(id=>[N[id][0],()=>readNote(id)]),...(old.length?[['Filed clues',archive]]:[]),['Grandpa’s postcard',intro],['Close']])
 }
 function storyPages(){
- const found=stories.filter(id=>N[id])
- panel('Story pages',found.map(id=>'<section class="fact10"><small>'+N[id][0]+'</small><span>'+N[id][1]+'</span></section>').join('')+(found.length<stories.length?'<div class="missing10">'+(stories.length-found.length)+' still out there</div>':''),[['Close'],['Clue book',notes]])
+ const all=pageSet(),found=all.filter(id=>N[id])
+ panel('Story pages',found.map(id=>'<section class="fact10"><small>'+N[id][0]+'</small><span>'+N[id][1]+'</span></section>').join('')+(found.length<all.length?'<div class="missing10">'+(all.length-found.length)+' still out there</div>':''),[['Close'],['Clue book',notes]])
 }
 function readNote(id){
  const [title,body]=N[id]
@@ -835,9 +840,9 @@ function bag(){
 }
 $('#inventory').onclick=inventory
 $('#notes').onclick=localNotes
-$('#menu').onclick=()=>panel('The Town That Forgot',chapter().name+' · '+chapter().title,[['Continue'],['Chapter progress',()=>tracker.onclick()],['Clues',notes],[state.marks?'Hide object labels':'Show object labels',toggleTags],['Controls',()=>panel('Controls','Drag or use the arrows to turn. Pinch or scroll to zoom. Tap a dot or an object to look closer, then use the button below. Stuck? The hint button can mark your next step. Choose a tool, then tap the matching socket.<br><br>Keys · ← → turn · J journal · I tools · L labels · Esc back<br>In a puzzle · arrows move the ring · Enter presses',[['Close']])],['Replay arrival',()=>{go(0);arrival=true;viaduct.position.set(0,1.2,6.2);depart=performance.now();document.body.classList.toggle('arriving',true)}],['Restart chapter',()=>panel('Clear chapter progress?','Your discoveries will be erased.',[['Cancel'],['Start over',reset]])]])
+$('#menu').onclick=()=>panel('The Town That Forgot',chapter().name+' · '+chapter().title,[['Continue'],['Chapter progress',()=>tracker.onclick()],['Clues',notes],[state.marks?'Hide object labels':'Show object labels',toggleTags],...(D.name?[['Town map',townMap]]:[]),['Controls',()=>panel('Controls','Drag or use the arrows to turn. Pinch or scroll to zoom. Tap a dot or an object to look closer, then use the button below. Stuck? The hint button can mark your next step. Choose a tool, then tap the matching socket.<br><br>Keys · ← → turn · J journal · I tools · L labels · Esc back<br>In a puzzle · arrows move the ring · Enter presses',[['Close']])],['Replay arrival',()=>{go(0);arrival=true;viaduct.position.set(0,1.2,6.2);depart=performance.now();document.body.classList.toggle('arriving',true)}],['Restart chapter',()=>panel('Clear chapter progress?','Your discoveries will be erased.',[['Cancel'],['Start over',reset]])]])
 $('#hint').onclick=()=>{
- if(finished()&&!view&&!focus)return endName()
+ if(finished()&&!view&&!focus)return theEnd()
  if(D.final&&view==='mail')return state.delivered?secretReply():panel('The seventh delivery','The music box tells you which journeys matter. Look at the spaces between stops.',[['Keep looking'],['More guidance',()=>panel('Directions','Number the eight moves starting at 1. For each note, find that move and turn its compass direction into a postbox key.',[['Try it'],['Show solution',()=>panel('Secret code','North, north, south, east, south, south. Press 2 · 2 · 4 · 3 · 4 · 4.',[['Close']])]])]])
  let id=view||(focus&&games[focus.id]&&!D[focus.id]?focus.id:goal()),[a,b,c]=tips[id]
  progressed()
@@ -847,7 +852,7 @@ const slots=Array.from({length:4},()=>{let b=document.createElement('button');b.
 const pieces=state.pieces
 const fitted=state.fitted??={}
 if(D.final)pieces.final=dawnWindows.slice()
-const fresh=id=>freshPieces(id,state.dusk)
+const fresh=id=>J.fresh[id]?.()??freshPieces(id,state.dusk)
 let pick=-1,pressed=-1,pressTime=-Infinity,pressView=''
 function resetMechanism(){
  if(!view||(D[view]&&!secretActive()))return
@@ -861,14 +866,14 @@ function resetMechanism(){
 }
 function start(id){
  if(id==='mail'&&D.final)return secretLetter()
- if(D[id])return id==='final'?finish():id==='name'?endName():panel(games[id][0],evidence(id)+(id==='light'||id==='film'?'':games[id][5]),[['Return']])
+ if(D[id])return id==='final'?finish():id==='name'?endName():J.scenes[id]?tell(J.scenes[id]):panel(games[id][0],evidence(id)+(id==='light'||id==='film'?'':games[id][5]),[['Return']])
  if(id==='drawers'&&!D.light)return write('ledger',...clues.ledger)
  if(id==='dial'&&!D.register)return say('The hands are locked fast. The register comes first.',3000)
  let missing=(needs[id]||[]).filter(k=>!held(k))
  if(missing.length)return say('Missing · '+missing.join(' + '),3000)
  view=id;pick=-1;zoom=1;dirty=true
  pieces[id]??=fresh(id)
- updateMode();save();journey.start(id)
+ updateMode();save();here()?.start?.(id)
  $('#notes').animate?.([{scale:'1',boxShadow:'0 0 0 0 #ffd477'},{scale:'1.13',boxShadow:'0 0 0 4px #ffd477'},{scale:'1',boxShadow:'0 0 0 7px transparent'}],950)
  const pending=(needs[id]||[]).filter(k=>!fitted[k])
  say(pending.length?'Select a tool in the bag, then tap its socket.':id==='final'&&state.dusk?'Dawn · Match the second frame':games[id][1],4100)
@@ -926,7 +931,7 @@ function operate(key){
  if(!key.startsWith('tile'))return say(games[id][1])
  if(msg.textContent===games[id][1])say('')
  let i=Number(key.slice(4)),ok=false
- if(J.journeyIds.includes(id))return operateJourney(id,i,a)
+ if(J.ids.includes(id))return operateJourney(id,i,a)
  pressed=i;pressView=id;pressTime=performance.now()
  if(id==='film'&&i===7){
   state.flipped=!state.flipped;dirty=true;save();tone(340)
@@ -1001,6 +1006,11 @@ function solved(id){
   if(id==='dial'){if(dlg.open)dlg.close();return trainArrives()}
   if(id==='levers'){if(dlg.open)dlg.close();return toTheBridge()}
   if(id==='name'){if(dlg.open)dlg.close();return crossing()}
+  if(J.scenes[id]){
+   if(dlg.open)dlg.close()
+   const film=here()?.film?.(id),next=()=>{updateProgress();tell(J.scenes[id],room=>{if(room)go(room)})}
+   return film?play(film.time,film.draw,next):next()
+  }
   reward(id)
   if(item){
    slots[state.items.indexOf(item)]?.animate?.([{transform:'scale(1.25)',background:'#be8234'},{transform:'scale(1)'}],750)
@@ -1041,7 +1051,8 @@ window.addEventListener('keydown',e=>{if(dlg.open)return;if(arrival)return arriv
 if(e.key==='Escape')stepBack();if(e.key==='+'||e.key==='=')setZoom(zoom*1.2);if(e.key==='-')setZoom(zoom/1.2);if(e.key==='ArrowRight')rotate(1);if(e.key==='ArrowLeft')rotate(-1);if(e.key==='j')localNotes();if(e.key==='i')inventory();if(e.key==='l')toggleTags();if(e.key==='m')map()})
 // Four cutaway walls. Only the far pair is shown from any camera angle.
 const south=group(scene,0,0,4,pi),east=group(scene,4,0,0,-pi/2)
-const exits=[[],[2,3,4],[1,3,4],[1,2,5],[1,7,2],[1,6,3],[5,1,4],[4,1,6],[7,7,7],[],[],[10,10,10],[]]
+const exits=[[],[2,3,4],[1,3,4],[1,2,5],[1,7,2],[1,6,3],[5,1,4],[4,1,6],[7,7,7],...J.rooms.map(r=>r.exits||[])]
+const locked=i=>i===7?!D.film:!!info(i)?.needs&&!D[info(i).needs]
 const labels=[]
 function pin(parent,point,number,face){
  const el=document.createElement('button')
@@ -1055,8 +1066,7 @@ function travel(i){
  if(!Number.isInteger(i)||i===state.room)return
  if(i===7&&!D.film)return say('Locked · Look for the attic projector.')
  if(i===8&&!D.final)return say('The tower is sealed until the town remembers.')
- if(i===10&&!D.ticket)return say('The carriage door is locked. You need a punched ticket.')
- if(i===11&&!D.lamp)return say('Nothing out there but dark, and a light that keeps blinking.')
+ if(locked(i))return say(info(i).locked||'You cannot get there yet.')
  tone(262,.24);tone(392,.28,.09)
  go(i)
 }
@@ -1135,15 +1145,15 @@ function pins(){
  const placed=[]
  for(const {el,parent,point,number,face,gate:way} of labels){
   const room=state.room
-  if(way){el.hidden=room!==way.from||!!show||way.to===9&&!D.dial||way.from===0&&cos(az)<.1;if(el.hidden)continue}
+  if(way){el.hidden=room!==way.from||!!show||!!info(way.to)?.shown&&!D[info(way.to).shown]||way.from===0&&cos(az)<.1;if(el.hidden)continue}
   const visible=!!way||!show&&(number!==-1||room===1)&&!view&&(face===garden?!room&&cos(az)>.28:face===hall?room===1&&sin(az)>.1:room&&face.visible&&parent.visible)
   el.hidden=!visible
   if(!visible)continue
   const i=way?way.to:number===-1?0:face===hall?5:face===garden?1:exits[room][number]
   el.dataset.important=String(guided()&&i===nextStep()[2])
-  if(el.dataset.room!==String(i)||[7,10,11].includes(i)){
+  if(el.dataset.room!==String(i)||i===7||i>=FIRST){
    el.dataset.room=i
-   el.textContent=(i===7&&!D.film||i===10&&!D.ticket||i===11&&!D.lamp?'◇ ':'')+rooms[i]
+   el.textContent=(locked(i)?'◇ ':'')+rooms[i]
   }
   let v=point.clone().applyMatrix4(parent.matrixWorld).project(cam)
   let x=Math.max(61,Math.min(w-61,(1+v.x)*w/2)),y=Math.max(w<721&&h>560?177:80,(1-v.y)*h/2)
@@ -1634,15 +1644,16 @@ function breeze(now){
   trees.forEach((g,i)=>g.rotation.z=.046*sin(t*1.27+i))
   minHand.rotation.z=-Math.floor(t)*pi/30
   pend.rotation.z=.19*sin(t*pi)
-  journey.ambient(t,{room:state.room,D})
+  here()?.ambient?.(t,{room:state.room,D})
  }
 }
 // Sound and gentle help follow the clock, not the frame rate, and rest when the player does.
-const sounds=ambience({tone,context:()=>audio,muted:()=>muted})
+const sounds=ambience({tone,context:()=>audio,muted:()=>muted,rooms:J.rooms.map(r=>r.bed)})
 stopSounds=sounds.stop
 setInterval(()=>{
  if(document.hidden||arrival||performance.now()-lastInput>45000)return
  sounds.tick(state.room,{lullaby:D.music?melody.map(i=>[262,294,330,392,440][i]*2):null,storm:!D.name})
+ info()?.tick?.(tone)
  if(!dlg.open&&!show&&!finished()&&!guided()&&++stuckFor===150){document.body.classList.add('stuck');say('Need a nudge? The lamp at the top can help.',5000)}
 },1000)
 
@@ -1739,27 +1750,45 @@ function prologueEnd(){
 let trainHere=D.name||D.dial&&!D.ticket?5.4:null,lightWave=null
 const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
 const mat=c=>{if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return mats.get(c)}
-const journey=J.build({T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,zones:zones.slice(9),car:carriageCar,cliff,
- c:{navy,blue,wood,oak,dark,gold,light,cream,teal,red:0xb94024,steel:0x9aa7ad,dim:0x5a4a2c}})
-Object.assign(targets,journey.targets);Object.assign(activeMachine,journey.machines);Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
-for(const [o,id,x,y,z] of journey.spots){
- const b=document.createElement('button');b.className='spot';b.hidden=true
- b.onclick=()=>tap(id);$('#destinations').append(b)
- points.push({o,id,b,p:new V(x,y,z)})
+const tints={navy,blue,wood,oak,dark,gold,light,cream,teal,red:0xb94024,steel:0x9aa7ad,dim:0x5a4a2c}
+const tools={T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,car:carriageCar,cliff,c:tints,left,right,floor}
+Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
+// A chapter's scenery is built the first time someone walks into it.
+const built=[],here=()=>built[info()?.module]
+function raise(n){
+ if(built[n])return
+ const mine=zones.slice(FIRST).filter((_,k)=>J.rooms[k].module===n);for(const z of mine)z.visible=true
+ const m=built[n]=modules[n].build({...tools,zones:mine})
+ Object.assign(targets,m.targets);Object.assign(activeMachine,m.machines)
+ for(const [o,id,x,y,z] of m.spots){
+  const b=document.createElement('button');b.className='spot';b.hidden=true
+  b.onclick=()=>tap(id);$('#destinations').append(b)
+  points.push({o,id,b,p:new V(x,y,z)})
+ }
+ for(const gate of m.gates)doorway(gate)
 }
-for(const gate of [...journey.gates,{parent:garden,point:[-3.2,3.6,-3.6],from:0,to:9}]){pin(gate.parent,gate.point,0,null);labels.at(-1).gate=gate}
+function doorway(gate){pin(gate.parent,gate.point,0,null);labels.at(-1).gate=gate}
+doorway({parent:garden,point:[-3.2,3.6,-3.6],from:0,to:9});doorway({parent:garden,point:[3.3,3.2,-3.6],from:0,to:13})
 function paintJourney(ease,now){
- if(state.room<9)return
- journey.paint(ease,now,{room:state.room,D,view,focus:focus?.id,pieces,pick,az,again:()=>{dirty=true},
+ here()?.paint(ease,now,{room:state.room,D,view,focus:focus?.id,pieces,pick,az,again:()=>{dirty=true},
   beep:([a,b])=>tone(640,(b-a)*.28,0,.03),
   seen(){if(N.flashes)return;N.flashes=clues.flashes;progressed();save();say('Your journal has the flashes written down.',4000)}})
 }
 function operateJourney(id,i,a){
- const result=journey.operate(id,i,a,{tone,pick:v=>v===undefined?pick:(pick=v)})
+ const machine=here(),result=machine.operate(id,i,a,{tone,tell,remember:k=>{state[k]=true},pick:v=>v===undefined?pick:(pick=v)})
  dirty=true;save()
  if(typeof result==='string')return reject(result)
  if(result)return solved(id)
- const note=journey.progress(id,a);if(note)say(note,2200)
+ const note=machine.progress?.(id,a);if(note)say(note,2200)
+}
+// Pages of story, one panel each: [title, words, button, room to walk to].
+function tell([[title,body,button,room],...rest],done){
+ if(dlg.open)dlg.close()
+ panel(title,typeof body==='function'?body({D,state,pages:pages(),total:stories.length}):body,[[button||'Continue',()=>rest.length?tell(rest,done):done?.(room)]])
+}
+const theEnd=()=>tell(J.scenes[J.ids.at(-1)])
+function townMap(){
+ panel('Town map','',[['Stay here'],...[0,8,9,12,13,14,15,16,17,18].filter(i=>i!==state.room&&!locked(i)).map(i=>[rooms[i],()=>travel(i)])])
 }
 // The town lights up along the railway, then the last train passes behind the house.
 function townWakes(){
@@ -1784,12 +1813,12 @@ function bridgeStart(){
 }
 function crossing(){
  go(12);whistle()
- play(5200,t=>{journey.setCross(t*t*1.15);const sky=document.body.classList;sky.toggle('morning',t>.45);sky.toggle('storm',t<=.45)},()=>{journey.setCross(0);go(0);trainHere=rollIn(0);play(4200,t=>{trainHere=rollIn(t)},endName)})
+ play(5200,t=>{here().setCross(t*t*1.15);const sky=document.body.classList;sky.toggle('morning',t>.45);sky.toggle('storm',t<=.45)},()=>{here().setCross(0);go(0);trainHere=rollIn(0);play(4200,t=>{trainHere=rollIn(t)},endName)})
 }
 function endName(){
  panel('Wren','He reads the plate twice, the way you read a postcard.<br><br><i>“Wren,” he says. “That’s me, isn’t it? It’s on the front of the house.”</i><br><br>The clock forgets every name it hears spoken. In seven years, nobody had thought to write his down.',[['Sit with him',()=>
   panel('The day he kept','<i>“I turned the tower back one day so your train would never reach the water. It worked. But a day has to come from somewhere, and I took the next one.<br><br>It was the day you were meant to say goodbye to me. I thought I was sparing you that. I was only keeping you there.”</i><br><br>The rain has stopped. The train is slowing down.',[['Say goodbye',()=>
-   panel('Tomorrow','You say it. It takes a long time, and then it is said.<br><br>In the morning there is no postcard. Mica does not come up the path. You worry for a moment, and then you work it out and start to laugh.<br><br>The post only comes on Thursdays. It is Friday.'+(pages()===stories.length?'<br><br>You put the eight pages in order on the kitchen table. On the back of the last one, in your own handwriting: <i>Dear Pip, you can stop writing now.</i>':'')+'<br><br><small>The End · Story pages '+pages()+' of '+stories.length+(state.delivered?' · Secret delivery found':'')+(state.hints?'':' · No hints used')+'</small>',[['Walk through the town',closeBoard],['Read it again',endName]])]])]])
+   panel('Tomorrow','You say it. It takes a long time, and then it is said.<br><br>In the morning there is no postcard. Mica does not come up the path. You worry for a moment, and then you work it out and start to laugh.<br><br>The post only comes on Thursdays. It is Friday.'+(pages(stories.slice(0,partOne))===partOne?'<br><br>You put the eight pages in order on the kitchen table. On the back of the last one, in your own handwriting: <i>Dear Pip, you can stop writing now.</i>':'')+'<br><br><small>End of part one · Story pages '+pages(stories.slice(0,partOne))+' of '+partOne+(state.delivered?' · Secret delivery found':'')+(state.hints?'':' · No hints used')+'</small>',[['Go and find Mica',()=>{closeBoard();travel(13)}],['Stay a while',closeBoard],['Read it again',endName]])]])]])
 }
 
 // Test hook. Playwright sets window.__BW_TEST__ before load to drive the game

@@ -1,12 +1,22 @@
 // Chapters II and III: the station, the carriage, the signal box and the bridge.
 // This file holds their words, their scenery and how their machines move. The
 // rules and answers live in puzzles.js, and game.js runs taps, saves and panels.
+import {props} from './props.js'
 import {trainNames,stamped,ticketHoles,passengers,letters,morse,signalWord,leverLocks,leverStops,leverFree,cases,span,lean,turnRing,journeyOk,freshPieces,keeperName} from './puzzles.js'
 
 export const STATION=9,CARRIAGE=10,BOX=11,BRIDGE=12
-export const roomNames=['Station','Carriage','Signal box','The bridge']
-export const journeyIds=['ticket','seats','lamp','levers','weights','rings','name']
-export const openAir=[0,STATION,CARRIAGE,BRIDGE]
+export const ids=['ticket','seats','lamp','levers','weights','rings','name']
+// See chapters.js for what each field means.
+export const rooms=[
+ {name:'Station',part:'Chapter II',open:true,angle:.5,shown:'dial',needs:'dial',bed:['lowpass',420,.4,.026]},
+ {name:'Carriage',part:'Chapter II',open:true,angle:.42,needs:'ticket',locked:'The carriage door is locked. You need a punched ticket.',bed:['lowpass',170,.8,.050]},
+ {name:'Signal box',part:'Chapter II',angle:.75,props:['floor','win','rug'],wall:'wood',exits:[CARRIAGE,CARRIAGE,CARRIAGE],needs:'lamp',locked:'Nothing out there but dark, and a light that keeps blinking.',bed:['bandpass',380,.9,.024]},
+ {name:'The bridge',part:'Chapter III',open:true,angle:.5,needs:'levers',bed:['lowpass',640,.5,.058]}
+]
+export const chapters=[
+ {name:'Chapter II',title:'The Evening Local',list:['ticket','seats','lamp','levers']},{name:'Chapter III',title:'Tomorrow',list:['weights','rings','name']}
+]
+export const quests={ticket:'Board the evening local',seats:'Help the passengers remember',lamp:'Answer the light on the line',levers:'Clear the road to the bridge',weights:'Mend the bridge',rings:'Turn the engine',name:'Remember his name'}
 
 const code=c=>[...morse[c]].map(k=>k==='.'?'●':'▬').join(' ')
 const strip=a=>'<div class="marks10">'+a.map(n=>'<b>'+n+'</b>').join('')+'</div>'
@@ -87,17 +97,7 @@ const BEAT=300
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,zones,car,cliff,c:C}=k
  const pi=Math.PI,[station,carriage,cabin,bridge]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g}
- const plate=(p,s,x,y,z,w,h,flat=false,ink='#ffdf92',bg='#193b46')=>art(p,x,y,z,w,h,c=>{fill(c,bg);c.translate(50,54);c.scale(Math.min(1,h/w),1);label(c,s,0,0,Math.min(66,158*Math.max(1,w/h)/s.length),ink)},flat)
- const board=(p,x,y,z,w,h,f)=>{box(p,C.wood,x,y,z,w+.14,h+.14,.08);return art(p,x,y,z+.05,w,h,f)}
- const written=(c,title,n=6)=>{fill(c,'#f6e9cb');label(c,title,50,14,11,'#8a5a31');for(let j=0;j<n;j++)line(c,'#6b5544',1.5,12,28+j*11,88-(j*17)%26,28+j*11)}
- function person(p,x,y,z,coat,hat,s=1){
-  const g=group(p,x,y,z);g.scale.setScalar(s)
-  cyl(g,coat,0,.42,0,.2,.84,.36,14);ball(g,0xe9b48c,0,1.02,0,.21,.23,.21)
-  for(const j of [-1,1]){ball(g,C.navy,j*.075,1.05,.195,.024);ball(g,coat,j*.29,.5,.06,.1,.27,.12)}
-  if(hat!==null){cyl(g,hat,0,1.17,0,.27,.04);cyl(g,hat,0,1.25,0,.17,.16,.2,14)}
-  return g
- }
- const lampPost=(p,x,z)=>{cyl(p,C.navy,x,1.4,z,.05,2.8,.09,10);box(p,C.navy,x,2.86,z,.34,.06,.34);box(p,C.light,x,2.64,z,.24,.34,.24);cyl(p,C.navy,x,2.96,z,0,.18,.24,4)}
+ const {plate,board,written,person,lampPost,letterFaces,wheels}=props(k)
 
  // Station: a platform on its own small cliff, with the train waiting behind it.
  cliff(station)
@@ -160,14 +160,8 @@ export function build(k){
  for(const x of [-.7,.7])box(repeater,C.wood,x,.4,0,.12,.8,.5)
  box(repeater,C.wood,0,.82,0,1.8,.1,.8);box(repeater,C.navy,0,1.42,0,1.7,1.12,.5);box(repeater,C.gold,0,2,0,1.78,.06,.58)
  disk(repeater,C.gold,0,1.7,.26,.25,.08);const eye=keep(disk(repeater,C.dim,0,1.7,.31,.2,.04))
- const faces=['',...letters].map(t=>new T.MeshBasicMaterial({map:paint(c=>{fill(c,t?'#f6e7c4':'#102837');if(t)label(c,t,50,56,74,'#1c3650')})}))
- function wheels(p,id,y,z,gap,size){
-  return Array.from({length:4},(_,i)=>{
-   const g=parts(p,id,i,(i-1.5)*gap,y,z);box(g,C.gold,0,0,0,size+.05,size*1.2+.05,.05)
-   const m=mesh(g,new T.PlaneGeometry(size,size*1.2),C.navy,0,0,.03);m.material=faces[0];keep(g);return m
-  })
- }
- const lampWheels=wheels(repeater,'lamp',1.16,.27,.4,.34)
+ const faces=letterFaces(letters)
+ const lampWheels=wheels(repeater,'lamp',faces,1.16,.27,.4,.34,keep)
 
  // Signal box: five levers, a plan of the line and the signalman's log.
  const frame=group(cabin,-.35,0,.25,.35,'levers')
@@ -205,7 +199,7 @@ export function build(k){
  for(const x of [-.45,.25,.95])for(const z of [-.5,.5]){disk(engine,C.red,x,.26,z,.27,.09);disk(engine,C.gold,x,.26,z*1.1,.08,.04)}
  const beam=disk(engine,C.gold,1.42,.95,0,.17,.06);beam.rotation.set(0,0,pi/2)
  const nameplate=group(engine,.28,.98,.5,0,'name');box(nameplate,C.gold,0,0,-.01,1.36,.42,.05);box(nameplate,C.navy,0,0,.015,1.28,.35,.03)
- const nameWheels=wheels(nameplate,'name',0,.03,.3,.25)
+ const nameWheels=wheels(nameplate,'name',faces,0,.03,.3,.25,keep)
  const driver=keep(person(bridge,-.25,.12,-.35,0x315677,C.navy,1.15));driver.name='grandpa';driver.rotation.y=.3;ball(driver,0xf1ece2,0,.93,.15,.15,.1,.09)
  const table=group(bridge,-2.35,.14,1.55,0,'rings')
  cyl(table,C.dark,0,0,0,1.55,.06,1.55,40)
@@ -247,10 +241,9 @@ export function build(k){
   rings:[table,0,0,0,.02,1.3,3.9],weights:[scale,0,1.35,0,.02,.1,4.6],tally:[chalk,0,.85,0,-.4,.1,2],buoy:[belt,0,.1,0,.7,.1,2],grandpa:[driver,0,.8,0,.3,.1,2.6],name:[engine,.1,.95,.5,.02,.08,3.6]
  }
  const machines={
-  ticket:[machine,0,.74,.38,.12,.2,1.86],seats:[bench5,0,1.05,.6,0,.05,8.2],lamp:[repeater,0,1.45,.3,.35,.03,1.95],levers:[frame,0,.95,.5,.35,.12,3.9],
+  ticket:[machine,0,.74,.38,.12,.2,1.86],seats:[bench5,0,1.05,.6,0,.05,8.2,8.5],lamp:[repeater,0,1.45,.3,.35,.03,1.95],levers:[frame,0,.95,.5,.35,.12,3.9],
   weights:[scale,0,1.3,0,0,.06,4.2],rings:[table,0,.1,0,0,1.42,3.3],name:[nameplate,0,0,.05,0,.03,1.55]
  }
- // On a phone the row of seats is read from a little closer, one screen wide.
  const gates=[
   {parent:station,point:[0,3.05,-3],from:STATION,to:CARRIAGE},{parent:station,point:[-3.3,.9,3.4],from:STATION,to:0},
   {parent:carriage,point:[4.3,3.4,0],from:CARRIAGE,to:STATION},{parent:carriage,point:[-4.3,3.4,0],from:CARRIAGE,to:BOX},

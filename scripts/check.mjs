@@ -1,4 +1,4 @@
-import {readFileSync,existsSync} from 'node:fs'
+import {readFileSync,readdirSync,existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
 const slugs=new Set()
@@ -13,4 +13,4 @@ for(const game of JSON.parse(readFileSync('games.json'))){
 for(const file of execFileSync('git',['ls-files','-co','--exclude-standard','-z'],{encoding:'utf8'}).split('\0')){
   if(/\.m?js$/.test(file)&&existsSync(file))execFileSync(process.execPath,['--check',file],{stdio:'inherit'})
 }
-execFileSync(process.execPath,['--test','tests/unit/puzzles.test.js'],{stdio:['ignore','ignore','inherit']})
+execFileSync(process.execPath,['--test',...readdirSync('tests/unit').map(f=>'tests/unit/'+f)],{stdio:['ignore','ignore','inherit']})

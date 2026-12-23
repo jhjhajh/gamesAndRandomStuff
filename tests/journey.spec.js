@@ -43,9 +43,9 @@ test('Chapters II and III, from the station to the last page',async({page,baseUR
   await expect(title).toHaveText('Tomorrow')
   await expect(page.locator('dialog')).toContainText('Story pages 3 of 8')
   await expect(page.locator('dialog')).toContainText('No hints used')
-  await g.press('Walk through the town')
+  await g.press('Stay a while')
   await expect(page.locator('body')).toHaveClass(/morning/)
-  await expect(page.locator('#tracker')).toContainText('It is tomorrow')
+  await expect(page.locator('#tracker')).toContainText('Chapter IV')
   await g.capture('Tomorrow')
   // The finished save loads again into the same morning.
   await page.reload();await g.idle()

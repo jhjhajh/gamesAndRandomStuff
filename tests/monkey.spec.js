@@ -28,7 +28,7 @@ for(const [name,state] of [
       expect(s,'save after step '+step).toBeTruthy()
       expect(s.done&&typeof s.done,'done map').toBe('object')
       expect(Array.isArray(s.items),'items list').toBe(true)
-      expect(s.room>=0&&s.room<=12,'room '+s.room).toBe(true)
+      expect(s.room>=0&&s.room<=18,'room '+s.room).toBe(true)
     }
     for(let step=0;step<STEPS;step++){
       const roll=rand()
