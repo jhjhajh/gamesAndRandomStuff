@@ -10,7 +10,7 @@ export const ids=['buoys','ropes','stars','shadow']
 export const rooms=[
  {name:'The harbour',part:'Chapter V',open:true,angle:.5,shown:'oven',needs:'oven',locked:'Not yet. The bread comes first.',sky:D=>D.shadow?'evening':'low',bed:['lowpass',520,.5,.05],
   arrive:[[titled('Chapter V','Low Water'),'Saturday. The tide has gone out further than anyone remembers. Nils has found three of his own anchors.<br><br>He is standing beside a boat that is lying on its side. “The Friday boat’s still out there,” he says. “She got as far as our fog yesterday and stopped. The channel has moved, so she can’t come in. I can’t go and fetch her, because of those.”<br><br>He means his ropes.','Go down to the sand']]},
- {name:'The light',part:'Chapter V',angle:.75,props:['floor'],wall:0x6a5a80,exits:[HARBOUR],shown:'ropes',needs:'ropes',locked:'Nobody climbs the Hill until the boat is afloat.',sky:'evening',bed:['lowpass',240,.6,.03],
+ {name:'The light',part:'Chapter V',angle:.75,props:['floor'],wall:0xc99287,exits:[HARBOUR],shown:'ropes',needs:'ropes',locked:'Nobody climbs the Hill until the boat is afloat.',sky:'evening',bed:['lowpass',240,.6,.03],
   arrive:[[titled('On the Hill','The light'),'“Three hundred and sixty-five weeks,” says Edda. “One whole year, made entirely of Thursdays. I have been over it twice. Sit down. Don’t touch that.”','Sit down']]}
 ]
 export const chapters=[{name:'Chapter V',title:'Low Water',list:ids}]
@@ -240,8 +240,129 @@ export function build(k){
 
  // Fog, waiting at the seaward edge.
  const fog=each(4,j=>{const g=keep(group(harbour,-4.8,0,-2.2+j*1.5));each(6,i=>{const a=.62+((i*5+j*3)%4)*.13;ball(g,[0xf7f5ee,0xecf0ee,0xe0e8e8][(i+j)%3],(i%3)*.42-.42,(i>3?.52:.12)+((i*7+j)%3)*.08,(i%4)*.44-.66,a,a*.5,a*.9)});return g})
- k.batch(T,[harbour,...moving.filter(g=>g.isGroup)],moving)
+ // ── Edda's dome ──
+ // While this room is on show the engine's four square walls give way to a round vault.
+ const [west,north,south,east]=k.walls(dome),R=4*Math.SQRT2,RIM=.96,SILL=.42,plum=0x54375a,night=0x2c3563,copper=0xc4703c
+ for(const g of [west,north,south,east])for(const o of g.parent.children)if(o.isMesh)Object.defineProperty(o,'visible',{get:()=>!g.visible,set(){}})
+ // A point on the vault in a wall's own measure: a is the way round, e the way up.
+ const vault=(a,e,r=R)=>[r*cos(e)*sin(a),.5+r*sin(e),4-r*cos(e)*cos(a)],low2=a=>Math.acos(min(1,Math.SQRT1_2/cos(a)))
+ const quad=(a,b,c,d)=>[[a,b,c],[a,c,d]],tube=(p,col,pts,r)=>mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(v=>new V(...v))),pts.length*2,r,6),col,0,0,0)
+ const star4=(p,col,at,r,face)=>{const g=group(p,...at);facets(g,col,each(8,i=>{const q=j=>{const s=j%2?r*.3:r;return [s*sin(j*pi/4),s*cos(j*pi/4),0]};return [[0,0,r*.12],q(i+1),q(i)]}));if(face)g.lookAt(face);return g}
+ const shells=[],bay=(wall4,slit)=>{
+  const g=keep(group(wall4));shells.push(g)
+  const inside=[[],[]],outside=[],cut=[],wall=[[[0,0,0],[4,0,0],[4,.5,0]],[[0,0,0],[-4,.5,0],[-4,0,0]]],arc=[]
+  each(18,i=>{
+   const a=(i-9)*pi/36,b=a+pi/36,open=slit*(a+b)/2>pi*8/36,top=open?SILL:RIM,rows=open?4:6
+   const at=(u,j,r)=>{const l=low2(u);return vault(u,l+(max(l,top)-l)*j/rows,r)}
+   each(rows,j=>{inside[(i>>1)%2].push(...quad(at(a,j),at(b,j),at(b,j+1),at(a,j+1)));outside.push(...quad(at(b,j,R+.15),at(a,j,R+.15),at(a,j+1,R+.15),at(b,j+1,R+.15)))
+    for(const u of i?i===17?[b]:[]:[a]){const q=[at(u,j),at(u,j+1),at(u,j+1,R+.15),at(u,j,R+.15)];cut.push(...quad(...q),...quad(...q.reverse()))}})
+   cut.push(...quad(at(a,rows),at(b,rows),at(b,rows,R+.15),at(a,rows,R+.15)))
+   wall.push([[0,0,0],at(b,0),at(a,0)]);arc.push(at(a,0));if(i===17)arc.push(at(b,0))
+  })
+  facets(g,night,inside[0]);facets(g,0x353f73,inside[1]);facets(g,0x5b9a88,outside);facets(g,0xd9c3a2,cut);facets(g,0xc99287,wall)
+  tube(g,C.gold,arc.map(([x,y,z])=>[x*.992,y-.03,z+.05]),.05);tube(g,C.gold,each(10,i=>vault((i-4.5)*pi/18,RIM,R+.07)),.1)
+  if(slit){for(const u of [slit*pi*8/36])tube(g,C.gold,each(5,i=>vault(u,SILL+(RIM-SILL)*i/4,R-.02)),.055);tube(g,C.gold,each(3,i=>vault(slit*(8+i/2)*pi/36,SILL,R-.02)),.055)}
+  box(g,plum,0,.5,.05,7.96,1.0,.1);each(9,i=>box(g,0x65456b,(i-4)*.87,.52,.105,.7,.66,.02));box(g,C.gold,0,1.02,.06,7.96,.05,.14);box(g,C.dark,0,.09,.07,7.98,.18,.16)
+  for(const j of [-1,1])box(g,0xd9c3a2,j*4.06,.28,-.02,.14,.6,.16)
+ }
+ bay(west,1);bay(north,-1);bay(south,0);bay(east,0)
+ // Gold stars on the inside of the vault, and a moon out in the gap.
+ const heavens=[[-28,46,.13],[-18,50,.09],[-8,49,.12],[6,51,.08],[16,48,.13],[26,40,.09],[32,50,.11],[-37,34,.1],[-41,15,.12],[-34,51,.08],[33,31,.1],[38,40,.08],[-24,38,.07],[-32,25,.08]]
+ for(const [i,g] of shells.entries())for(const [a,e,r] of heavens)star4(g,C.light,vault((i%2?-a:a)*pi/180,e*pi/180,R-.05),r,g.localToWorld(new V(0,.5,4)))
+ {const g=group(shells[0],...vault(.77,.62,R+.45));g.lookAt(shells[0].localToWorld(new V(0,.5,4)));const o=new T.Shape;o.absarc(0,0,.3,-1.2,1.9);o.absarc(.13,.07,.24,2.2,-1.5,true);mesh(g,new T.ShapeGeometry(o,16),0xfff0c2,0,0,0);for(const [x,y,r] of [[-.3,-.7,.07],[.28,.62,.07],[.2,-.55,.05]])star4(g,0xfff0c2,[x,y,0],r)}
+
+ // The harbour lamp: a glass lantern as tall as a person, on a stand that turns.
+ const Q=.0285,FROM=[1,1.12,0],WALL=-3.93,onWall=(x,y)=>[(x-49)*Q,2.65-(y-53)*Q],toward=(f,x,y)=>{const [a,b]=onWall(x,y);return [FROM[0]+f*(WALL-FROM[0]),FROM[1]+f*(b-FROM[1]),-f*a]}
+ const rig=keep(group(dome,0,0,0,0,'shadow')),lamp=group(rig,FROM[0],.03,0)
+ cyl(lamp,plum,0,.07,0,1.22,.14,1.26,48);cyl(lamp,C.gold,0,.15,0,1.12,.05,1.12,48);cyl(lamp,C.navy,0,.18,0,1.04,.04,1.04,48)
+ each(24,i=>{const a=i*pi/12;box(lamp,C.gold,1.19*sin(a),.145,1.19*cos(a),.035,.02,i%6?.07:.14).rotation.y=a})
+ cyl(lamp,C.gold,0,.34,0,.5,.3,.72,24);cyl(lamp,C.wood,0,.52,0,.66,.08,.66,24)
+ const glass=keep(group(lamp,0,1.09,0)),panes=mesh(glass,new T.LatheGeometry([[.5,-.53],[.56,-.4],[.52,-.36],[.6,-.2],[.56,-.17],[.62,0],[.56,.17],[.6,.2],[.52,.36],[.56,.4],[.5,.53]].map(v=>new T.Vector2(...v)),20),0xffe29a,0,0,0)
+ each(6,i=>{const a=(i+.5)*pi/3;tube(lamp,C.gold,[[.6*sin(a),.55,.6*cos(a)],[.69*sin(a),1.09,.69*cos(a)],[.6*sin(a),1.64,.6*cos(a)]],.032)})
+ cyl(lamp,C.gold,0,1.67,0,.67,.09,.67,24);cyl(lamp,C.gold,0,1.83,0,.34,.24,.64,24);cyl(lamp,C.navy,0,2.02,0,.2,.14,.2,16);cyl(lamp,C.gold,0,2.13,0,.13,.08,.27,16);mesh(lamp,new T.TorusGeometry(.11,.028,6,14),C.gold,0,2.27,0)
+ {const g=group(lamp,-.62,1.02,0,-pi/2);disk(g,C.gold,0,0,0,.36,.16);disk(g,C.wood,0,0,.05,.31,.1)}
+ const eye=keep(disk(group(lamp,-.73,1.02,0,-pi/2),0xfff6d8,0,0,0,.27,.03))
+ {const w=group(lamp,.72,.36,.72,pi/4);mesh(w,new T.TorusGeometry(.2,.032,6,18),C.wood,0,.02,.12);for(const j of [0,1])box(w,C.gold,0,.02,.12,j?.36:.03,j?.03:.36,.03);rod(w,C.gold,[0,.02,-.25],[0,.02,.12],.035);ball(w,C.gold,0,.2,.17,.04)}
+ // The three brass pieces, each a plate cut to the shape its shadow has, made smaller the nearer it hangs to the lamp.
+ const metal=[0xe5a145,copper,0xd8c07a],tint=[0xa4661b,0x9a4526,0x7c7030],AT=[.5,.62,.38],outline=(k,f)=>{const o=new T.Shape(brass[k].shape.map(([x,y])=>new T.Vector2(x*Q*f,-y*Q*f)));if(!k){const h=new T.Path;h.absarc(7*Q*f,9*Q*f,2.6*Q*f,0,pi*2);o.holes.push(h)}return o}
+ for(const z of [-.13,.13])rod(rig,C.gold,[-.1,.1,z],[-2.4,.1,z],.035);for(const x of [-.25,-1.2,-2.3])box(rig,C.wood,x,.06,0,.14,.06,.5)
+ const pieces3=brass.map(({pivot},k)=>{
+  const [x,y,z]=toward(AT[k],...pivot),post=group(rig,x-.05,0,z);rod(post,C.steel,[0,.1,0],[0,y,0],.03);cyl(post,C.gold,0,.16,0,.07,.12,.13,12)
+  const g=parts(rig,'shadow',k,x,y,z);g.rotation.y=pi/2;const turn=keep(group(g))
+  mesh(turn,new T.ExtrudeGeometry(outline(k,AT[k]),{depth:.05,bevelEnabled:false}),metal[k],0,0,0);disk(turn,C.gold,0,0,.06,.055,.05);disk(turn,C.wood,0,0,.09,.025,.03);disk(g,C.steel,0,0,-.04,.09,.06)
+  return turn
+ })
+ const beam=keep(group(west,0,0,0)),glow=keep(art(beam,...onWall(49,53),.035,3.42,3.42,c=>{const g=c.createRadialGradient(50,50,8,50,50,50);g.addColorStop(0,'#fff6d6');g.addColorStop(.75,'#ffe9ae');g.addColorStop(.93,'#ffd98a');g.addColorStop(1,'#eab669');fill(c,g)},false,true))
+ const basic=c=>new T.MeshBasicMaterial({color:c}),dark=basic(0x33263f),tints=tint.map(basic)
+ const cast=brass.map(({pivot},k)=>{const m=keep(mesh(beam,new T.ShapeGeometry(outline(k,1)),C.navy,...onWall(...pivot),.05+k*.004));m.material=dark;m.castShadow=false;return m})
+
+ // Edda's star chart: a round slate with the Finch chalked behind its own stars.
+ const K=.0205,chart=group(north,-1.52,2.5,.09,0,'stars'),spot=i=>[(stars[i][0]-51)*K,(51.5-stars[i][1])*K]
+ disk(chart,C.gold,0,0,0,1.32,.12);disk(chart,C.wood,0,0,.04,1.27,.12)
+ const u=100/2.4,chalk2=(c,bright)=>{
+  c.save();c.translate(50,50);c.scale(K*u,K*u);c.translate(-51,-51.5)
+  c.fillStyle=bright?'rgba(158,196,214,.62)':'rgba(140,176,200,.2)';c.beginPath();c.moveTo(99,37);c.quadraticCurveTo(88,30,86,24);c.quadraticCurveTo(80,15,70,18);c.quadraticCurveTo(61,21,56,28);c.quadraticCurveTo(42,34,30,42);c.lineTo(3,28);c.lineTo(8,56);c.lineTo(26,60);c.quadraticCurveTo(28,78,50,85);c.quadraticCurveTo(68,85,74,69);c.quadraticCurveTo(80,58,81,46);c.quadraticCurveTo(90,42,99,37);c.fill()
+  c.fillStyle=bright?'rgba(214,232,238,.6)':'rgba(170,204,222,.16)';c.beginPath();c.moveTo(60,34);c.quadraticCurveTo(66,52,51,58);c.quadraticCurveTo(38,62,14,50);c.quadraticCurveTo(36,46,44,38);c.fill()
+  c.strokeStyle='rgba(190,214,226,.34)';c.lineWidth=1.6;for(const x of [45,56]){c.beginPath();c.moveTo(x,84);c.lineTo(x-1,95);c.lineTo(x+6,95);c.stroke()}
+  dot(c,82,27,1.9,bright?'#1b2c48':'rgba(220,236,240,.5)')
+ }
+ const slate=(z,bright)=>art(chart,0,0,z,2.4,2.4,c=>{
+  fill(c,'#1d2f4d');for(const r of [47,45.6,30,15]){c.strokeStyle=r>40?'#d9a463':'rgba(217,196,150,.18)';c.lineWidth=.5;c.beginPath();c.arc(50,50,r,0,pi*2);c.stroke()}
+  for(let i=0;i<72;i++){const a=i*pi/36;line(c,'#d9a463',i%6?.35:.8,50+45.6*sin(a),50-45.6*cos(a),50+47*sin(a),50-47*cos(a))}
+  for(let i=0;i<40;i++)dot(c,50+(8+i*17%36)*cos(i*2.4),50+(8+i*17%36)*sin(i*2.4),.35,'rgba(255,240,200,.5)')
+  chalk2(c,bright);c.translate(50,50);c.scale(K*u,K*u);c.translate(-51,-51.5);c.setLineDash([2.2,1.8])
+  lines.forEach(([a,b],i)=>line(c,'rgba(255,236,190,.55)',.75,...stars[a],...stars[b]));c.setLineDash([])
+  for(const i of arrows){const [a,b]=lines[i].map(q=>stars[q]),d=Math.atan2(b[1]-a[1],b[0]-a[0]);c.save();c.translate(a[0]+(b[0]-a[0])*.52,a[1]+(b[1]-a[1])*.52);c.rotate(d);c.fillStyle='#ffb45a';c.beginPath();c.moveTo(5,0);c.lineTo(-4,-4.4);c.lineTo(-1.8,0);c.lineTo(-4,4.4);c.fill();c.restore()}
+ },false,true)
+ slate(.105,false);const finished=keep(slate(.108,true));finished.visible=false
+ const studs=stars.map((_,i)=>{const g=parts(chart,'stars',i,...spot(i),.13),m=keep(group(g)),r=i===firstStar?.17:.1;disk(m,C.gold,0,0,0,r*.62,.03);star4(m,i===firstStar?0xfff6d8:C.light,[0,0,.02],r);if(i===firstStar)star4(m,C.light,[0,0,.015],r*.8).rotation.z=pi/4;hits.push([g,0,0,.02,.44,.44,.1]);return m})
+ const threads=lines.map(()=>{const m=keep(box(chart,C.light,0,0,.125,.1,.034,.03));m.visible=false;m.userData.g=0;return m})
+ const ring=keep(mesh(chart,new T.TorusGeometry(.15,.022,6,24),C.light,0,0,.14));ring.visible=false
+ // The almanac on its stand, between the chart and the door.
+ const stand=group(north,.12,0,.62,0,'almanac');cyl(stand,C.wood,0,.05,0,.24,.1,.28,16);cyl(stand,C.oak,0,.5,0,.05,.9,.07,10)
+ const open2=(p,left,right)=>{for(const j of [-1,1]){const g=group(p,j*.155,.02,0);g.rotation.z=j*.1;box(g,C.cream,0,0,0,.31,.05,.42);art(g,0,.028,0,.29,.4,j<0?left:right,true)}box(p,plum,0,-.025,0,.68,.03,.47)}
+ const rows4=(c,n,y=20)=>{for(let j=0;j<n;j++)line(c,'#8a7461',2,14,y+j*12,86-(j*23)%30,y+j*12)}
+ {const t=group(stand,0,1.0,0);t.rotation.x=.5;box(t,C.wood,0,-.06,0,.74,.05,.54);open2(t,c=>{fill(c,'#fbf0d6');lines.slice(0,16).forEach(([a,b])=>line(c,'#7c5a94',2,...stars[a].map(v=>v*.8+10),...stars[b].map(v=>v*.8+10)))},c=>{fill(c,'#fbf0d6');rows4(c,6)})}
+
+ // Ledgers, all the same height and all square to the shelf.
+ const cloth=[0x7c5a94,C.navy,0x2f7f78,0x8f3f36,0x5d4a86,0xa5793f],ledgers=(p,x,y,z,n,w,h,from=0)=>each(n,i=>{const c=cloth[(from+(i/5|0))%6];box(p,c,x+i*w,y+h/2,z,w-.015,h,.3);box(p,C.light,x+i*w,y+h*.72,z+.152,w-.05,.035,.01)})
+ const shelf=group(west,-.05,0,.32);box(shelf,C.wood,0,.05,0,3.9,.1,.46);box(shelf,C.dark,0,.42,-.2,3.8,.7,.05);box(shelf,C.oak,0,.8,0,4.0,.07,.5);for(const x of [-1.92,-.64,.64,1.92])box(shelf,C.wood,x,.42,0,.07,.72,.44)
+ for(const [i,x] of [-1.79,-.51,.77].entries())ledgers(shelf,x,.1,.02,9,.128,.56,i*2)
+ // The telescope, under the gap in the vault.
+ const scope=group(west,2.2,0,1.75,pi/4);for(const j of [0,1,2]){const q=j*pi*2/3+pi/3;rod(scope,C.wood,[.08*sin(q),1.42,.08*cos(q)],[.62*sin(q),.02,.62*cos(q)],.045)}cyl(scope,C.gold,0,1.42,0,.13,.16,.17,14);cyl(scope,C.gold,0,.62,0,.3,.03,.3,18)
+ const barrel=keep(group(scope,0,1.62,0));{const g=group(barrel);g.rotation.x=-pi/2;for(const [col,y,r,h,b] of [[C.navy,.35,.19,1.5,.16],[C.gold,1.08,.215,.12,.215],[C.gold,-.36,.17,.1,.17],[C.gold,.32,.195,.1,.19],[C.wood,-.58,.1,.4,.1],[C.gold,-.8,.12,.08,.08]])cyl(g,col,0,y,0,r,h,b,18);cyl(g,C.gold,.24,.05,0,.04,.7,.04,10)}
+ // Edda's desk, with the book of harbour lights on it.
+ const bureau=group(west,-2.95,0,.62);box(bureau,C.oak,0,.76,0,1.66,.09,.86);for(const j of [-1,1]){box(bureau,C.wood,j*.58,.36,0,.42,.72,.72);each(3,i=>{box(bureau,C.oak,j*.58,.14+i*.23,.37,.34,.18,.03);ball(bureau,C.gold,j*.58,.14+i*.23,.4,.028)})}
+ {const g=group(bureau,.36,.8,-.2);cyl(g,C.gold,0,.03,0,.14,.05,.16,14);rod(g,C.gold,[0,.03,0],[0,.52,0],.025);const h=cyl(g,0x7c5a94,0,.55,.02,.13,.2,.26,16);h.scale.z=.8;cyl(g,C.light,0,.44,.02,.2,.03,.2,14)}
+ cyl(bureau,C.navy,-.66,.88,-.22,.07,.14,.09,12);rod(bureau,0xf4efe2,[-.66,.9,-.22],[-.56,1.22,-.3],.014)
+ const lights=group(bureau,-.2,.83,.08,.12,'lights');open2(lights,c=>{fill(c,'#fbf0d6');rows4(c,5,34);label(c,'The Pier',50,18,15,'#8a4f2b')},c=>{fill(c,'#fbf0d6');dot(c,50,46,33,'#ffe29a');c.fillStyle='#2c3350';for(const k of [0,1,2]){c.beginPath();for(const [x,y] of shadow(k,0))c.lineTo(50+(x-49)*.56,46+(y-53)*.56);c.fill()}rows4(c,1,88)})
+ // One year on one sheet. Every day of it was a Thursday, and every day is crossed through.
+ box(south,C.wood,1.75,3.38,.12,2.16,.09,.1);art(south,1.75,2.5,.12,2.06,1.7,c=>{
+  fill(c,'#f8edd2');c.fillStyle='#8f3f36';c.fillRect(0,0,100,15);label(c,'THURSDAY 28 MARCH',50,8.4,9.5,'#ffe9bd')
+  ;[31,28,31,30,31,30,31,31,30,31,30,31].forEach((n,m)=>{const x=4+m%4*24,y=20+(m/4|0)*26.5;c.fillStyle='#ecdcb6';c.fillRect(x-1,y-1.5,21,23.5);for(let d=0;d<n;d++){const a=x+1.4+d%7*2.75,b=y+1.6+(d/7|0)*4.4;line(c,'#b94024',.62,a-1,b-1.5,a+1,b+1.5);line(c,'#b94024',.62,a+1,b-1.5,a-1,b+1.5)}})
+ })
+ const case4=group(south,-1.55,0,.34);box(case4,C.wood,0,1.36,-.2,3.1,2.72,.08);for(const x of [-1.52,0,1.52])box(case4,C.wood,x,1.36,0,.09,2.72,.48);for(const y of [.06,.72,1.38,2.04,2.7])box(case4,C.oak,0,y,0,3.14,.08,.5)
+ each(8,i=>{const x=i%2*1.52-1.4,y=.1+(i>>1)*.66;i===5?(ledgers(case4,x,y,.02,5,.13,.5,4),cyl(case4,copper,x+.95,y+.15,.04,.16,.3,.12,14)):ledgers(case4,x,y,.02,10,.139,.5,i*2)})
+ const frame=group(south,1.75,0,.62);for(const j of [-1,1]){box(frame,C.wood,j*.66,.62,0,.09,1.24,.12);box(frame,C.wood,j*.66,.04,0,.12,.08,.5)}for(const y of [.24,1.2])box(frame,C.oak,0,y,0,1.42,.08,.12)
+ each(5,r=>{const y=.38+r*.17;rod(frame,C.steel,[-.64,y,0],[.64,y,0],.014);each(10,i=>{const m=cyl(frame,[C.red,C.gold,0x2f7f78,0x7c5a94,C.navy][r],(i<[3,6,5,10,0][r]?-.58:.02)+i*.062,y,0,.07,.05,.07,10);m.rotation.z=pi/2})})
+ // Plan chest, kettle, one cup, the diary and what the sky did without her.
+ const plans=group(east,-.7,0,.5);box(plans,C.wood,0,.46,0,2.7,.92,.84);box(plans,C.oak,0,.95,0,2.84,.08,.96);each(10,i=>{const x=i%2*1.3-.65,y=.13+(i>>1)*.165;box(plans,C.oak,x,y,.43,1.22,.13,.03);box(plans,C.gold,x,y,.455,.26,.035,.03)})
+ {const g=group(plans,-.95,.99,-.05);cyl(g,C.navy,0,.05,0,.2,.1,.24,14);cyl(g,copper,0,.24,0,.19,.26,.26,18);ball(g,copper,0,.37,0,.19,.1,.19);ball(g,C.wood,0,.49,0,.05);tube(g,copper,[[.2,.22,0],[.34,.3,0],[.4,.44,0]],.035);tube(g,C.wood,[[-.17,.4,0],[-.12,.62,0],[.12,.62,0],[.17,.4,0]],.022)}
+ cyl(plans,0x7c5a94,-.42,1.07,.12,.1,.16,.08,14);cyl(plans,0x5b3a28,-.42,1.152,.12,.085,.01,.085,14)
+ const diary=group(plans,.6,1.02,.06,-.08,'margins');open2(diary,c=>{fill(c,'#fbf0d6');for(const [y,r] of [[24,0],[50,1],[76,2]]){if(r<2){dot(c,22,y,9,'#e5a145');dot(c,22+(r?5:0),y,8,'#33405f')}else{dot(c,26,y,5,'#e5a145');line(c,'#e5a145',2,24,y,8,y-6);line(c,'#e5a145',2,24,y+2,10,y+4)}line(c,'#8a7461',2,40,y-3,88,y-3);line(c,'#8a7461',2,40,y+6,74,y+6)}},c=>{fill(c,'#fbf0d6');rows4(c,6)})
+ for(const j of [0,1,2]){const g=group(east,j*1.16-1.86,2.62,.08);disk(g,C.gold,0,0,0,.52,.1);art(g,0,0,.06,.92,.92,c=>{fill(c,'#1d2744');for(let i=0;i<14;i++)dot(c,8+i*41%86,10+i*29%82,.9,'#f6e6b8')
+  if(j<2){const h=c.createRadialGradient(50,50,18,50,50,42);h.addColorStop(0,'#ffd984');h.addColorStop(1,'rgba(255,190,90,0)');c.fillStyle=h;c.fillRect(0,0,100,100);dot(c,50,50,25,'#ffc861');dot(c,j?60:50,j?44:50,j?24:23.5,'#141b30')}
+  else{c.fillStyle='rgba(168,210,230,.75)';c.beginPath();c.moveTo(68,62);c.quadraticCurveTo(40,46,10,16);c.quadraticCurveTo(34,56,60,70);c.fill();dot(c,65,65,9,'#fff2c8')}},false,true)}
+ // On the floor: a brass ring let into the boards, a globe of the sky, Edda, and one pile for every hundred days.
+ mesh(dome,new T.RingGeometry(3.02,3.1,72),C.gold,0,.04,0).rotation.x=-pi/2;each(24,i=>{const a=i*pi/12;box(dome,C.gold,2.92*sin(a),.034,2.92*cos(a),.04,.014,i%6?.12:.3).rotation.y=a})
+ const globe=group(dome,3.05,0,-3.05);cyl(globe,C.wood,0,.06,0,.34,.12,.4,18);cyl(globe,C.wood,0,.34,0,.07,.5,.09,10);ball(globe,0x2f4a78,0,1.08,0,.46,.46,.46);mesh(globe,new T.TorusGeometry(.55,.035,6,32),C.gold,0,1.08,0).rotation.y=pi/4;mesh(globe,new T.TorusGeometry(.55,.045,6,32),C.oak,0,1.08,0).rotation.x=pi/2
+ each(12,i=>{const a=i*2.4,b=(i%5-2)*.42;star4(globe,C.light,[.462*cos(b)*sin(a),1.08+.462*sin(b),.462*cos(b)*cos(a)],.06,globe.localToWorld(new V(9*cos(b)*sin(a),1.08+9*sin(b),9*cos(b)*cos(a))))})
+ for(const [i,n] of [100,200,300,365].entries()){const g=group(dome,3.36,.035,1.18+i*.74),h=i<3?6:4;each(h,j=>{box(g,cloth[(i*2+(j>>1))%6],0,.06+j*.12,0,.62,.105,.48);box(g,C.cream,.012,.06+j*.12,0,.62,.07,.45)});const t=group(g,0,h*.12,0,-pi/2);box(t,C.wood,0,.03,0,.3,.05,.12);const f=group(t,0,.17,0);f.rotation.x=-.2;for(const q of [0,pi]){const m=plate(f,String(n),0,0,q?-.012:.012,.4,.22,false,'#6a2f2a','#fbf0d6');m.rotation.y=q}}
+ const edda=keep(friend(dome,'Edda',-1.95,.03,2.45));edda.rotation.y=.95
+
+ k.batch(T,[harbour,dome,west,north,south,east,...moving.filter(g=>g.isGroup)],moving)
  for(const [g,...at] of hits)box(g,C.gold,...at).layers.set(1)
+ for(const g of shells)for(const o of g.children)o.castShadow=false
 
  const spots=[[channel,'buoys',X0-2.5*CELL,.9,Z0-2.5*CELL],[slip,'ropes',0,.9,0],[crate,'soundings',0,1,0],[wreck,'wreck',0,1,0]]
  const targets={buoys:[channel,X0-2.5*CELL,.1,Z0-2.5*CELL,pi/2-.35,.7,5],ropes:[slip,0,.1,0,.2,.8,4.4],soundings:[crate,0,.7,0,.3,.7,1.9],wreck:[wreck,0,.35,0,.3,.6,2.6]}
