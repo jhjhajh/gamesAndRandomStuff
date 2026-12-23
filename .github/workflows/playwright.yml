@@ -32,7 +32,7 @@ jobs:
           name: portfolio-games
           path: dist/
 
-  # The same tests on both screens, with and without WebGL, each in two halves so nobody waits for one long run.
+  # The same tests on both screens, with and without WebGL, each in three parts so nobody waits for one long run.
   play:
     needs: build
     runs-on: ubuntu-latest
@@ -42,8 +42,8 @@ jobs:
       matrix:
         size: [laptop, phone]
         drawing: [webgl, software]
-        half: [1, 2]
-    name: ${{ matrix.size }}, ${{ matrix.drawing }}, half ${{ matrix.half }}
+        part: [1, 2, 3]
+    name: ${{ matrix.size }}, ${{ matrix.drawing }}, part ${{ matrix.part }}
     env:
       SOFTWARE: ${{ matrix.drawing == 'software' && '1' || '' }}
     steps:
@@ -60,11 +60,11 @@ jobs:
         with:
           name: portfolio-games
           path: dist/
-      - run: npx playwright test --project=${{ matrix.size }} --shard=${{ matrix.half }}/2
+      - run: npx playwright test --project=${{ matrix.size }} --shard=${{ matrix.part }}/3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: report-${{ matrix.size }}-${{ matrix.drawing }}-${{ matrix.half }}
+          name: report-${{ matrix.size }}-${{ matrix.drawing }}-${{ matrix.part }}
           path: playwright-report/
           retention-days: 7
 

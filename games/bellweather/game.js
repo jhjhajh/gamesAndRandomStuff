@@ -2263,7 +2263,7 @@ function paintParts(ease,now){
  pilot.material=mats.get(ready?0x58ceff:cream)
  playLever.position.y=ease(playLever.position.y,D.film?-.06:.06)
  playLever.scale.setScalar(ready&&!D.film&&!reduce?1+.07*sin(now*.008):1)
- if(ready&&view==='film'&&!reduce)dirty=true
+ if(ready&&view==='film'&&!reduce)stir(now)
  for(let s of spools)s.rotation.z=D.film&&!reduce?-now*.002:ease(s.rotation.z,-a.length*.48)
  pinsFilm.forEach((m,i)=>m.material=mats.get(a.includes(i)?light:blue))
  strips.forEach((s,i)=>{
@@ -2490,7 +2490,7 @@ function raise(n){
 function doorway(gate){pin(gate.parent,gate.point,0,null);labels.at(-1).gate=gate}
 doorway({parent:garden,point:[2.55,3.3,1.25],from:0,to:9});doorway({parent:garden,point:[2.55,2.5,1.25],from:0,to:13});doorway({parent:hatch,point:[0,.56,.1],from:8,to:17})
 function paintJourney(ease,now){
- here()?.paint(ease,now,{room:state.room,D,was,still:reduce,view,focus:focus?.id,look:gaze?.id||'',pieces,pick,az,again:()=>{dirty=true},
+ here()?.paint(ease,now,{room:state.room,D,was,still:reduce,view,focus:focus?.id,look:gaze?.id||'',pieces,pick,az,again:()=>{dirty=true},stir:()=>stir(now),
   beep:([a,b])=>tone(640,(b-a)*.28,0,.03)})
 }
 function operateJourney(id,i,a){
@@ -2575,6 +2575,8 @@ if(window.__BW_TEST__)window.bellweather={
  who:()=>{const out=new Set;scene.traverse(o=>{if(o.userData.who&&shows(o))out.add(o.userData.who)});return [...out].sort()},
  lit:tag=>{let n=0;scene.traverse(o=>{if(o.userData.tag===tag&&shows(o))n++});return n},
  save:()=>JSON.parse(JSON.stringify(state)),
+ // Straight to a room the player could walk to by now. False if its door is still shut.
+ visit:i=>!locked(i)&&(go(i),true),
  locate:screenPoint,
  // The same for something known by its name, and what a tap at a point would mean.
  find:name=>{
