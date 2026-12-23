@@ -34,7 +34,7 @@ const covered=[
  [-30,30.5,8.2,5,.7],                                                          // the platform
  [-28.75,-33.95,3.6,3.2,.95],[-25.8,-33.75,3.4,3.2,.95],[-29,-31.2,2.2,2.6,.95],[-27,-30.2,9,4.8,.33], // the mill and its yard
  [22,-51.8,8.5,2.3,.8],[15.9,-51.3,3.9,5.1,.6],                                // the quay and the slipway
- [0,-4.2,12.2,3,.95],[-6.2,2,3,9.8,.95],[6.2,-1.75,3,2.3,.95],[6.2,4,3,5.6,.95] // the houses round the square
+ [0,-4.5,12.2,3,.95],[-6.2,2,3,9.8,.95],[6.2,-1.75,3,2.3,.95],[6.2,4,3,5.6,.95] // the houses round the square
 ]
 // The buildings that belong to one of the places above, as the town lists its own: middle, half width, half depth, turn, whether it is round, height.
 // Each of them hides what is behind it, and steps aside when the camera backs into it. Two with the same name go together.
@@ -44,8 +44,9 @@ const buildings=[
  [0,-4.48,5.96,1.35,0,false,4.9,'north'],[-1.96,-4.03,1.82,1.4,0,false,9.4,'north'], // the houses round the square, and the tower
  [-6.18,2.035,1.35,4.835,0,false,4.9],[6.18,-1.75,1.35,1.05,0,false,4.9],[6.18,3.925,1.35,2.775,0,false,4.9]
 ]
-// What stands close to one of them goes when it goes: the trees, which also step aside by themselves, and the yard of the mill. One can see and tap past these.
-const company=[[-24.88,5.52,1.25,1.25,0,true,4.2,'home'],[-31.29,9,1.25,1.25,0,true,4.2,'home'],[-23.66,-35.2,.95,.95,0,true,3.6,'mill'],[-27.15,-31.6,3.35,1.3,0,false,1.6,'mill']]
+// What stands close to one of them goes when it goes: the trees, which also step aside by themselves, and the yard of the mill. The chimney there only goes by itself.
+// One can see and tap past all of these.
+const company=[[-24.88,5.52,1.25,1.25,0,true,4.2,'home'],[-31.29,9,1.25,1.25,0,true,4.2,'home'],[-23.66,-35.2,.95,.95,0,true,3.6,'mill'],[-27.15,-31.6,3.35,1.3,0,false,1.6,'mill'],[-30.3,-32.42,.28,.28,0,false,4.8]]
 const NOWHERE=-99
 
 // ── Weather ────────────────────────────────────────────────────────
@@ -129,7 +130,7 @@ export function outdoors(k){
    const all=[]
    for(const list of [t.plots,company])for(const plot of list){
     const [x,z,w,d,,round,high,row]=plot,off=hypot(from.x-x,from.z-z)-hypot(w,round?w:d);if(off>(row?6:2.6)||high<2.4&&!row)continue
-    const [lo,hi]=list===t.plots||round?through(plot,from,way,far):[0,0];all.push([plot,max(0,hi-lo),list===company&&round?1e4:ground(x,z)+1.9,off])
+    const [lo,hi]=high<2?[0,0]:through(plot,from,way,far);all.push([plot,max(0,hi-lo),list===company?round?1e4:1e3:ground(x,z)+1.9,off])
    }
    for(const row of new Set(all.map(a=>a[0][7])))if(row){const those=all.filter(a=>a[0][7]===row),most=max(...those.map(a=>company.includes(a[0])?0:a[1]));for(const a of those)a[1]=max(a[1],most)}
    return all.sort((a,b)=>b[1]-a[1]||a[3]-b[3]).slice(0,4)

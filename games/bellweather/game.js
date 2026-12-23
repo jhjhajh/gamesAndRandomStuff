@@ -1478,7 +1478,7 @@ const fresh=id=>J.fresh[id]?.()??freshPieces(id)
 // Half a puzzle left by an older version may not fit this one. It starts afresh.
 for(const id in pieces)if(games[id]){
  const a=pieces[id],start=fresh(id)||[]
- if(!Array.isArray(a)||(start.length>1?a.length!==start.length:a.length<start.length)||a.some(n=>!(n>-2&&n<40)))delete pieces[id]
+ if(!Array.isArray(a)||(start.length>1?a.length!==start.length:a.length<start.length)||a.some(n=>!(Number.isInteger(n)&&n>-2&&n<40)))delete pieces[id]
 }
 let pick=-1,pressed=-1,pressTime=-Infinity,pressView=''
 function resetMechanism(){

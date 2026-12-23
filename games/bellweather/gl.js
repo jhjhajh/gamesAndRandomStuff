@@ -529,9 +529,9 @@ vec3 n=normalize(cross(dFdx(near),dFdy(near)));
 #ifndef FIRM
 if(hole.w>0.){vec2 h=(gl_FragCoord.xy-hole.xy)*vec2(1.5,1.)/hole.w;float d=max(dot(h,h),max(smoothstep(hole.z-.3,hole.z,dot(near,aim.xyz)),1.-smoothstep(aim.w+.1,aim.w+.5,at.y)));
 // The houses and trees round the camera: where each one stands, how wide and deep it is, how much of it is gone, and from what height up signs hang out of it.
-// One between the camera and Pip goes as a whole. The wall of one beside the camera stays as it is.
-float gone=0.,wall=-1.,rim=.2;for(int i=0;i<4;i++){vec4 o=home[i],y=yard[i];vec2 q=at.xz-o.xy;bool tree=y.w>999.;float r=length(q)-y.x;if(!tree){q=abs(vec2(o.z*q.x-o.w*q.y,o.w*q.x+o.z*q.y))-y.xy;r=max(q.x,q.y);}if(!tree&&r<rim){rim=r;wall=y.z;}else if(r<(tree?.3:at.y>y.w?1.1:.65))gone=max(gone,y.z);}
-if(wall>=0.)gone=wall;else d=min(d,length(near)/max(veil,.01));if(d<1.)thin(smoothstep(.55,1.,d));if(gone>0.)thin(1.-gone);}
+// One between the camera and Pip goes as a whole. The wall of one beside the camera stays as it is, but what stands about in its yard is no wall.
+float gone=0.,wall=-1.,rim=.2;bool loose=false;for(int i=0;i<4;i++){vec4 o=home[i],y=yard[i];vec2 q=at.xz-o.xy;bool tree=y.w>5e3,own=y.w<999.;float r=length(q)-y.x;if(!tree){q=abs(vec2(o.z*q.x-o.w*q.y,o.w*q.x+o.z*q.y))-y.xy;r=max(q.x,q.y);}if(own&&r<rim){rim=r;wall=y.z;}else if(r<(!own?.3:at.y>y.w?1.1:.65)){gone=max(gone,y.z);loose=loose||!own&&!tree;}}
+if(wall>=0.&&!(loose&&rim>.06))gone=wall;else d=min(d,length(near)/max(veil,.01));if(d<1.)thin(smoothstep(.55,1.,d));if(gone>0.)thin(1.-gone);}
 #endif
 #ifdef MAP
 #ifdef DOTS

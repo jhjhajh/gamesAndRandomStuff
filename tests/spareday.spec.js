@@ -42,10 +42,11 @@ const byKey=async(g,page,name)=>{await page.keyboard.press(' ');await g.idle();a
 // Whether somebody can be seen from any of the four sides of the room.
 const about=async(g,page,name)=>{let seen=false;for(let turn=0;turn<4;turn++){seen||=await page.evaluate(n=>!!window.bellweather.find(n),name);await g.press('Rotate right')}return seen}
 // How yellow a small patch of the picture is: well above nought for a lit lamp, about nought for a grey one.
-const yellow=async(page,[x,y])=>page.evaluate(async src=>{
-  const i=new Image;i.src=src;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const p=c.getContext('2d');p.drawImage(i,0,0)
+// The page may not load any picture, so this one is handed over as bytes.
+const yellow=async(page,[x,y])=>page.evaluate(async text=>{
+  const i=await createImageBitmap(new Blob([Uint8Array.from(atob(text),k=>k.charCodeAt(0))],{type:'image/png'})),c=document.createElement('canvas');c.width=i.width;c.height=i.height;const p=c.getContext('2d');p.drawImage(i,0,0)
   const d=p.getImageData(0,0,i.width,i.height).data;let sum=0;for(let k=0;k<d.length;k+=4)sum+=d[k]-d[k+2];return sum*4/d.length
-},'data:image/png;base64,'+(await page.screenshot({clip:{x:x-3,y:y-3,width:6,height:6}})).toString('base64'))
+},(await page.screenshot({clip:{x:x-3,y:y-3,width:6,height:6}})).toString('base64'))
 // Walk the cabinet round from the keyhole that faces the player to each one in turn, turning its key.
 const turnKeys=list=>list.flatMap((who,n)=>[...Array((keySides.indexOf(who)-(n?keySides.indexOf(list[n-1]):0)+4)%4).fill(TURN_RIGHT),who])
 

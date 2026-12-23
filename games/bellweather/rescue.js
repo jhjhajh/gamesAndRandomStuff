@@ -6,7 +6,7 @@ export function sorry(){document.body.innerHTML='<p role="alert">This game is dr
 const words=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'):[]
 function stuck(){
  document.body.innerHTML='<div role="alert"><p>The game cannot go on from here.</p><button>Try again</button> <button>Start from the beginning</button></div>'
- document.querySelectorAll('button').forEach((b,fresh)=>b.onclick=()=>{sessionStorage.removeItem('rescued');if(fresh)localStorage.removeItem('bellweather-1');location.reload()})
+ document.querySelectorAll('button').forEach((b,fresh)=>b.onclick=()=>{try{sessionStorage.removeItem('rescued');if(fresh)localStorage.removeItem('bellweather-1')}catch{}location.reload()})
 }
 export function rescue(){
  try{
@@ -17,5 +17,5 @@ export function rescue(){
   try{localStorage.setItem('bellweather-1-before',text)}catch{}
   localStorage.setItem('bellweather-1',JSON.stringify({room,done,started,turned,dusk,seen,sides,delivered,hints,marks,physical,v8,linked,bolt,post,items:words(s.items),pieces:{},notes:Object.fromEntries(Object.keys(s.notes||{}).map(id=>[id,['','']]))}))
   location.reload()
- }catch{}
+ }catch{stuck()}
 }
