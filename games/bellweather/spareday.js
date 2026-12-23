@@ -258,7 +258,7 @@ export function build(k){
   const key=keep(group(lock,0,0,.05));rod(key,C.steel,[0,0,0],[0,0,.13],.028);mesh(key,new T.TorusGeometry(.085,.028,6,14),C.steel,0,.08,.15);box(key,C.steel,0,-.01,.15,.03,.08,.03)
   keys[who]=key;sideParts.push(side);return hinge
  })
- const leaf=keep(group(spin,0,-.4,0,.75));box(leaf,C.oak,0,.03,0,.5,.06,.2);box(leaf,0xfff8e8,0,.36,0,.46,.6,.02).rotation.x=-.12
+ const leaf=keep(group(spin,0,-.4,0,.75));box(leaf,C.oak,0,.03,0,.5,.06,.2);const sheet=group(leaf,0,.36,0);sheet.rotation.x=-.12;box(sheet,0xfff8e8,0,0,0,.46,.6,.02);for(const x of [-.1,.1])disk(sheet,C.dark,x,.23,.008,.025,.01)
  // The handle under it, which turns the cabinet to its next side.
  const turner=keep(group(cabinet,0,-.86,0,.75));rod(turner,C.steel,[0,.34,0],[0,0,0],.03);rod(turner,C.steel,[-.6,0,0],[.6,0,0],.03)
  for(const i of [0,1]){const g=parts(turner,'keys',i?TURN_RIGHT:TURN_LEFT,i?.68:-.68,0,.05);arrow(g,i,.24);hits.push([g,0,0,.1,.6,.46,.02])}
@@ -272,10 +272,10 @@ export function build(k){
  mesh(ear,new T.TubeGeometry(new T.CatmullRomCurve3([axis.clone().multiplyScalar(-1.14),V(-.82,.06,-1.02),V(-.8,.5,-1.12),V(-.8,1.75,-1.12)]),14,.17,10),C.gold,0,0,0);cyl(ear,C.navy,-.8,.75,-1.12,.22,.1,.22,14)
  const corner=new T.Shape([[0,0],[2,0],[0,2]].map(q=>new T.Vector2(...q)));for(const [c,y,h] of [[0x182c43,4.54,.12],[C.gold,4.5,.05]])mesh(loft,new T.ExtrudeGeometry(corner,{depth:h,bevelEnabled:false}),c,-4.2,y,-4.2).rotation.x=pi/2
  cyl(loft,C.gold,-3.75,4.62,-3.74,.3,.14,.36,14);cyl(loft,C.gold,-3.75,4.78,-3.74,.2,.2,.2,14)
- // The scarf: a wet bundle in the mouth, and two long ends over the lip of it.
- const knit=i=>i%2?C.cream:C.red
- for(let i=0;i<9;i++){const r=i?.27:0,v=V(r*cos(i*2.4),-.16+.1*sin(i*1.7),r*sin(i*2.4)).applyQuaternion(aim);ball(ear,knit(i),v.x,v.y,v.z,.24,.2,.24)}
- for(const [s,n] of [[-.2,11],[.16,8]])for(let i=0;i<n;i++){const y=-.24-i*.16,o=y>-.94?.1:.06,b=box(ear,knit(i),axis.x*o+.78*s,y,axis.z*o-.62*s,.28,.17,.08);b.rotation.y=.67;b.rotation.z=.04*sin(i+s*9)}
+ // The scarf, folded back and forth and pushed in. One end hangs down inside the mouth, with its fringe on.
+ const scarf=group(ear,0,.06,0,.67),knit=i=>i%2?C.cream:C.red
+ for(let i=0;i<4;i++){for(let j=0;j<5;j++)box(scarf,knit(j),(j-2)*.15,.27-i*.15,-.05,.15,.13,.24);if(i<3)cyl(scarf,C.red,i%2?-.37:.37,.195-i*.15,-.05,.143,.236,.143,12).rotation.x=pi/2}
+ for(let i=0;i<4;i++)box(scarf,knit(i),-.2,-.14-i*.11,.1,.3,.11,.05);for(let i=0;i<6;i++)rod(scarf,C.cream,[-.325+i*.05,-.52,.1],[-.325+i*.05,-.64,.1],.012)
  const bucket=group(works,-3.04,.03,-2.42,0,'ear');cyl(bucket,C.steel,0,.2,0,.27,.4,.2,14);cyl(bucket,0x6fa3b8,0,.37,0,.24,.03,.24,14);mesh(bucket,new T.TorusGeometry(.27,.02,6,16),C.steel,0,.4,0).rotation.x=pi/2
  const drop=keep(ball(works,0x8fc4d8,-3.04,1,-2.42,.045,.08,.045))
 
@@ -287,7 +287,7 @@ export function build(k){
  // Seven clocks, all stopped at the same minute.
  const clocks=[[3.1,3.35,.46,C.red],[1.95,3.55,.34,C.navy],[.92,3.2,.52,C.teal],[2.45,2.3,.38,C.gold],[1.3,2.1,.32,0xb0483a],[3.5,2.1,.3,C.teal],[-.1,2.35,.36,C.wood]].map(([x,y,r,c],i)=>{
   const g=group(wallE,x,y,.1,0,'sevenclocks');i%3?disk(g,c,0,0,0,r,.16):box(g,c,0,-.05,0,r*2,r*2.1,.18)
-  if(i%3===0){const top=cyl(g,c,0,r*1.12,0,0,r*.6,r*1.5,4);top.rotation.y=pi/4;top.scale.z=.12}
+  if(i%3===0){const top=cyl(g,c,0,r*1.2,0,r*1.35,.2,r*1.35,3);top.rotation.x=-pi/2;top.scale.z=.45}
   disk(g,C.gold,0,0,.08,r*.86,.03);art(g,0,0,.1,r*1.56,r*1.56,c=>{fill(c,'#fbf1d8');for(let j=0;j<12;j++)line(c,ink,j%3?2.5:5,50+38*sin(j*pi/6),50+38*cos(j*pi/6),50+45*sin(j*pi/6),50+45*cos(j*pi/6))},false,true)
   return [[r*.42,.05,.12],[r*.62,.035,.135]].map(([len,w,z])=>{const h=keep(group(g,0,0,z));box(h,C.navy,0,len*.42,0,w,len,.015);return h})
  })
@@ -313,7 +313,7 @@ export function build(k){
  const lit=new T.MeshBasicMaterial({color:0x7d9fb4}),unlit=new T.MeshBasicMaterial({color:0x6f90a8})
  const rows=[[0,-3.45,0],[-3.45,0,pi/2],[0,3.45,pi],[3.45,0,-pi/2]].map(([x,z,a])=>({g:keep(can(group(square,x,0,z,a),'wood',0,D=>D.calendar?'Nobody is in. They are all still at lunch.':D.lanterns?'The lights are on, and there is nobody in.':'You knock. Nobody is in. They are all out here.')),lit:[],dark:[]}))
  // One house front, about as deep as a bookshelf. `g` turns the gable to the square, `n` is how many windows across.
- function house(row,x,w,h,c,roof,{g=0,n=2,door=0,colour=C.teal,awning,mark,box:bloom=1,shut}){
+ function house(row,x,w,h,c,roof,{g=0,n=2,door=0,colour=C.teal,awning,mark,shut}){
   const p=row.g,trim=c===CREAM?C.wood:CREAM,edge=(cx,cy,ww,hh,t=trim)=>{for(const s of [-1,1]){box(p,t,cx,cy+s*hh/2,.03,ww+.1,.05,.08);box(p,t,cx+s*ww/2,cy,.03,.05,hh,.08)}}
   box(p,c,x,h/2,-.42,w,h,.84);box(p,0x9a94a0,x,.11,0,w+.02,.22,.07);box(p,trim,x,h-.03,.02,w+.04,.1,.1);box(p,trim,x,1.62,.01,w,.06,.06)
   // The roof is laid in courses, so its edge steps down like tiles.
@@ -324,23 +324,26 @@ export function build(k){
    const u=(i+.5)/4*L,o=.05-i*.008,m=g?box(p,roof[(i+s+4)%4],x+s*(u*cos(tilt)+o*sin(tilt)),h+rise-u*sin(tilt)+o*cos(tilt),-.4,L/4+.05,.09,1.04):box(p,roof[(i+s+4)%4],x,h+rise-u*sin(tilt)+o*cos(tilt),-.42+s*(u*cos(tilt)+o*sin(tilt)),w+.12,.09,L/4+.05)
    if(g)m.rotation.z=-s*(tilt-.05);else m.rotation.x=s*(tilt-.05)
   }
-  if(g){rod(p,C.navy,[x,h+rise,-.4],[x,h+rise+.5,-.4],.02);box(p,C.gold,x,h+rise+.44,-.4,.3,.07,.02).rotation.y=x}
   g?box(p,roof[2],x,h+rise+.07,-.4,.16,.1,1.06):box(p,roof[2],x,h+rise+.07,-.42,w+.14,.1,.16)
   const chimney=x+w*.28;if(!g){box(p,shingle[1],chimney,h+rise+.05,-.6,.26,.7,.26);box(p,CREAM,chimney,h+rise+.42,-.6,.34,.08,.34)}
   const window=(cx,cy,ww=.32,hh=.46)=>{
    (k.rand()<.62?row.lit:row.dark).push([cx,cy,.045,ww,hh]);edge(cx,cy,ww,hh);box(p,trim,cx,cy,.05,.025,hh,.02);box(p,trim,cx,cy+.02,.05,ww,.025,.02)
    if(shut)for(const s of [-1,1])box(p,shut,cx+s*(ww/2+.11),cy,.03,.13,hh+.06,.05)
-   if(bloom&&cy>1.7&&cy<h){box(p,C.wood,cx,cy-hh/2-.1,.1,ww+.12,.12,.14);for(let i=0;i<4;i++)ball(p,[0xf6776b,LEAF,0xffdc61,LEAF][i],cx+(i-1.5)*.1,cy-hh/2-.02+(i%2)*.02,.12,.07)}
+   // On the sill: nothing, flowers of one colour, something that trails, or two pots.
+   const sill=cy>1.7&&[0,1,2,0,0,0,3,0,1][sills++%9],y=cy-hh/2;if(!sill)return
+   box(p,[C.wood,C.navy,trim][sill-1],cx,sill>2?y-.05:y-.1,.1,ww+.12,sill>2?.04:.12,.14)
+   if(sill>2)for(const s of [-1,1]){cyl(p,0xc0623f,cx+s*.1,y+.02,.11,.065,.11,.045,8);ball(p,s>0?LEAF:0xf6776b,cx+s*.1,y+.12,.11,.08)}
+   else for(let i=0;i<5;i++)ball(p,sill>1?[LEAF,0x7fb04f][i%2]:i%2?LEAF:[0xf6776b,0xffdc61,CREAM][sills%3],cx+(i-2)*.09,y-.02-(sill>1&&i%3*.09),.13,.075)
   }
   for(let i=0;i<n;i++)window(x+(i-(n-1)/2)*w/(n+.25),2.06+(h>2.7?.1:0))
   if(g){const r=Math.min(.17,w*.12);row.lit.push([x,h+rise*.34,.045,r*1.5,r*1.7]);edge(x,h+rise*.34,r*1.5,r*1.7)}
   // Ground floor: a door, and a window or a shop beside it.
-  const d=x+door*(w/2-.36);box(p,trim,d,.66,.02,.56,1.32,.1);box(p,colour,d,.63,.06,.44,1.2,.06);row.lit.push([d,1.02,.095,.26,.22]);ball(p,C.gold,d+.14,.58,.11,.03);box(p,0xb9b2ae,d,.05,.12,.62,.1,.26);box(p,C.light,d,1.5,.12,.1,.14,.1);box(p,C.navy,d,1.59,.1,.14,.04,.16)
+  const d=x+door*(w/2-.36);box(p,trim,d,.72,.02,.56,1.44,.1);box(p,colour,d,.69,.06,.44,1.32,.06);row.lit.push([d,1.12,.095,.26,.24]);ball(p,C.gold,d+.14,.62,.11,.03);box(p,0xb9b2ae,d,.05,.12,.62,.1,.26);box(p,C.light,d,1.53,.12,.1,.12,.1);box(p,C.navy,d,1.61,.1,.14,.04,.16)
   const wide=w-.95;if(door){const cx=x-door*(w/2-.12-wide/2-.04);window(cx,.82,wide,.62)
    if(awning)for(let i=0;i<5;i++){const m=box(p,i%2?CREAM:awning,cx+(i-2)*(wide+.16)/5,1.36,.26,(wide+.16)/5,.04,.5);m.rotation.x=.55}}
   if(mark){const X=x+door*w*.3;rod(p,C.navy,[X,1.72,.05],[X,1.72,.62],.025);const s=group(p,X,1.44,.42,pi/2);disk(s,C.gold,0,0,0,.24,.06);for(const a of [0,pi]){const f=group(s,0,0,0,a);dimmed.push(art(f,0,0,.04,.42,.42,c=>{fill(c,'#fbf1d8');mark(c)},false,true).material)}}
  }
- const dimmed=[],loafSign=c=>sign(c,'loaf',50,50,62,ink,'#fbf1d8'),anchorSign=c=>sign(c,'anchor',50,50,62,ink,'#fbf1d8'),post=c=>{c.fillStyle=ink;c.fillRect(22,32,56,38);line(c,'#fbf1d8',4,22,33,50,55,78,33)}
+ let sills=0;const dimmed=[],loafSign=c=>sign(c,'loaf',50,50,62,ink,'#fbf1d8'),anchorSign=c=>sign(c,'anchor',50,50,62,ink,'#fbf1d8'),post=c=>{c.fillStyle=ink;c.fillRect(22,32,56,38);line(c,'#fbf1d8',4,22,33,50,55,78,33)}
  const [north,west,south,east]=rows
  house(north,-3.48,1.56,2.5,CORAL,slates,{door:-1})
  house(north,.73,1.62,2.72,C.teal,tiles,{g:1,n:2,door:1,colour:C.wood,awning:C.red,mark:loafSign})
@@ -359,6 +362,12 @@ export function build(k){
  house(east,.12,1.58,2.45,0x4a7aa0,tiles,{door:-1,colour:C.red,mark:anchorSign})
  house(east,1.66,1.42,2.85,CREAM,slates,{g:1,door:1,shut:C.red})
  house(east,2.92,1,2.5,CORAL,shingle,{g:1,n:1})
+ // A weather vane, seen from every side but never two at once. A tap sends it round.
+ for(const [p,x] of [[north.g,.73],[south.g,-1.68]]){
+  const g=can(group(p,x,3.62,-.4),'metal',0,'The weather vane is a sheep with a bell on. It says the wind is coming from the bakery.');g.rotation.x=-pi/2;g.userData.poke.step=2.2
+  rod(g,C.navy,[0,0,0],[0,0,.62],.022);rod(g,C.gold,[-.34,0,.44],[.3,0,.44],.02);cyl(g,C.gold,.36,0,.44,.1,.03,.1,3).rotation.z=-pi/2;box(g,C.gold,-.34,0,.44,.12,.03,.14)
+  ball(g,CREAM,0,0,.68,.19,.07,.13);ball(g,C.navy,.2,0,.76,.075,.05,.06);ball(g,C.gold,.2,0,.64,.035);for(const s of [-1,1])box(g,C.navy,s*.09,0,.54,.03,.03,.16)
+ }
  // Two gardens squeezed in between the houses.
  for(const [row,x,w] of [[west,1.28,1.2],[east,-1.24,1.12]]){
   const p=can(group(row.g,x),'leaf',.02,'Somebody has kept this watered for seven years.');box(p,0x9a94a0,0,.3,-.06,w,.6,.16);box(p,CREAM,0,.62,-.06,w+.02,.07,.22);box(p,LEAF,0,.2,-.5,w,.4,.7);cyl(p,C.wood,0,1.1,-.5,.09,1.7,.13,8)
@@ -379,9 +388,10 @@ export function build(k){
  const top=group(tower,0,-.36,0)
  box(top,C.navy,0,4.36,-.45,1.92,.14,1.2);box(top,C.gold,0,4.27,-.45,1.84,.05,1.12)
  for(const x of [-.62,.62])for(const z of [0,-.9])box(top,C.navy,x,4.66,z,.14,.5,.14);cyl(top,C.gold,0,4.68,-.45,.14,.36,.3,12);ball(top,C.navy,0,4.48,-.45,.07)
- box(top,C.gold,0,4.93,-.45,1.6,.07,1.2);const spire=cyl(top,SLATE,0,5.4,-.45,.04,.9,1.12,4);spire.rotation.y=pi/4;spire.scale.z=.8;ball(top,C.gold,0,5.85,-.45,.09);rod(top,C.gold,[0,5.8,-.45],[0,6.12,-.45],.025)
- // Every other rooftop has a weather vane. The tower has a great brass ear.
- const out=group(top,-.74,5.42,.02);out.quaternion.setFromUnitVectors(V(0,1,0),V(-.5,.3,.8).normalize());out.scale.setScalar(.62);horn(out);rod(top,C.gold,[-.62,4.9,-.42],[-.62,5.32,-.42],.09);rod(top,C.gold,[-.62,5.3,-.44],[-.5,5.22,-.36],.09)
+ box(top,C.gold,0,4.93,-.45,1.6,.07,1.2);const spire=group(top,0,5.4,-.45);spire.scale.z=.77;cyl(spire,SLATE,0,0,0,.04,.9,1.2,4).rotation.y=pi/4;ball(top,C.gold,0,5.85,-.45,.09);rod(top,C.gold,[0,5.8,-.45],[0,6.12,-.45],.025)
+ // The great brass ear stands clear of the roof. Its pipe goes in beside the bell.
+ const out=group(top,-1.25,5.3,.35);out.quaternion.setFromUnitVectors(V(0,1,0),V(-.5,.3,.8).normalize());out.scale.setScalar(.62);horn(out);ball(top,C.navy,-.87,5.08,-.26,.13)
+ mesh(top,new T.TubeGeometry(new T.CatmullRomCurve3([V(-.4,4.4,-.3),V(-.55,4.62,-.35),V(-.9,4.7,-.48),V(-.97,4.9,-.44),V(-.87,5.08,-.26)]),16,.085,8),C.gold,0,0,0)
  const clock=group(tower,0,3.09,.03);disk(clock,C.navy,0,0,.02,.8,.1);disk(clock,C.gold,0,0,.05,.74,.1);art(clock,0,0,.11,1.34,1.34,face(false),false,true)
  const frontHands=[pointer(clock,C.navy,.36,.06,.13),pointer(clock,C.navy,.54,.04,.15)]
  const gate=group(tower,-.88,0,.16,0,'to'+CLOCKWORKS);box(gate,C.navy,0,.76,0,.74,1.52,.08);disk(gate,C.navy,0,1.5,0,.37,.08);box(gate,0xb9b2ae,0,.05,.1,.86,.1,.34)
@@ -487,6 +497,8 @@ export function build(k){
  // The notice board.
  const board=group(square,-3.12,0,1.42,1.18,'bill');for(const x of [-.5,.5]){box(board,C.navy,x,.8,0,.09,1.6,.09);ball(board,C.gold,x,1.64,0,.065)}box(board,C.wood,0,1.08,0,1.16,.86,.07);box(board,C.navy,0,1.56,0,1.3,.07,.22);dimmed.push(art(board,0,1.08,.045,.7,.76,c=>{fill(c,'#f8ecd0');label(c,'TOWN MEETING',50,12,11,'#a2402c');line(c,'#a2402c',1,14,20,86,20);['1. The bridge.','2. The clock.','3. Any other','business.'].forEach((t,i)=>label(c,t,48,29+i*8.6,9,ink));for(let i=0;i<9;i++)line(c,'#8d929c',.8,9+(i*7)%5,65+i*3.7,70+(i*17)%22,65+i*3.7+(i%2?-.8:.6))}).material)
  ball(board,C.red,0,1.42,.06,.025)
+ // The back of it is where Nils puts his.
+ const back=art(board,.06,1.1,-.045,.56,.62,c=>{fill(c,'#fffaf0');['LOST','One key.','One hammer.','Nils'].forEach((t,i)=>label(c,t,50,20+i*21,i?14:22,i?ink:'#a2402c'))});back.rotation.set(0,pi,.05);dimmed.push(back.material)
 
  // Everyone. They stand about until there is something to sit down for.
  const guests={},guest=(name,g,before,after)=>{keep(g);g.name='sq'+name;guests[name]={g,before,after};return g}
@@ -602,7 +614,7 @@ export function build(k){
   if(!D.drum)turn=0
   const face=1.02-turn*pi/2;while(spin.rotation.y>face+pi)spin.rotation.y-=2*pi;while(spin.rotation.y<face-pi)spin.rotation.y+=2*pi
   spin.rotation.y=hand.down&&hand.by?face:ease(spin.rotation.y,face)
-  cabinet.name=D.drum?'keys':'highcabinet';sideParts.forEach((g,i)=>g.name=D.drum?'part/keys/tile'+keySides[i]:'');tags.keys.visible=!!D.drum;tags.highcabinet.visible=!D.drum
+  for(const g of [cabinet,jib,...links])g.name=D.drum?'keys':'highcabinet';sideParts.forEach((g,i)=>g.name=D.drum?'part/keys/tile'+keySides[i]:'');tags.keys.visible=!!D.drum;tags.highcabinet.visible=!D.drum
   turner.visible=focus==='keys'&&!D.keys
   const turned=P('keys')
   if(!D.keys&&keysWrong(turned)){
@@ -782,7 +794,7 @@ export function build(k){
    pendulum.rotation.z=.085*sin(t*2.4)
    // Before the drum is right the wheels only rock on one tooth. The town is stuck on the same minute.
    if(s.D.drum)clockwork-=step*.3;else clockwork=.05*Math.max(0,sin(t*2.4))**3
-   const f=t%2.7;drop.visible=f<.4;drop.position.y=1.2-4.6*f*f
+   const f=t%2.7;drop.visible=f<.64;drop.position.y=2.3-4.6*f*f
   },
   paint(ease,now,s){
    const dt=Math.min(.1,(now-last)/1000);last=now;now9=s;known=s.D
