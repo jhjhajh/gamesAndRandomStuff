@@ -154,15 +154,45 @@ test('a loaf goes where it is sent, and nowhere else',()=>{
     R.loaves.forEach((_,i)=>{
       const places=R.placesFor(a,i)
       assert.deepEqual([...new Set(R.reach(a,i).map(s=>R.slideTo(a,i,s)))].sort(),places)
+      // Pushed along the tray it has the same places to stop, and a tap on the part named there agrees.
+      assert.deepEqual(R.stops(a,i).map(([n,part])=>{assert.equal(R.slideTo(a,i,part-R.SQUARE),a[i]+n);return a[i]+n}),places)
       for(const to of places){const b=a.slice();b[i]=to;seen.add(b.join())}
     })
   }
   assert.equal(seen.size,132)
 })
 
+test('a letter can change its mind, its hole and its place with another',()=>{
+  const {sorting}=R.press,a=[-1,-1,-1,-1]
+  assert.equal(sorting(a,0,-1),0,'picked up');assert.equal(sorting(a,0,0),-1,'and put down')
+  assert.equal(sorting(a,1,0),1,'another one instead');assert.deepEqual(a,[-1,-1,-1,-1])
+  assert.equal(sorting(a,R.HOLE+3,-1),-1,'an empty hole has nothing to give')
+  assert.equal(sorting(a,R.HOLE+3,1),-1);assert.deepEqual(a,[-1,3,-1,-1])
+  assert.equal(sorting(a,R.HOLE+3,-1),1,'a full hole speaks for its letter')
+  assert.equal(sorting(a,R.HOLE+5,1),-1);assert.deepEqual(a,[-1,5,-1,-1])
+  assert.equal(sorting(a,R.HOLE+5,2),-1);assert.deepEqual(a,[-1,-1,5,-1],'one in, one out')
+  sorting(a,R.HOLE,0);assert.equal(sorting(a,2,0),-1);assert.deepEqual(a,[5,-1,0,-1],'two letters trade holes')
+})
+
+test('a letter in hand takes the stamps that are tapped and gives them back',()=>{
+  const {stamps}=R.press,a=R.fresh.stamps(),nils=R.LETTER+3
+  assert.equal(R.LETTER,12)
+  for(const want of [0,1,2,3,-1]){assert.equal(stamps(a,5,-1),-1);assert.equal(a[5],want)}
+  assert.equal(stamps(a,nils,-1),nils);assert.equal(stamps(a,5,nils),nils);assert.equal(a[5],3)
+  assert.equal(stamps(a,5,nils),nils);assert.equal(a[5],-1);assert.equal(stamps(a,nils,nils),-1)
+  assert.equal(stamps(a,R.LETTER,nils),R.LETTER,'another letter instead')
+})
+
+test('the numbers on the beams and the sails can be tapped and move no gear',()=>{
+  const a=R.fresh.gears()
+  for(let i=R.gears.length;i<=R.gears.length+R.beams.length;i++)for(const hand of [-1,2])assert.equal(R.press.gears(a,i,hand),hand)
+  assert.deepEqual(a,R.fresh.gears())
+})
+
 // ── Words ──
-const said=x=>typeof x==='function'?said(x({})):typeof x==='string'?[x]:Array.isArray(x)?x.flatMap(said):x&&typeof x==='object'?Object.values(x).flatMap(said):[]
-const spoken=()=>[F.rooms.map(r=>[r.name,r.part,r.locked,r.arrive]),F.chapters.map(c=>[c.name,c.title]),F.clues,F.stories,F.games,F.tips,F.actions,F.objectives,F.quests,F.lookFor,F.useful,F.prizes,F.names,F.scenes].flatMap(said)
+const stages=[0,1,2,3,4].map(n=>Object.fromEntries(F.ids.slice(0,n).map(k=>[k,true])))
+const said=x=>typeof x==='function'?stages.flatMap(D=>said(x(D))):typeof x==='string'?[x]:Array.isArray(x)?x.flatMap(said):x&&typeof x==='object'?Object.values(x).flatMap(said):[]
+const spoken=()=>[F.rooms.map(r=>[r.name,r.part,r.locked,r.arrive]),F.chapters.map(c=>[c.name,c.title]),F.clues,F.stories,F.games,F.tips,F.objectives,F.quests,F.lookFor,F.useful,F.prizes,F.names,F.scenes].flatMap(said)
 
 test('every puzzle has its words, and every hint has three steps',()=>{
   for(const id of F.ids){

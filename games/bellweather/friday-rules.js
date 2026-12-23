@@ -10,7 +10,7 @@ export const addressed=['The man who snores','The woman who is usually right','T
 // Nine holes in the grid order of the railway map, so a hole is an index into trainNames.
 export const homes=['Mill','Oak','Hill','Pier'].map(n=>trainNames.indexOf(n))
 export const sortingDone=a=>a.join()===homes.join()
-// Tap a letter to pick it up, then an empty hole. Letters are tiles 0 to 3, holes follow.
+// Tap a letter to pick it up, then a hole. Letters are tiles 0 to 3, holes follow.
 export const HOLE=4
 
 // ── Postage ────────────────────────────────────────────────────────
@@ -31,6 +31,8 @@ export function joined(stamps){
 }
 export const stamped=(a,who)=>{const s=held(a,who);return s.length===PIECE&&worth(a,who)===postage[who]&&joined(s)}
 export const stampsDone=a=>friends.every((_,who)=>stamped(a,who))
+// The letters themselves are parts too, after the last stamp.
+export const LETTER=sheet.length
 // Nobody, then each letter in turn, then nobody again.
 export const passOn=who=>who===friends.length-1?-1:who+1
 
@@ -98,18 +100,31 @@ export function slideTo(a,i,square){
 }
 // The squares a picked loaf can be sent to, for the marks on the tray.
 export const reach=(a,i)=>Array.from({length:SIDE*SIDE},(_,s)=>s).filter(s=>slideTo(a,i,s)>=0)
+// The same for a loaf that is pushed: [how many squares along, a part that sends it there].
+export const stops=(a,i)=>placesFor(a,i).map(to=>{const [r,c,l,across]=loaves[i],end=to>a[i]?to+l-1:to;return [to-a[i],SQUARE+(across?r*SIDE+end:end*SIDE+c)]})
 
 // ── One tap ────────────────────────────────────────────────────────
 // Changes `a` in place. Takes the part already in hand, or -1, and returns the part in hand afterwards.
 export const press={
  sorting(a,i,hand){
-  if(i<HOLE)return hand===i?-1:i
-  const inside=a.indexOf(i-HOLE)
-  if(hand>=0&&inside<0){a[hand]=i-HOLE;return -1}
-  return inside===hand?-1:inside                  // a full hole gives up its letter
+  if(i>=HOLE){
+   const inside=a.indexOf(i-HOLE)
+   if(inside<0){if(hand>=0)a[hand]=i-HOLE;return -1}
+   i=inside                                       // a full hole speaks for its letter
+  }
+  if(hand<0||a[hand]===a[i])return hand===i?-1:i
+  ;[a[hand],a[i]]=[a[i],a[hand]];return -1        // two letters trade places
  },
- stamps(a,i){a[i]=passOn(a[i]);return -1},
+ // A stamp passes to the next letter. With a letter in hand it goes to that one, or comes off it.
+ stamps(a,i,hand){
+  if(i>=LETTER)return hand===i?-1:i
+  const who=hand-LETTER
+  a[i]=hand<0?passOn(a[i]):a[i]===who?-1:who
+  return hand
+ },
+ // The beams and the sails are parts as well. They show what they are joined to and change nothing.
  gears(a,i,hand){
+  if(i>=gears.length)return hand
   if(hand<0)return i
   if(hand!==i)swapGears(a,hand,i)
   return -1
@@ -138,8 +153,8 @@ const gearTaps=()=>{const a=fresh.gears();return [[0,5],[1,2],[2,4],[3,4],[4,5]]
 const ovenTaps=()=>{
  const a=fresh.oven()
  return ovenMoves.flatMap(([i,to])=>{
-  const only=placesFor(a,i).length===1,[r,c,l,across]=loaves[i],end=to>a[i]?to+l-1:to
-  a[i]=to;return only?[i]:[i,SQUARE+(across?r*SIDE+end:end*SIDE+c)]
+  const ways=stops(a,i),[,square]=ways.find(([n])=>n===to-a[i])
+  a[i]=to;return ways.length<2?[i]:[i,square]
  })
 }
 // Only the tests use these. The mark below lets the build leave them out of the page.
