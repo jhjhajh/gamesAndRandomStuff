@@ -611,10 +611,9 @@ export function build(k){
 
  function paintWorks(ease,now,s,dt,since,P,hush){
   const {D,was,focus,look,az}=s
-  // The drum hides the door from the tower. So whoever has just come in by it walks round to where the others are.
   // A game that is opened again in here would start on top of the drum's plinth, too high up to get down from.
   // The room is put in order before Pip is in it, so this waits until that is done.
-  if(was!==came){came=was;s.again();queueMicrotask(()=>{const {at,floor}=k.pip;if(at.y>.5)k.pip.put(floor,.6,1.75);else if(at.x>.5&&at.z<-2)k.pip.walk(.6,1.75,null,.1)})}
+  const first=was!==came;if(first){came=was;s.again();queueMicrotask(()=>{if(k.pip.at.y>.5)k.pip.put(k.pip.floor,.6,1.75)})}
   loft.visible=cos(az)>-.02||sin(az)>-.02;haze.visible=wallW.parent.visible
   jib.visible=cabinet.visible=!['ear','tallyboard'].includes(focus)
   // The drum has just been set right, so it plays, and then it lets the cabinet down.
@@ -655,7 +654,8 @@ export function build(k){
    if(now>spring){turned.length=0;spring=0;sing(98,.3,0,.09);for(let i=0;i<4;i++)sing(420-i*40,.05,i*.03,.03)}
   }else spring=0
   keys.forEach((g,i)=>g.rotation.z=ease(g.rotation.z,turned.includes(i)?-pi/2:0));lamps.forEach((m,i)=>m.material=mat(i<turned.length?C.light:C.dim))
-  const o=D.keys?(hush?9:(now-opened)/1000):0;if(D.keys&&o<2)s.again()
+  // What is solid in here is settled right after the first of these. The doors of the cabinet open later, because they would shut off half the room.
+  const o=D.keys&&!first?(hush?9:(now-opened)/1000):0;if(D.keys&&o<2)s.again()
   sides.forEach((g,i)=>{const u=Math.max(0,Math.min(1,o*2.4-i*.6));g.rotation.x=1.95*u*u*(3-2*u)});leaf.visible=!!D.keys&&here;leaf.rotation.y=.75-spin.rotation.y;within.visible=o>.4
   // Four friends, who come and stand round it. Ask one of them twice, and the second time they talk about something else.
   people.forEach((g,i)=>{

@@ -212,6 +212,13 @@ test('the pins and the keys are worked by hand',async({page,baseURL},info)=>{
   await g.drag(...Array.from({length:7},(_,k)=>[cx+r*Math.sin(k*.45),cy-r*Math.cos(k*.45)]));expect(await g.now('keys')).toEqual([keySides[0]])
 })
 
+test('the open cabinet shuts nobody in',async({page,baseURL},info)=>{
+  await play(page,baseURL,info,save(WORKS,'lanterns'))
+  // From where a game is opened again, on foot to the door of the tower and to the stairs down to the square.
+  const short=await page.evaluate(()=>{const {at,foot,floor}=window.bellweather.pip;return [[1.7,-2.5],[-3.2,.7]].map(to=>floor.route([at.x,at.z],to,foot,.3).left)})
+  for(const left of short)expect(left).toBeLessThan(.5)
+})
+
 // What the button at Pip's feet offers at each stage: where Pip stands, what it says there, and what is said then. The last spot of each opens the puzzle.
 const offers={
   // Until the drum is right the cabinet hangs under the roof, and there is nothing to turn.
