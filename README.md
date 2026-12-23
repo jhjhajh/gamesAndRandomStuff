@@ -35,7 +35,7 @@ The scene carries the colour, so the interface is one paper surface, one ink and
 
 The top left shows where you are and what is next, with a brass dot for each solved puzzle. The top right holds the lamp, clue book, sound and menu. Turning and tools sit at the bottom.
 
-Each puzzle should need its clue. The unit tests check every answer against every other possible one, and that the railway cannot be guessed on a coin toss.
+Each puzzle should need its clue. Where a puzzle has only one answer, the unit tests try all the others. They also check that the railway cannot be guessed on a coin toss.
 
 ## Where things are
 
@@ -96,9 +96,9 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 
 Update snapshots on purpose with `npx playwright test --project=visual --update-snapshots`. CI runs them as an advisory step, since its Chromium can draw text slightly differently. `npm run shots` saves every puzzle close-up at both sizes to screenshots/ for a quick visual review. The build fails if the single-file game grows past its size budget in `games.json`. For six chapters that is 560 kB on disk, which a web server sends as about 400 kB.
 
-Use `MOTION=1 npm test` to exercise full motion, or `SOFTWARE=1 npm test` to test the non-WebGL fallback. Default runs request reduced motion. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
+Use `MOTION=1 npm test` to exercise full motion, `SOFTWARE=1 npm test` to test the non-WebGL fallback, or `BROWSER=webkit npm test` and `BROWSER=firefox npm test` for the engines of Safari and Firefox (run `npx playwright install --with-deps webkit firefox` once). Default runs request reduced motion. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
 
-The Game checks workflow builds the game once on pull requests and pushes to main, then runs the browser tests in twelve jobs side by side: both screens, with and without WebGL, each in three parts. One more job plays the stories with full motion. Run it manually with the live option to check the current public game too. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
+The Game checks workflow builds the game once on pull requests and pushes to main, then runs all browser tests side by side: on a laptop and a phone, on both without WebGL, on a phone in Safari's engine and on a laptop in Firefox. One more job plays the stories with full motion. Run it manually with the live option to check the current public game too. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
 
 ## Feature the games on a website
 

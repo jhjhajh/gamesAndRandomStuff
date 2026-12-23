@@ -32,8 +32,9 @@ jobs:
           name: portfolio-games
           path: dist/
 
-  # The same tests on both screens, with and without WebGL, each in three parts so nobody waits for one long run.
-  # They ask for reduced motion, so the stories are played once more with everything moving.
+  # Every test on both screens, with and without WebGL, on a phone in Safari's engine and in Firefox.
+  # Each run is in three parts, so nobody waits for one long job. They all ask for reduced motion,
+  # so the stories are played once more with everything moving.
   play:
     needs: build
     runs-on: ubuntu-latest
@@ -41,15 +42,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        size: [laptop, phone]
-        drawing: [webgl, software]
+        run:
+          - {name: laptop, size: laptop}
+          - {name: phone, size: phone}
+          - {name: laptop without WebGL, size: laptop, software: 1}
+          - {name: phone without WebGL, size: phone, software: 1}
+          - {name: phone in Safari, size: phone, browser: webkit}
+          - {name: laptop in Firefox, size: laptop, browser: firefox}
         part: [1, 2, 3]
         include:
-          - {size: laptop, drawing: motion, part: 1, tests: chapter1 prologue journey friday saturday spareday}
-    name: ${{ matrix.size }}, ${{ matrix.drawing }}, part ${{ matrix.part }}
+          - run: {name: full motion, size: laptop, motion: 1, tests: chapter1 prologue journey friday saturday spareday}
+            part: 1
+    name: ${{ matrix.run.name }}, part ${{ matrix.part }}
     env:
-      SOFTWARE: ${{ matrix.drawing == 'software' && '1' || '' }}
-      MOTION: ${{ matrix.drawing == 'motion' && '1' || '' }}
+      SOFTWARE: ${{ matrix.run.software }}
+      MOTION: ${{ matrix.run.motion }}
+      BROWSER: ${{ matrix.run.browser }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,16 +67,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.run.browser || 'chromium' }}
       - uses: actions/download-artifact@v4
         with:
           name: portfolio-games
           path: dist/
-      - run: npx playwright test --project=${{ matrix.size }} ${{ matrix.tests || format('--shard={0}/3', matrix.part) }}
+      - run: npx playwright test --project=${{ matrix.run.size }} ${{ matrix.run.tests || format('--shard={0}/3', matrix.part) }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: report-${{ matrix.size }}-${{ matrix.drawing }}-${{ matrix.part }}
+          name: report ${{ matrix.run.name }} ${{ matrix.part }}
           path: playwright-report/
           retention-days: 7
 
