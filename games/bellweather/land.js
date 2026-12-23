@@ -22,7 +22,8 @@ export const paths=[
  [2.2,-28,12.6,-27,15,-23,16.6,-21.5,22,-21.5,28,-23,31,-27,32],[2,-23,16.6,-14,14,-6,10.5,1,8.4],[2.4,1,8.4,8,9,15,8.4,24,8.2],
  [2,24,8.2,33,6,40,-2,43,-12,44,-20,41.5,-24],[1.5,-27,15,-35,12,-41,4,-45.5,-6.5],[1.3,-45.5,-6.5,-47.6,-11,-48.4,-16.5,-47.8,-22,-44,-25,-36,-25,-28,-25.6],
  [2,5,-24,1,-26.4,-4,-26.6,-14,-23,-22,-23.6,-27,-26.6],[1.8,1,-26,-1,-33,-5,-36,-8,-43,-6,-49,0,-54.6,5,-57,14,-55.6,26,-54.6],
- [1.5,5,-57,6,-63,1,-65,-5,-62,-14,-61,-20,-67,-19,-75,-11,-78,-4,-74,-6,-70],[1.4,8,9,9,16,12,23]
+ [1.5,5,-57,6,-63,1,-65,-5,-62,-14,-61,-20,-67,-19,-75,-11,-78,-4,-74,-6,-70],[1.4,8,9,9,16,12,23],
+ [1.5,-21.9,-23.8,-22.3,-25.6,-22.8,-27.2],[1.4,-27,-26.6,-26.6,-28,-26.4,-29.4],[2.1,-23.6,-28.6,-26.2,-29.6,-29,-29.1],[1.3,-23.5,-28.8,-22.8,-30.6,-22.9,-32.6,-23.4,-33.8] // the mill's yard
 ]
 
 export function land(k){
@@ -71,7 +72,7 @@ export function land(k){
  top.fillStyle='#0f0';for(const p of k.paved||[]){round(top,p);top.fill()}
  // Nothing grows where something is built.
  top.strokeStyle=top.fillStyle='#00f';top.lineWidth=2.6;top.beginPath();for(const {p} of rails)top.lineTo(p.x,p.z);top.closePath();top.stroke()
- for(const [x,z,w,d] of pads)if(x!==-28&&x!==-27)top.fillRect(x-w,z-d,2*w,2*d)
+ for(const [x,z,w,d] of pads)if(x!==-28)top.fillRect(x-w,z-d,2*w,2*d)
  const red=blur(dots(top,FINE,0),FINE,3),green=blur(dots(top,FINE,1),FINE,1),built=dots(top,FINE,2),cover=new Uint8Array(FINE*FINE*4)
  const free=(x,z)=>{const i=floor((x-X0)*8),j=floor((z-Z0)*8),n=j*FINE+i;return i>=0&&j>=0&&i<FINE&&j<FINE&&red[n]<.1&&green[n]<.1&&!built[n]}
  const dim=new Float32Array(N*N)   // how much of the sky is hidden
