@@ -184,6 +184,8 @@ test('Chapter VI, from the empty square to the last page',async({page,baseURL},i
 
 test('the pins and the keys are worked by hand',async({page,baseURL},info)=>{
   const g=await play(page,baseURL,info,save(WORKS,'drum'))
+  // The drum stands where a game that is opened again puts Pip. Nobody could get down from the top of its plinth.
+  expect(await page.evaluate(()=>window.bellweather.pip.at.y),'Pip starts on the floor').toBeLessThan(.3)
   // Each pin slides in its own column. A finger that strays sideways does not matter.
   await g.start('Chime drum','drum')
   for(const [c,row] of drumAnswer.entries()){

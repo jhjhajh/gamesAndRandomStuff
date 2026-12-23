@@ -320,6 +320,8 @@ export function build(k){
  const {windows:glaze,roof,pane,glass:panes,strew,shapes}=k.world.town,before=panes.length,dimmed=[]
  // Anything that answers a tap without having to move costs nothing extra to draw.
  const answers=(g,sound,words)=>{g.userData.poke={sound,turn:0,words};return g}
+ // What nobody should climb is solid as a whole: an outline, and when it is there.
+ const fence=(g,list,when)=>k.world.floor.solid(list.map(([x,z])=>{const p=g.localToWorld(new T.Vector3(x,0,z));return [p.x,p.z]}),1.7,2.9,when,true)
  // A warmer stone runs from post to post, wherever a string could go.
  for(let i=-4;i<5;i++)for(let j=-4;j<5;j++)if(!(i%4&&j%4))box(square,i+j&1?0xc79a78:0xbd8f6e,i*.7,.005,j*.7,.675,.05,.675)
  // The houses stand in three rows, and the fourth side is open to the lane. Each one has a back and a roof, because Pip can walk round it.
@@ -358,7 +360,10 @@ export function build(k){
  strew(shapes.oak,[[-6.1,1.7,.2,.4,.72],[-6.3,1.7,8.3,2,.8],[8.6,1.6,6.5,4,.78]])
  strew(shapes.bush,[[-5.5,1.7,7.2,1,.6],[-7.2,1.7,7.3,3,.7],[5.15,1.7,7,2,.5],[7.25,1.7,7,5,.6],[8,1.7,1.4,1,.6],[-8,1.7,.1,2,.7]])
  // Two benches, and the washing in the alley between the houses in the east.
- for(const [x,z,a] of [[-4.42,-1.79,pi/2],[6.2,5.1,0]]){const g=answers(group(square,x,0,z,a),'wood','It says wet paint. It has said so for seven years.')
+ // Pip sits at one end of the first, because the cat comes to lie on the other half of it.
+ // Both have a house behind them, so whoever sits there is seen from in front.
+ for(const [x,z,a,end,front] of [[-4.42,-1.79,pi/2,.42,-.4],[6.2,5.1,0,0,.4]]){const g=answers(group(square,x,0,z,a),'wood','It says wet paint. It has said so for seven years.'),p=g.localToWorld(new T.Vector3(end,.455,.03))
+  Object.assign(g.userData.poke,{name:'Bench',close:1.6,front,sit:()=>[p.x,p.y,p.z,a,-.06]});fence(g,[[-.75,-.2],[.75,-.2],[.75,.2],[-.75,.2]])
   for(const s of [-1,1]){box(g,C.navy,s*.6,.21,0,.07,.42,.42);box(g,C.navy,s*.6,.68,-.2,.07,.56,.07);box(g,C.teal,0,.43,s*.1,1.5,.05,.18);box(g,C.teal,0,.73+s*.12,-.16,1.5,.15,.04)}}
  const washing=can(group(square,6,2.95,-1.775,-pi/2),'cloth',.03,'It has been nearly dry for seven years.');rod(washing,CREAM,[-.93,0,0],[.93,0,0],.012)
  for(const [x,w,h,c] of [[-.62,.4,.62,C.red],[-.2,.3,.5,CREAM],[.15,.13,.36,C.teal],[.34,.13,.36,C.teal],[.68,.36,.56,0xdda550]])box(washing,c,x,-h/2,0,w,h,.025)
@@ -517,7 +522,7 @@ export function build(k){
  const [plume,earned]=[finch,bird].map(g=>g.children.find(o=>o.userData.mend==='feather'));if(plume)keep(plume)
  // Pip has to walk round them while they are on their feet. After that the chairs are in the way. A chair is a step up to the
  // table, and the table is a step up to the bread, so all of that is one wall as well, and so is the cart.
- const fence=(g,list,when)=>k.world.floor.solid(list.map(([x,z])=>{const p=g.localToWorld(new T.Vector3(x,0,z));return [p.x,p.z]}),1.7,2.9,when,true),fed=()=>yard.visible
+ const fed=()=>yard.visible
  for(const {g,before:[x,z]} of Object.values(guests))fence(square,count(6,i=>[x+.24*sin(i*pi/3),z+.24*cos(i*pi/3)]),()=>g.visible&&!known.calendar)
  fence(yard,[[-2.45,-.3],[-2.45,.3],[-1.5,1.2],[1.4,1.05],[2.4,.25],[2.4,-.25],[1.4,-1.05],[-.65,-1.05]],fed);fence(cart,[[.6,-.42],[.6,.42],[-1.05,.3],[-1.05,-.3]],fed)
  const bag=can(group(yard,2.2,0,1.2,-.3),'cloth',.02,D=>D.calendar?'Ines has undone the straps.':'Ines has not unpacked. She has not said she won’t.');box(bag,0x9a6a3c,0,.27,0,.56,.46,.24);for(const x of [-.16,.16])box(bag,C.dark,x,.27,0,.05,.48,.26);box(bag,C.gold,0,.52,0,.2,.05,.04)
@@ -599,9 +604,10 @@ export function build(k){
  let came   // the visit to the clockworks that Pip has walked in for
 
  function paintWorks(ease,now,s,dt,since,P,hush){
-  const {D,was,focus,look,az}=s,{x,z}=k.pip.at
+  const {D,was,focus,look,az}=s,{at}=k.pip
   // The drum hides the door from the tower. So whoever has just come in by it walks round to where the others are.
-  if(was!==came){came=was;if(x>.5&&z<-2)k.pip.walk(.6,1.75,null,.1)}
+  // A game that is opened again in here would start on top of the drum's plinth, too high up to get down from.
+  if(was!==came){came=was;if(at.y>.5)k.pip.put(k.pip.floor,.6,1.75);else if(at.x>.5&&at.z<-2)k.pip.walk(.6,1.75,null,.1)}
   loft.visible=cos(az)>-.02||sin(az)>-.02;haze.visible=wallW.parent.visible
   jib.visible=cabinet.visible=!['ear','tallyboard'].includes(focus)
   // The drum has just been set right, so it plays, and then it lets the cabinet down.
