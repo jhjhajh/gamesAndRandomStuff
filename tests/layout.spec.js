@@ -83,6 +83,25 @@ test('new machines fit a small phone',async({page,baseURL},info)=>{
   }
 })
 
+test('every later puzzle leaves room for its paper and buttons',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','this test sets its own sizes')
+  const g=driver(page,info),{J}=await import('../games/bellweather/chapters.js')
+  const early=[...chapterOne,'register','dial'],seen=Object.fromEntries(J.rooms.map((_,i)=>[i+9,true]))
+  await page.goto(baseURL)
+  for(const [n,id] of J.ids.entries()){
+    // With every clue read, the paper is as long as it ever gets.
+    const notes=Object.fromEntries((J.links[id]||[]).map(c=>[c,true])),done=Object.fromEntries([...early,...J.ids.slice(0,n)].map(k=>[k,true]))
+    await page.setViewportSize({width:1440,height:900})
+    await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({room:J.locations[id],done,notes,seen,pieces:{},items:[],physical:true,v8:true,linked:true,fitted:{},started:true,turned:true,dusk:true}))
+    await page.reload();await g.idle()
+    await g.open(J.names[id]);expect((await g.where()).view).toBe(id)
+    for(const [width,height] of [[1440,900],[1000,477],[844,390],[820,1180],[390,844],[360,640]]){
+      await page.setViewportSize({width,height});await g.idle()
+      expect(await problems(page),id+` at ${width}×${height}`).toEqual([])
+    }
+  }
+})
+
 test('no accessibility violations in the room, a puzzle and every panel',async({page,baseURL},info)=>{
   const g=driver(page,info)
   await seed(page,{room:1,done:{mail:true,enter:true},items:['Reel']})

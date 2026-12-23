@@ -1,10 +1,13 @@
 import {test,expect,seed,chapterOne} from './helpers.js'
+import {J} from '../games/bellweather/chapters.js'
 
 // Random play: taps, drags, keys and buttons from a fixed seed, so a failure
 // replays exactly. The fixture fails on any uncaught error; here we also check
 // that the save stays well formed and loads again after every burst.
 const SEED=Number(process.env.MONKEY_SEED||20261220),STEPS=Number(process.env.MONKEY_STEPS||150)
 const avoid=/Start again|Reset|Erase/i
+// A game that has got as far as one of the later puzzles, standing in its room.
+const upTo=id=>({room:J.locations[id],done:Object.fromEntries([...chapterOne,'register','dial',...J.ids.slice(0,J.ids.indexOf(id))].map(k=>[k,true])),dusk:true})
 // A smaller canvas keeps each frame cheap, so many steps fit in the time.
 test.use({viewport:{width:1024,height:640}})
 
@@ -12,8 +15,8 @@ for(const [name,state] of [
   ['new game',{room:0,done:{}}],
   ['late game',{room:7,done:Object.fromEntries(chapterOne.slice(0,9).map(k=>[k,true])),dusk:true,items:['Prism']}],
   ['tower',{room:8,done:Object.fromEntries(chapterOne.map(k=>[k,true])),dusk:true}],
-  ['carriage',{room:10,done:Object.fromEntries([...chapterOne,'register','dial','ticket'].map(k=>[k,true])),dusk:true}],
-  ['bridge',{room:12,done:Object.fromEntries([...chapterOne,'register','dial','ticket','seats','lamp','levers'].map(k=>[k,true])),dusk:true}],
+  ['carriage',upTo('seats')],['bridge',upTo('weights')],['post office',upTo('sorting')],['mill',upTo('gears')],
+  ['harbour',upTo('buoys')],['star dome',upTo('stars')],['clockworks',upTo('drum')],['square',upTo('lanterns')],
 ]){
   test('random play keeps the game sound · '+name,async({page,baseURL},info)=>{
     test.skip(info.project.name!=='laptop','one viewport is enough for random play')

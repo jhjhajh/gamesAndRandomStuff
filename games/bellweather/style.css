@@ -108,7 +108,7 @@ body:is(.dusk,.storm,.evening,.night) header h1,body:is(.dusk,.storm,.evening,.n
  pointer-events:auto;margin-top:12px;display:flex;align-items:center;gap:12px;
  padding:9px 16px 9px 12px;border-radius:var(--r);text-align:left;max-width:100%;
 }
-#tracker .pips{display:grid;grid-template-columns:repeat(3,6px);gap:3px}
+#tracker .pips{display:flex;flex-wrap:wrap;flex:none;gap:3px;max-width:42px}
 #tracker .pips i{width:6px;height:6px;border-radius:50%;background:var(--line)}
 #tracker .pips i.on{background:var(--brass)}
 #tracker .next{display:grid;line-height:1.25;min-width:0}

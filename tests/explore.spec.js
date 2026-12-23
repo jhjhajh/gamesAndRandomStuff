@@ -5,8 +5,6 @@ import {J,FIRST} from '../games/bellweather/chapters.js'
 // sight answers a tap from wherever the player stands, and no walk is one way.
 const order=[...chapterOne,'register','dial',...J.ids]
 const before=id=>Object.fromEntries(order.slice(0,order.indexOf(id)).map(k=>[k,true]))
-// Rooms from here on are still placeholders.
-const BUILT=13,playable=order.filter(k=>!(J.locations[k]>=BUILT))
 const everySeen=Object.fromEntries(J.rooms.map((_,i)=>[i+FIRST,true]))
 const markers='#destinations button:not([hidden])'
 const showing=page=>page.locator(markers).evaluateAll(all=>all.filter(e=>getComputedStyle(e).opacity!=='0'&&getComputedStyle(e).pointerEvents!=='none').length)
@@ -52,7 +50,7 @@ const last={0:'mail',1:'photos',2:'train',3:'pipes',4:'light',5:'music',6:'film'
 for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['the railway',[9,10,11,12]],['the town',[13,14,15,16,17,18]]])test('one look leads to the next without stepping back · '+part,async({page,baseURL},info)=>{
   const g=driver(page,info)
   await page.goto(baseURL)
-  for(const room of rooms.filter(r=>r<BUILT)){
+  for(const room of rooms){
     const goal=last[room]||J.ids.find(k=>J.locations[k]===room)
     const done={...before(goal),...(room?{enter:true}:{})}
     await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({room,done,pieces:{},items:[],notes:{},physical:true,v8:true,linked:true,fitted:{},started:true,turned:true,dusk:true,seen:everySeen}))
@@ -85,7 +83,7 @@ test('every place a puzzle needs can be walked to at every stage',async({page,ba
   await page.goto(baseURL);await g.idle()
   const facts={places:{mail:0,photos:1,pipes:3,music:5,train:2,light:4,drawers:4,film:6,final:7,register:8,dial:8,...J.locations},
     clues:{mail:[0],photos:[2],pipes:[1,3],music:[3],train:[5],drawers:[4],film:[6,4],register:[8],dial:[8],...Object.fromEntries(J.ids.map(k=>[k,(J.links[k]||[]).map(c=>J.foundAt[c]).filter(n=>n!==undefined)]))}}
-  for(const goal of playable.filter(k=>k!=='enter')){
+  for(const goal of order.filter(k=>k!=='enter')){
     const done={...before(goal),...(goal==='mail'?{}:{enter:true})}
     const roads=await page.evaluate(d=>window.bellweather.roads(d),done)
     const reach=from=>{const seen=new Set([from]);for(const r of seen)for(const to of roads[r]?.stands||[])seen.add(to);return seen}

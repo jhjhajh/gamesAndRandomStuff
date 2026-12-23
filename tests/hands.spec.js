@@ -171,9 +171,9 @@ test('every room fits the window',async({page,baseURL},info)=>{
   const g=driver(page,info),seen=Object.fromEntries(J.rooms.map((_,i)=>[i+9,true]))
   // How far the room reaches past each side, once the camera has settled after a resize.
   const outside=()=>page.evaluate(()=>{const [l,t,r,b]=window.bellweather.frame();return Object.entries({left:-l,top:-t,right:r-innerWidth,bottom:b-innerHeight}).filter(([,over])=>over>1).map(([side,over])=>side+' '+Math.round(over)).join(', ')})
-  await seed(page,{room:0,done:before('name'),dusk:true,seen})
+  await seed(page,{room:0,done:before(J.ids.at(-1)),dusk:true,seen})
   await page.goto(baseURL);await g.idle()
-  for(let room=0;room<=12;room++){
+  for(let room=0;room<J.rooms.length+9;room++){
     await page.evaluate(r=>{const s=JSON.parse(localStorage.getItem('bellweather-1'));localStorage.setItem('bellweather-1',JSON.stringify({...s,room:r}))},room)
     await page.reload();await g.idle()
     for(let turn=0;turn<2;turn++){
