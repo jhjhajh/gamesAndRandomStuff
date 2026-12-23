@@ -343,6 +343,7 @@ function redraw(now){
   veiled=near?away*.62:walk?pip.near*.35:0
   world.common.hole=arrival?[0,0,0,0]:[x*k,canvas.height-y*k,near?veiled:pip.near-.9+.55*pip.tight,(near?Math.hypot(w,h)*2:h*(.21+pip.tight*1.4))*k]
  }else{
+  if(comingIn&&foot){comingIn=false;comeOut()}
   const key=[state.room,view,focus?.id,left.visible,right.visible,!!D.music,pal.visible&&Math.min(1,(now-landed)/520),pip.at.toArray().map(v=>v.toFixed(2)),pip.figure.visible].join('/')
   if(lastShadow!==key){sun.shades[0].stale=true;lastShadow=key}
  }
@@ -570,7 +571,7 @@ const acts=id=>!!id&&(!!targets[real(id)]||leads(id)!==undefined)
 // The part, or the thing, that belongs to the close-up already open.
 const own=id=>partKey.test(id)||real(id)===(view||focus?.id)
 // The solid thing that can be seen at a point. The invisible boxes round small things do not count.
-const contact=(x,y)=>ahead(x,y).find(({object:o})=>(o.userData.baked||!(o.layers.mask&2))&&!o.material.transparent),sight=(x,y)=>contact(x,y)?.object
+const firm=({object:o})=>(o.userData.baked||!(o.layers.mask&2))&&!o.material.transparent,contact=(x,y)=>ahead(x,y).find(firm),sight=(x,y)=>contact(x,y)?.object
 const aids=id=>!!links[view]?.includes(id)&&id in clues&&!games[id]
 const bulk=o=>o.userData.bulk??=new T.Box3().setFromObject(o).getSize(new V).length()
 // What a tap means: the thing under it, or else the nearest one within a finger's width.
@@ -2134,6 +2135,7 @@ const cameBy=(from,i)=>{
 // Pip comes in by the door that leads back to where they were. After a cut in the story it is the usual spot.
 function arrived(from){
  const i=state.room,f=floorIn(i),stop=world.stops[i],alights=i===9&&from===10
+ comingIn=!wild(i)
  if(wild(i)&&i===from&&pip.floor===f&&world.room(pip.at.x,pip.at.z,i)===i)return
  const spot=!pip.floor&&wild(i)&&state.at,saved=spot&&f.stand(...f.nearest(spot[0],spot[1],spot[3]))!==null&&spot,back=i!==from&&(cameBy(from,i)||wild(from)&&!wild(i)&&doors.find(d=>inSight(d)&&wild(doorTo(d)??-1)))
  if(saved)pip.put(f,...saved)
@@ -2144,6 +2146,23 @@ function arrived(from){
  else if(stop)pip.put(f,...stop)
  else pip.put(f,1,1,Math.atan2(-1,-1),.5)
  pip.behind(alights?-.75:wild(i)&&!saved&&back?.way?back.view??(i&&i!==9?.5:-.6):pi);if(wild(i)){pip.pitch=.3;pip.step(.001,performance.now(),pip.az,true,true);district(pip.at.x,pip.at.z);remember()}
+}
+// Some doors open behind a cupboard or a table. Whoever comes in there walks on to the nearest place where they can be seen.
+let comingIn=false
+const peek=new T.Raycaster;peek.layers.enable(1)
+// Whether nothing hides Pip there, from the coat's hem to the hair, on the left and on the right.
+const inView=(x,z,y,room=1)=>{
+ const tilt=portrait()?.7:.51,eye=middle().addScaledVector(new V(sin(angle)*cos(tilt),sin(tilt),cos(angle)*cos(tilt)),30)
+ return [[-.2,.2],[.2,.2],[-.14,1.1],[.14,1.1]].every(([side,up])=>{side*=room;peek.from.set(x+side*cos(angle),y+up,z-side*sin(angle));peek.way.copy(eye).sub(peek.from).normalize();return !peek.intersectObjects(things()).some(firm)})
+}
+function comeOut(){
+ const {at,floor}=pip
+ if(!inView(at.x,at.z,at.y))for(let r=.3;r<3.6;r+=.3)for(let i=0;i<16;i++){
+  const x=at.x+r*sin(i*pi/8),z=at.z+r*cos(i*pi/8),y=floor.stand(x,z,at.y)
+  // What counts is where the walk really ends.
+  const end=y!==null&&inView(x,z,y)&&floor.route([at.x,at.z],[x,z],pip.foot,.1).path.at(-1)
+  if(end&&inView(...end)&&inView(...end,1.5)){pip.walk(end[0],end[1],null,.05);dirty=true;return}
+ }
 }
 // Where Pip stands is part of the save.
 function remember(){const {x,y,z}=pip.at;state.at=[x,z,pip.yaw,y].map(v=>+v.toFixed(2))}
@@ -2601,6 +2620,8 @@ cyl(cabby,0x9a8f80,0,.02,0,.17,.3,.2,12);ball(cabby,0xe9b48c,0,.3,.05,.19,.21,.1
 for(const j of [-1,1])ball(cabby,navy,j*.07,.34,.225,.022)
 cyl(cabby,dark,0,.46,.05,.22,.12,.195,14);box(cabby,dark,0,.42,.26,.22,.03,.12)
 rod(waver,0x9a8f80,[0,-.05,0],[.16,.26,.06],.06);ball(waver,0xe9b48c,.18,.31,.07,.075)
+// The sun stands behind the engine, so he gets a little light of his own.
+cabby.traverse(o=>{if(o.isMesh){const c=o.material.color.getHex();o.material=new T.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.42})}})
 // A new game opens with the train. Its clock starts on the first drawn frame, so slow devices still see the whole ride.
 arrival=!state.started&&!state.done.mail&&!reduce
 function arrive(){
@@ -2940,6 +2961,8 @@ if(window.__BW_TEST__)window.bellweather={
  film:name=>({wake:townWakes,arrive:trainArrives,ride:toTheBridge,cross:crossing})[name](),
  // Straight to a room the player could walk to by now. False if its door is still shut.
  visit:i=>!locked(i)&&(go(i),true),
+ // Which rooms with a roof can be walked into, by way of which place, and whether Pip can be seen there.
+ doors:()=>rooms.flatMap((_,i)=>barred(i)?[]:[...new Set(exits(i))].filter(j=>j!==undefined&&!wild(j)&&!barred(j)).map(j=>[i,j])),plain:()=>inView(...['x','z','y'].map(v=>pip.figure.position[v])),
  locate:screenPoint,
  // The same for something known by its name, and what a tap at a point would mean.
  find:name=>{

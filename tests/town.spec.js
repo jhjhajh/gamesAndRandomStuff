@@ -93,6 +93,17 @@ test('every walk through the town comes to an end',async({page,baseURL},info)=>{
   }
 })
 
+test('whoever comes into a room can be seen',async({page,baseURL},info)=>{
+  const g=driver(page,info),done=Object.fromEntries([...chapterOne,'register','dial',...J.ids].map(id=>[id,true]))
+  await seed(page,{room:1,done});await page.goto(baseURL);await g.idle()
+  const ways=await page.evaluate(()=>window.bellweather.doors()),hidden=[];expect(ways.length).toBeGreaterThan(20)
+  for(const [from,to] of ways){
+    await page.evaluate(([a,b])=>{window.bellweather.visit(a);window.bellweather.visit(b)},[from,to]);await g.idle()
+    if(!await page.evaluate(()=>window.bellweather.plain()))hidden.push(from+' to '+to)
+  }
+  expect(hidden).toEqual([])
+})
+
 test('without WebGL 2 the page says so',async({page,baseURL})=>{
   await page.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...rest){return kind==='webgl2'?null:get.call(this,kind,...rest)}})
   await page.goto(baseURL)

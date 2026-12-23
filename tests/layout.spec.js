@@ -66,7 +66,7 @@ test('signs and pins keep clear of the title, the buttons and each other',async(
       await page.evaluate(i=>window.bellweather.visit(i),room)
       for(let side=0;side<4;side++){
         await g.idle();expect(await problems(page),['room',room,'side',side,'at',width].join(' ')).toEqual([])
-        await page.keyboard.press('ArrowRight')
+        await page.keyboard.press('e')
       }
     }
   }

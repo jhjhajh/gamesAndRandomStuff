@@ -51,7 +51,7 @@ test('the older of two tabs never writes over the newer game',async({page,baseUR
   expect((await stored(newer)).done.photos).toBe(true)
   // The first tab turns its room, which it would like to save.
   await page.bringToFront()
-  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('e')
   await driver(page,info).idle()
   expect((await stored(page)).done.photos).toBe(true)
   // Touching it brings it up to date.
