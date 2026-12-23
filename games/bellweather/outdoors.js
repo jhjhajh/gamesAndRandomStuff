@@ -47,7 +47,7 @@ const moods={
 }
 
 export function outdoors(k){
- const {T,scene,renderer,group,hemi,sun}=k,wilds=group(scene),kit={...k,scene:wilds};wilds.name='town'
+ const {T,scene,renderer,group,hemi,sun}=k,wilds=group(scene),kit={...k,scene:wilds}
  const l=land({...kit,paved:[[-7,-4,-2,-6,7,-4,8,4,8,9,2,11,-7,9.4]]}),{ground,common,tone}=l
  for(const c of covered)l.shade(...c)
  // The station and the bridge bring their own piece of the line.
