@@ -17,11 +17,11 @@ test('the game can be finished in any order',async({page,baseURL},info)=>{
   await page.goto(baseURL);await g.idle()
 
   const shown=async name=>{for(let side=0;side<4;side++){if(await page.evaluate(n=>window.bellweather.find(n),name))return true;await g.press('Rotate right')}return false}
-  // Walks up to one puzzle and works it. False when the game says not yet.
+  // Walks up to one puzzle and works it, with the last story read. False when the game says not yet.
   const works=async id=>{
     const [name,room,taps]=puzzles[id]
     await g.idle()
-    await page.evaluate(n=>{const s=JSON.parse(localStorage.getItem('bellweather-1'));localStorage.setItem('bellweather-1',JSON.stringify({...s,room:n}))},room)
+    await page.evaluate(n=>{const s=JSON.parse(localStorage.getItem('bellweather-1'));localStorage.setItem('bellweather-1',JSON.stringify({...s,room:n,telling:''}))},room)
     await page.reload();await g.idle()
     if((await g.save()).room!==room||!await shown(name))return false
     await g.press(name)

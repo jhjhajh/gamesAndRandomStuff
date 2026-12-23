@@ -445,7 +445,10 @@ function panel(title,body,buttons,rows=[],kind=''){
  dlg.showModal();dlg.scrollTop=0;settleIn(dlg);lay()
 }
 // A second tap in the same spot was meant for the button that was there before, so new ones wait a moment.
-function settleIn(box){box.dataset.new='';clearTimeout(box.wait);box.wait=setTimeout(()=>delete box.dataset.new,400)}
+function settleIn(box){
+ const mine=box.turn={},after=n=>requestAnimationFrame(()=>n?after(n-1):setTimeout(()=>{if(box.turn===mine)delete box.dataset.new},400))
+ box.dataset.new='';after(1)
+}
 // A story counts as told once its last page is put away. Until then `state.telling` brings it back after a reload.
 const told=()=>{if(state.telling){state.telling='';save()}}
 dlg.addEventListener('close',()=>{lay();if(!dlg.open&&dlg.className==='tale')told()})

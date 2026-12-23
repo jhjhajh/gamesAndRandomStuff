@@ -7,10 +7,10 @@ const done=(...ids)=>Object.fromEntries(ids.map(k=>[k,true]))
 const upTo=id=>done(...story.slice(0,story.indexOf(id)))
 const solve=async(g,id)=>{const [name,,taps]=puzzles[id];await g.press(name);await g.hit(...taps)}
 const stored=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('bellweather-1')))
-// Two taps in one place, as fast as a finger makes them.
+// Two taps in one place, as fast as a finger makes them, once the page is ready for the first.
 const twice=async(g,page,name)=>{
   const {x,y,width,height}=await page.getByRole('dialog').getByRole('button',{name}).boundingBox(),at=[x+width/2,y+height/2]
-  await page.evaluate(()=>new Promise(r=>setTimeout(r,400)))
+  await page.waitForFunction(()=>!document.querySelector('[data-new]'))
   if(g.mobile){await page.touchscreen.tap(...at);await page.touchscreen.tap(...at)}else await page.mouse.dblclick(...at)
   await g.idle()
 }
