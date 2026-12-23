@@ -360,10 +360,10 @@ export function build(k){
  strew(shapes.oak,[[-6.1,1.7,.2,.4,.72],[-6.3,1.7,8.3,2,.8],[8.6,1.6,6.5,4,.78]])
  strew(shapes.bush,[[-5.5,1.7,7.2,1,.6],[-7.2,1.7,7.3,3,.7],[5.15,1.7,7,2,.5],[7.25,1.7,7,5,.6],[8,1.7,1.4,1,.6],[-8,1.7,.1,2,.7]])
  // Two benches, and the washing in the alley between the houses in the east.
- // Pip sits at one end of the first, because the cat comes to lie on the other half of it.
+ // There is room for two: for Pip and Mica, and later on the first one for Pip and the cat.
  // Both have a house behind them, so whoever sits there is seen from in front.
- for(const [x,z,a,end,front] of [[-4.42,-1.79,pi/2,.42,-.4],[6.2,5.1,0,0,.4]]){const g=answers(group(square,x,0,z,a),'wood','It says wet paint. It has said so for seven years.'),p=g.localToWorld(new T.Vector3(end,.455,.03))
-  Object.assign(g.userData.poke,{name:'Bench',close:1.6,front,sit:()=>[p.x,p.y,p.z,a,-.06]});fence(g,[[-.75,-.2],[.75,-.2],[.75,.2],[-.75,.2]])
+ for(const [x,z,a,end,front,room] of [[-4.42,-1.79,pi/2,.42,-.4,-.74],[6.2,5.1,0,-.35,.4,.72]]){const g=answers(group(square,x,0,z,a),'wood','It says wet paint. It has said so for seven years.'),p=g.localToWorld(new T.Vector3(end,.455,.03))
+  Object.assign(g.userData.poke,{name:'Bench',close:1.6,front,sit:()=>[p.x,p.y,p.z,a,-.06,room]});fence(g,[[-.75,-.2],[.75,-.2],[.75,.2],[-.75,.2]])
   for(const s of [-1,1]){box(g,C.navy,s*.6,.21,0,.07,.42,.42);box(g,C.navy,s*.6,.68,-.2,.07,.56,.07);box(g,C.teal,0,.43,s*.1,1.5,.05,.18);box(g,C.teal,0,.73+s*.12,-.16,1.5,.15,.04)}}
  const washing=can(group(square,6,2.95,-1.775,-pi/2),'cloth',.03,'It has been nearly dry for seven years.');rod(washing,CREAM,[-.93,0,0],[.93,0,0],.012)
  for(const [x,w,h,c] of [[-.62,.4,.62,C.red],[-.2,.3,.5,CREAM],[.15,.13,.36,C.teal],[.34,.13,.36,C.teal],[.68,.36,.56,0xdda550]])box(washing,c,x,-h/2,0,w,h,.025)
@@ -604,10 +604,11 @@ export function build(k){
  let came   // the visit to the clockworks that Pip has walked in for
 
  function paintWorks(ease,now,s,dt,since,P,hush){
-  const {D,was,focus,look,az}=s,{at}=k.pip
+  const {D,was,focus,look,az}=s
   // The drum hides the door from the tower. So whoever has just come in by it walks round to where the others are.
   // A game that is opened again in here would start on top of the drum's plinth, too high up to get down from.
-  if(was!==came){came=was;if(at.y>.5)k.pip.put(k.pip.floor,.6,1.75);else if(at.x>.5&&at.z<-2)k.pip.walk(.6,1.75,null,.1)}
+  // The room is put in order before Pip is in it, so this waits until that is done.
+  if(was!==came){came=was;s.again();queueMicrotask(()=>{const {at,floor}=k.pip;if(at.y>.5)k.pip.put(floor,.6,1.75);else if(at.x>.5&&at.z<-2)k.pip.walk(.6,1.75,null,.1)})}
   loft.visible=cos(az)>-.02||sin(az)>-.02;haze.visible=wallW.parent.visible
   jib.visible=cabinet.visible=!['ear','tallyboard'].includes(focus)
   // The drum has just been set right, so it plays, and then it lets the cabinet down.
