@@ -120,6 +120,77 @@ test('a tap on something in another place arrives in that place first',async({pa
   const before=(await g.save()).pieces.buoys;await g.tiles(0);expect((await g.save()).pieces.buoys).not.toEqual(before)
 })
 
+test('a mouse and a trackpad do out here what they do elsewhere',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','there is no mouse on a phone')
+  const g=driver(page,info),pip=what=>page.evaluate(k=>window.bellweather.pip[k],what)
+  await seed(page,{room:0,done:{}});await page.goto(baseURL);await g.idle()
+  const drag=async button=>{const from=await pip('az');await page.mouse.move(700,300);await page.mouse.down({button});await page.mouse.move(800,300,{steps:4});await page.mouse.up({button});await g.idle();return Math.abs(await pip('az')-from)}
+  expect(await drag('right'),'the right button is left to the browser').toBeLessThan(.01)
+  expect(await drag('left')).toBeGreaterThan(.2)
+  // A button let go outside of the window is noticed as soon as the mouse is back.
+  await page.mouse.move(700,300);await page.mouse.down();await page.mouse.move(720,300)
+  const yaw=await page.evaluate(()=>{const c=document.querySelector('canvas'),move=x=>c.dispatchEvent(new PointerEvent('pointermove',{pointerId:1,pointerType:'mouse',buttons:0,clientX:x,clientY:300}));move(740);const a=window.bellweather.pip.az;move(900);return window.bellweather.pip.az-a})
+  expect(yaw).toBe(0);await page.mouse.up();await g.idle()
+  // Two fingers on a trackpad: the browser sends a wheel with Ctrl held down, and must not enlarge the page itself.
+  const near=await pip('far'),kept=await page.evaluate(()=>document.querySelector('canvas').dispatchEvent(new WheelEvent('wheel',{deltaY:-20,ctrlKey:true,bubbles:true,cancelable:true})))
+  await g.idle();expect(kept,'the page keeps its size').toBe(false);expect(await pip('far')).toBeLessThan(near*.9)
+})
+
+test('a key held down keeps turning the view',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','the keyboard is for desktop')
+  const g=driver(page,info),az=()=>page.evaluate(()=>window.bellweather.pip.az)
+  await seed(page,{room:0,done:{}});await page.goto(baseURL);await g.idle()
+  const from=await az();await page.keyboard.press('e');await g.idle();const step=await az()-from;expect(Math.abs(step)).toBeGreaterThan(.3)
+  // Held, it goes on past the first step, the same way round, and stops when it is let go.
+  const mid=await az();await page.keyboard.down('e');await expect.poll(async()=>(await az()-mid)/step,{message:'keeps turning'}).toBeGreaterThan(1.6);await page.keyboard.up('e');await g.idle()
+  const end=await az();await page.waitForTimeout(400);expect(await az()).toBe(end)
+})
+
+test('the map names a place once somebody has been there, and leads back to it',async({page,baseURL},info)=>{
+  const g=driver(page,info),named=name=>page.locator('.map').getByRole('button',{name}),map=async()=>{await g.press('Menu');await g.press('Town map')}
+  await seed(page,{room:0,done:{}});await page.goto(baseURL);await g.idle()
+  await map();await expect(named('Front garden')).toBeVisible();await expect(named('The square')).toHaveCount(0);await g.press('Stay here')
+  // Nobody is stopped from walking into the square long before its chapter. The tower is another matter.
+  await stand(page,1.2,3,Math.PI,1.7);await g.idle();await expect(page.locator('h1')).toHaveText('The square')
+  await g.press('The clockworks');await expect(g.status()).toContainText('bolted on the other side')
+  await stand(page,-24.5,14.4,Math.PI);await g.idle();await map()
+  await g.click(named('The square'));await g.idle();await expect(page.locator('dialog')).toBeHidden();await expect(page.locator('h1')).toHaveText('The square')
+  const [x,,z]=await at(page);expect(far([x,0,z],[0,0,2])).toBeLessThan(10)
+  // It leads home just as well after a stroll, although that is where the game thinks Pip is all along.
+  await map();await g.click(named('Front garden'));await g.idle();await expect(page.locator('h1')).toHaveText('Front garden')
+})
+
+test('what matters later has something to say before that, to a tap and to a key',async({page,baseURL},info)=>{
+  const g=driver(page,info),tried=new Set
+  // Tap one thing after another that sounds of wood, until somebody says these words. A tap on something further off walks there.
+  const says=async(name,words)=>{
+    for(let i=0;i<14;i++){
+      expect(await page.evaluate(n=>window.bellweather.face(n),name),name).toBe(true);await g.idle()
+      const next=await page.evaluate(tried=>{const W=window.bellweather;for(let y=90;y<innerHeight-90;y+=6)for(let x=6;x<innerWidth-6;x+=6){const k=W.pokes(x,y);if(k&&k.startsWith('wood')&&!tried.includes(k)&&!W.means(x,y)&&document.elementFromPoint(x,y)?.id==='world')return [k,x,y]}return null},[...tried])
+      if(!next)return false
+      tried.add(next[0]);await g.at(next[1],next[2]);await g.idle();if((await g.status().textContent()).includes(words))return true
+    }
+  }
+  await seed(page,{room:0,done:{},seen:{w9:true}});await page.goto(baseURL);await g.idle()
+  for(const id of ['notice','ticket','paper']){
+    const words=J.early[id],name=J.names[id];tried.clear();expect(await says(name,words),name).toBe(true);expect((await g.where()).focus).toBe('')
+    if(g.mobile)continue
+    await page.evaluate(n=>window.bellweather.face(n,0),name);await g.idle();await page.keyboard.down('w');await page.waitForTimeout(120);await page.keyboard.up('w');await g.idle()
+    await page.evaluate(()=>{document.querySelector('#message').textContent=''});await expect(page.locator('#use')).toBeVisible();await page.keyboard.press(' ');await expect(g.status(),name+' with a key').toContainText(words)
+  }
+})
+
+test('a house between the camera and Pip steps aside, and a tap goes past it',async({page,baseURL},info)=>{
+  const g=driver(page,info),done=Object.fromEntries([...chapterOne,'register','dial',...J.ids].map(id=>[id,true]))
+  await seed(page,{room:18,done,dusk:true,seen:{18:true}});await page.goto(baseURL);await g.idle()
+  const aside=()=>page.evaluate(()=>window.bellweather.world.aside.length)
+  await stand(page,1.2,3.4,Math.PI,1.7);await g.idle();expect(await aside(),'nothing in the way').toBe(0)
+  // With the back to the houses on the west side, the camera looks out from between them.
+  await stand(page,-4,1.4,Math.PI/2,1.7);await g.idle();expect(await aside()).toBeGreaterThan(0)
+  expect(await page.evaluate(()=>window.bellweather.plain()),'Pip can be seen').toBe(true)
+  expect(await page.evaluate(()=>window.bellweather.find('Mica')||window.bellweather.find('Rosa')||window.bellweather.find('Town calendar')),'so can the square').toBeTruthy()
+})
+
 test('without WebGL 2 the page says so',async({page,baseURL})=>{
   await page.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...rest){return kind==='webgl2'?null:get.call(this,kind,...rest)}})
   await page.goto(baseURL)

@@ -497,7 +497,7 @@ gl_PointSize=size/gl_Position.w;
 const surface=({lib='',skin=''})=>`
 in vec3 near,tint,lean;in vec2 st;out vec4 result;
 uniform vec3 eye,ink,glow,above,below,sunWay,sunInk;uniform float opacity,time,ease;uniform mat4 toShade,toWide;
-uniform vec4 lampAt[8],lampInk[8],mist,hole;uniform int lamps;
+uniform vec4 lampAt[8],lampInk[8],mist,hole,aim,home[4],yard[4];uniform float veil;uniform int lamps;
 uniform sampler2D map;uniform highp sampler2DShadow shade,wide;
 // How much of a surface is there. One that is in the way thins out: smoothly where every dot has several samples, otherwise dot by dot.
 float whole=1.;
@@ -520,8 +520,18 @@ if(edge>0.){q=(toWide*vec4(at+n*ease*3.,1.)).xyz;vec3 e=abs(q-.5);float rim=max(
 return s;}
 void main(){
 vec3 at=near+eye;vec4 base=vec4(ink,opacity);float dim=1.;
+// This comes before anything can be thrown away, because it asks what the neighbouring dots are like.
+#ifdef SMOOTH
+vec3 n=normalize(lean);
+#else
+vec3 n=normalize(cross(dFdx(near),dFdy(near)));
+#endif
 #ifndef FIRM
-if(hole.w>0.){vec2 h=(gl_FragCoord.xy-hole.xy)/hole.w;float d=max(dot(h,h),smoothstep(hole.z-.8,hole.z,length(near)));if(d<1.)thin(smoothstep(.55,1.,d));}
+if(hole.w>0.){vec2 h=(gl_FragCoord.xy-hole.xy)*vec2(1.5,1.)/hole.w;float d=max(dot(h,h),max(smoothstep(hole.z-.3,hole.z,dot(near,aim.xyz)),1.-smoothstep(aim.w+.1,aim.w+.5,at.y)));
+// The houses and trees round the camera: where each one stands, how wide and deep it is, how much of it is gone, and from what height up signs hang out of it.
+// One between the camera and Pip goes as a whole. The wall of one beside the camera stays as it is.
+float gone=0.,wall=-1.,rim=.2;for(int i=0;i<4;i++){vec4 o=home[i],y=yard[i];vec2 q=at.xz-o.xy;bool tree=y.w>999.;float r=length(q)-y.x;if(!tree){q=abs(vec2(o.z*q.x-o.w*q.y,o.w*q.x+o.z*q.y))-y.xy;r=max(q.x,q.y);}if(!tree&&r<rim){rim=r;wall=y.z;}else if(r<(tree?.3:at.y>y.w?1.1:.65))gone=max(gone,y.z);}
+if(wall>=0.)gone=wall;else d=min(d,length(near)/max(veil,.01));if(d<1.)thin(smoothstep(.55,1.,d));if(gone>0.)thin(1.-gone);}
 #endif
 #ifdef MAP
 #ifdef DOTS
@@ -532,11 +542,6 @@ base*=texture(map,st);
 #endif
 #ifdef TINT
 base.rgb*=tint;
-#endif
-#ifdef SMOOTH
-vec3 n=normalize(lean);
-#else
-vec3 n=normalize(cross(dFdx(near),dFdy(near)));
 #endif
 vec3 extra=glow;
 ${skin}
@@ -563,7 +568,7 @@ result=vec4(mix(pow(base.rgb,vec3(.41666))*1.055-.055,base.rgb*12.92,lessThanEqu
 const slots={position:0,uv:1,color:2,spot:3,grow:4,normal:5},units=['map','shade','wide']
 export class WebGLRenderer{
  constructor({canvas,...rest}){
-  const gl=this.gl=canvas.getContext('webgl2',rest);if(!gl)throw Error('WebGL 2 is not available')
+  const gl=this.gl=canvas.getContext('webgl2',rest);if(!gl)throw Object.assign(Error('WebGL 2 is not available'),{graphics:true})
   // `common` holds values, and `sheets` textures, that a material's own lines can use by name.
   this.domElement=canvas;this.common={};this.sheets={};this.time=this.drawn=this.triangles=0
   // A phone may take the drawing away while the page is in the background. Everything is sent again when it comes back.
@@ -572,27 +577,46 @@ export class WebGLRenderer{
   this.begin()
  }
  begin(){
-  const {gl}=this;this.life=(this.life||0)+1;this.programs={};this.shades=[];this.fresh=true
+  const {gl}=this;this.life=(this.life||0)+1;this.programs={};this.shades=[];this.fresh=true;this.now={}
   this.sharp=gl.getExtension('EXT_texture_filter_anisotropic');this.soft=gl.getParameter(gl.SAMPLES)>1
   gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0)
  }
  setSize(w,h){const c=this.domElement;if(c.width!==w)c.width=w;if(c.height!==h)c.height=h}
+ // Settings stay until they are changed, so only what is different is sent.
+ put(name,v,send){if(this.now[name]!==v){this.now[name]=v;send(this.gl,v)}}
+ // Which parts of the shaders a thing needs is kept as a number, one bit for each of `parts`.
  program(m,g,depth){
-  const {gl}=this,on=[[g.attributes.spot,'MANY'],...depth?[]:[[m.lit,'LIT'],[m.map,'MAP'],[m.vertexColors&&g.attributes.color,'TINT'],[m.isDots,'DOTS'],[g.attributes.normal,'SMOOTH'],[this.wide,'WIDE'],[m.blending===AdditiveBlending,'ADD'],[m.look?.clear,'CLEAR'],[m.look?.firm,'FIRM']]].filter(v=>v[0]).map(v=>v[1])
-  const key=on.join()+depth+(m.look?.name||'');let p=this.programs[key]
-  if(!p){
-   const head='#version 300 es\nprecision highp float;\n'+(this.soft?'#define SOFT\n':'')+on.map(d=>'#define '+d+'\n').join(''),id=gl.createProgram(),own=m.look||{}
-   for(const [type,text] of [[gl.VERTEX_SHADER,corner(own)],[gl.FRAGMENT_SHADER,depth?'void main(){}':surface(own)]]){const s=gl.createShader(type);gl.shaderSource(s,head+text);gl.compileShader(s);gl.attachShader(id,s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(s))}
-   gl.linkProgram(id);p=this.programs[key]={id,at:{}}
-   for(let i=gl.getProgramParameter(id,gl.ACTIVE_UNIFORMS);i--;){const {name}=gl.getActiveUniform(id,i);p.at[name]=gl.getUniformLocation(id,name)}
-   gl.useProgram(id);[...units,...Object.keys(this.sheets)].forEach((name,i)=>p.at[name]&&gl.uniform1i(p.at[name],i))
+  const {gl}=this,{spot,color,normal}=g.attributes,{look}=m,add=m.blending===AdditiveBlending
+  const bits=spot?1:0,on=depth?bits|1024:bits|(m.lit&&2)|(m.map&&4)|(m.vertexColors&&color&&8)|(m.isDots&&16)|(normal&&32)|(this.wide&&64)|(add&&128)|(look?.clear&&256)|(look?.firm&&512)
+  const made=this.programs[look?.name||'']??=[]
+  if(!made[on]){
+   const head='#version 300 es\nprecision highp float;\n'+(this.soft?'#define SOFT\n':'')+parts.map((d,i)=>on>>i&1?'#define '+d+'\n':'').join(''),id=gl.createProgram(),own=look||{}
+   const halves=[[gl.VERTEX_SHADER,corner(own)],[gl.FRAGMENT_SHADER,depth?'void main(){}':surface(own)]].map(([type,text])=>{const s=gl.createShader(type);gl.shaderSource(s,head+text);gl.compileShader(s);gl.attachShader(id,s);return s})
+   gl.linkProgram(id);made[on]={id,halves,at:null}
   }
-  return p
+  return made[on]
+ }
+ // A program is asked about itself only when it is used for the first time. Until then others can be built beside it.
+ use(p){
+  const {gl}=this
+  if(!p.at){
+   p.at={}
+   if(!gl.getProgramParameter(p.id,gl.LINK_STATUS)&&!gl.isContextLost())throw Object.assign(Error([...p.halves.map(s=>gl.getShaderInfoLog(s)),gl.getProgramInfoLog(p.id)].join(' ')),{graphics:true})
+   for(let i=gl.getProgramParameter(p.id,gl.ACTIVE_UNIFORMS);i--;){const {name}=gl.getActiveUniform(p.id,i);p.at[name]=gl.getUniformLocation(p.id,name)}
+   gl.useProgram(p.id);[...units,...Object.keys(this.sheets)].forEach((name,i)=>p.at[name]&&gl.uniform1i(p.at[name],i))
+  }
+  gl.useProgram(p.id)
+ }
+ // Start on all that something will need, before it is first seen. `wide` tells whether that is out of doors.
+ // A browser that cannot build programs side by side would stop for this, so there each waits until it is needed.
+ prepare(root,cam,wide){
+  if(!this.gl.getExtension('KHR_parallel_shader_compile'))return
+  this.wide=wide;root.traverse(o=>{if(o.material&&o.layers.test(cam.layers)){this.program(o.material,o.geometry,false);if(o.castShadow)this.program(o.material,o.geometry,true)}})
  }
  // What stays the same for every shape drawn with one program.
  share(p,lens){
-  const {gl}=this,u=p.at;gl.useProgram(p.id);gl.uniformMatrix4fv(u.lens,false,lens.elements);gl.uniform1f(u.time,this.time)
-  for(const k in this.common)if(u[k]){const v=this.common[k];gl['uniform'+v.length+'fv'](u[k],v)}
+  this.use(p);const {gl}=this,u=p.at;gl.uniformMatrix4fv(u.lens,false,lens.elements);gl.uniform1f(u.time,this.time)
+  for(const k in this.common){const at=u[k]||u[k+'[0]'],v=this.common[k];if(at)gl['uniform'+Math.min(4,v.length)+'fv'](at,v)}
  }
  // Send a shape to the graphics card once, and again only what has changed.
  load(g){
@@ -646,13 +670,13 @@ export class WebGLRenderer{
   tmpV.copy(at).applyMatrix4(tmpM.compose(zero,cam.quaternion,one).invert());cam.translateX(Math.round(tmpV.x/dot)*dot-tmpV.x);cam.translateY(Math.round(tmpV.y/dot)*dot-tmpV.y)
   cam.left=cam.bottom=-reach;cam.right=cam.top=reach;cam.updateProjectionMatrix();cam.updateMatrixWorld()
   const lens=new Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),half=new Matrix4;half.elements=[.5,0,0,0,0,.5,0,0,0,0,.5,0,.5,.5,.5,1];s.to.multiplyMatrices(half,lens)
-  gl.bindFramebuffer(gl.FRAMEBUFFER,s.frame);gl.viewport(0,0,size,size);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,3)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,s.frame);gl.viewport(0,0,size,size);this.put('write',true,write);gl.clear(gl.DEPTH_BUFFER_BIT);this.put('mix',0,mix);this.put('test',true,test);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,3)
   let last;const see=frustum(lens)
   for(const o of things){
    if(!o.castShadow||i&&o.userData.near||o.frustumCulled&&!see(o))continue
    const g=o.geometry,m=o.material,p=this.program(m,g,true)
    if(last!==p){this.share(p,lens);last=p}
-   m.side?gl.disable(gl.CULL_FACE):gl.enable(gl.CULL_FACE);gl.frontFace(spin(o.matrixWorld)<0?gl.CW:gl.CCW);gl.uniformMatrix4fv(p.at.model,false,o.matrixWorld.elements);this.load(g);this.run(g)
+   this.put('cull',!m.side,cull);this.put('turn',spin(o.matrixWorld)<0,turn);gl.uniformMatrix4fv(p.at.model,false,o.matrixWorld.elements);this.load(g);this.run(g)
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.POLYGON_OFFSET_FILL)
  }
@@ -679,44 +703,56 @@ export class WebGLRenderer{
   }
   visit(scene)
   this.wide=!!sun?.shades[1].reach
+  // Every program is started before the first one is waited for.
+  for(const o of all)if(o.castShadow)this.program(o.material,o.geometry,true)
+  for(const list of [solid,clear])for(const o of list)this.program(o.material,o.geometry,false)
   sun?.shades.forEach((s,i)=>{if(s.reach&&(s.stale||this.fresh||!this.shades[i])){this.dim(sun.way,s,i,all);s.stale=false}});this.fresh=false
   // Light arrives as an amount of energy, and a matt surface sends back one part in pi of it.
   const amount=(c,n)=>[c.r*n/pi,c.g*n/pi,c.b*n/pi],spots=new Float32Array(32),inks=new Float32Array(32)
   for(const l of lamps)l.far=tmpV.setFromMatrixPosition(l.matrixWorld).distanceTo(this.focus||eye)
   if(lamps.length>8)lamps.sort((a,b)=>a.far-b.far).length=8
   lamps.forEach((l,i)=>{const p=tmpV.setFromMatrixPosition(l.matrixWorld);spots.set([p.x,p.y,p.z,l.distance],i*4);inks.set([...amount(l.color,l.intensity),l.decay],i*4)})
-  gl.viewport(0,0,width,height);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  gl.viewport(0,0,width,height);this.put('write',true,write);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   this.shades.forEach((s,i)=>{gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,s.map)});Object.values(this.sheets).forEach((t,i)=>this.bind(t,units.length+i))
   solid.sort((a,b)=>a.renderOrder-b.renderOrder||a.far-b.far);clear.sort((a,b)=>a.renderOrder-b.renderOrder||b.far-a.far||a.id-b.id)
-  let last;const begun=new Set,holed=this.common.hole?.[3]>0
+  // Out of doors things can thin out, and only those need the slower way of drawing.
+  let last;const begun=new Set,holed=this.wide&&this.soft
   for(const o of [...solid,...clear]){
    const g=o.geometry,m=o.material;o.onBeforeRender?.(this,scene,cam,g,m)
-   const p=this.program(m,g,false),u=p.at
-   if(last!==p){gl.useProgram(p.id);last=p}
+   const p=this.program(m,g,false)
+   if(last!==p){this.use(p);last=p}
+   const u=p.at
    if(!begun.has(p)){
-    begun.add(p);this.share(p,lens);gl.uniform3f(u.eye,eye.x,eye.y,eye.z)
+    begun.add(p);p.keep=false;p.had=null;this.share(p,lens);gl.uniform3f(u.eye,eye.x,eye.y,eye.z)
     if(u.above){
      const {way}=sun;gl.uniform3fv(u.above,amount(sky.color,sky.intensity));gl.uniform3fv(u.below,amount(sky.groundColor,sky.intensity));gl.uniform3f(u.sunWay,way.x,way.y,way.z);gl.uniform3fv(u.sunInk,amount(sun.color,sun.intensity))
      gl.uniform1i(u.lamps,lamps.length);if(lamps.length){gl.uniform4fv(u['lampAt[0]'],spots);gl.uniform4fv(u['lampInk[0]'],inks)}
      gl.uniform1f(u.ease,2.2*sun.shades[0].reach/sun.shades[0].size);gl.uniformMatrix4fv(u.toShade,false,this.shades[0].to.elements);if(u.toWide)gl.uniformMatrix4fv(u.toWide,false,this.shades[1].to.elements)
     }
    }
-   gl.uniformMatrix4fv(u.model,false,o.matrixWorld.elements);gl.uniform3f(u.ink,m.color.r,m.color.g,m.color.b);gl.uniform1f(u.opacity,m.transparent?m.opacity:1)
-   if(u.glow){const e=m.emissive,k=m.emissiveIntensity;gl.uniform3f(u.glow,e?e.r*k:0,e?e.g*k:0,e?e.b*k:0)}
-   if(u.slide){const t=m.map;gl.uniform2f(u.slide,t?t.offset.x:0,t?t.offset.y:0);gl.uniform2f(u.tile,t?t.repeat.x:1,t?t.repeat.y:1)}
-   // A dot's size is given in units of the world.
-   if(u.size)gl.uniform1f(u.size,m.size*height*cam.projectionMatrix.elements[5]/2)
+   gl.uniformMatrix4fv(u.model,false,o.matrixWorld.elements)
+   if(p.had!==m){
+    p.had=m;gl.uniform3f(u.ink,m.color.r,m.color.g,m.color.b);gl.uniform1f(u.opacity,m.transparent?m.opacity:1)
+    if(u.glow){const e=m.emissive,k=m.emissiveIntensity;gl.uniform3f(u.glow,e?e.r*k:0,e?e.g*k:0,e?e.b*k:0)}
+    if(u.slide){const t=m.map;gl.uniform2f(u.slide,t?t.offset.x:0,t?t.offset.y:0);gl.uniform2f(u.tile,t?t.repeat.x:1,t?t.repeat.y:1)}
+    // A dot's size is given in units of the world.
+    if(u.size)gl.uniform1f(u.size,m.size*height*cam.projectionMatrix.elements[5]/2)
+   }
    if(m.map){this.bind(m.map);if(m.map.draw){const t=m.map,{x,y,z}=tmpV.copy(ballOf(g).center).applyMatrix4(o.matrixWorld),e=lens.elements;t.want=max(t.want||0,1.3*ballOf(g).radius*reach(o.matrixWorld)*height*cam.projectionMatrix.elements[5]/2/max(.1,e[3]*x+e[7]*y+e[11]*z+e[15]))}}
-   m.side?gl.disable(gl.CULL_FACE):gl.enable(gl.CULL_FACE);m.depthTest?gl.enable(gl.DEPTH_TEST):gl.disable(gl.DEPTH_TEST);gl.depthMask(m.depthWrite)
-   if(m.transparent){gl.enable(gl.BLEND);m.blending===AdditiveBlending?gl.blendFunc(gl.SRC_ALPHA,gl.ONE):gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}else gl.disable(gl.BLEND)
-   holed&&!m.transparent?gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE):gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
-   gl.frontFace(spin(o.matrixWorld)<0?gl.CW:gl.CCW);this.load(g);this.run(g,o.isPoints?0:4)
+   // Whoever the gap is made for is never part of what fades.
+   if(u.hole&&p.keep!==!!o.keep){p.keep=!!o.keep;gl.uniform4fv(u.hole,p.keep?[0,0,0,0]:this.common.hole)}
+   this.put('cull',!m.side,cull);this.put('test',m.depthTest,test);this.put('write',m.depthWrite,write);this.put('mix',!m.transparent?0:m.blending===AdditiveBlending?1:2,mix)
+   this.put('soft',holed&&!m.transparent&&!m.look?.firm,soft);this.put('turn',spin(o.matrixWorld)<0,turn);this.load(g);this.run(g,o.isPoints?0:4)
   }
   // Out of doors the picture has no gaps, so the page behind it must not shine through what was thinned out.
-  if(holed){gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.colorMask(true,true,true,true);gl.clearColor(0,0,0,0)}
-  gl.frontFace(gl.CCW);gl.bindVertexArray(null);scene.onAfterRender(this,scene,cam)
+  this.put('soft',false,soft)
+  if(holed){gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.colorMask(true,true,true,true);gl.clearColor(0,0,0,0)}
+  gl.bindVertexArray(null);scene.onAfterRender(this,scene,cam)
  }
 }
+const parts=['MANY','LIT','MAP','TINT','DOTS','SMOOTH','WIDE','ADD','CLEAR','FIRM']
+const flag=name=>(gl,on)=>gl[on?'enable':'disable'](gl[name]),cull=flag('CULL_FACE'),test=flag('DEPTH_TEST'),soft=flag('SAMPLE_ALPHA_TO_COVERAGE'),write=(gl,on)=>gl.depthMask(on),turn=(gl,on)=>gl.frontFace(on?gl.CW:gl.CCW)
+const mix=(gl,how)=>{if(!how)return gl.disable(gl.BLEND);gl.enable(gl.BLEND);if(how<2)gl.blendFunc(gl.SRC_ALPHA,gl.ONE);else gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
 const spin=({elements:e})=>e[0]*(e[5]*e[10]-e[6]*e[9])-e[4]*(e[1]*e[10]-e[2]*e[9])+e[8]*(e[1]*e[6]-e[2]*e[5])
 // Tells whether a thing can be in the picture at all.
 function frustum({elements:e}){

@@ -62,10 +62,12 @@ test('the pocket line offers eight ways home and accepts exactly one',()=>{
 
 test('sun relay taps split the beam along the route',()=>{
   const a=P.freshPieces('light')
-  for(const i of P.solutions.light)a[i]++
+  for(const i of P.solutions.light)P.tilt(a,i)
   const t=P.sunTrace(a)
   assert.equal(t.ok,true)
   assert.equal(P.sunTrace(P.freshPieces('light')).ok,false)
+  // The diamond never sends the light up and out, where there is nothing to see.
+  const d=P.freshPieces('light');for(let n=0;n<6;n++){P.tilt(d,0);assert.notEqual(d[0]%3,1)}
 })
 
 test('model town: dusk and dawn each have one set of presses',()=>{

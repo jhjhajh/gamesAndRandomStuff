@@ -1,6 +1,8 @@
 // Where Pip can stand, how to get from one place to another, and what Pip looks like on the way.
 const {sin,cos,abs,min,max,hypot,floor,ceil,PI:pi}=Math
-const STEP=.46,HEAD=1.15,WIDE=.19,STEPS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
+const STEP=.46,HEAD=1.15,WIDE=.19
+// The eight squares round a square: the four sides, then the corners.
+const ACROSS=[1,-1,0,0,1,1,-1,-1],ALONG=[0,0,1,-1,1,-1,1,-1],gap=(u,v)=>Math.sqrt(u*u+v*v)
 const wrap=a=>Math.atan2(sin(a),cos(a))
 // A floor is a sheet of small squares. Each one lists what is solid above it, from how low to how high.
 // `base` gives the height of the bare ground, or something far below where there is only water.
@@ -44,7 +46,9 @@ export class Floor{
  // Nobody steps down further than they could climb back up, so there is no place that lets Pip in but not out.
  stand(x,z,y,drop=STEP){const k=this.at(x,z);return k<0?null:this.on(k,this.base(x,z),y,drop)}
  on(k,b,y,drop=STEP){
-  const list=this.cells.get(k),fits=h=>h<=y+STEP&&h>=y-drop;if(!list)return fits(b)?b:null
+  // Something exactly one step high counts both ways, however the numbers are rounded.
+  const list=this.cells.get(k),top=y+STEP+1e-4,low=y-drop-1e-4;if(!list)return b<=top&&b>=low?b:null
+  const fits=h=>h<=top&&h>=low
   let best=null
   for(const h of [b,...list.map(s=>s[1])])if(fits(h)&&(best===null||h>best)&&!list.some(([lo,hi,when])=>lo<h+HEAD&&hi>h+.05&&(!when||when())))if(h===b||list.some(s=>s[1]===h&&(!s[2]||s[2]())))best=h
   return best
@@ -67,28 +71,30 @@ export class Floor{
   return far
  }
  // The way to within `near` of a point: a list of corners, or null. Lanes are easier walking than grass.
- route(a,b,y,near=.3,ease=()=>1){
+ // It looks at tens of thousands of squares, so nothing in here makes a list for each of them.
+ route(a,b,y,near=.3,ease){
   const {nx,cell}=this,n=nx*this.nz,start=this.at(...a),mid=k=>[this.x+(k%nx+.5)*cell,this.z+(floor(k/nx)+.5)*cell],{cost,from,tall,done}=this.maze??={cost:new Float32Array(n),from:new Int32Array(n),tall:new Float32Array(n),done:new Uint8Array(n)}
   cost.fill(Infinity);done.fill(0);cost[start]=0;from[start]=-1;tall[start]=y
-  // The bare ground in the middle of a square is worked out once.
-  const low=this.low??=new Float32Array(n).fill(NaN)
+  // The bare ground in the middle of a square, and how easy it is to walk on, are worked out once.
+  const low=this.low??=new Float32Array(n).fill(NaN);if(this.ease!==ease){this.ease=ease;this.easy=new Float32Array(n)}
+  const {easy}=this
   // What is still to be looked at waits in rows, by how long the whole way would be through there.
   const rows=[[start]];let row=0,best=start,least=Infinity
   while(row<rows.length){
    const k=rows[row]?.pop();if(k===undefined){row++;continue}
    if(done[k])continue;done[k]=1
-   const p=mid(k),left=hypot(p[0]-b[0],p[1]-b[1]);if(left<least){least=left;best=k}
+   const i=k%nx,px=this.x+(i+.5)*cell,pz=this.z+((k-i)/nx+.5)*cell,left=gap(px-b[0],pz-b[1]);if(left<least){least=left;best=k}
    if(left<=near)break
-   // The four sides first: a slanting step needs both sides free.
-   const free=[];for(const [u,v] of STEPS){
-    if(u&&v&&!(free[u]&&free[v*2]))continue
-    const x=p[0]+u*cell,z=p[1]+v*cell,n=this.at(x,z);if(n<0)continue
-    if(low[n]!==low[n])low[n]=this.base(x,z)
-    const h=this.on(n,low[n],tall[k]);if(h===null)continue
-    if(!u||!v)free[u||v*2]=true
-    if(done[n])continue
-    const c=cost[k]+hypot(u,v)*cell*ease(x,z)
-    if(c<cost[n]-1e-4){cost[n]=c;from[n]=k;tall[n]=h;const f=floor((c+hypot(x-b[0],z-b[1]))*8);(rows[f]??=[]).push(n);row=min(row,f)}
+   // A slanting step needs both sides free. Where it has none, one can still squeeze through, but would sooner walk a little further.
+   let free=0
+   for(let d=0;d<8;d++){
+    const u=ACROSS[d],v=ALONG[d],m=k+u+v*nx;if(i+u<0||i+u>=nx||m<0||m>=n)continue
+    const x=px+u*cell,z=pz+v*cell;if(low[m]!==low[m])low[m]=this.base(x,z)
+    const h=this.on(m,low[m],tall[k]);if(h===null)continue
+    if(d<4)free|=1<<d
+    if(done[m])continue
+    const c=cost[k]+gap(u,v)*cell*(ease?easy[m]||=ease(x,z):1)+(d>3&&!(free&(u>0?1:2)&&free&(v>0?4:8))?1.5:0)
+    if(c<cost[m]-1e-4){cost[m]=c;from[m]=k;tall[m]=h;const f=floor((c+gap(x-b[0],z-b[1]))*8);(rows[f]??=[]).push(m);row=min(row,f)}
    }
   }
   // Cut the corners that do not need turning.
@@ -143,6 +149,7 @@ export function traveller({group,cyl,ball,box,c:C}){
 // `az` is the side the camera stands on, as everywhere in the game: at 0 it looks towards -z.
 export function stroll(k){
  const {T,reduce,sound}=k,V=T.Vector3,{pip,move,body,crown}=traveller(k),keys=new Set,stick=[0,0],head=new V,back=new V
+ pip.traverse(o=>{o.keep=true})
  const me={figure:pip,crown,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null}
  let speed=0,path=[],then=null,later=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0
  // Put Pip somewhere at once. `y` is about how high the ground is there.
@@ -210,11 +217,11 @@ export function stroll(k){
   let still=!speed&&abs(drop)<.004&&turned===null;me.pace=speed
   if(follow){
    if(sweep){const by=abs(sweep)<.004?sweep:sweep*min(1,dt*9);me.az+=by;sweep-=by;looked=now;still=false}
-   // The camera swings round behind by itself, but never while somebody is using it to look around.
-   if(speed>.4&&now-looked>800){me.az+=sin(wrap(me.yaw+pi-me.az))*dt*min(1.5,speed*.32);me.pitch+=(.27-me.pitch)*min(1,dt*.7)}
-   const {x,y,z}=me.seat?pip.position:at;head.set(x,y+1.25,z);back.set(sin(me.az)*cos(me.pitch),sin(me.pitch),cos(me.az)*cos(me.pitch))
-   // A wall in the way brings the camera closer, but never so close that Pip fills the picture. The rest of the wall is seen through.
-   const seen=floor.sight(head,back,me.far),least=min(3.7,me.far),free=max(least,seen),gap=free-near,tight=(seen<least?1:0)-me.tight;me.tight+=abs(tight)<.01?tight:tight*min(1,reduce?1:dt*7);if(tight)still=false
+   const {x,y,z}=me.seat?pip.position:at,least=min(3.7,me.far),room=a=>{back.set(sin(a)*cos(me.pitch),sin(me.pitch),cos(a)*cos(me.pitch));return floor.sight(head,back,me.far)};head.set(x,y+1.25,z)
+   // The camera swings round behind by itself, but never while somebody is using it to look around, and not into a wall.
+   if(speed>.4&&now-looked>800){const by=sin(wrap(me.yaw+pi-me.az))*dt*min(1.5,speed*.32);if(room(me.az+by+(by<0?-.1:.1))>=least||room(me.az)<least)me.az+=by;me.pitch+=(.27-me.pitch)*min(1,dt*.7)}
+   // Otherwise a wall in the way brings it closer, but never so close that Pip fills the picture. The rest of the wall is seen through.
+   const seen=room(me.az),free=max(least,seen),gap=free-near,tight=(seen<least?1:0)-me.tight;me.tight+=abs(tight)<.01?tight:tight*min(1,reduce?1:dt*7);if(tight)still=false
    near+=gap*min(1,reduce?1:dt*(gap<0?16:2.4));if(abs(gap)>.02)still=false
    me.near=near
   }

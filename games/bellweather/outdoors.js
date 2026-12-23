@@ -36,6 +36,16 @@ const covered=[
  [22,-51.8,8.5,2.3,.8],[15.9,-51.3,3.9,5.1,.6],                                // the quay and the slipway
  [0,-4.2,12.2,3,.95],[-6.2,2,3,9.8,.95],[6.2,-1.75,3,2.3,.95],[6.2,4,3,5.6,.95] // the houses round the square
 ]
+// The buildings that belong to one of the places above, as the town lists its own: middle, half width, half depth, turn, whether it is round, height.
+// Each of them hides what is behind it, and steps aside when the camera backs into it. Two with the same name go together.
+const buildings=[
+ [-28.5,6.34,2.42,1.94,0,false,6,'home'],
+ [-25.8,-33.75,2,2,0,true,6.4,'mill'],[-28.75,-33.95,1.85,1.15,0,false,4.4,'mill'],
+ [0,-4.48,5.96,1.35,0,false,4.9,'north'],[-1.96,-4.03,1.82,1.4,0,false,9.4,'north'], // the houses round the square, and the tower
+ [-6.18,2.035,1.35,4.835,0,false,4.9],[6.18,-1.75,1.35,1.05,0,false,4.9],[6.18,3.925,1.35,2.775,0,false,4.9]
+]
+// What stands close to one of them goes when it goes: the trees, which also step aside by themselves, and the yard of the mill. One can see and tap past these.
+const company=[[-24.88,5.52,1.25,1.25,0,true,4.2,'home'],[-31.29,9,1.25,1.25,0,true,4.2,'home'],[-23.66,-35.2,.95,.95,0,true,3.6,'mill'],[-27.15,-31.6,3.35,1.3,0,false,1.6,'mill']]
 const NOWHERE=-99
 
 // ── Weather ────────────────────────────────────────────────────────
@@ -68,7 +78,17 @@ export function outdoors(k){
  }
  const feet=new Floor({x:X0,z:Z0,w:SIZE,d:SIZE,cell,base})
  const turned=(x,z,w,d,a)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+u*w*cos(a)+v*d*sin(a),z-u*w*sin(a)+v*d*cos(a)]),ring=(x,z,r)=>Array.from({length:8},(_,i)=>[x+r*sin(i*pi/4),z+r*cos(i*pi/4)])
+ // From where to where a line runs inside a house. It is measured along the walls, and it can also come in or go out through the roof.
+ const through=([x,z,w,d,a,round,high],from,way,far)=>{
+  const c=cos(a),s=sin(a),u=from.x-x,v=from.z-z;let lo=0,hi=far
+  for(const [o,k,a,b] of [[u*c-v*s,way.x*c-way.z*s,.1-w,w-.1],[u*s+v*c,way.x*s+way.z*c,.1-(round?w:d),(round?w:d)-.1],[from.y,way.y,-99,ground(x,z)+high]]){
+   if(abs(k)<1e-6){if(o<a||o>b)hi=-1;continue}
+   const i=(a-o)/k,j=(b-o)/k;lo=max(lo,Math.min(i,j));hi=Math.min(hi,max(i,j))
+  }
+  return [lo,hi]
+ }
  for(const [x,z,w,d,a,round] of t.plots)feet.solid(round?ring(x,z,w):turned(x,z,w,d,a),NOWHERE,ground(x,z)+(max(w,d)<1.3?1.4:6))
+ t.plots.push(...buildings)
  for(const [x,z,r] of t.trunks){const y=ground(x,z);feet.solid(ring(x,z,r),y-1,y+2.6,undefined,true)}
  for(const [a,b,y] of t.walls)feet.solid([a,b],y-.6,y+.9,undefined,true)
  for(const [shape,y] of t.decks)feet.solid(shape,y-.4,y,undefined,true)
@@ -99,15 +119,20 @@ export function outdoors(k){
   pull:(x,z)=>l.free(x,z)?1:.7,
   // How far one can see from a point before a house or a hill is in the way.
   clear(from,way,far){
-   for(const [x,z,w,d,a,round,high] of t.plots){
-    // The line is measured along the walls of the house.
-    const c=cos(a),s=sin(a),u=from.x-x,v=from.z-z,p=u*c-v*s,q=u*s+v*c,m=way.x*c-way.z*s,n=way.x*s+way.z*c;let lo=0,hi=far
-    for(const [o,k,r] of [[p,m,w-.1],[q,n,(round?w:d)-.1]]){if(abs(k)<1e-6){if(abs(o)>r)hi=-1;continue}const i=(-r-o)/k,j=(r-o)/k;lo=max(lo,Math.min(i,j));hi=Math.min(hi,max(i,j))}
-    // It can also come in through the roof.
-    const top=ground(x,z)+high,into=from.y+way.y*lo<top?lo:way.y<0?(top-from.y)/way.y:hi;if(lo<hi&&into<hi)far=Math.min(far,into)
-   }
+   for(const plot of t.plots)if(!this.aside.includes(plot)){const [lo,hi]=through(plot,from,way,far);if(lo<hi)far=lo}
    for(let i=1;i<far;i+=.7)if(from.y+way.y*i<ground(from.x+way.x*i,from.z+way.z*i)-.25)return i
    return far
+  },
+  // The houses and trees round the camera, with how much of the way to Pip leads through each of them, and from what height up signs hang out of it. One in the way steps `aside`, as if it were not there.
+  aside:[],
+  houses(from,way,far){
+   const all=[]
+   for(const list of [t.plots,company])for(const plot of list){
+    const [x,z,w,d,,round,high,row]=plot,off=hypot(from.x-x,from.z-z)-hypot(w,round?w:d);if(off>(row?6:2.6)||high<2.4&&!row)continue
+    const [lo,hi]=list===t.plots||round?through(plot,from,way,far):[0,0];all.push([plot,max(0,hi-lo),list===company&&round?1e4:ground(x,z)+1.9,off])
+   }
+   for(const row of new Set(all.map(a=>a[0][7])))if(row){const those=all.filter(a=>a[0][7]===row),most=max(...those.map(a=>company.includes(a[0])?0:a[1]));for(const a of those)a[1]=max(a[1],most)}
+   return all.sort((a,b)=>b[1]-a[1]||a[3]-b[3]).slice(0,4)
   },
   far(i,x,z){const [a,,b]=places[i];return hypot(a-x,b-z)},
   // Which of the things with a name is in this line of sight, more than a few steps off and before `far`.

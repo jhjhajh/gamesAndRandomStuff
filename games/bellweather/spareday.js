@@ -78,7 +78,7 @@ export const whys={
 }
 export const links={drum:['drumplate','music'],keys:says,lanterns:['oneplug'],calendar:['keys']}
 // The box played his tune backwards, which is why its numbers are on the card.
-export const recalls={drum:{music:['The music box plays','Inside the lid it says “Play backwards”.']}}
+export const recalls={drum:{music:['The music box plays','']}}
 // The light on the Hill brings the evening, the drum the spare day, the lamps the night, and the calendar a new morning.
 export const sky=D=>D.calendar?'':D.lanterns?'night':D.drum?'spare':D.shadow?'evening':''
 export const related={drum:'drumplate',keys:says[0],lanterns:'oneplug',calendar:'keys'}
@@ -277,8 +277,8 @@ export function build(k){
  })
  const leaf=keep(group(spin,0,-.4,0,.75));box(leaf,C.oak,0,.03,0,.5,.06,.2);const sheet=group(leaf,0,.36,0);sheet.rotation.x=-.12;box(sheet,0xfff8e8,0,0,0,.46,.6,.02);for(const x of [-.1,.1])disk(sheet,C.dark,x,.23,.008,.025,.01)
  // The handle under it, which turns the cabinet to its next side.
- const turner=keep(group(cabinet,0,-.86,0,.75));rod(turner,C.steel,[0,.34,0],[0,0,0],.03);rod(turner,C.steel,[-.6,0,0],[.6,0,0],.03)
- for(const i of [0,1]){const g=parts(turner,'keys',i?TURN_RIGHT:TURN_LEFT,i?.68:-.68,0,.05);arrow(g,i,.24);hits.push([g,0,0,.1,.6,.46,.02])}
+ const turner=keep(group(cabinet,0,-.86,0,.75));rod(turner,C.steel,[0,.34,0],[0,0,0],.03);rod(turner,C.steel,[-.42,0,0],[.42,0,0],.03)
+ for(const i of [0,1]){const g=parts(turner,'keys',i?TURN_RIGHT:TURN_LEFT,i?.5:-.5,0,.05);arrow(g,i,.24);hits.push([g,0,0,.1,.6,.46,.02])}
 
  // The great brass ear comes down through a corner of the roof. Somebody has stuffed a scarf in it.
  const loft=group(works),ear=group(loft,-2.95,3.05,-2.62,0,'ear'),axis=V(.62,.06,.78).normalize(),aim=new T.Quaternion().setFromUnitVectors(V(0,1,0),axis)
@@ -327,7 +327,8 @@ export function build(k){
  for(let i=-4;i<5;i++)for(let j=-4;j<5;j++)if(!(i%4&&j%4))box(square,i+j&1?0xc79a78:0xbd8f6e,i*.7,.005,j*.7,.675,.05,.675)
  // The houses stand in three rows, and the fourth side is open to the lane. Each one has a back and a roof, because Pip can walk round it.
  // `u` is how far along its row it stands. `gable` turns its narrow side to the square, and `free` lists the ends without a neighbour.
- const DEEP=2.7,rows=[[0,-4.83,0],[-4.83,0,pi/2],[4.83,0,-pi/2]]
+ // At the corners there is a hand's breadth of air between two rows, so that each of them can step aside by itself.
+ const DEEP=2.7,rows=[[0,-5.13,0],[-4.83,0,pi/2],[4.83,0,-pi/2]]
  const knock=D=>D.calendar?'They have got to the sixth year of their post. It is mostly bills.':D.lanterns?'The lights are on. They have got to the fourth year of their post.':D.shadow?'You knock. “In a minute,” says somebody. They have seven years of post to read.':'You knock. A curtain moves. Then it moves back.'
  // One curtain serves all of them: it hangs in the window beside the door that somebody has just knocked at.
  const veil=keep(box(square,C.red,0,0,0,1,1,.01));let peeped=-1e9,peep

@@ -19,7 +19,7 @@ test('a save from before the physical puzzles still loads',async({page,baseURL},
   expect(s.fitted.Winder).toBe(true)
 })
 
-for(const [name,raw] of [['damaged','{"room":'],['not a save','"hello"'],['impossible room',JSON.stringify({room:42,done:{},started:true})],['tower too early',JSON.stringify({room:8,done:{mail:true},started:true})],['indoors before the door',JSON.stringify({room:3,done:{mail:true},started:true})],['workshop before the film',JSON.stringify({room:7,done:{mail:true,enter:true},started:true})],['bridge too early',JSON.stringify({room:12,done:{mail:true,enter:true,final:true,dial:true},started:true})],['fractional room',JSON.stringify({room:1.5,done:{mail:true,enter:true},started:true})]]){
+for(const [name,raw] of [['damaged','{"room":'],['not a save','"hello"'],['impossible room',JSON.stringify({room:42,done:{},started:true})],['tower too early',JSON.stringify({room:8,done:{mail:true},started:true})],['indoors before the door',JSON.stringify({room:3,done:{mail:true},started:true})],['workshop before the film',JSON.stringify({room:7,done:{mail:true,enter:true},started:true})],['bridge too early',JSON.stringify({room:12,done:{mail:true,enter:true,final:true,dial:true},started:true})],['a room that is no number','{"room":{"toString":1,"valueOf":1},"done":{"mail":true},"started":true}'],['fractional room',JSON.stringify({room:1.5,done:{mail:true,enter:true},started:true})]]){
   test('starts cleanly from a save: '+name,async({page,baseURL},info)=>{
     const g=driver(page,info)
     await load(page,baseURL,raw)
@@ -41,8 +41,9 @@ test('starts from a save with parts that no longer fit',async({page,baseURL},inf
 })
 
 // Nobody edits a save by hand, but a browser can lose half of one.
+const uncountable={toString:1,valueOf:1}
 for(const [name,odd] of [['text everywhere',{at:'here',post:'all of it',valves:'9',fitted:'yes',help:7,seen:true,sides:3,berth:'the moon',delivery:{},notes:[],pieces:'gone'}],
-  ['far out at sea',{at:[4e6,-900,0,2],post:{0:5,1:'x',cap:2}}],['names that every object has',{items:['constructor','toString','Reel','Reel',null,'__proto__'],notes:{constructor:['<img src=x>',''],toString:['',''],mail:['<b>x</b>','<img src=x>']}}],['nowhere at all',{at:[null,1,2,3],post:[1,2,1]}]]){
+  ['far out at sea',{at:[4e6,-900,0,2],post:{0:5,1:'x',cap:2}}],['names that every object has',{items:['constructor','toString','Reel','Reel',null,'__proto__'],notes:{constructor:['<img src=x>',''],toString:['',''],mail:['<b>x</b>','<img src=x>']}}],['nowhere at all',{at:[null,1,2,3],post:[1,2,1]}],['things that cannot be counted with',{sides:{0:uncountable},help:{mail:uncountable,enter:'x'},hints:uncountable,wound:uncountable,seen:{1:uncountable}}]]){
   test('starts from a save with things in it that make no sense: '+name,async({page,baseURL},info)=>{
     const g=driver(page,info)
     await load(page,baseURL,JSON.stringify({room:0,started:true,turned:true,physical:true,v8:true,linked:true,done:{mail:true,enter:true},items:[],...odd}))

@@ -214,7 +214,51 @@ for(const [name,more] of [['photographs that do not exist',{room:1,done:done('ma
     await expect.poll(async()=>page.evaluate(()=>window.bellweather?.idle()).catch(()=>false)).toBe(true)
     const s=await g.save()
     expect(s.room).toBe(more.room);expect(s.done).toEqual(more.done)
+    // If something had to be put away, the save as it was is still there under a second name.
+    const [tried,before]=await page.evaluate(()=>[sessionStorage.getItem('rescued'),JSON.parse(localStorage.getItem('bellweather-1-before'))])
+    if(tried)expect(before.pieces).toEqual(more.pieces)
   })
+
+test('when nothing helps the page says so, and offers to start again',{annotation:{type:'may fail to draw'}},async({page,baseURL},info)=>{
+  const g=driver(page,info),kept=()=>page.evaluate(()=>['bellweather-1','bellweather-1-before'].map(k=>JSON.parse(localStorage.getItem(k))?.done.mail))
+  await seed(page,{room:1,done:done('mail','enter')})
+  await page.addInitScript(()=>{CanvasRenderingContext2D.prototype.fillText=()=>{throw Error('no letters today')}})
+  await page.goto(baseURL)
+  await expect(page.getByRole('alert')).toContainText('cannot go on');await expect(page.getByRole('alert')).toBeInViewport({ratio:1});expect(await kept()).toEqual([true,true])
+  // Starting again needs a tap of its own, and the old game is still there under its second name.
+  await g.click(page.getByRole('button',{name:'Start from the beginning'}));await expect(page.getByRole('alert')).toContainText('cannot go on')
+  expect(await kept()).toEqual([undefined,true])
+})
+
+test('a graphics card that refuses is told apart from a damaged save',{annotation:{type:'may fail to draw'}},async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','what is saved does not depend on the screen')
+  await seed(page,{room:1,done:done('mail','enter'),pieces:{photos:[3,1,0,2]}})
+  await page.addInitScript(()=>{WebGL2RenderingContext.prototype.getProgramParameter=()=>false})
+  await page.goto(baseURL)
+  await expect(page.getByRole('alert')).toContainText('WebGL 2')
+  expect((await stored(page)).pieces.photos).toEqual([3,1,0,2])
+  expect(await page.evaluate(()=>localStorage.getItem('bellweather-1-before'))).toBeNull()
+})
+
+test('a drawing that is lost comes back, or the page opens again',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','the drawing is lost in the same way on every screen')
+  const g=driver(page,info),lose=back=>page.evaluate(back=>{const kill=document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context');window.old=true;kill.loseContext();if(back)setTimeout(()=>kill.restoreContext(),200)},back)
+  await seed(page,{room:1,done:done('mail','enter')});await page.goto(baseURL);await g.idle()
+  await lose(true);await page.waitForTimeout(600);await g.idle()
+  await solve(g,'photos');expect((await g.save()).done.photos).toBe(true);expect(await page.evaluate(()=>window.old)).toBe(true)
+  await g.idle();await lose(false)
+  await expect.poll(()=>page.evaluate(()=>window.old||window.bellweather?.idle()!==true).catch(()=>true),{message:'opens again',timeout:30000}).toBe(false)
+  expect((await g.save()).done.photos).toBe(true)
+})
+
+test('a window without a height does no harm',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','only a window can be that small')
+  const g=driver(page,info)
+  await seed(page,{room:0,done:{}});await page.goto(baseURL);await g.idle()
+  const size=async h=>{await page.evaluate(h=>{Object.defineProperty(window,'innerHeight',{configurable:true,get:()=>h});dispatchEvent(new Event('resize'))},h);await page.waitForTimeout(150);await g.idle()}
+  await size(0);await size(900)
+  await g.press('Postbox');expect((await g.where()).view).toBe('mail')
+})
 
 test('the page runs nothing but the game, and talks to nobody',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='laptop','the page is the same on every screen')
@@ -226,6 +270,7 @@ test('the page runs nothing but the game, and talks to nobody',async({page,baseU
     const box=document.createElement('div');box.innerHTML='<img src="data:," onerror="slip(\'handler\')">';document.body.append(box)
     const script=document.createElement('script');script.textContent='slip("script")';document.body.append(script)
     try{await fetch(location.href);ran.push('fetch')}catch{/* That is how it should be. */}
+    const dress=document.createElement('style');dress.textContent='body{opacity:.5}';document.head.append(dress);if(getComputedStyle(document.body).opacity!=='1')ran.push('style')
     const picture=new Image;await new Promise(end=>{picture.onload=()=>{ran.push('picture');end()};picture.onerror=end;picture.src=location.origin+'/cover.jpg'})
     return ran
   })

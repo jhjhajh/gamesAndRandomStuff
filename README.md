@@ -63,6 +63,7 @@ Everything about the game is in `games/bellweather`.
 | map.js | The town map |
 | ambience.js | Background sound and the theme, made in code with no audio files |
 | rescue.js | Opens a save the game cannot draw by putting its half-done puzzles away |
+| pace.js | How sharp the picture is, so that it keeps up on every device |
 | gl.js | A small WebGL 2 renderer: shapes, lights, shadows and picking. It has the parts of three.js the game needs, under the same names |
 | batch.js | Merging still shapes for speed |
 | kit.js | Colours, small shapes and lettering everything else is made of |
@@ -82,7 +83,7 @@ npm test
 npm run test:live
 ```
 
-Hooks are opt-in per clone. Pre-commit checks whitespace, catalog paths and JavaScript syntax. Pre-push builds the gallery and runs Playwright against the standalone files. To remove the local hook setting, run `git config --local --unset core.hooksPath`.
+Hooks are opt-in per clone. Pre-commit checks whitespace, catalog paths and JavaScript syntax. Pre-push builds the gallery and runs Playwright against the standalone files. They are copied into `.git/hooks`, so run `npm run hooks` again when they change, and delete them there to be rid of them.
 
 `npm run check` lints the code for real bugs (ESLint), checks syntax and runs the puzzle unit tests in tests/unit. The unit tests prove that the clues for each puzzle lead to its answer, that the hints agree with the rules, and that no two chapters use the same name for a thing.
 

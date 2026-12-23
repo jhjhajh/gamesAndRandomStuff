@@ -51,7 +51,7 @@ export const games={
 export const tips={
  ticket:['The notice on the platform says where the train calls. The line shows which stations carry a stamp.','The stamped stations are the sun, the star and the moon. Add the first and last stops.','Punch '+ticketHoles.map(i=>trainNames[i]).join(', ')+'.'],
  seats:['The child has seat five. The other four have to share what is left.','Rosa, Edda and Nils sit in a row in that order. Try the row in each place and see where it leaves Wilf and the child.','From seat one: '+passengers.join(', ')+'.'],
- lamp:['Take one letter at a time. Count the short and long flashes while its light is on, then find them on the code card.','The whole message, written down.<div class="marks10">'+[...signalWord].map(c=>'<b>'+code(c)+'</b>').join('')+'</div>','The word is '+signalWord+'.'],
+ lamp:['Start with the third letter. It is the quickest one: a single short flash, and nothing after it.','The whole message, written down.<div class="marks10">'+[...signalWord].map(c=>'<b>'+code(c)+'</b>').join('')+'</div>','The word is '+signalWord+'.'],
  levers:['Your ticket shows which places the train will stop.','Hill, Pier and Mill end pulled. Barn has to be pulled for a while to free Pier, then put back.','Pull or return, in order: Hill, Well, Hill, Barn, Pier, Barn, Hill, Mill, Well.'],
  weights:['Read the chalk on the scale. The number on each case is its weight.','The span and the cases weigh forty-two together, so each side must come to twenty-one.','Hang Wilf’s and Nils’s cases with the span. Put Rosa’s, Edda’s and the child’s on the far tray.'],
  rings:['Work from the outside in.','The outer ring moves the middle one, and the middle moves the inner. The inner ring moves alone, so finish with it.','From reset: outer twice, middle once, inner three times.'],
@@ -130,17 +130,19 @@ export function build(k){
  for(const z of [-.5,.5])box(station,C.navy,0,.3,-3+z,8.4,.08,.1)
  for(const x of [-3.5,3.5])lampPost(station,x,-1.1)
  const sign=can(group(station,-2.3,.32,-1.35),'wood',.02,D=>D.name?'Wren Lane. It is named after your grandfather.':'Wren Lane. It is named after somebody. Nobody has ever said who.');for(const x of [-.95,.95])box(sign,C.wood,x,.85,0,.1,1.7,.1)
- box(sign,C.gold,0,1.55,0,2.24,.56,.09);plate(sign,'WREN LANE',0,1.55,.05,2.14,.47)
+ // The lane arrives from behind the platform, so what there is to read stands on both sides.
+ box(sign,C.gold,0,1.55,0,2.24,.56,.09);for(const a of [0,pi])plate(group(sign,0,1.55,0,a),'WREN LANE',0,0,.05,2.14,.47)
  const machine=group(station,1.9,.32,.6,.12,'ticket')
  box(machine,C.red,0,.75,0,1.9,1.5,.7);box(machine,C.navy,0,1.53,0,2.02,.1,.82);cyl(machine,C.gold,0,1.66,0,.5,.2,.62,20)
  plate(machine,'TICKETS',0,1.4,.36,.9,.15)
  box(machine,C.cream,0,.72,.36,1.62,1.14,.03)
+ board(group(machine,0,.74,0,pi),0,0,.35,1.3,1,c=>{fill(c,'#f0b98a');['#8b7aa0','#4b5485'].forEach((h,i)=>{c.fillStyle=h;c.beginPath();c.moveTo(0,100);for(let x=0;x<=100;x+=4)c.lineTo(x,54+i*13+7*Math.sin(x*.06+i*2));c.lineTo(100,100);c.fill()});c.fillStyle='#a63a2c';for(const x of [16,40])c.fillRect(x,68,22,11);c.fillStyle='#24384a';c.fillRect(64,66,19,13);c.fillRect(76,58,4,9);for(const x of [21,33,45,57,69,79])dot(c,'#24384a',x,80,2.6);label(c,'THE EVENING LOCAL',50,20,9.5,'#4b3323');label(c,'Once a day, after tea.',50,35,8,'#4b3323')})
  const holes=trainNames.map((n,i)=>{
   const g=parts(machine,'ticket',i,(i%3-1)*.53,.72+(1-(i/3|0))*.37,.385)
   box(g,0xf3e4c0,0,0,0,.5,.34,.02);plate(g,n,0,.075,.012,.44,.15,false,'#5b3420','#f3e4c0')
   keep(g);return keep(disk(g,C.navy,0,-.075,.012,.07,.02))
  })
- const notice=group(station,-.3,.32,-1.1,0,'notice');for(const x of [-.5,.5])box(notice,C.wood,x,.6,0,.08,1.2,.08);board(notice,0,1.3,.04,1.2,.95,c=>written(c,'NOTICE'))
+ const notice=group(station,-.3,.32,-1.1,0,'notice');for(const x of [-.5,.5])box(notice,C.wood,x,.6,0,.08,1.2,.08);board(notice,0,1.3,.04,1.2,.95,c=>written(c,'NOTICE'));art(group(notice,0,1.3,.04,pi),0,0,.05,1.2,.95,c=>written(c,'NOTICE'))
  const bench=group(station,-2.2,.32,1.3,.35,'paper')
  for(let i=0;i<3;i++){box(bench,C.oak,0,.45,i*.17-.17,2,.06,.14);box(bench,C.oak,0,.66+i*.17,-.29,2,.13,.05)}
  for(const x of [-.85,.85])box(bench,C.navy,x,.22,0,.08,.44,.5)

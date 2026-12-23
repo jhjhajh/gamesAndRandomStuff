@@ -308,7 +308,7 @@ export function build(k){
  // Fog lies on the sea past the channel. A line of sight sees as much of each lump as it has to go through, so none has an edge.
  const lumps=[[1.4,.4,0,2.5,1.7,2.3],[.6,.2,2.3,1.8,1,1.7],[2.8,.3,-1.8,2.3,1.5,1.7],[2.1,.2,3.6,2.4,1.1,1.8],[4.2,.4,1,2.6,1.6,2.3],[-.3,.2,-1.6,1.7,1,1.3],[5.2,.2,3.8,2.7,1.1,2],[6,.3,-.8,2.4,1.2,2]]
  const thick=new T.MeshBasicMaterial({transparent:true,depthWrite:false}),puff=new T.SphereGeometry(1.06,16,10)
- thick.look={name:'fog',lib:'uniform vec3 skyLow;uniform vec2 tide;',bend:'tint=position;lean=1./(grow.xyz*length(model[0].xyz));at.xy+=.09*sin(time*vec2(.31,.47)+spot.x*3.);',
+ thick.look={name:'fog',firm:true,lib:'uniform vec3 skyLow;uniform vec2 tide;',bend:'tint=position;lean=1./(grow.xyz*length(model[0].xyz));at.xy+=.09*sin(time*vec2(.31,.47)+spot.x*3.);',
   skin:'{vec3 d=normalize(near*lean);float b=dot(tint,d),h=b*b-dot(tint,tint)+1.;if(h<0.)discard;base=vec4(mix(skyLow,vec3(1.),.45),opacity*(1.-exp(-2.6*h*h))*smoothstep(-.05,.6,at.y-tide.x)*smoothstep(.5,4.,length(near)));}'}
  puff.setAttribute('spot',new T.Float32BufferAttribute(lumps.flatMap(([x,y,z])=>[x,y,z,0]),4));puff.setAttribute('grow',new T.Float32BufferAttribute(lumps.flatMap(v=>[...v.slice(3),1]),4));puff.boundingSphere={center:new V(3,0,1),radius:8}
  const fog=loose(can(group(harbour,6.4,0,-1.2),'cloth',.02,'It smells of salt and coal smoke.')),bank=new T.Mesh(puff,thick);fog.add(bank);bank.raycast=()=>{}

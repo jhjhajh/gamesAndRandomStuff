@@ -231,7 +231,7 @@ export function town(k,land){
  // Clouds, made of the same round lumps as the trees.
  const clouds=group(scene),puff=form(g=>{for(const [x,y,z,r] of [[0,0,0,1.5],[1.6,-.2,.2,1.15],[-1.7,-.15,-.1,1.2],[.7,.6,-.2,1.1],[-.8,.5,.3,1.05],[2.7,-.45,0,.75],[-2.8,-.45,.1,.8]])lump(g,0xffffff,x,y,z,r,r*.72)})
  {// Close by they are thin, so the camera can fly through.
- const m=new T.MeshLambertMaterial({color:0xffffff,transparent:true});m.look={name:'cloud',lib:'uniform vec3 cloudInk;',skin:'base=vec4(cloudInk,smoothstep(38.,72.,length(near)));extra+=cloudInk*.16;'}
+ const m=new T.MeshLambertMaterial({color:0xffffff,transparent:true});m.look={name:'cloud',firm:true,lib:'uniform vec3 cloudInk;',skin:'base=vec4(cloudInk,smoothstep(38.,72.,length(near)));extra+=cloudInk*.16;'}
  for(let i=0;i<15;i++){const o=new T.Mesh(puff,m),a=i*2.4,r=between(46,105);o.position.set(cos(a)*r,between(24,38),sin(a)*r-24);o.scale.set(between(1.6,3.4),between(1.3,2.2),between(1.5,2.6));o.rotation.y=rnd()*3;o.raycast=()=>{};clouds.add(o)}}
 
  const alive=life(k,land,{form,strew,open,trunks,taken,decks,plots,flues,built,shapes:{oak}})
@@ -239,7 +239,7 @@ export function town(k,land){
  // ── Glass ──
  // It mirrors the sky by day. In the evening somebody turns on the light behind some of it.
  const shine=new T.MeshBasicMaterial();shine.look={name:'glass',lib:'uniform vec3 skyTop,skyLow;uniform float lights;',skin:`vec3 to=normalize(near),d=reflect(to,n);
-base.rgb=mix(vec3(.05,.10,.15),mix(skyLow,skyTop,clamp(d.y*1.6+.3,0.,1.))*.8,.3+.5*pow(1.-abs(dot(to,n)),2.));base.rgb=mix(base.rgb,vec3(1.,.66,.26)*(1.05+.4*st.y),lights*st.x);`}
+base.rgb=mix(vec3(.05,.10,.15),mix(skyLow,skyTop,clamp(d.y*1.6+.3,0.,1.))*.8,.3+.5*pow(max(1.-abs(dot(to,n)),0.),2.));base.rgb=mix(base.rgb,vec3(1.,.66,.26)*(1.05+.4*st.y),lights*st.x);`}
  {const g=new T.BufferGeometry(glass.flatMap(v=>v.slice(0,3)),glass.flatMap(v=>v.slice(3,5))),m=new T.Mesh(g,shine);m.raycast=()=>{};scene.add(m)}
  land.common.lights=[0];land.common.cloudInk=land.tone(0xffffff)
  for(const g of built)batch(T,[g],[])

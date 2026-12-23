@@ -60,6 +60,8 @@ export function ports(i,a){
  return [n?d(waterPath[n-1]):3,n===14?1:d(waterPath[n+1])].map(k=>(k+a[i])%4)
 }
 
+// One tap on a facet. The diamond only turns the light down or splits it: upwards there is nothing.
+export function tilt(a,i){a[i]+=!i&&a[i]%3===0?2:1}
 export function sunTrace(a){
  const path=[],lines=[],entry=[],ends=[]
  function walk(i,d){
@@ -150,7 +152,7 @@ export const solutions=/* @__PURE__ */(()=>({
  valves:[0,0,1,1,1,1],                       // taps on valve 15+n
  music:melody,
  train:routeOrder.slice(1),
- light:[0,0,1,3,3,4,4,6,6],
+ light:[0,1,3,3,4,4,6,6],
  drawers:drawersOpen,
  film:weave,
  dusk:[5,6,8],

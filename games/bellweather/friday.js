@@ -219,7 +219,7 @@ export function build(k){
  })
  const dropped=can(group(post),'leaf',.002,'The name has been crossed out.')
  each(15,i=>envelope(dropped,.8+noise(i+3)*3-.4*noise(i),.075+i%3*.02,-1.6+noise(i+9)*1.5*(1-noise(i+3)*.4),noise(i)*6,0,0,i))
- const brolly=can(group(north,3.12,3.4,1),'cloth',.05,'The roof leaked once, on a Thursday.');brolly.rotation.set(.18,.3,-.1)
+ const brolly=can(group(north,3.32,3.36,.95),'cloth',.05,'The roof leaked once, on a Thursday.');brolly.rotation.set(.18,.3,-.1);brolly.scale.setScalar(.74)
  rod(brolly,C.wood,[0,-.9,0],[0,.62,0],.035);ball(brolly,brass,0,.68,0,.06)
  const canopy=mesh(brolly,new T.SphereGeometry(1,8,3,0,pi*2,0,pi/2),sun,0,.08,0);canopy.scale.set(1.18,.56,1.18)
  each(8,i=>ball(brolly,brass,1.18*cos(i*pi/4),.08,1.18*sin(i*pi/4),.045))
@@ -558,7 +558,7 @@ export function build(k){
   foot.rotation.x=go===1?-1.3:0;body.rotation.z=.04*sin(air*1.1)
   dry.forEach((g,i)=>{g.rotation.z=(noise(i)-.5)*.16+.035*sin(air*1.3+i)})
   pile.rotation.z=.02*wobble(poked.drift,700,3);pile.visible=dropped.visible=!D.calendar;high.visible=!D.shadow;small.visible=!high.visible
-  brolly.visible=pile.visible;brolly.position.set(...D.shadow?[3.35,1.32,1.75]:[3.12,3.4,1])
+  brolly.visible=pile.visible;brolly.position.set(...D.shadow?[3.35,1.1,1.75]:[3.32,3.36,.95])
  }
  function paintMill(ease,{D,was,view,look,pieces,pick,shut,far}){
   const px=k.pip.at.x+27,pz=k.pip.at.z+32   // where Pip is

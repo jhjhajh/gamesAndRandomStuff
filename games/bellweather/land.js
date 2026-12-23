@@ -117,17 +117,19 @@ c=mix(c,mix(vec3(.66,.45,.25),vec3(.78,.58,.35),mid.g)*(.9+.2*fine.b),way);
 float beach=1.-smoothstep(.5,.78,at.y+edge*.6);
 c=mix(c,mix(vec3(.84,.68,.42),vec3(.93,.79,.53),mid.b)*(.94+.12*fine.r),beach);
 c=mix(c,c*vec3(.62,.6,.62),1.-smoothstep(tide.x+.02,tide.x+.3,at.y+edge*.4));
-float rock=smoothstep(.74,.60,lean.y+edge*.12)*step(.4,at.y);
+float rock=(1.-smoothstep(.60,.74,lean.y+edge*.12))*step(.4,at.y);
 c=mix(c,mix(vec3(.30,.28,.33),vec3(.46,.43,.46),mid.a)*(.88+.24*fine.a),rock);n=normalize(mix(n,face,rock));
-if(k.g>.02){vec2 q=at.xz*1.55,w=fwidth(at.xz)*1.55;q.x+=mod(floor(q.y),2.)*.5;
+vec2 w=fwidth(at.xz)*1.55;
+if(k.g>.02){vec2 q=at.xz*1.55;q.x+=mod(floor(q.y),2.)*.5;
 float soft=max(max(w.x,w.y),.015),gap=smoothstep(-soft,soft,length(max(abs(fract(q)-.5)-vec2(.31,.32),0.))-.125);vec4 one=grain(floor(q)*7.+3.5);
 c=mix(c,mix(mix(vec3(.60,.47,.40),vec3(.80,.66,.54),one.r)*(.94+.12*fine.r),vec3(.40,.31,.27),gap*(1.-smoothstep(.15,.7,soft)*.7)),smoothstep(.45,.55,k.g));}
 base.rgb=c;dim=k.b;`}
  {
-  // The land is drawn in 16 pieces, so what lies behind you costs nothing.
-  const Q=4,n=32,step=SIZE/Q/n,shape=group(scene);shape.name='land'
+  // The land is drawn in 16 pieces, so what lies behind you costs nothing. Its corners lie on the points of the table
+  // the feet go by, so nobody floats above the ground or sinks into it.
+  const Q=4,n=SIZE/Q/cell,step=cell,shape=group(scene);shape.name='land'
   for(let a=0;a<Q;a++)for(let b=0;b<Q;b++){
-   const p=[],q=[],index=[],x=i=>X0+a*SIZE/Q+i*step,z=j=>Z0+b*SIZE/Q+j*step
+   const p=[],q=[],index=[],x=i=>X0+a*SIZE/Q+(i+.5)*step,z=j=>Z0+b*SIZE/Q+(j+.5)*step
    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const u=x(i),v=z(j),e=.6;p.push(u,ground(u,v),v);const N=new T.Vector3(ground(u-e,v)-ground(u+e,v),2*e,ground(u,v-e)-ground(u,v+e)).normalize();q.push(N.x,N.y,N.z)
     if(i<n&&j<n){const o=j*(n+1)+i;(i+j)%2?index.push(o,o+n+1,o+1,o+1,o+n+1,o+n+2):index.push(o,o+n+1,o+n+2,o,o+n+2,o+1)}}
    const g=new T.BufferGeometry(p,null,index);g.setAttribute('normal',new T.Float32BufferAttribute(q,3))
@@ -142,7 +144,7 @@ base.rgb=c;dim=k.b;`}
 {vec2 o=(model*vec4(spot.xyz,1.)).xz;vec4 k=texture(cover,sheet(o));float y=tall(o),far=distance(o,eye.xz);
 float up=tall(o+vec2(.5,0.))-tall(o-vec2(.5,0.)),side=tall(o+vec2(0.,.5))-tall(o-vec2(0.,.5));
 float size=(1.-smoothstep(.12,.34,k.r))*(1.-smoothstep(.05,.2,k.g))*smoothstep(.62,.95,k.b)*smoothstep(.68,1.,y)*(1.-smoothstep(.7,.95,length(vec2(up,side))))*(1.-smoothstep(${PATCH*2}.,${PATCH*3-2}.,far));
-size*=.62+k.a*.75;
+size*=(.62+k.a*.75)*smoothstep(.8,2.4,far);
 vec2 lift=(at.xz-o)*size;float h=p.y*size;
 lift+=h*h*(vec2(.5,.3)*(sin(time*1.7+o.x*.35+o.y*.5)+.5*sin(time*3.1+o.x*1.3))+.25);
 vec2 off=o-feet.xy;float d=length(off);if(d<.75&&abs(feet.z-y)<.6){lift+=off/max(d,.05)*(.75-d)*h*1.6;h*=.45+.55*d/.75;}
@@ -184,9 +186,9 @@ lean=vec3(0.,1.,0.);}`,skin:'dim=texture(cover,sheet(at.xz)).b;'}
 vec2 w=at.xz;float t=time*.55;float depth=at.y-tall(w);if(depth<0.)discard;
 vec4 a=grain(w*1.1+vec2(t*.9,t*.5)),b=grain(w*.8-vec2(t*.6,t*.8));
 vec2 r=(a.rg+b.gr-1.)*.13;n=normalize(vec3(r.x,1.,r.y));
-vec3 look=normalize(-near);float f=pow(1.-max(dot(look,n),0.),4.);
+vec3 look=normalize(-near);float f=pow(clamp(1.-dot(look,n),0.,1.),4.);
 vec3 c=mix(shallow,deep,smoothstep(.15,2.3,depth+(a.b-.5)*.5));
-float curl=depth*5.2-time*.8+(a.b+b.b)*1.8,band=smoothstep(.80,.92,sin(curl))*smoothstep(1.,.15,depth)*.6+smoothstep(.13,.02,depth+(a.a-.5)*.08);
+float curl=depth*5.2-time*.8+(a.b+b.b)*1.8,band=smoothstep(.80,.92,sin(curl))*(1.-smoothstep(.15,1.,depth))*.6+1.-smoothstep(.02,.13,depth+(a.a-.5)*.08);
 band+=smoothstep(.79,.84,a.r*.5+b.g*.5)*.35*smoothstep(.6,1.4,depth);
 c=mix(c,vec3(.95,.98,.96),clamp(band,0.,1.)*.8);
 base=vec4(c,mix(.55,1.,smoothstep(.0,1.5,depth)));base.a=max(base.a,band*.8);
@@ -200,7 +202,7 @@ vec3 d=normalize(near);float h=max(d.y,0.),s=max(dot(d,sunWay),0.);
 vec3 c=mix(skyLow,skyTop,pow(smoothstep(-.02,.75,h),.7));
 c+=sunDisc*(pow(s,6.)*.10+pow(s,48.)*.16+smoothstep(.9988,.9993,s)*1.6);
 c=mix(mist.rgb,c,smoothstep(0.,.11,h));
-if(stars>0.&&d.y>0.){vec2 p=d.xz/(d.y+.5)*46.;vec4 g=grain(floor(p)+.5);vec2 q=fract(p)-.5-(g.rg-.5)*.7;c+=step(.86,g.b)*stars*smoothstep(.09,.0,length(q))*(.5+.5*sin(time*(1.+g.a*2.)+g.r*40.))*smoothstep(.0,.3,d.y);}
+if(stars>0.&&d.y>0.){vec2 p=d.xz/(d.y+.5)*46.;vec4 g=grain(floor(p)+.5);vec2 q=fract(p)-.5-(g.rg-.5)*.7;c+=step(.86,g.b)*stars*(1.-smoothstep(0.,.09,length(q)))*(.5+.5*sin(time*(1.+g.a*2.)+g.r*40.))*smoothstep(.0,.3,d.y);}
 base.rgb=c+(grain(gl_FragCoord.xy).r-.5)*.006;`}
  const sheet=new T.Mesh(new T.PlaneGeometry(2,2),air);sheet.raycast=()=>{};sheet.frustumCulled=false;sheet.renderOrder=90;scene.add(sheet)
  const corners=[[-1,1],[1,1],[-1,-1],[1,-1]],v=new T.Vector3
@@ -208,6 +210,6 @@ base.rgb=c+(grain(gl_FragCoord.xy).r-.5)*.006;`}
 
  // ── Light and weather ──
  const tone=c=>{const q=new T.Color(c);return [q.r,q.g,q.b]},common=renderer.common
- Object.assign(common,{grassA:tone(0x5b9a45),grassB:tone(0x9cc65a),deep:tone(0x1a6f95),shallow:tone(0x54c4bd),skyTop:tone(0x4b9fe0),skyLow:tone(0xd8ecf2),sunDisc:tone(0xfff1c9),stars:[0],tide:[0,0],feet:[999,999,0,0],mist:[...tone(0xcfe6ee),.0075],hole:[0,0,0,0]})
+ Object.assign(common,{grassA:tone(0x5b9a45),grassB:tone(0x9cc65a),deep:tone(0x1a6f95),shallow:tone(0x54c4bd),skyTop:tone(0x4b9fe0),skyLow:tone(0xd8ecf2),sunDisc:tone(0xfff1c9),stars:[0],tide:[0,0],feet:[999,999,0,0],mist:[...tone(0xcfe6ee),.0075],hole:[0,0,0,0],aim:[0,0,1,0],veil:[0],home:Array(16).fill(0),yard:Array(16).fill(-9)})
  return {ground,tall,shade,seal,free,track,rails,lanes,surface,rnd,lib,grow,common,tone,set lush(n){lush=n}}
 }

@@ -10,7 +10,8 @@ export function batch(T,assemblies,skip){
   root.updateWorldMatrix(true,true)
   const inverse=root.matrixWorld.clone().invert(),m=new T.Matrix4,v=new T.Vector3,p=[],colors=[],indices=[]
   function visit(o){
-   if(!o.visible||o!==root&&boundaries.has(o))return
+   // What is hidden now, a lantern before its evening say, is merged all the same: it moves as one piece later on.
+   if(o!==root&&(!o.visible||boundaries.has(o)))return
    if(o.isMesh&&!o.material.map&&!o.material.transparent){
     m.multiplyMatrices(inverse,o.matrixWorld)
     const {position}=o.geometry.attributes,{index}=o.geometry,base=p.length/3,tint=o.material.color

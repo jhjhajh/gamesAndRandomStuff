@@ -155,7 +155,7 @@ test('a clue is read where it lies, and joins the puzzle it belongs to',async({p
 
 test('a clue in sight is noted without leaving the puzzle',async({page,baseURL},info)=>{
   const g=await open(page,baseURL,info,14,'gears','Mill gears',{seen:{14:true}})
-  await expect(g.note).toContainText('One clue still to find in this room')
+  await expect(g.note).toContainText('One clue still to find close by')
   await g.hit('chalk')
   expect((await g.where()).view,'the gears stay open').toBe('gears')
   await expect(g.note).toContainText('Sails quick, stone slow');await expect(g.note).not.toContainText('still to find')
