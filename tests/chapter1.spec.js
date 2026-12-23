@@ -6,20 +6,14 @@ import {solutions as S} from '../games/bellweather/puzzles.js'
 test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   const g=driver(page,info)
   const {press,hit,tiles,button,status}=g
-  const turn=async()=>{await press('Rotate right');await press('Rotate right')}
-  const walk=async room=>{
-    if(!await button(room).isVisible())await turn()
-    await press(room)
-    await expect(page.locator('h1')).toHaveText(room)
-  }
-  const action=async()=>{await g.click(page.locator('#action'));await g.idle()}
+  const walk=async room=>{await press(room);await expect(page.locator('h1')).toHaveText(room)}
   const clue=async name=>{
-    await press(name);await action()
+    await g.open(name)
     await expect(page.locator('dialog')).toBeVisible()
-    await press('Close');await press('Room')
+    await press('Close');await press('Back')
   }
   const start=async name=>{
-    await press(name);await action()
+    await g.open(name)
     expect((await g.where()).view).not.toBe('')
     await press('Journal')
     await expect(page.locator('dialog .instruction')).toBeVisible()
@@ -42,16 +36,16 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   await g.idle()
   await expect(button('Enable sound')).toBeVisible()
 
-  await clue('House sign');await turn()
+  await clue('House sign')
   await expect(page.locator('body')).not.toHaveClass(/coach/)
-  await clue('Roof tiles');await turn()
+  await clue('Roof tiles')
 
   await start('Postbox')
   await tiles(3,3);await press('Undo');await press('Undo')
   await tiles(...S.mail);await solved(1,'House key')
   await g.capture('Key reward')
 
-  await press('House key');await walk('Entrance hall');await walk('Living room')
+  await walk('Entrance hall');await walk('Living room')
   await clue('Armchair');await walk('Entrance hall')
   await start('Family album')
   await tiles(...S.photos);await solved(2,'Reel')
@@ -63,7 +57,7 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   await tiles(...S.valves.map(n=>15+n));await solved(3,'Winder')
 
   await walk('Bedroom');await clue('Pillow');await start('Music box')
-  await press('Winder');await hit('Winder');await hit('tile5')
+  await hit('Winder');await hit('tile5')
   await tiles(S.music[0])
   await hit('lid');await expect(button('Open lid')).toBeVisible()
   await press('Open lid');await press('Close lid')
@@ -75,21 +69,21 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   await tiles(...S.train);await solved(5,'Bulb')
 
   await walk('Study');await start('Mirror')
-  await press('Prism');await hit('Prism')
+  await hit('Prism')
   await tiles(...S.light);await solved(6,'Illuminated ledger')
   await start('Desk')
   await tiles(...S.drawers);await solved(7,'Belt')
 
   await walk('Entrance hall');await walk('Bedroom');await walk('Attic')
   await clue('Film crates');await start('Projector')
-  await press('Reel');await hit('Reel')
-  await press('Bulb');await hit('Bulb')
-  await press('Belt');await hit('Belt')
+  await hit('Reel');await hit('Bulb')
+  // The bag works as well as the socket.
+  await press('Belt')
   await tiles(6);await expect(status()).toContainText('Thread all six')
   await tiles(7);await tiles(...S.film)
   await tiles(6);await solved(8,'The workshop is open')
-  await press('Projector, done')
-  await g.capture('Wall projection');await press('Room')
+  await press('Projector')
+  await g.capture('Wall projection');await press('Back')
 
   await walk('Study');await walk('Workshop');await start('Model town')
   await tiles(...S.dusk);await expect(status()).toContainText('That is dusk')

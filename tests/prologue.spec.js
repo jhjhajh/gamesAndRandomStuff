@@ -12,18 +12,18 @@ test('Chapter II prologue in the clock tower',async({page,baseURL},info)=>{
   await g.press('Hint');await g.press('Mark it in the room')
   await expect(page.locator('#tracker')).toContainText('Climb the clock tower')
   await expect(page.getByRole('button',{name:'Wall clock'})).toHaveAttribute('data-important','true')
-  await g.press('Wall clock');await g.click(page.locator('#action'));await g.idle()
+  await g.open('Wall clock')
   await expect(page.locator('h1')).toHaveText('Clock tower')
   await expect(page.locator('#brand')).toContainText('Prologue')
   // Prologue progress replaces Chapter I's, and the clock waits for the bells.
   await expect(page.locator('#tracker')).toHaveAttribute('aria-label',/0 of 2/)
   await expect(page.getByRole('button',{name:'Tower clock'})).toHaveCount(0)
   for(const name of ['Register','Bell chart']){
-    await g.press(name);await g.click(page.locator('#action'))
+    await g.open(name)
     await expect(page.locator('dialog')).toBeVisible()
-    await g.press('Close');await g.press('Room')
+    await g.press('Close');await g.press('Back')
   }
-  await g.press('Tower bells');await g.click(page.locator('#action'));await g.idle()
+  await g.open('Tower bells')
   await g.tiles(0,0,0,0)
   await expect(g.status()).toContainText('out of tune')
   await expect(g.status()).toHaveClass(/wrong/)
@@ -35,10 +35,10 @@ test('Chapter II prologue in the clock tower',async({page,baseURL},info)=>{
   await expect(page.locator('#tracker')).toContainText('Set the tower going')
 
   // Second half: restart the tower clock at the minute the day was lost.
-  await g.press('Timetable');await g.click(page.locator('#action'))
+  await g.open('Timetable')
   await expect(page.locator('dialog')).toContainText('6:20')
-  await g.press('Close');await g.press('Room')
-  await g.press('Tower clock');await g.click(page.locator('#action'));await g.idle()
+  await g.press('Close');await g.press('Back')
+  await g.open('Tower clock')
   await g.tiles(2)
   await expect(g.status()).toContainText('swings once and stops')
   await g.tiles(...S.dial)

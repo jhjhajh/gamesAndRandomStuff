@@ -1,0 +1,112 @@
+import {test,expect,driver,seed,chapterOne} from './helpers.js'
+import {J,FIRST} from '../games/bellweather/chapters.js'
+
+// The rooms behave like an escape room: nothing is pointed out, everything in
+// sight answers a tap from wherever the player stands, and no walk is one way.
+const order=[...chapterOne,'register','dial',...J.ids]
+const before=id=>Object.fromEntries(order.slice(0,order.indexOf(id)).map(k=>[k,true]))
+// Rooms from here on are still placeholders.
+const BUILT=13,playable=order.filter(k=>!(J.locations[k]>=BUILT))
+const everySeen=Object.fromEntries(J.rooms.map((_,i)=>[i+FIRST,true]))
+const markers='#destinations button:not([hidden])'
+const showing=page=>page.locator(markers).evaluateAll(all=>all.filter(e=>getComputedStyle(e).opacity!=='0'&&getComputedStyle(e).pointerEvents!=='none').length)
+
+test('with the key in hand the front door opens from any close-up',async({page,baseURL},info)=>{
+  const g=driver(page,info)
+  await seed(page,{room:0,done:{mail:true},items:['House key'],notes:{rear:['',''],address:['','']}})
+  await page.goto(baseURL);await g.idle()
+  await g.press('Postbox')
+  expect((await g.where()).focus).toBe('mail')
+  await g.press('Entrance hall')
+  await expect(page.locator('h1')).toHaveText('Entrance hall')
+  await expect(g.status()).toContainText('The key turns')
+  expect((await g.save()).items).toEqual([])
+})
+
+test('without the key the door stays shut and does not give the answer away',async({page,baseURL},info)=>{
+  const g=driver(page,info)
+  await seed(page,{room:0,done:{}})
+  await page.goto(baseURL);await g.idle()
+  await g.press('Entrance hall')
+  await expect(g.status()).toContainText('Locked')
+  await expect(g.status()).not.toContainText(/postbox/i)
+  await expect(page.locator('h1')).toHaveText('Front garden')
+})
+
+test('nothing is marked until the player asks',async({page,baseURL},info)=>{
+  const g=driver(page,info)
+  await seed(page,{room:4,done:before('light')})
+  await page.goto(baseURL);await g.idle()
+  expect(await page.locator(markers).count(),'the marks exist for the keyboard').toBeGreaterThan(3)
+  expect(await showing(page)).toBe(0)
+  await g.press('Menu');await g.press(/Show what you can tap/)
+  expect(await showing(page)).toBeGreaterThan(3)
+  await g.press('Menu');await g.press(/Show what you can tap/)
+  expect(await showing(page)).toBe(0)
+  // A hint marks one thing and leaves the rest alone.
+  await g.press('Hint');await g.press('Mark it in the room')
+  expect(await showing(page)).toBe(1)
+})
+
+const last={0:'mail',1:'photos',2:'train',3:'pipes',4:'light',5:'music',6:'film',7:'final',8:'register'}
+for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['the railway',[9,10,11,12]],['the town',[13,14,15,16,17,18]]])test('one look leads to the next without stepping back · '+part,async({page,baseURL},info)=>{
+  const g=driver(page,info)
+  await page.goto(baseURL)
+  for(const room of rooms.filter(r=>r<BUILT)){
+    const goal=last[room]||J.ids.find(k=>J.locations[k]===room)
+    const done={...before(goal),...(room?{enter:true}:{})}
+    await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({room,done,pieces:{},items:[],notes:{},physical:true,v8:true,linked:true,fitted:{},started:true,turned:true,dusk:true,seen:everySeen}))
+    await page.reload();await g.idle()
+    let looks=0
+    for(let turn=0;turn<2;turn++){
+      const tried=new Set
+      // From each close-up pick something else in sight that has not been tried.
+      for(let n=0;n<14;n++){
+        const from=await g.where(),all=await page.evaluate(()=>window.bellweather.reach()),next=all.find(p=>p.acts&&!p.own&&p.leads===undefined&&!tried.has(p.key))
+        if(!next)break
+        tried.add(next.key);await g.at(next.x,next.y);await g.idle()
+        const now=await g.where()
+        expect(now.focus,'room '+room+': '+next.key+' from '+(from.focus||'the room')).toBe(next.is)
+        looks++
+      }
+      if((await g.where()).focus)await g.press('Back')
+      await g.press('Rotate right');await g.press('Rotate right')
+    }
+    expect(looks,'things to look at in room '+room).toBeGreaterThan(1)
+  }
+})
+
+test('every place a puzzle needs can be walked to at every stage',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','the routes are the same on every screen')
+  const g=driver(page,info)
+  await seed(page,{room:0,done:{mail:true,enter:true},seen:everySeen})
+  await page.goto(baseURL);await g.idle()
+  const facts={places:{mail:0,photos:1,pipes:3,music:5,train:2,light:4,drawers:4,film:6,final:7,register:8,dial:8,...J.locations},
+    clues:{mail:[0],photos:[2],pipes:[1,3],music:[3],train:[5],drawers:[4],film:[6,4],register:[8],dial:[8],...Object.fromEntries(J.ids.map(k=>[k,(J.links[k]||[]).map(c=>J.foundAt[c]).filter(n=>n!==undefined)]))}}
+  for(const goal of playable.filter(k=>k!=='enter')){
+    const done={...before(goal),...(goal==='mail'?{}:{enter:true})}
+    const roads=await page.evaluate(d=>window.bellweather.roads(d),done)
+    const reach=from=>{const seen=new Set([from]);for(const r of seen)for(const to of roads[r]?.stands||[])seen.add(to);return seen}
+    for(const [room,r] of roads.entries())if(r)for(const to of r.says)expect(r.stands,'something to tap in room '+room+' for the way to '+to).toContain(to)
+    const everywhere=reach(goal==='mail'?0:facts.places[goal])
+    for(const room of everywhere){
+      const there=reach(room)
+      for(const need of new Set([facts.places[goal],...facts.clues[goal]||[]]))expect(there.has(need),goal+': room '+need+' from room '+room).toBe(true)
+    }
+  }
+})
+
+test('zooming out leaves a close-up and a puzzle',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','the wheel belongs to a mouse')
+  const g=driver(page,info)
+  await seed(page,{room:1,done:{mail:true,enter:true},notes:{chair:['','']}})
+  await page.goto(baseURL);await g.idle()
+  await g.press('Family album')
+  expect((await g.where()).view).toBe('photos')
+  await page.mouse.move(700,450)
+  for(let i=0;i<4;i++)await page.mouse.wheel(0,120)
+  await g.idle()
+  expect(await g.where()).toMatchObject({view:'',focus:''})
+  // The rest of the same scroll does not also shrink the room.
+  await expect(page.locator('#zoomReset')).toHaveText('100%')
+})
