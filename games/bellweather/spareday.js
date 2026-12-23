@@ -60,10 +60,17 @@ export const games={
  calendar:['Town calendar','Turn each window, then pull the handle.',null,null,null,'No day, no number and no month. Everybody stayed for lunch.']
 }
 export const tips={
- drum:['Read the plate under the drum, then find the music box in your clue book.','The plate wants the tune the way he hummed it, and your clue book has it the way the box plays it. The lid of the box said how to turn one into the other.','Set the pins to '+tune.join(', ')+' from the left. Row 1 is at the bottom. Then pull the lever.'],
- keys:['Tap your four friends, one at a time, and listen.','Rosa goes last. Two of the others will not start, so only one person is left to go first. Listen again to what that person said.','Turn the keys in this order. '+turns+'.'],
+ drum:['The plate under the drum wants the tune the way he hummed it. Your clue book has it the way the music box plays it.','Think of the lid of the music box. It said how to turn one into the other.','Set the pins to '+tune.join(', ')+' from the left. Row 1 is at the bottom. Then pull the lever.'],
+ keys:['Each of your four friends says one thing about the order. Rosa is the easiest to place.','Two of the others will not start, so only one person is left to go first. Listen again to what that person said.','Turn the keys in this order. '+turns+'.'],
  lanterns:['Nils is by the ladder and knows the rules. The number on a post is how many strings it has to hold.','Suppose no string hangs over the table. The 4 on the right would use up both of its corners, and the 4 at the front would use up the rest. The 3 on the left would come up short. So something does hang over the table.','Hang them like this.<br><br>'+plan()],
  calendar:['The leaf from the cabinet is pinned up beside the windows. Match it.','Look at the leaf again. It says nothing at all. See whether the windows can say that too.','Turn all three windows until they are blank, then pull the handle. The blank comes after Sunday, after 31 and after December.']
+}
+// How the clues lead to each answer, said once it is solved.
+export const whys={
+ drum:'The music box plays his tune backwards. Turned round, it starts on the note it used to end on.',
+ keys:'Rosa goes last. Wilf and Nils will not start, so Edda does. Nobody comes between her and Nils, which leaves Wilf third.',
+ lanterns:'One string has to cross the table, or the 3 on the left comes up short. Nothing can cross that string, and then the numbers only work one way.',
+ calendar:'The leaf from the cabinet was the spare day. There was nothing on it.'
 }
 export const links={drum:['drumplate','music'],keys:says,lanterns:['oneplug'],calendar:['keys']}
 export const related={drum:'drumplate',keys:says[0],lanterns:'oneplug'}
@@ -107,9 +114,9 @@ for(const [id,[name,art,words,later,lit]] of Object.entries({
 })){names[id]=name;motifs[id]=art;clues[id]=[name,D=>D.calendar&&later||D.lanterns&&lit||words]}
 
 // ── Scenes ─────────────────────────────────────────────────────────
-// The last pages sit low and clear, so the lit square stays in the picture behind them.
+// The last pages are read in the square, and carry a mark so that the picture can keep up with the words.
 let stage=0
-const last=(n,words)=>o=>{stage=n;return (o.state.room===SQUARE?'<style id="last6">dialog{margin:auto auto 4vh;max-width:min(560px,94vw)}@media(min-width:1000px){dialog{margin:auto auto auto 6vw;max-width:400px}}dialog::backdrop{background:none}</style>':'')+(typeof words==='function'?words(o):words)}
+const last=(n,words)=>o=>{stage=n;return (o.state.room===SQUARE?'<i id="last6"></i>':'')+(typeof words==='function'?words(o):words)}
 export const scenes={
  keys:[['The spare day','Inside is one leaf from a tear-off calendar. Nothing is printed on it.<br><br>Nobody says anything. He would be in the kitchen. The kettle would be on.<br><br><i>“Well,”</i> says Wilf, after a while. <i>“I’ve made far too much bread.”</i>','Go down to the square',SQUARE]],
  calendar:[
@@ -211,7 +218,7 @@ export function build(k){
   const a=angleOf(c),h=group(drum,sin(a)*DR,rowY(r),cos(a)*DR,a);stud(h,C.gold,.005,.105);stud(h,C.dark,.02,.07)
   hits.push([parts(engine,'drum',c*5+r,sin(a)*DR,rowY(r),1.5),0,0,0,[.35,.32,.36][Math.floor(Math.abs(c-2.5))],.37,.02])
  }
- const pins=drumStart.map((row,c)=>{const g=keep(group(group(drum,0,0,0,angleOf(c)),0,rowY(row),DR));cyl(g,C.steel,0,0,.1,.04,.24,.04,8).rotation.x=pi/2;ball(g,C.red,0,0,.24,.095);return g})
+ const pins=drumStart.map((row,c)=>{const g=keep(group(group(drum,0,0,0,angleOf(c)),0,rowY(row),DR));cyl(g,C.steel,0,0,.1,.04,.24,.04,8).rotation.x=pi/2;ball(g,C.red,0,0,.24,.095);g.userData.as=()=>'part/drum/tile'+(c*5+now9.pieces.drum?.[c]);return g})
  // A bell and a hammer for each row, lowest at the bottom.
  box(engine,C.navy,-1.4,1.96,.86,.12,2.24,.12);ball(engine,C.gold,-1.4,3.14,.86,.09)
  const bells=drumNotes.map((_,r)=>{
@@ -219,7 +226,7 @@ export function build(k){
   hits.push([p,-1.5,y,1,.5,.36,.1])
   const g=keep(group(p,-1.6,y+.17,.86));cyl(g,C.gold,0,-.05-size*.5,0,size*.42,size,size,12);cyl(g,C.light,0,-.05-size,0,size*1.04,.03,size*1.04,12);ball(g,C.navy,0,-.09-size,0,.04);return g
  })
- const hammers=drumNotes.map((_,r)=>{const g=keep(group(engine,-1.3,rowY(r),.8));rod(g,C.steel,[.02,0,0],[.2,0,-.16],.022);rod(g,C.steel,[0,0,0],[-.18,.02,.02],.022);ball(g,C.red,-.2,.02,.02,.05);return g})
+ const hammers=drumNotes.map((_,r)=>{const g=keep(group(engine,-1.3,rowY(r),.8));rod(g,C.steel,[.02,0,0],[.2,0,-.16],.022);rod(g,C.steel,[0,0,0],[-.18,.02,.02],.022);ball(g,C.red,-.2,.02,.02,.05);g.userData.as=()=>'part/drum/tile'+(LEVER+1+r);return g})
  const pull=parts(engine,'drum',LEVER,1.4,.84,.8),pullArm=keep(group(pull));box(pull,C.navy,0,.06,0,.3,.12,.36);rod(pullArm,C.steel,[0,.05,0],[0,.9,0],.05);ball(pullArm,C.red,0,1,0,.16)
  hits.push([pull,0,.62,.1,.5,1.35,.6])
  box(table0,C.gold,0,.46,1.06,2.3,.55,.03)
@@ -373,14 +380,14 @@ export function build(k){
  const clock=group(tower,0,3.09,.03);disk(clock,C.navy,0,0,.02,.8,.1);disk(clock,C.gold,0,0,.05,.74,.1);art(clock,0,0,.11,1.34,1.34,face(false),false,true)
  const frontHands=[pointer(clock,C.navy,.36,.06,.13),pointer(clock,C.navy,.54,.04,.15)]
  const gate=group(tower,-.88,0,.16,0,'to'+CLOCKWORKS);box(gate,C.navy,0,.76,0,.74,1.52,.08);disk(gate,C.navy,0,1.5,0,.37,.08);box(gate,0xb9b2ae,0,.05,.1,.86,.1,.34)
- const door=keep(group(gate,-.28,0,.03));box(door,C.teal,.28,.72,0,.56,1.44,.06);disk(door,C.teal,.28,1.44,0,.28,.06);for(const y of [.45,1.15])box(door,C.gold,.28,y,.035,.54,.05,.02);ball(door,C.gold,.46,.75,.06,.04);k.doors?.push({leaf:door,to:CLOCKWORKS,turn:1.2})
+ const door=keep(group(gate,-.28,.1,.1));box(door,C.teal,.28,.67,0,.56,1.34,.06);disk(door,C.teal,.28,1.34,0,.28,.06);for(const y of [.35,1.05])box(door,C.gold,.28,y,.035,.54,.05,.02);ball(door,C.gold,.46,.65,.06,.04);k.doors?.push({leaf:door,to:CLOCKWORKS,turn:-1.2,arch:true})
 
  // The town calendar at the foot of it. TODAY IS, and then three windows that turn.
  const cal=group(tower,.36,0,.15,0,'calendar')
  box(cal,C.gold,-.12,1.06,.01,1.48,1.82,.06);box(cal,C.navy,-.12,1.06,.03,1.4,1.74,.06);plate(cal,'TODAY IS',-.12,1.77,.065,1.02,.22,false,'#ffdf92','#1c3650')
  const flaps=count(3,w=>{
-  const y=1.42-w*.42;for(const s of [-1,1]){box(cal,C.gold,-.12,y+s*.17,.08,.8,.045,.1);box(cal,C.gold,-.12+s*.385,y,.08,.045,.34,.1)}
-  const g=keep(parts(cal,'calendar',w*2+1,-.12,y,.08));box(g,C.cream,0,0,0,.71,.28,.05)
+  const y=1.42-w*.42,frame=parts(cal,'calendar',w*2+1,-.12,y,.08);for(const s of [-1,1]){box(frame,C.gold,0,s*.17,0,.8,.045,.1);box(frame,C.gold,s*.385,0,0,.045,.34,.1)}
+  const g=keep(group(frame));box(g,C.cream,0,0,0,.71,.28,.05)
   for(const s of [0,1]){const a=parts(cal,'calendar',w*2+s,s?.42:-.66,y,.07);arrow(a,s,.135);hits.push([a,s?.03:-.03,0,.1,.36,.4,.03])}
   // Two sides to each one. The hidden side gets the next word, then it turns round.
   return {g,at:0,sides:[0,1].map(i=>{const m=keep(new T.Mesh(new T.PlaneGeometry(.68,.26),new T.MeshBasicMaterial)),f=group(g);f.rotation.x=i*pi;m.position.z=.027;f.add(m);dimmed.push(m.material);return m})}
@@ -483,7 +490,7 @@ export function build(k){
  const ines=guest('Ines',person(square,0,0,0,0xd9a13b,null,.93),[1.75,1.85,.25],[1.2,.76,pi+.2]);ball(ines,0x4a3226,0,1.08,-.06,.235,.215,.2);ball(ines,0x4a3226,0,1.2,-.2,.1)
  const otto=guest('Otto',person(square,0,0,0,0x5b8fb0,null,.62),[1.15,2.25,-.75],[2.12,0,-pi/2]);cyl(otto,C.red,0,1.16,.02,.4,.05,.4,16);cyl(otto,C.red,0,1.28,0,.24,.22,.31,14)
  let scene=square;while(scene.parent)scene=scene.parent
- const finch=scene.getObjectByName('bird').clone(true);finch.remove(...finch.children.filter(o=>o.material?.vertexColors));square.add(finch);finch.scale.setScalar(.72);guest('Mica',finch,[.45,2.15,.45],[0,.8,pi])
+ const finch=scene.getObjectByName('bird').clone(true);finch.remove(...finch.children.filter(o=>o.material?.vertexColors));square.add(finch);finch.scale.setScalar(.72);finch.userData.own=true;k.people?.push(finch);guest('Mica',finch,[.45,2.15,.45],[0,.8,pi])
  const bag=group(yard,2.2,0,1.2,-.3,'sqInes');box(bag,0x9a6a3c,0,.27,0,.56,.46,.24);for(const x of [-.16,.16])box(bag,C.dark,x,.27,0,.05,.48,.26);box(bag,C.gold,0,.52,0,.2,.05,.04)
  // Wilf's coat, once he has hung it on the handle.
  const coat=keep(group(handle,.02,.12,.24));cyl(coat,k.luggage[0],0,-.36,0,.1,.66,.22,10).scale.z=.55;for(const s of [-1,1])ball(coat,k.luggage[0],s*.16,-.2,.02,.06,.2,.07);ball(coat,k.luggage[0],0,-.02,0,.1,.06,.07)
@@ -522,7 +529,7 @@ export function build(k){
  look(guests.Nils.g,'oneplug',0,.7,0,.5,.5,2.7)
 
  // ── Machines in motion ─────────────────────────────────────────────
- let sing=()=>{}                              // the game's tone(), kept from the last tap
+ let note='',sing=()=>{}                              // the game's tone(), kept from the last tap
  const chimeAt=(row,lag)=>{const f=drumNotes[row];sing(f,1.1,lag,.07);sing(f*2,.7,lag,.02);sing(f*2.76,.3,lag,.014)}
  // The drum turns once. Each pin meets its hammer as it comes round to the bells.
  const BEAT=.4,OMEGA=STAVE/BEAT,meets=c=>(angleOf(c)+1.08)/OMEGA,ROUND=meets(5)+1.5
@@ -610,7 +617,7 @@ export function build(k){
  }
 
  // ── The square in motion ───────────────────────────────────────────
- let night=0,litAt=-Infinity,rung=0,pulledAt=-1e9,refused=false,satAt=-Infinity,heard=0
+ let night=0,litAt=-Infinity,rung=0,pulledAt=-1e9,satAt=-Infinity,heard=0
  const hungAt=strings.map(()=>[-1e9,-1e9]),shookAt=strings.map(()=>-1e9)
  // The day's sky, kept to one side while it gets dark.
  const veil=document.createElement('div');veil.style.cssText='position:fixed;inset:0;z-index:-1;opacity:0';document.body.prepend(veil)
@@ -629,17 +636,19 @@ export function build(k){
  scene.onAfterRender=function(...a){borrowed?.forEach(([l,i,c])=>{l.intensity=i;l.color.set(c)});borrowed=null;after.apply(this,a)}
 
  // ── The last pages: the picture moves to what the words are about ──
- // How large, and which point of the square goes in the middle of the space beside the words.
- const SHOTS=[0,[2.1,-.25,.75,-.1],[2,-1.4,2.75,-3.3],[2.1,-.25,.75,-.1],[1,0,1.95,0]]
+ // How wide and how tall a piece of the square to show, and the point in the middle of it.
+ const SHOTS=[0,[5.6,3.7,-.25,.75,-.1],[4.6,4.4,-1.4,2.75,-3.3],[5.6,3.7,-.25,.75,-.1],[13,10.4,0,1.75,0]]
  let lens=null,shown=0,shotAt=-1e9,shot=[1,0,0,0],shotFrom=shot,moved=false
  const pageNow=()=>dlg.open&&document.getElementById('last6')?stage:0
+ // It goes in the largest space the words leave: over them, or to one side.
+ function frame([w,h,...f]){
+  lens.updateMatrixWorld();const b=dlg.getBoundingClientRect(),e=lens.matrixWorld.elements,W=innerWidth,H=innerHeight,px=(lens.top-lens.bottom)/H
+  const [zoom,x,y]=[[W,b.top,W,b.top],[b.left,H,b.left,H],[W-b.right,H,W+b.right,H]].map(([r,t,...at])=>[Math.min(r/w,t/h)*px,...at]).sort((a,b)=>b[0]-a[0])[0]
+  return [zoom,...f.map((v,i)=>e[12+i]-23*e[8+i]+((x-W)*e[i]+(H-y)*e[4+i])*px/2-zoom*v)]
+ }
  function moveCamera(now,s,hush){
   const page=pageNow();if(page!==shown){shotFrom=shot;shotAt=now;shown=page}
-  const t=hush?1:Math.min(1,(now-shotAt)/1700),u=t*t*(3-2*t),goal=[1,0,0,0]
-  if(page&&lens){
-   const [zoom,...f]=SHOTS[page],b=dlg.getBoundingClientRect(),e=lens.matrixWorld.elements,unit=(lens.top-lens.bottom)/innerHeight/2,wide=innerWidth>=1000
-   goal[0]=zoom;f.forEach((v,i)=>{goal[i+1]=e[12+i]-23*e[8+i]+(wide?b.right*unit*e[i]:(innerHeight-b.top)*unit*e[4+i])-zoom*v})
-  }
+  const t=hush?1:Math.min(1,(now-shotAt)/1700),u=t*t*(3-2*t),goal=page&&lens?frame(SHOTS[page]):[1,0,0,0]
   shot=shotFrom.map((v,i)=>v+(goal[i]-v)*u);if(t<1)s.again()
   square.scale.setScalar(shot[0]);square.position.set(...shot.slice(1))
  }
@@ -718,7 +727,7 @@ export function build(k){
     if(hand.column>=0&&api.pick()<0&&i<LEVER){hand.column=-1;api.pick(i);return false}
     api.pick(-1);const right=drumTap(a,i)
     if(i<LEVER){playing=null;sing(620,.03,0,.04);sing(drumNotes[i%5],.5,.03,.05)}
-    else{sing(150,.09);sing(95,.16,.05);if(!right){if(calm())a.forEach((r,c)=>chimeAt(r,.3+c*BEAT));else playing={from:performance.now()+200,next:0}}}
+    else{sing(150,.09);sing(95,.16,.05);if(!right){note='It plays '+a.map(r=>r+1).join(', ')+'.';if(calm())a.forEach((r,c)=>chimeAt(r,.3+c*BEAT));else playing={from:performance.now()+200,next:0}}}
     return right
    }
    if(id==='keys'){
@@ -726,7 +735,7 @@ export function build(k){
     if(hand.down&&(!hand.key||spent()))return false
     if(i===TURN_LEFT||i===TURN_RIGHT){turn+=i===TURN_RIGHT?1:-1;sing(110,.12,0,.05);sing(147,.1,.09,.03);return false}
     if(keysWrong(a))return false
-    const right=keysTap(a,i),on=a.includes(i);sing(on?294:220,.09);sing(on?440:165,.14,.07);return right
+    const right=keysTap(a,i),on=a.includes(i);sing(on?294:220,.09);sing(on?440:165,.14,.07);return keysWrong(a)?'':right
    }
    if(id==='lanterns'){
     // A string that is already up answers for the two posts it hangs from.
@@ -736,14 +745,16 @@ export function build(k){
     if(n===-1&&!pulled){api.pick(i);sing(494,.12,0,.06);return false}
     if(n<0){if(n<-1)shookAt[inTheWay(a,spanOf(start,to))]=performance.now();if(pulled)api.pick(-1);sing(110,.22,0,.12);sing(104,.22,.02,.1);return false}
     api.pick(-1);lead.visible=false;if(a[n])for(let j=0;j<4;j++)sing([392,494,587,784][j]*(a[n]===2?1.122:1),.18,j*.045,.04);else{sing(392,.14,0,.05);sing(262,.2,.08,.05)}
-    return lanternsDone(a)
+    // There is one way to fill every post that is not the answer. The strings end up in two halves.
+    const right=lanternsDone(a);if(!right&&posts.every((p,i)=>held(a,i)===p[2]))note='“Every post is full,” says Nils. “It would need two plugs, though.”'
+    return right
    }
    if(i<HANDLE){calendarTap(a,i);sing(i%2?520:470,.05,0,.05);sing(i%2?390:350,.08,.06,.05);return false}
    if(spent())return false
-   const right=calendarTap(a,i);pulledAt=performance.now();sing(98,.2,.12,.14);sing(65,.3,.16,.12);refused=isThursday(a)
+   const right=calendarTap(a,i);pulledAt=performance.now();sing(98,.2,.12,.14);sing(65,.3,.16,.12);if(isThursday(a))note='No.'
    return right&&!known.lanterns?'“Not yet,” says Nils. “We’d be eating in the dark.”':right
   },
-  progress(){if(refused){refused=false;return 'No.'}return ''},
+  progress(){const words=note;note='';return words},
   touch(id){touched[id]=performance.now()},
   film(id){if(id==='keys')return {time:1500,draw(){}};if(id==='calendar'){stage=1;return {time:3300,draw(){}}}},
   ambient(t,s){

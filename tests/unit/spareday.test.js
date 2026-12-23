@@ -51,16 +51,22 @@ test('the keys open the cabinet in that order alone, and walking round it never 
 
 test('the lanterns hang one way out of 177,147',()=>{
   assert.equal(R.spans.length,11)
-  const right=[];let apart=0,crossed=0
+  const right=[],apart=[];let crossed=0
   for(let n=0;n<3**11;n++){
     const a=Array.from({length:11},(_,i)=>Math.floor(n/3**i)%3)
     if(R.lanternsDone(a))right.push(a)
     if(!R.posts.every((p,i)=>R.held(a,i)===p[2]))continue
     if(a.some((v,k)=>v&&R.inTheWay(a,k)>=0))crossed+=R.joined(a)?1:0
-    else if(!R.joined(a))apart++
+    else if(!R.joined(a))apart.push(a)
   }
   assert.deepEqual(right,[R.lanternAnswer])
-  assert.deepEqual([apart,crossed],[1,2],'the numbers alone would allow three more')
+  assert.deepEqual([apart.length,crossed],[1,2],'the numbers alone would allow three more')
+  // Nils says that one would need two plugs. Follow the strings from every post and see how many separate lots there are.
+  const lots=new Set(R.posts.map((_,i)=>{
+    const lot=new Set([i]);for(const p of lot)R.spans.forEach((pair,k)=>{if(apart[0][k]&&pair.includes(p))pair.forEach(q=>lot.add(q))})
+    return [...lot].sort().join()
+  }))
+  assert.equal(lots.size,2)
   assert.equal(R.lanternsDone(R.lanternStart),false)
 })
 
