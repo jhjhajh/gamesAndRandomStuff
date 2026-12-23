@@ -373,7 +373,7 @@ export function build(k){
  },false,true)
  slate(.105,false);const finished=keep(slate(.108,true));finished.visible=false
  const studs=stars.map((_,i)=>{const g=parts(chart,'stars',i,...spot(i),.13),m=keep(group(g)),r=i===firstStar?.17:.1;disk(m,C.gold,0,0,0,r*.62,.03);star4(m,i===firstStar?0xfff6d8:C.light,[0,0,.02],r);if(i===firstStar)star4(m,C.light,[0,0,.015],r*.8).rotation.z=pi/4;hits.push([g,0,0,.02,.44,.44,.1]);return m})
- const threads=lines.map(()=>{const m=keep(box(chart,C.light,0,0,.125,.1,.034,.03));m.visible=false;m.userData.g=0;return m})
+ const threads=lines.map(()=>{const m=keep(box(chart,C.light,0,0,.125,.1,.034,.03));m.visible=false;m.userData.g=0;return m}),lead=keep(box(chart,C.light,0,0,.125,.1,.022,.02));lead.visible=false
  const ring=keep(mesh(chart,new T.TorusGeometry(.15,.022,6,24),C.light,0,0,.14));ring.visible=false
  // The almanac on its stand, between the chart and the door.
  const stand=group(north,.2,0,.72,0,'almanac');cyl(stand,C.wood,0,.05,0,.3,.1,.36,16);cyl(stand,C.oak,0,.55,0,.06,1,.09,10);hits.push([stand,0,.75,0,1.16,1.5,.95])
@@ -432,18 +432,22 @@ export function build(k){
  // ── In motion ──────────────────────────────────────────────────────
  // `film` names the short scene that is running and `reel` says how far it has got.
  const dialog=document.querySelector('dialog'),tidy=fresh.ropes();for(let i=0;i<untangle.length;i+=2)swap(tidy,untangle[i],untangle[i+1])
- let look=-1,last=-1,film='',reel=0,sway=0,abroad=false,api,again=()=>{},taken=-1,came=-1,lifted=0,az=0,fright=0,soon=false
+ let look=-1,last=-1,film='',reel=0,sway=0,abroad=false,api,again=()=>{},taken=-1,came=-1,lifted=0,az=0,fright=0,soon=false,hand=null,lens
  // Everyone turns to face whoever speaks to them, the shorter way round.
  const people={nilsPier:nils,eddaLight:edda,rosaQuay:rosa,inesQuay:ines,ottoQuay:otto},facing={}
  const turn=(ease,id,rest)=>{const g=people[id],a=(facing[id]??rest)-g.rotation.y;g.rotation.y=ease(g.rotation.y,g.rotation.y+Math.atan2(sin(a),cos(a)))}
  const jolts=stars.map(()=>0),knocks=[0,0,0],spin=brassStart.slice(),still=new Set
- lineOf[0].onBeforeRender=eye.onBeforeRender=r=>{gl=r}
+ lineOf[0].onBeforeRender=eye.onBeforeRender=(r,_,c)=>{gl=r;lens=c}
  // Slower than the engine's own easing, for things with some weight. Settles at once with reduced motion.
  const heavy=(ease,a,b,share)=>{const n=ease(a,b);return n===b?b:a+(n-a)*share}
  // Without the film, the harbour comes into view when Wilf's letter is put away.
  dialog?.addEventListener('close',()=>{if(soon){soon=false;abroad=true}if(abroad)again()})
  // `taken` is the square a buoy is being dragged from. A new touch or key starts clean.
  for(const type of ['pointerdown','keydown'])addEventListener(type,()=>{taken=-1},true)
+ // Where the finger is while it is down, and whether it has moved.
+ addEventListener('pointerdown',e=>{hand={x:e.clientX,y:e.clientY}},true)
+ addEventListener('pointermove',e=>{if(hand)hand={x:e.clientX,y:e.clientY,far:hand.far||hypot(e.clientX-hand.x,e.clientY-hand.y)>4}},true)
+ for(const type of ['pointerup','pointercancel'])addEventListener(type,()=>{hand=null},true)
 
  function paintHarbour(ease,now,s){
   const {D,pieces}=s,free=film==='ropes'?smooth(.12,.74,reel):D.ropes?1:0,home=film==='shadow'?reel:D.shadow?1:0
@@ -488,6 +492,7 @@ export function build(k){
   if(film==='shadow')reshade()
  }
 
+ const stretch=(m,[x,y],[X,Y],g=1)=>{m.scale.x=hypot(X-x,Y-y)*g;m.position.set(x+(X-x)*g/2,y+(Y-y)*g/2,.125);m.rotation.z=Math.atan2(Y-y,X-x)}
  function paintDome(ease,s){
   const {D,pieces,view,focus}=s
   // Things that would stand between the player and the chart.
@@ -496,9 +501,11 @@ export function build(k){
   const path=D.stars?finchLine:pieces.stars||[],used=drawn(path)
   threads.forEach((m,n)=>{
    const k=used.indexOf(n),u=m.userData;if(k>=0)u.ends=[path[k],path[k+1]].map(spot)
-   u.g=ease(u.g,k>=0?1:0);m.visible=u.g>.02;if(!m.visible)return
-   const [[x,y],[X,Y]]=u.ends,l=hypot(X-x,Y-y);m.scale.x=l*u.g;m.position.set(x+(X-x)*u.g/2,y+(Y-y)*u.g/2,.125);m.rotation.z=Math.atan2(Y-y,X-x)
+   u.g=ease(u.g,k>=0?1:0);m.visible=u.g>.02;if(m.visible)stretch(m,...u.ends,u.g)
   })
+  // While the Finch is being drawn, the chalk runs on from the last star to the finger.
+  lead.visible=!!(lens&&hand?.far&&view==='stars'&&path.length&&!D.stars)
+  if(lead.visible){const [a,b]=[-1,1].map(z=>chart.worldToLocal(new V(2*hand.x/innerWidth-1,1-2*hand.y/innerHeight,z).unproject(lens))),p=a.lerp(b,(.125-a.z)/(b.z-a.z)),r=max(1,hypot(p.x,p.y)/1.14);stretch(lead,spot(path.at(-1)),[p.x/r,p.y/r])}
   studs.forEach((m,i)=>{jolts[i]=ease(jolts[i],0);m.position.x=.05*sin(jolts[i]*22)*jolts[i];m.scale.setScalar(path.includes(i)?1.18:1)})
   finished.visible=!!D.stars;ring.visible=!D.stars&&path.length>0
   if(ring.visible){const [x,y]=spot(path.at(-1));ring.position.set(ease(ring.position.x,x),ease(ring.position.y,y),.14)}

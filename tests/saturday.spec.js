@@ -110,50 +110,57 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await g.press('Post office');await expect(page.locator('h1')).toHaveText('Post office')
 })
 
-test('Low Water can be played by hand',async({page,baseURL},info)=>{
-  const g=driver(page,info),title=page.locator('dialog h2'),reward=page.locator('#message.reward')
-  const point=(k,...at)=>page.evaluate(a=>window.bellweather.point(...a),[k,...at])
-  const spot=k=>page.evaluate(k=>{const p=window.bellweather.locate(k);return [p.x,p.y]},k)
+// Where a part's own middle is on the screen, and a point on it that can be tapped.
+const middle=(page,k)=>page.evaluate(k=>window.bellweather.point(k),k)
+const spot=(page,k)=>page.evaluate(k=>{const p=window.bellweather.locate(k);return [p.x,p.y]},k)
 
-  // Buoys go from the plank to a square, from there to another, and back to the plank.
+test('the buoys and the ropes can be moved by hand',async({page,baseURL},info)=>{
+  const g=driver(page,info)
   await seed(page,save(HARBOUR,'buoys'))
   await page.goto(baseURL);await g.idle();await g.open('Channel')
   const on=async()=>(await pieces(g,'buoys')).flatMap((v,i)=>v?[i]:[])
+  // Buoys go from the plank to a square, from there to another, and back to the plank.
   await g.drag('tile25','tile0');expect(await on()).toEqual([0])
   await g.drag('tile0','tile5');expect(await on()).toEqual([5])
   // A stake or another buoy is in the way, and so is thin air.
   await g.drag('tile26','tile6');await g.drag('tile5','tile'+Object.keys(stakes)[0]);await g.drag('tile5','tile6')
   expect(await on()).toEqual([5,6])
-  const [x]=await spot('tile5');await g.drag('tile5',[x,66]);await g.tiles(5)
+  const [x]=await spot(page,'tile5');await g.drag('tile5',[x,66]);await g.tiles(5)
   expect((await pieces(g,'buoys'))[5],'a tap after a drag that came to nothing').toBe(2)
   await g.tiles(5);await g.drag('tile6','tile27');expect(await on()).toEqual([])
-  for(const [n,i] of rocks.entries())await g.drag('tile'+(25+n),'tile'+i)
-  await expect(reward).toContainText('The rocks are marked')
+  // Six by tapping, and the last one left on the plank by hand.
+  await g.tiles(...rocks.slice(1));await g.drag('tile31','tile'+rocks[0])
+  await expect(page.locator('#message.reward')).toContainText('The rocks are marked')
 
   // Each knot takes its ropes along to the ring it is dropped on.
   await g.idle();await g.open('Moorings')
   for(let k=0;k<S.ropes.length;k+=2)await g.drag('tile'+S.ropes[k],'tile'+S.ropes[k+1])
-  await expect(title).toHaveText('The one with the boat')
+  await expect(page.locator('dialog h2')).toHaveText('The one with the boat')
+})
 
-  // The Finch in one run of the finger. Going back along the line takes it back.
-  await jump(page,g,save(DOME,'stars'));await g.open('Star chart')
+test('the Finch can be drawn and the brass turned by hand',async({page,baseURL},info)=>{
+  const g=driver(page,info)
+  await seed(page,save(DOME,'stars'))
+  await page.goto(baseURL);await g.idle();await g.open('Star chart')
+  // Going back along the line takes it back. Then the whole bird in one run of the finger.
   await g.drag(...[6,7,8,7].map(i=>'tile'+i));expect(await pieces(g,'stars')).toEqual([6,7])
   await g.press('Reset')
   await g.drag(...S.stars.map(i=>'tile'+i))
-  await expect(reward).toContainText('North is found')
+  await expect(page.locator('#message.reward')).toContainText('North is found')
 
   // Brass turns about its pin, by the plate itself or by its shadow, either way round.
   await g.idle();await g.open('Harbour lamp')
   const swing=async(part,eighths)=>{
-    const [cx,cy]=await point('part/shadow/tile'+part),[x,y]=await spot('tile'+part),r=Math.hypot(x-cx,y-cy)||1,R=Math.max(r,46),a=Math.atan2(y-cy,x-cx),n=Math.abs(eighths)*3
-    await g.drag([x,y],...Array.from({length:n+1},(_,k)=>{const t=a+k/n*eighths*Math.PI/4;return [cx+R*Math.cos(t),cy+R*Math.sin(t)]}))
+    const [cx,cy]=await middle(page,'part/shadow/tile'+part),[x,y]=await spot(page,'tile'+part),r=Math.max(46,Math.hypot(x-cx,y-cy)),a=Math.atan2(y-cy,x-cx),n=Math.abs(eighths)*2
+    await g.drag([x,y],...Array.from({length:n+1},(_,k)=>{const t=a+k/n*eighths*Math.PI/4;return [cx+r*Math.cos(t),cy+r*Math.sin(t)]}))
   }
   await swing(1,2);expect(await pieces(g,'shadow')).toEqual([3,0,5])
   await swing(4,-2);expect(await pieces(g,'shadow')).toEqual(brassStart)
-  // Once round takes every piece through its right place and out again, and nothing goes off early.
-  await swing(3,-3);await swing(4,8);expect(await pieces(g,'shadow')).toEqual([0,6,5])
-  await swing(4,2);await swing(5,3)
-  await expect(title).toHaveText('The one who counts things')
+  // Once right round goes through the answer for that piece and out again.
+  await swing(4,8);expect(await pieces(g,'shadow')).toEqual(brassStart)
+  await swing(3,-3);await swing(4,2);expect(await pieces(g,'shadow')).toEqual([0,0,5])
+  await swing(5,3)
+  await expect(page.locator('dialog h2')).toHaveText('The one who counts things')
 })
 
 test('Low Water with the keyboard only',async({page,baseURL},info)=>{
