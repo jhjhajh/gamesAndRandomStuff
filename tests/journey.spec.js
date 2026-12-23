@@ -58,7 +58,7 @@ test('guidance waits until it is asked for',async({page,baseURL},info)=>{
   await page.goto(baseURL);await g.idle()
   await expect(page.locator('#tracker')).toContainText('Learn what Grandpa left behind')
   await expect(page.locator('#destinations [data-important=true]')).toHaveCount(0)
-  await g.press('Hint');await g.press('Mark it in the room')
+  await g.press('Hint');await g.press('Where is that?')
   await expect(page.locator('#tracker')).toContainText('Check the stove')
   await expect(g.button('Stove')).toHaveAttribute('data-important','true')
   // Once that step is done the game goes quiet again.

@@ -9,7 +9,7 @@ test('Chapter II prologue in the clock tower',async({page,baseURL},info)=>{
   await page.goto(baseURL);await g.idle()
   await expect(page.locator('#tracker')).toContainText('Open the keeper’s register')
   // Asking for help names the next step and marks it.
-  await g.press('Hint');await g.press('Mark it in the room')
+  await g.press('Hint');await g.press('Where is that?')
   await expect(page.locator('#tracker')).toContainText('Climb the clock tower')
   await expect(page.getByRole('button',{name:'Wall clock'})).toHaveAttribute('data-important','true')
   await g.open('Wall clock')

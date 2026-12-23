@@ -73,7 +73,7 @@ export function sunTrace(a){
  const branchStart=path.length
  if(split)walk(3,2)
  const follows=routeOrder.slice(1,5).every((v,i)=>path[branchStart+i]===v)
- return {path,lines,entry,split,ends,follows,ok:follows&&split&&path.length===9&&ends.includes(2)&&ends.includes(8)}
+ return {path,lines,entry,split,ends,follows,low:path.slice(branchStart),ok:follows&&split&&path.length===9&&ends.includes(2)&&ends.includes(8)}
 }
 
 export function trace(id,a){
