@@ -140,9 +140,10 @@ export function build(k){
  for(let i=0;i<3;i++){box(bench,C.oak,0,.45,i*.17-.17,2,.06,.14);box(bench,C.oak,0,.66+i*.17,-.29,2,.13,.05)}
  for(const x of [-.85,.85])box(bench,C.navy,x,.22,0,.08,.44,.5)
  const news=group(bench,.35,.5,0,.3);box(news,C.cream,0,0,0,.52,.03,.4);art(news,0,.018,0,.5,.38,c=>written(c,'THE POST',7),true)
- // Luggage waiting to be loaded. The same five cases come back at the bridge.
- const trolley=can(group(station,-.7,.32,2.5,-.5),'wood',.03,'Somebody’s whole summer, packed and waiting.');box(trolley,C.navy,0,.25,0,1.3,.08,.75);for(const x of [-.5,.5])disk(trolley,C.dark,x,.13,.38,.13,.06)
- for(const [i,x,y,w] of [[0,-.35,.47,.5],[1,.28,.45,.6],[2,-.05,.78,.7]])box(trolley,k.luggage[i],x,y,0,w,.32,.5)
+ // Luggage waiting to be loaded. The train takes it along, and the cases come back at the bridge.
+ const trolley=can(group(station,-.7,.32,2.5,-.5),'wood',.03,D=>D.seats?'An empty trolley. Everything went on the train.':'Three cases, each packed for one night.');box(trolley,C.navy,0,.25,0,1.3,.08,.75);for(const x of [-.5,.5])disk(trolley,C.dark,x,.13,.38,.13,.06)
+ const packed=keep(group(trolley))
+ for(const [i,x,y,w] of [[0,-.35,.47,.5],[1,.28,.45,.6],[2,-.05,.78,.7]])box(packed,k.luggage[i],x,y,0,w,.32,.5)
 
  // Carriage: two long walls, and only the far one is drawn.
  box(carriage,C.dark,0,-.2,0,9,.34,4.5);box(carriage,C.gold,0,-.02,0,9.04,.05,4.54);box(carriage,0x8c3f36,0,.03,0,8.9,.06,4.4);box(carriage,0xb35a45,0,.065,.45,8.7,.02,1.1)
@@ -356,7 +357,7 @@ export function build(k){
   paint(ease,now,s){
    const {room,D,view:open,focus,pieces,pick,az}=s,P=id=>D[id]?solved[id]:pieces[id]||freshPieces(id)
    allClear.visible=!!D.levers&&green;allClear.scale.setScalar(D.name?.5:1)
-   if(room===STATION){const a=P('ticket');holes.forEach((m,i)=>m.material=mat(a[i]?C.light:C.navy))}
+   if(room===STATION){packed.visible=!D.seats;const a=P('ticket');holes.forEach((m,i)=>m.material=mat(a[i]?C.light:C.navy))}
    if(room===CARRIAGE){
     far.visible=Math.cos(az)>-.02;near.visible=!far.visible
     repeater.visible=!['seats','codecard'].includes(focus);cardFace.visible=focus!=='seats'&&focus!=='lamp';clip.visible=focus!=='seats'
@@ -377,6 +378,8 @@ export function build(k){
     const a=P('weights'),tip=D.weights?0:Math.max(-.24,Math.min(.24,lean(a)*.018))
     arm.rotation.z=ease(arm.rotation.z,-tip)
     trays.forEach((g,i)=>{g.position.y=ease(g.position.y,.5+(i?-1:1)*Math.sin(tip)*1.4)})
+    // The child’s satchel is needed once more, in the square.
+    bags[4].visible=!D.keys
     bags.forEach((g,i)=>{const t=a[i],[x,y]=slot(t,i,a);g.position.x=ease(g.position.x,t?(t===1?-1.4:1.4)+x:x);g.position.y=ease(g.position.y,t?trays[t-1].position.y+y:0);g.position.z=ease(g.position.z,t?-.42:.62)})
     const r=P('rings');rings.forEach((g,i)=>{const want=-r[i]*pi/3;g.rotation.y=ease(g.rotation.y,g.rotation.y+Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y)))})
     draw.rotation.z=ease(draw.rotation.z,D.weights?0:-1.05)

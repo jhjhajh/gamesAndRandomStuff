@@ -172,7 +172,7 @@ export function town(k,land){
  })()
  // The platform the evening local comes home to.
  {const y=ground(12,24.6)+.26,g=keep(group(scene,12,y,24.55));shade(12,24.6,6.6,2.2,.6);box(g,0xd8c7a8,0,-.2,0,6.4,.4,2);box(g,0xefe0c2,0,.01,.88,6.4,.04,.24);decks.push([[[8.8,23.55],[15.2,23.55],[15.2,25.55],[8.8,25.55]],y])
- for(const s of [-1,1])box(g,C.wood,s*.95-1.6,.85,-.72,.1,1.7,.1);box(g,C.gold,-1.6,1.5,-.72,2.1,.54,.09);art(g,-1.6,1.5,-.67,2,.45,c=>{fill(c,'#193b46');caption(c,'HOME','#ffdf92')});for(let i=0;i<3;i++)box(g,C.oak,1.5,.45,-.75+i*.16,1.7,.06,.14);for(const s of [-1,1])box(g,C.navy,1.5+s*.7,.22,-.6,.08,.44,.46)}
+ for(const s of [-1,1])box(g,C.wood,s*.95-1.6,.85,-.72,.1,1.7,.1);box(g,C.gold,-1.6,1.5,-.72,2.1,.54,.09);for(const s of [0,1])art(group(g,-1.6,1.5,-.72,s*pi),0,0,.05,2,.45,c=>{fill(c,'#193b46');caption(c,'HOME','#ffdf92')});for(let i=0;i<3;i++)box(g,C.oak,1.5,.45,-.75+i*.16,1.7,.06,.14);for(const s of [-1,1])box(g,C.navy,1.5+s*.7,.22,-.6,.08,.44,.46)}
 
  // ── Along the lanes ──
  // Lamps, close enough together that each one is in sight of the next.
@@ -212,7 +212,8 @@ export function town(k,land){
   for(let i=0;i<5;i++)box(g,i%2?C.cream:c,0,.12+i*.09,0,.9+i*.09,.1,2+i*.1);for(const s of [-1,1]){const b=box(g,c,0,.34,s*1.2,.7,.42,.5);b.rotation.y=pi/4;b.scale.set(.7,.42,.7)}box(g,C.oak,0,.5,.3,1.1,.06,.3);rod(g,C.wood,[0,.4,-.3],[0,2.6,-.3],.05);const sail=mesh(g,new T.BufferGeometry([0,2.5,-.3,0,.8,-.3,0,.8,.8]),C.cream,.02,0,0);sail.material=new T.MeshLambertMaterial({color:0xf6ecd6,side:T.DoubleSide});return g})
  // Clouds, made of the same round lumps as the trees.
  const clouds=group(scene),puff=form(g=>{for(const [x,y,z,r] of [[0,0,0,1.5],[1.6,-.2,.2,1.15],[-1.7,-.15,-.1,1.2],[.7,.6,-.2,1.1],[-.8,.5,.3,1.05],[2.7,-.45,0,.75],[-2.8,-.45,.1,.8]])lump(g,0xffffff,x,y,z,r,r*.72)})
- {const m=new T.MeshLambertMaterial({color:0xffffff});m.look={name:'cloud',lib:'uniform vec3 cloudInk;',skin:'base.rgb=cloudInk;extra+=cloudInk*.16;'}
+ {// Close by they are thin, so the camera can fly through.
+ const m=new T.MeshLambertMaterial({color:0xffffff,transparent:true});m.look={name:'cloud',lib:'uniform vec3 cloudInk;',skin:'base=vec4(cloudInk,smoothstep(38.,72.,length(near)));extra+=cloudInk*.16;'}
  for(let i=0;i<15;i++){const o=new T.Mesh(puff,m),a=i*2.4,r=between(46,105);o.position.set(cos(a)*r,between(24,38),sin(a)*r-24);o.scale.set(between(1.6,3.4),between(1.3,2.2),between(1.5,2.6));o.rotation.y=rnd()*3;o.raycast=()=>{};clouds.add(o)}}
 
  // ── Glass ──

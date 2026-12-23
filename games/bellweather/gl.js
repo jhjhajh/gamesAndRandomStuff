@@ -506,7 +506,7 @@ if(edge<1.&&q.z<1.){vec2 px=1./vec2(textureSize(shade,0));
 for(int i=0;i<9;i++)s+=texture(shade,q+vec3(vec2(i%3-1,i/3-1)*px,0.));
 s/=9.;}else s=1.;
 #ifdef WIDE
-if(edge>0.){q=(toWide*vec4(at+n*ease*3.,1.)).xyz;s=mix(s,all(lessThan(abs(q-.5),vec3(.5)))?texture(wide,q):1.,edge);}
+if(edge>0.){q=(toWide*vec4(at+n*ease*3.,1.)).xyz;vec3 e=abs(q-.5);float rim=max(e.x,e.y);s=mix(s,max(rim,e.z)<.5?max(texture(wide,q),smoothstep(.43,.5,rim)):1.,edge);}
 #endif
 return s;}
 void main(){
