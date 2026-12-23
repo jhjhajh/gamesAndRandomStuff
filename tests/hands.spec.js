@@ -171,20 +171,25 @@ test('the paper grows with every clue, and the puzzle stays under the finger',as
   }
 })
 
-test('furniture with nothing to hide still answers',async({page,baseURL},info)=>{
+// Each room as it is when its puzzle is next.
+for(const [name,room,next] of [['kitchen',3,'photos'],['carriage',10,'seats'],['signal box',11,'levers'],['bridge',12,'weights']])test('furniture with nothing to hide still answers: '+name,async({page,baseURL},info)=>{
   const g=driver(page,info)
-  await seed(page,{room:3,done:{mail:true,enter:true}})
+  await seed(page,{room,done:before(next),dusk:room>7,seen:{[room]:true}})
   await page.goto(baseURL);await g.idle()
+  expect((await g.where()).room).toBe(room)
   const spots=await page.evaluate(()=>{
-    const found={};for(let y=90;y<innerHeight-90;y+=9)for(let x=9;x<innerWidth;x+=9)if(document.elementFromPoint(x,y)?.id==='world'&&!window.bellweather.means(x,y)){const k=window.bellweather.pokes(x,y);if(k)found[k]??=[x,y]}
+    const found={};for(let y=90;y<innerHeight-90;y+=9)for(let x=9;x<innerWidth;x+=9)if(document.elementFromPoint(x,y)?.id==='world'&&!window.bellweather.means(x,y)){const k=window.bellweather.pokes(x,y);if(k)found[k.replace(/\d+$/,'')]??=[x,y]}
     return Object.values(found)
   })
   expect(spots.length).toBeGreaterThan(1)
-  await g.at(...spots[0])
-  await expect.poll(()=>page.evaluate(()=>window.bellweather.shaking()+(matchMedia('(prefers-reduced-motion: reduce)').matches?1:0))).toBeGreaterThan(0)
-  await expect(g.status(),'and there is something to say about it').not.toBeEmpty()
-  expect(await g.where()).toMatchObject({view:'',focus:''})
-  await expect(page.locator('dialog')).toBeHidden()
+  for(const spot of spots){
+    await g.at(...spot)
+    await expect.poll(()=>page.evaluate(()=>window.bellweather.shaking()+(matchMedia('(prefers-reduced-motion: reduce)').matches?1:0))).toBeGreaterThan(0)
+    await expect(g.status(),'and there is something to say about it').not.toBeEmpty()
+    expect(await g.where()).toMatchObject({view:'',focus:''})
+    await expect(page.locator('dialog')).toBeHidden()
+    await g.idle()
+  }
 })
 
 test('a book gives when it is touched, and the page stays open',async({page,baseURL},info)=>{

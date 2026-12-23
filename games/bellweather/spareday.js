@@ -633,12 +633,13 @@ export function build(k){
   }else{if(drum.rotation.y<-pi)drum.rotation.y+=2*pi;drum.rotation.y=ease(drum.rotation.y,0)}
   pullArm.rotation.x=ease(pullArm.rotation.x,pulled?.85:-.3)
   struck.forEach((at,r)=>{const t=(now-at)/1000,on=t>0&&t<1.6;if(on)s.again();bells[r].rotation.z=on?.6*Math.exp(-t*3)*sin(t*17):0;hammers[r].rotation.y=on?-.7*Math.exp(-t*8):0})
-  wheels(clockwork+drum.rotation.y)
+  wheels(clockwork+drum.rotation.y+since('glassdial',700))
   // The cabinet of four keys.
   const low=D.drum&&now>=lowerAt,y=cabinet.position.y
   if(D.drum&&!low)s.stir()
   if(low&&y>LOW){cabinet.position.y=hush||lowerAt<0?LOW:Math.max(LOW,y-dt*.8);if(Math.floor(y*7)!==Math.floor(cabinet.position.y*7))sing(1250,.025,0,.02);if(cabinet.position.y===LOW){sing(131,.35,0,.05);if(!hush)landed=now}s.again()}
   if(now-landed<1000)s.again()
+  cabinet.rotation.y=3*since('highcabinet',1300)
   links.forEach((m,i)=>m.visible=jib.visible&&4.14-i*.14>cabinet.position.y+1.12)
   if(!D.drum)turn=0
   const face=1.02-turn*pi/2;while(spin.rotation.y>face+pi)spin.rotation.y-=2*pi;while(spin.rotation.y<face-pi)spin.rotation.y+=2*pi
