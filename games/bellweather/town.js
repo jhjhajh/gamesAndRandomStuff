@@ -21,7 +21,7 @@ export function town(k,land){
  // One shape is built once and drawn wherever it stands, in squares, so that what lies behind you costs nothing.
  const form=f=>{const g=new T.Group;f(g);batch(T,[g],[]);return g.children.at(-1).geometry}
  // Leaves right in front of the camera thin out, so nobody ends up looking at the inside of a tree.
- const sway=new T.MeshLambertMaterial({vertexColors:true});sway.look={name:'sway',skin:'{float d=length(near);if(d<4.4&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(2.2,4.4,d))discard;}',bend:'tint*=grow.w;{float h=p.y-spot.y;at.xz+=h*h*.0045*vec2(sin(time*1.2+spot.x*.4),cos(time*.9+spot.z*.5));}'}
+ const sway=new T.MeshLambertMaterial({vertexColors:true});sway.look={name:'sway',skin:'{float d=length(near);if(d<4.4&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=smoothstep(2.2,4.4,d))discard;}',bend:'tint*=grow.w;{float h=p.y-spot.y;at.xz+=h*h*.0045*vec2(sin(time*1.2+spot.x*.4),cos(time*.9+spot.z*.5));}'}
  // `list` holds [x, y, z, turn, size, height, brightness].
  // `reach` is how far a moving thing gets from its spot.
  function strew(shape,list,{cell=34,cast=true,look=sway,reach=0}={}){

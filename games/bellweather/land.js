@@ -198,6 +198,7 @@ extra+=skyLow*f*.5+sunInk*pow(max(dot(reflect(-sunWay,n),look),0.),220.)*1.6;`}
 vec3 d=normalize(near);float h=max(d.y,0.),s=max(dot(d,sunWay),0.);
 vec3 c=mix(skyLow,skyTop,pow(smoothstep(-.02,.75,h),.7));
 c+=sunDisc*(pow(s,6.)*.10+pow(s,48.)*.16+smoothstep(.9988,.9993,s)*1.6);
+c=mix(mist.rgb,c,smoothstep(0.,.11,h));
 if(stars>0.&&d.y>0.){vec2 p=d.xz/(d.y+.5)*46.;vec4 g=grain(floor(p)+.5);vec2 q=fract(p)-.5-(g.rg-.5)*.7;c+=step(.86,g.b)*stars*smoothstep(.09,.0,length(q))*(.5+.5*sin(time*(1.+g.a*2.)+g.r*40.))*smoothstep(.0,.3,d.y);}
 base.rgb=c+(grain(gl_FragCoord.xy).r-.5)*.006;`}
  const sheet=new T.Mesh(new T.PlaneGeometry(2,2),air);sheet.raycast=()=>{};sheet.frustumCulled=false;sheet.renderOrder=90;scene.add(sheet)

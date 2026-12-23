@@ -13,6 +13,8 @@ export class Floor{
   const {x,z,cell}=this,hull=around(shape);let a=Infinity,b=-a,c=a,d=-a
   for(const [u,v] of hull){a=min(a,u);b=max(b,u);c=min(c,v);d=max(d,v)}
   if(b-a<.2&&d-c<.2&&hi-lo<.45)return
+  // A post hides nobody, so the camera does not come closer for it.
+  if(b-a<.3&&d-c<.3)thin=true
   const edges=hull.map((p,i)=>{const q=hull[(i+1)%hull.length],l=hypot(q[0]-p[0],q[1]-p[1])||1;return [(q[1]-p[1])/l,(p[0]-q[0])/l,p]})
   for(let j=max(0,floor((c-WIDE-z)/cell));j<=min(this.nz-1,(d+WIDE-z)/cell);j++)for(let i=max(0,floor((a-WIDE-x)/cell));i<=min(this.nx-1,(b+WIDE-x)/cell);i++){
    const X=x+(i+.5)*cell,Z=z+(j+.5)*cell;if(edges.some(([m,n,p])=>(X-p[0])*m+(Z-p[1])*n>WIDE))continue
@@ -39,7 +41,8 @@ export class Floor{
   })
  }
  // How high the feet are here for somebody who comes from height `y`, or null where there is no room.
- stand(x,z,y,drop=1.1){
+ // Nobody steps down further than they could climb back up, so there is no place that lets Pip in but not out.
+ stand(x,z,y,drop=STEP){
   const k=this.at(x,z);if(k<0)return null
   const list=this.cells.get(k),b=this.base(x,z),fits=h=>h<=y+STEP&&h>=y-drop;if(!list)return fits(b)?b:null
   let best=null
@@ -51,8 +54,13 @@ export class Floor{
   for(let r=0;r<far;r+=this.cell)for(let i=0,n=r?ceil(6*r/this.cell):1;i<n;i++){const a=i/n*2*pi,X=x+sin(a)*r,Z=z+cos(a)*r,h=this.stand(X,Z,y,drop);if(h!==null)return [X,Z,h]}
   return [x,z,y]
  }
- // Whether one can walk straight from a to b. Returns the height at the end.
- straight(a,b,y){const l=hypot(b[0]-a[0],b[1]-a[1]),n=ceil(l/(this.cell*.6));for(let i=1;i<=n&&y!==null;i++)y=this.stand(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,y);return y}
+ // Whether one can walk straight from a to b, looking at every square on the way. Returns the height at the end.
+ straight(a,b,y){
+  const {cell}=this,u=b[0]-a[0],v=b[1]-a[1],side=(p,o,d)=>{const at=(p-o)/cell,i=floor(at);return [abs(floor((p+d-o)/cell)-i),d?abs(((d>0?i+1:i)-at)*cell/d):9,d?abs(cell/d):9]}
+  let [m,s,p]=side(a[0],this.x,u),[n,t,q]=side(a[1],this.z,v)
+  for(m+=n;m-->0&&y!==null;){let w;if(s<t){w=s;s+=p}else{w=t;t+=q}const mid=(w+min(s,t,1))/2;y=this.stand(a[0]+u*mid,a[1]+v*mid,y)}
+  return y===null?null:this.stand(b[0],b[1],y)
+ }
  // How far one can see along a line before something solid is in the way.
  sight(from,way,far){
   for(let t=.3;t<far;t+=.18){const x=from.x+way.x*t,y=from.y+way.y*t,z=from.z+way.z*t,list=this.cells.get(this.at(x,z));if(this.base(x,z)>y-.12||list?.some(([lo,hi,when,thin])=>!thin&&y>lo-.1&&y<hi+.1&&hi-lo>.5&&(!when||when())))return max(.6,t-.3)}
@@ -64,8 +72,9 @@ export class Floor{
   cost.fill(Infinity);done.fill(0);cost[start]=0;from[start]=-1;tall[start]=y
   const push=(k,f)=>{let i=heap.push([f,k])-1;while(i){const p=(i-1)>>1;if(heap[p][0]<=f)break;[heap[i],heap[p]]=[heap[p],heap[i]];i=p}}
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;for(let i=0;;){let s=i;for(const c of [2*i+1,2*i+2])if(c<heap.length&&heap[c][0]<heap[s][0])s=c;if(s===i)break;[heap[i],heap[s]]=[heap[s],heap[i]];i=s}}return top[1]}
+  // Where there is no way at all, the search would look at the whole island. It gives up after a third of it.
   push(start,0);let best=start,least=Infinity
-  while(heap.length){
+  for(let more=5e4;heap.length&&more--;){
    const k=pop();if(done[k])continue;done[k]=1
    const p=mid(k),left=hypot(p[0]-b[0],p[1]-b[1]);if(left<least){least=left;best=k}
    if(left<=near)break
@@ -81,7 +90,8 @@ export class Floor{
   const path=[];for(let k=best;k>=0;k=from[k])path.push([...mid(k),tall[k]]);path.reverse()
   const out=[];let i=0
   while(i<path.length-1){let j=min(path.length-1,i+40);while(j>i+1&&this.straight(path[i],path[j],path[i][2])===null)j--;out.push(path[j]);i=j}
-  return {path:out,left:least}
+  // It starts in the middle of the cell the feet are in: only from there is the first line known to be free.
+  return {path:out.length?[path[0],...out]:out,left:least}
  }
 }
 const shown=o=>!o||o.visible&&shown(o.parent)
@@ -128,17 +138,17 @@ export function traveller({group,cyl,ball,box,c:C}){
 // `az` is the side the camera stands on, as everywhere in the game: at 0 it looks towards -z.
 export function stroll(k){
  const {T,reduce,sound}=k,V=T.Vector3,{pip,move}=traveller(k),keys=new Set,stick=[0,0],head=new V,back=new V
- const me={figure:pip,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null}
- let speed=0,path=[],then=null,stuck=0,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0
+ const me={figure:pip,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null}
+ let speed=0,path=[],then=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0
  // Put Pip somewhere at once. `y` is about how high the ground is there.
  me.put=(floor,x,z,yaw=me.yaw,y=max(-1,floor.base(x,z))+.4)=>{
   const [X,Z,h]=floor.nearest(x,z,y);Object.assign(me,{floor,yaw,foot:h});me.at.set(X,h,Z);speed=0;path=[];then=null;near=me.far;pip.position.copy(me.at);pip.rotation.y=yaw
  }
  // Walk to within `close` of a point, then do something. False when there is no way there.
- me.walk=(x,z,after,close=.3,ease)=>{
+ me.walk=(x,z,after,close=.3,ease,tries=2)=>{
   const {path:p,left}=me.floor.route([me.at.x,me.at.z],[x,z],me.foot,close,ease)
   if(left>close+.7&&left>.8*hypot(x-me.at.x,z-me.at.z))return false
-  path=p;then=after||null;stuck=0
+  path=p;then=after||null;stuck=0;least=99;again=tries&&(()=>me.walk(x,z,after,close,ease,tries-1))
   if(reduce){const q=p.at(-1);if(q){me.yaw=Math.atan2(x-q[0],z-q[1]);me.at.set(q[0],q[2],q[1]);me.foot=q[2]}path=[];const f=then;then=null;f?.()}
   return true
  }
@@ -157,7 +167,9 @@ export function stroll(k){
   const amount=min(1,hypot(x,y))
   if(amount>.12){path=[];then=null;dx=cos(az)*x+sin(az)*y;dz=cos(az)*y-sin(az)*x;const l=hypot(dx,dz);dx/=l;dz/=l;want=amount*me.fast*(me.run?1.6:1)}
   else if(path.length){
-   while(path.length&&(left=hypot(path[0][0]-at.x,path[0][1]-at.z))<(path.length>1?.3:.1))path.shift()
+   // A corner may be cut only where the next one can be walked to in a straight line.
+   while(path.length&&(left=hypot(path[0][0]-at.x,path[0][1]-at.z))<(path[1]?.3:.1)&&(!path[1]||left<.06||floor.straight([at.x,at.z],path[1],me.foot)!==null)){path.shift();least=99}
+   if(left<least-.02){least=left;stuck=0}
    if(path.length){dx=(path[0][0]-at.x)/left;dz=(path[0][1]-at.z)/left;const all=path.length>1?9:left;want=min(me.fast*(path.length>3?1.35:1.1),all*5+.7)}
    else{const f=then;then=null;f?.()}
   }
@@ -170,10 +182,14 @@ export function stroll(k){
    const a=[0,.35,-.35,.7,-.7,1.05,-1.05,1.35,-1.35].find(a=>{const c=cos(a),s=sin(a),X=at.x+(dx*c+dz*s)*part*c,Z=at.z+(dz*c-dx*s)*part*c,h=floor.stand(X,Z,me.foot);if(h===null)return false;at.x=X;at.z=Z;me.foot=h;return true})
    if(a===undefined){speed*=.4;break}
   }
-  if(path.length&&speed<.4&&(stuck+=dt)>.6){path=[];const f=then;then=null;f?.()}
+  // Whoever has not come any closer for a while is stuck, however fast the legs go. Then the way is looked for again from here.
+  if(path.length&&(stuck+=dt)>.6&&!(again&&again())){path=[];const f=then;then=null;f?.()}
   const drop=me.foot-at.y;at.y=abs(drop)<.004?me.foot:at.y+drop*min(1,dt*13)
   pip.position.copy(at);pip.rotation.y=me.yaw
   const g=me.glance,turn=g?max(-1.1,min(1.1,wrap(Math.atan2(g.x-at.x,g.z-at.z)-me.yaw))):0,{step}=move(dt,now,speed,abs(turn)<1.1?turn:0,reduce)
+  // Sitting down is only a pose. `seat` says where: x, the top of the seat, z and which way to look. The first step gets Pip up.
+  if(me.seat&&want>.05)me.seat=null
+  if(me.seat){const [x,y,z,turn]=me.seat;pip.position.set(x,y-.24,z);pip.rotation.y=turn;for(const leg of pip.children.slice(1,3))leg.rotation.x=-1.45}
   if(step!==steps){steps=step;if(speed>1)sound?.(step,at)}
   let still=!speed&&abs(drop)<.004&&turned===null;me.pace=speed
   if(follow){

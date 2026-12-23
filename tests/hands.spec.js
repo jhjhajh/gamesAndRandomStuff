@@ -232,6 +232,8 @@ test('every room fits the window',async({page,baseURL},info)=>{
 test('the opening flight ends behind Pip, with the door and the postbox in sight',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='laptop','this test sets its own sizes')
   await page.emulateMedia({reducedMotion:'no-preference'})
+  // Every size starts a new game.
+  await page.addInitScript(()=>localStorage.clear())
   for(const [width,height] of [[1333,636],[1000,477],[390,844]]){
     await page.setViewportSize({width,height})
     await page.goto(baseURL)
