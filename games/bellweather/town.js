@@ -105,7 +105,7 @@ export function town(k,land){
 
  // ── Who lives where ──
  const homes=[
-  [-15.5,19.6,pi,{wall:0xe3a13f,tiles:'blue',door:C.red}],[-13.2,9.4,.25,{wall:0xe2ab93,tiles:'red',shut:C.navy,n:2}],[-20,24.5,-pi/2,{wall:0x7fb3ab,tiles:'brown',w:3.8}],
+  [-15.5,19.6,pi,{wall:0xe3a13f,tiles:'blue',door:C.red}],[-13.2,9.4,.25,{wall:0xe2ab93,tiles:'red',shut:C.navy,n:2}],[-6.5,16.8,pi,{wall:0x7fb3ab,tiles:'brown',w:3.8}],
   [9.5,14.2,-pi/2,{wall:C.cream,tiles:'red',shut:C.teal}],[17,13.2,pi,{wall:0x4a7aa0,tiles:'brown',n:2,door:C.red}],[31.5,11,pi+.2,{wall:0xd07a58,tiles:'blue'}],
   [-9.5,-6.5,2.6,{wall:0x7fb3ab,tiles:'red',n:2,door:C.wood}],[0,-8.6,pi,{wall:C.cream,tiles:'blue',shut:C.red}],[10.5,-6.4,-2.7,{wall:0xdda550,tiles:'red',door:C.navy}],
   [45.5,2,-pi/2,{wall:0xe2ab93,tiles:'brown',shut:C.teal}],[36.4,-7.6,.9,{wall:C.cream,tiles:'blue',door:C.red,w:3.8}],
@@ -178,7 +178,7 @@ export function town(k,land){
  // Lamps, close enough together that each one is in sight of the next.
  const lamps=[],post1=form(g=>{cyl(g,C.navy,0,1.3,0,.05,2.6,.09,8);cyl(g,C.navy,0,.12,0,.14,.24,.17,8);box(g,C.navy,0,2.62,0,.36,.06,.36);box(g,C.navy,0,2.98,0,.36,.05,.36);cyl(g,C.navy,0,3.08,0,.03,.18,.26,4).rotation.y=pi/4;for(const a of [-1,1])for(const b of [-1,1])box(g,C.navy,a*.14,2.8,b*.14,.03,.34,.03)})
  const lamp=(x,z,y=ground(x,z))=>{lamps.push([x,y,z]);trunks.push([x,z,.14]);taken.push([x,z,.6]);for(let i=0;i<4;i++)pane(group(scene,x,y,z,i*pi/2),0,2.8,.13,.26,.32,true)}
- land.lanes.forEach(({w,p},n)=>{if([4,5,8,9].includes(n))return;for(let i=n===1?14:9;i<p.length-3;i+=17){const q=p[i],r=p[i+1],l=hypot(r.x-q.x,r.z-q.z),s=i%2?1:-1,x=q.x-(r.z-q.z)/l*s*(w/2+.45),z=q.z+(r.x-q.x)/l*s*(w/2+.45);if(open(x,z,.2))lamp(x,z)}})
+ land.lanes.forEach(({w,p},n)=>{if([4,5,8,9].includes(n))return;for(let i=n===1?14:9;i<p.length-3;i+=17){const q=p[i],r=p[i+1],l=hypot(r.x-q.x,r.z-q.z),s=i%2?1:-1,beside=d=>[q.x-(r.z-q.z)/l*s*(w/2+d),q.z+(r.x-q.x)/l*s*(w/2+d)];if(open(...beside(1.1),.2))lamp(...beside(.5))}})
  strew(post1,lamps.map(([x,y,z])=>[x,y,z]))
  // A fence follows the ground from point to point.
  function fence(...points){

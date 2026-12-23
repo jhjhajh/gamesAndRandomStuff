@@ -512,7 +512,7 @@ return s;}
 void main(){
 vec3 at=near+eye;vec4 base=vec4(ink,opacity);float dim=1.;
 #ifndef FIRM
-if(hole.w>0.){vec2 h=(gl_FragCoord.xy-hole.xy)/hole.w;float d=dot(h,h);if(d<1.&&length(near)<hole.z&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>d*d)discard;}
+if(hole.w>0.){vec2 h=(gl_FragCoord.xy-hole.xy)/hole.w;float d=dot(h,h);if(d<1.&&length(near)<hole.z&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(.55,1.,d))discard;}
 #endif
 #ifdef MAP
 #ifdef DOTS
