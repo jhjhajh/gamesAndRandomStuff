@@ -2000,7 +2000,8 @@ const {atlas,letters}=furnish({group,box,cyl,disk,ball,rod,art,fill,dot,line,lab
 targets.atlas=[atlas,0,0,0,.15,.08,2.9];targets.letters=[letters,0,0,0,-1.42,.1,2.4]
 for(const [o,id,y] of [[atlas,'atlas',.85],[letters,'letters',.95]])points.push(mark(o,id,0,y,0))
 batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,...passages,...hung.flat(),floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot,cornerPot],[sidePot,cornerPot,...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,...[left,right,south,east].map(w=>w.children[0]),...doors.map(d=>d.way)])
-{const own=bird.children.at(-1),body=new T.Mesh(own.geometry,own.material);body.castShadow=true;body.raycast=()=>{};pal.add(body);pal.name='pal';pal.userData.who=bird.userData.who='Mica';pal.scale.setScalar(.64);box(pal,teal,0,.76,0,.95,1.6,.95).layers.set(1)}
+// Whoever comes along is never cut open to show what is behind them.
+{const own=bird.children.at(-1),firm=new T.MeshLambertMaterial({vertexColors:true}),body=new T.Mesh(own.geometry,firm);firm.look={name:'firm',firm:true};body.castShadow=true;body.raycast=()=>{};pal.add(body);pal.name='pal';pal.userData.who=bird.userData.who='Mica';pal.scale.setScalar(.64);box(pal,teal,0,.76,0,.95,1.6,.95).layers.set(1)}
 // A round room has walls and a door sign of its own.
 const flatWalls=[left,right,south,east].flatMap(w=>w.children.filter(o=>o.isMesh))
 // Once the secret letter is answered, Mica wears the blue feather that was behind the stamp.

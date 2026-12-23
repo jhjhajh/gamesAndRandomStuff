@@ -6,10 +6,10 @@ const part2=Object.fromEntries([...chapterOne,'register','dial',...J.ids.slice(0
 const stand=(page,...spot)=>page.evaluate(s=>window.bellweather.stand(...s),spot)
 const at=page=>page.evaluate(()=>window.bellweather.pip.at.toArray())
 const far=([a,,b],[c,,d])=>Math.hypot(a-c,b-d)
-// Tap whatever makes this sound when it is poked.
-async function tap(page,g,sound){
+// Tap whatever makes this sound when it is poked, and read what it has to say.
+async function tap(page,g,sound,words){
   const spot=await page.evaluate(s=>{const is=(x,y)=>document.elementFromPoint(x,y)?.id==='world'&&!window.bellweather.means(x,y)&&(window.bellweather.pokes(x,y)||'').startsWith(s);for(let y=90;y<innerHeight-90;y+=6)for(let x=6;x<innerWidth;x+=6)if(is(x,y)&&is(x+3,y+3))return [x+2,y+2]},sound)
-  expect(spot,'something in sight that says '+sound).toBeTruthy();await g.at(...spot);await g.idle()
+  expect(spot,'something in sight that says '+sound).toBeTruthy();await g.at(...spot);await expect(page.locator('#message')).toContainText(words);await g.idle()
 }
 
 test('the keys walk, turn the view and use what is in front of Pip',async({page,baseURL},info)=>{
@@ -59,8 +59,7 @@ test('what is further off is walked up to before it answers',async({page,baseURL
   await seed(page,{room:0,done:part2});await page.goto(baseURL);await g.idle()
   await page.evaluate(()=>{const {x,z}=window.bellweather.world.town.pets[0].position;window.bellweather.stand(x+2.2,z+6.4,Math.atan2(-2.2,-6.4))});await g.idle()
   // Somewhere in the picture there is a sheep.
-  const from=await at(page);await tap(page,g,'baa')
-  await expect(page.locator('#message')).toContainText(/grass|yesterday|Edda|five/)
+  const from=await at(page);await tap(page,g,'baa',/grass|new here|Edda|five/)
   expect(far(from,await at(page))).toBeGreaterThan(1.5)
 })
 
@@ -70,9 +69,8 @@ test('the gate on the footbridge opens from the far side and stays open',async({
   const gate=await page.evaluate(()=>{const {x,z,y}=window.bellweather.world.town.wicket;return [x,z,y]}),[x,z,y]=gate
   const through=()=>page.evaluate(([x,z,y])=>window.bellweather.world.floor.stand(x,z,y+.3)!==null,gate)
   await stand(page,x,z+1.2,Math.PI,y+.3);await g.idle();expect((await g.save()).bolt).toBeFalsy();expect(await through(),'bolted').toBe(false)
-  await tap(page,g,'wood');await expect(page.locator('#message')).toContainText('bolted from the other side')
-  await stand(page,x,z-4,0,y+.3);await g.idle();await tap(page,g,'wood')
-  await expect(page.locator('#message')).toContainText('slide the bolt back')
+  await tap(page,g,'wood','bolted from the other side')
+  await stand(page,x,z-4,0,y+.3);await g.idle();await tap(page,g,'wood','slide the bolt back')
   expect((await g.save()).bolt).toBe(true);expect(await through(),'open').toBe(true)
   await page.reload();await g.idle();expect(await through(),'open after a reload').toBe(true)
 })

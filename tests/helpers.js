@@ -7,6 +7,8 @@ export const test=base.extend({
     if(new URL(baseURL).hostname==='games.invalid'){
       await page.route(baseURL,r=>r.fulfill({path:process.env.GAME_HTML||'dist/bellweather.html',contentType:'text/html'}))
     }
+    // Firefox now and then drops a reload halfway. Asking again is all it takes.
+    const reload=page.reload.bind(page);page.reload=o=>reload(o).catch(e=>{if(!e.message.includes('NS_BINDING_ABORTED'))throw e;return reload(o)})
     const errors=[],lost=[]
     page.on('pageerror',e=>errors.push(e.message))
     await page.exposeFunction('__lost',text=>lost.push(text))
