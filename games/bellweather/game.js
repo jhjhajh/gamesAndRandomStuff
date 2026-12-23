@@ -2588,7 +2588,7 @@ evening.leaf.updateWorldMatrix(true,true);fitDoor({leaf:evening.leaf,to:10,turn:
 // The gate on the western footbridge has its bolt on the far side.
 fronts.push(...world.town.pets);world.town.pets=fronts
 const {wicket}=world.town;can(wicket.g,'wood',.012,(D,s)=>s.bolt?'It swings both ways now.':pip.at.z<wicket.z?unbolt():'It is bolted from the other side.');Object.assign(wicket.g.userData.poke,{name:'Gate',close:1.7});fronts.push(wicket.g)
-const lost=post({...make,batch,scene},world,{D,state,fronts,pip,pal,bird,say,panel,save:()=>{save();bag()},tone,redraw:()=>{dirty=true},idle:()=>onFoot()&&wild(state.room)&&!travelling&&msg.hidden})
+const lost=post({...make,batch,scene:world.wilds},world,{D,state,fronts,pip,pal,bird,say,panel,save:()=>{save();bag()},tone,redraw:()=>{dirty=true},idle:()=>onFoot()&&wild(state.room)&&!travelling&&msg.hidden})
 world.floor.solid([[wicket.x-.9,wicket.z],[wicket.x+.9,wicket.z]],wicket.y-.5,wicket.y+1.2,()=>!state.bolt,true)
 function paintWicket(ease){wicket.leaf.rotation.y=ease(wicket.leaf.rotation.y,state.bolt?1.75:0);wicket.bolt.position.x=ease(wicket.bolt.position.x,state.bolt?.95:1.2)}
 function unbolt(){state.bolt=true;tone(196,.07,0,.06);tone(147,.12,.12,.06);dirty=true;save();return 'You slide the bolt back. Now you can walk all the way round.'}
