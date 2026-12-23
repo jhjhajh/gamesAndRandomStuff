@@ -141,8 +141,8 @@ test('zooming out leaves a close-up and a puzzle',async({page,baseURL},info)=>{
   await page.goto(baseURL);await g.idle()
   await g.press('Family album')
   expect((await g.where()).view).toBe('photos')
-  await page.mouse.move(700,450)
-  for(let i=0;i<4;i++)await page.mouse.wheel(0,120)
+  // One sweep of the wheel. Sent in one go, because a slow machine would break it up into several.
+  await page.evaluate(()=>{for(let i=0;i<4;i++)document.querySelector('#world').dispatchEvent(new WheelEvent('wheel',{deltaY:120,clientX:700,clientY:450,bubbles:true,cancelable:true}))})
   await g.idle()
   // The rest of the same scroll does not also shrink the room.
   expect(await g.where()).toMatchObject({view:'',focus:'',zoom:1})

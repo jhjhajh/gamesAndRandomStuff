@@ -92,7 +92,7 @@ test('every later puzzle leaves room for its paper and buttons',async({page,base
     // With every clue read, the paper is as long as it ever gets.
     const notes=Object.fromEntries((J.links[id]||[]).map(c=>[c,true])),done=Object.fromEntries([...early,...J.ids.slice(0,n)].map(k=>[k,true]))
     await page.setViewportSize({width:1440,height:900})
-    await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({room:J.locations[id],done,notes,seen,pieces:{},items:[],physical:true,v8:true,linked:true,fitted:{},started:true,turned:true,dusk:true}))
+    await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({room:J.locations[id],done,notes,seen,pieces:{thursday:true},items:[],physical:true,v8:true,linked:true,fitted:{},started:true,turned:true,dusk:true}))
     await page.reload();await g.idle()
     await g.open(J.names[id]);expect((await g.where()).view).toBe(id)
     for(const [width,height] of [[1440,900],[1000,477],[844,390],[820,1180],[390,844],[360,640]]){

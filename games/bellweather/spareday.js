@@ -176,8 +176,8 @@ export function build(k){
  for(const [x,z,a] of [[0,.93,0],[.67,0,pi/2]]){const w=group(stairs,x,-1.36,z,a);disk(w,C.gold,0,0,0,.29,.06);disk(w,C.light,0,0,.02,.22,.05);box(w,C.gold,0,0,.05,.04,.44,.02);box(w,C.gold,0,0,.05,.44,.04,.02)}
  for(const [x,z] of [[.62,.86],[.62,-.9],[-.62,-.9]]){cyl(stairs,C.navy,x,.5,z,.05,1,.07,10);ball(stairs,C.gold,x,1.04,z,.085)}
  for(const [y,r,c] of [[.9,.035,C.gold],[.5,.025,C.navy]]){rod(stairs,c,[.62,y,.86],[.62,y,-.9],r);rod(stairs,c,[.62,y,-.9],[-.62,y,-.9],r)}
- // Stairs have no door to stand ajar. A lantern burns by them while there is something left to do below.
- const beacon=keep(cyl(stairs,C.light,.62,1.22,.86,.11,.27,.11,10));beacon.material=new T.MeshBasicMaterial;cyl(stairs,C.navy,.62,1.06,.86,.13,.06,.13,10);cyl(stairs,C.navy,.62,1.41,.86,.03,.12,.17,8)
+ // Stairs have no door to stand ajar, so a lamp burns on the first post.
+ k.lantern(stairs,SQUARE,.62,1.2,.86);cyl(stairs,C.navy,.62,1.06,.86,.13,.06,.13,10);cyl(stairs,C.navy,.62,1.35,.86,.03,.12,.17,8)
 
  // The back of the great glass dial. From in here the numbers run the wrong way round.
  const R=2.3,DIAL=[.15,2.72]
@@ -575,7 +575,7 @@ export function build(k){
 
  function paintWorks(ease,now,s,dt,since,P,hush){
   const {D,focus,az}=s
-  loft.visible=cos(az)>-.02||sin(az)>-.02;haze.visible=wallW.parent.visible;beacon.material.color.setHex(D.keys&&!D.calendar?0xffdc8f:0x8a5a3c)
+  loft.visible=cos(az)>-.02||sin(az)>-.02;haze.visible=wallW.parent.visible
   jib.visible=cabinet.visible=!['ear','tallyboard'].includes(focus)
   // The drum has just been set right, so it plays, and then it lets the cabinet down.
   if(knew.drum===false&&D.drum&&!hush){playing={from:now+1300,next:0};lowerAt=now+1300+ROUND*1000+150}

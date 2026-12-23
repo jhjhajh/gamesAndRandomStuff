@@ -82,6 +82,7 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | journey.spec.js | Chapters II and III to the end, guidance on request, story pages and the story scenes |
 | friday.spec.js, saturday.spec.js, spareday.spec.js | Chapters IV, V and VI to the end, by tap, by hand and on a small phone |
 | explore.spec.js | One look leads to the next without stepping back, and every puzzle can be walked to at every stage |
+| order.spec.js | The whole game solved in a shuffled order: nothing stays shut for good (`ORDER_SEED`) |
 | hands.spec.js | Dragging, turning and threading, clues read in place, and furniture that answers |
 | feedback.spec.js | Repairs that last, parts that go into the bag, help one step at a time, doors and Mica |
 | keyboard.spec.js | Solving a puzzle with only the keyboard |
