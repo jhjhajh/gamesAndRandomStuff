@@ -25,9 +25,9 @@ function chapter(page,info){
   const mended=()=>page.evaluate(()=>window.bellweather.mended())
   // Whether something can be tapped from any side of the room.
   const inSight=async name=>{for(let i=0;i<4;i++){if(await page.evaluate(n=>!!window.bellweather.find(n),name))return true;await g.press('Rotate right')}return false}
-  // Come back to a room with so many of the four puzzles solved.
+  // Come back to a room with so many of the four puzzles solved, and their stories read.
   const visit=async(room,done)=>{
-    await page.evaluate(s=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),...s})),state(room,done))
+    await page.evaluate(s=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),...s})),state(room,done,{telling:''}))
     await page.reload();await g.idle()
   }
   const {about,who}=g,lit=tag=>page.evaluate(t=>window.bellweather.lit(t),tag)
