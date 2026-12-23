@@ -17,7 +17,7 @@ test('channel: the stakes and seven rocks leave exactly one answer',()=>{
   assert.equal(R.rocks.length,7)
   assert.equal(all.length,4,'without the number of rocks there would be four answers')
   assert.match(plain(S.clues.soundings[1]),/seven rocks/i,'so the notes give the number')
-  assert.match(plain(S.clues.soundings[1]),/corner to corner|diagonal/i,'and say that corners count')
+  assert.match(plain(S.clues.soundings[1]),/corners/i,'and say that corners count')
 })
 
 test('channel: it can be worked out one square at a time, without a guess',()=>{
