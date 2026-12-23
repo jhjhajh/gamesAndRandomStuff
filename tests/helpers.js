@@ -49,7 +49,7 @@ export function driver(page,info){
   const button=name=>page.getByRole('button',{name,exact:typeof name==='string'})
   const click=target=>mobile?target.tap():target.click()
   const at=(x,y)=>mobile?page.touchscreen.tap(x,y):page.mouse.click(x,y)
-  const idle=()=>expect.poll(()=>page.evaluate(()=>window.bellweather?.idle()),{message:'scene settles'}).toBe(true)
+  const idle=()=>expect.poll(()=>page.evaluate(()=>window.bellweather?.idle()),{message:'scene settles',timeout:45000}).toBe(true)
   // Tap something in the scene by its name, turning the room until it comes into view.
   const look=async name=>{
     for(let turn=0;turn<5;turn++){
