@@ -12,6 +12,11 @@ function chapter(page,info){
   const start=async(name,id)=>{await g.open(name);expect((await g.where()).view).toBe(id)}
   const solved=async n=>{await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp('Chapter IV, '+n+' of 4'));await g.idle()}
   const walk=async room=>{await g.press(room);await expect(heading).toHaveText(room)}
+  // Shut a story page. The room only hears of it on the next frame, and then it moves back to the middle.
+  const shut=async button=>{
+    await (button?g.press(button):page.keyboard.press('Escape'))
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await g.idle()
+  }
   const says=async(name,words)=>{await g.press(name);await expect(g.status()).toContainText(words);await expect(page.locator('dialog')).toBeHidden()}
   // Listen while tapping, because what people say does not stay up for long.
   const hears=async(words,...tiles)=>{await g.tiles(...tiles.slice(0,-1));await Promise.all([expect(g.status()).toContainText(words),g.tiles(tiles.at(-1))])}
@@ -25,15 +30,15 @@ function chapter(page,info){
     await page.evaluate(s=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),...s})),state(room,done))
     await page.reload();await g.idle()
   }
-  return {g,title,heading,start,solved,walk,says,hears,pieces,mended,inSight,visit}
+  return {g,title,heading,start,solved,walk,shut,says,hears,pieces,mended,inSight,visit}
 }
 
 test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},info)=>{
-  const {g,title,heading,start,solved,walk,says,hears,pieces,mended,inSight}=chapter(page,info),story=words=>expect(page.locator('dialog')).toContainText(words)
+  const {g,title,heading,start,solved,walk,shut,says,hears,pieces,mended,inSight}=chapter(page,info),story=words=>expect(page.locator('dialog')).toContainText(words)
   await seed(page,state(0,0,{seen:{}}))
   await page.goto(baseURL);await g.idle()
   await walk('Post office')
-  await expect(title).toContainText('Friday’s Post');await g.press('Squeeze inside')
+  await expect(title).toContainText('Friday’s Post');await shut('Squeeze inside')
   await g.capture('Post office');expect(await mended()).toEqual({})
 
   // The drawer is shut and the mill is locked until there is something to carry.
@@ -49,7 +54,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await hears('Read them to me again',...[0,1,2,3].flatMap(i=>[i,HOLE+i]))
   await g.press('Reset');expect(await pieces('sorting')).toEqual(fresh.sorting())
   await g.tiles(...S.sorting)
-  await expect(title).toHaveText('Thursdays only');await g.press('Open the stamp drawer');await solved(1)
+  await expect(title).toHaveText('Thursdays only');await shut('Open the stamp drawer');await solved(1)
   expect(await mended()).toEqual({'stamp drawer':1})
 
   await says('Mica','Is this what they are like')
@@ -60,7 +65,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await g.tiles(...S.stamps)
   await expect(title).toHaveText('Next stop, the Mill');await g.press('To the mill')
   await expect(heading).toHaveText('The mill')
-  await expect(title).toContainText('Wilf overslept');await g.press('Look at the bits')
+  await expect(title).toContainText('Wilf overslept');await shut('Look at the bits')
   await g.capture('The mill');expect(await mended()).toEqual({})
 
   // The oven is behind the dough until the mill has turned.
@@ -72,7 +77,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await start('Mill gears','gears')
   await hears('That’s toast',...swaps(fresh.gears(),gearOther).flat())
   await g.tiles(...swaps(gearOther,gearAnswer).flat())
-  await expect(title).toHaveText('Out of tins');await g.press('Look in the oven');await solved(3)
+  await expect(title).toHaveText('Out of tins');await shut('Look in the oven');await solved(3)
   expect(await mended()).toEqual({'landing window':1,smoke:4})
   expect(await inSight('The dough')).toBe(false)
   await says('Wilf','I was not thinking')
@@ -86,8 +91,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await g.press('Continue');await story('There is a key in this envelope')
   await g.press('Continue');await expect(title).toHaveText('Rosa');await story('coming on the Friday boat')
   await g.press('Continue');await story('I would have liked to be asked')
-  await g.press('Close the bag')
-  await g.idle();await g.capture('The bread is out')
+  await shut('Close the bag');await g.capture('The bread is out')
 
   // The finished chapter loads again as it was left, and every way out has something to tap.
   await page.reload();await g.idle()
@@ -97,7 +101,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   // The letter can be read again, and left halfway. The key is back on its hook either way.
   await g.press('Oven');await expect(g.note.locator('.why')).toContainText('across the way out')
   await g.press('Read it again');await story('Yes, I am ill');expect((await mended()).key).toBeUndefined()
-  await page.keyboard.press('Escape');await expect.poll(async()=>(await mended()).key).toBe(1)
+  await shut();expect((await mended()).key).toBe(1)
   await g.press('Back')
   await walk('Post office');await says('Mica','I have the door')
   expect(await mended()).toEqual({'stamp drawer':1,'Mica at the door':1})
