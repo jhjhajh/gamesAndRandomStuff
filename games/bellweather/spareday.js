@@ -250,8 +250,9 @@ export function build(k){
  const hammers=drumNotes.map((_,r)=>{const g=keep(group(engine,-1.3,rowY(r),.8));rod(g,C.steel,[.02,0,0],[.2,0,-.16],.022);rod(g,C.steel,[0,0,0],[-.18,.02,.02],.022);ball(g,C.red,-.2,.02,.02,.05);g.userData.as=()=>'part/drum/tile'+(LEVER+1+r);return g})
  const pull=parts(engine,'drum',LEVER,1.4,.84,.8),pullArm=keep(group(pull));box(pull,C.navy,0,.06,0,.3,.12,.36);rod(pullArm,C.steel,[0,.05,0],[0,.9,0],.05);ball(pullArm,C.red,0,1,0,.16)
  hits.push([pull,0,.62,.1,.5,1.35,.6])
- box(table0,C.gold,0,.46,1.06,2.3,.55,.03)
- art(table0,0,.46,1.08,2.22,.49,c=>{fill(c,'#f6e9cb');['First note at the left.','The way he hummed it,','not the way the box plays it.'].forEach((t,i)=>label(c,t,50,20+i*31,29,'#4b3323'))})
+ // The drum is offered along this plate, because nobody gets near the middle of the machine.
+ const plaque=group(table0);box(plaque,C.gold,0,.46,1.06,2.3,.55,.03)
+ art(plaque,0,.46,1.08,2.22,.49,c=>{fill(c,'#f6e9cb');['First note at the left.','The way he hummed it,','not the way the box plays it.'].forEach((t,i)=>label(c,t,50,20+i*31,29,'#4b3323'))})
  // The pendulum goes down through a slot in the floor.
  const PEN=[2.15,-.6];box(engine,C.navy,1.86,4.3,-.7,.7,.16,.2);box(engine,C.gold,PEN[0],.05,PEN[1],1.14,.03,.36);box(engine,0x241712,PEN[0],.06,PEN[1],1,.03,.22)
  const pendulum=keep(group(engine,PEN[0],4.26,PEN[1],0,'longpendulum'));ball(pendulum,C.gold,0,0,0,.1);rod(pendulum,C.steel,[0,0,0],[0,-6.7,0],.035);disk(pendulum,brass,0,-6.95,0,.46,.14);disk(pendulum,C.gold,0,-6.95,0,.36,.2);disk(pendulum,C.light,0,-6.95,0,.12,.26)
@@ -319,7 +320,7 @@ export function build(k){
  const tiles=[0xa64037,0xc44d35,0xb8452f,0xd0583a],slates=[SLATE,0x35536f,0x294158,0x3b5a77],shingle=[0x7a4a35,0x8a553c,0x6b4030,0x80503a]
  const {windows:glaze,roof,pane,glass:panes,strew,shapes}=k.world.town,before=panes.length,dimmed=[]
  // Anything that answers a tap without having to move costs nothing extra to draw.
- const answers=(g,sound,words)=>{g.userData.poke={sound,turn:0,words};return g}
+ const answers=(g,sound,words,more)=>{g.userData.poke={sound,turn:0,words,...more};return g}
  // What nobody should climb is solid as a whole: an outline, and when it is there.
  const fence=(g,list,when)=>k.world.floor.solid(list.map(([x,z])=>{const p=g.localToWorld(new T.Vector3(x,0,z));return [p.x,p.z]}),1.7,2.9,when,true)
  // A warmer stone runs from post to post, wherever a string could go.
@@ -328,19 +329,22 @@ export function build(k){
  // `u` is how far along its row it stands. `gable` turns its narrow side to the square, and `free` lists the ends without a neighbour.
  const DEEP=2.7,rows=[[0,-4.83,0],[-4.83,0,pi/2],[4.83,0,-pi/2]]
  const knock=D=>D.calendar?'They have got to the sixth year of their post. It is mostly bills.':D.lanterns?'The lights are on. They have got to the fourth year of their post.':D.shadow?'You knock. “In a minute,” says somebody. They have seven years of post to read.':'You knock. A curtain moves. Then it moves back.'
+ // One curtain serves all of them: it hangs in the window beside the door that somebody has just knocked at.
+ const veil=keep(box(square,C.red,0,0,0,1,1,.01));let peeped=-1e9,peep
  function house([X,Z,a],u,w,h,c,roofs,{gable,door=0,colour=C.teal,awning,mark,shut,free=[]}={}){
-  const g=answers(group(square,X+u*cos(a),0,Z-u*sin(a),a),'wood',knock),mid=group(g,0,0,-DEEP/2),trim=c===CREAM?C.wood:CREAM,rise=gable?w*.56:1.15,hi=h/2+1.2,d=door*(w/2-.66),wide=w-1.5
+  const g=group(square,X+u*cos(a),0,Z-u*sin(a),a),mid=group(g,0,0,-DEEP/2),trim=c===CREAM?C.wood:CREAM,rise=gable?w*.56:1.15,hi=h/2+1.2,d=door*(w/2-.66),wide=w-1.5
   box(mid,STONE,0,.16,0,w,.32,DEEP+.12);box(mid,c,0,h/2,0,w-.04,h,DEEP);box(mid,trim,0,2.38,0,w,.1,DEEP+.1)
   for(const s of [-1,1])for(const b of [-1,1])box(mid,trim,s*(w/2-.07),h/2,b*DEEP/2,.14,h,.1)
   gable?roof(group(mid,0,0,0,pi/2),h,DEEP,w,rise,roofs,c):roof(mid,h,w,DEEP,rise,roofs,c)
   if(!gable){const t=group(mid,w*.27,h+1,-.4);box(t,0x9a5a44,0,0,0,.44,1.5,.44);box(t,C.dark,0,.76,0,.56,.12,.56);cyl(t,0xc0623f,0,.94,0,.1,.26,.13,8)}
   // Upstairs, then the gable, then a shop window beside the door.
-  const up=w>1.7?[[-w*.24,hi,.62,.84],[w*.24,hi,.62,.84]]:[[0,hi,.62,.84]]
+  const up=w>1.7?[[-w*.24,hi,.62,.84],[w*.24,hi,.62,.84]]:[[0,hi,.62,.84]],shop=door&&wide>.5&&[-door*(w/2-.2-wide/2),1.25,wide,.95]
+  const home=(o,more)=>answers(o,'knock',D=>{peeped=performance.now();peep=[g,...shop||up.at(door>0?-1:0)];return knock(D)},more),leaf=home(group(home(g),d,0,0),{name:'Knock',close:2.1})
   glaze(g,up,trim,{shut,sill:true});if(gable)glaze(g,[[0,h+rise*.34,.4,.5]],trim)
   glaze(group(mid,0,0,-DEEP/2,pi),[up[0],[up.at(-1)[0],1.4,.62,.84]],trim,{shut});for(const s of free)glaze(group(mid,s*w/2,0,0,s*pi/2),[[-.55,hi,.62,.84],[.55,1.4,.62,.84]],trim,{shut,sill:true})
-  box(g,trim,d,1.04,.02,1.06,2.08,.14);box(g,colour,d,1,.07,.86,1.94,.1);pane(g,d,1.52,.13,.46,.42,true);ball(g,C.gold,d+.3,.95,.15,.05);box(g,0xb9b2ae,d,.07,.27,1.2,.14,.5)
-  if(door&&wide>.5){const x=-door*(w/2-.2-wide/2);glaze(g,[[x,1.25,wide,.95]],trim)
-   if(awning)for(let i=0;i<5;i++)box(g,i%2?CREAM:awning,x+(i-2)*(wide+.3)/5,1.98,.36,(wide+.3)/5,.05,.74).rotation.x=.5}
+  box(g,trim,d,1.04,.02,1.06,2.08,.14);box(leaf,colour,0,1,.07,.86,1.94,.1);pane(leaf,0,1.52,.13,.46,.42,true);ball(leaf,C.gold,.3,.95,.15,.05);box(g,0xb9b2ae,d,.07,.27,1.2,.14,.5)
+  if(shop){glaze(g,[shop],trim)
+   if(awning)for(let i=0;i<5;i++)box(g,i%2?CREAM:awning,shop[0]+(i-2)*(wide+.3)/5,1.98,.36,(wide+.3)/5,.05,.74).rotation.x=.5}
   if(mark){rod(g,C.navy,[0,2.95,.05],[0,2.95,.94],.03);const s=group(g,0,2.56,.62,pi/2),face=paint(c=>{fill(c,'#fbf1d8');mark(c)});disk(s,C.gold,0,0,0,.34,.07);for(const a of [0,pi])mesh(group(s,0,0,0,a),new T.CircleGeometry(.3,32),face,0,0,.045);dimmed.push(mat(face))}
  }
  const [north,west,east]=rows,loafSign=c=>sign(c,'loaf',50,50,62,ink,'#fbf1d8'),anchorSign=c=>sign(c,'anchor',50,50,62,ink,'#fbf1d8'),post=c=>{c.fillStyle=ink;c.fillRect(22,32,56,38);line(c,'#fbf1d8',4,22,33,50,55,78,33)}
@@ -553,11 +557,12 @@ export function build(k){
 
  // ── What can be looked at, and from where ──────────────────────────
  const spots=[],targets={},tags={}
- const look=(o,id,x,y,z,yaw,tilt,width,up=.9)=>{spots.push([tags[id]=group(o,x,y+up,z),id,0,0,0]);targets[id]=[o,x,y,z,yaw,tilt,width]}
- look(engine,'drum',0,1.9,0,.5,.3,4.8,2.6);look(table0,'drumplate',0,.46,1.06,.45,.1,2.6,.1);look(ear,'ear',.3,-.4,.3,.36,.1,3.8,1);look(cabinet,'keys',0,-.1,0,.75,.2,3.4,1.2);look(cabinet,'highcabinet',0,-.1,0,.75,.1,3.6,1.2)
+ const look=(o,id,x,y,z,yaw,tilt,width,up=.9)=>{spots.push([group(tags[id]=group(o),x,y+up,z),id,0,0,0]);targets[id]=[o,x,y,z,yaw,tilt,width]}
+ look(plaque,'drum',0,1.9,0,.5,.3,4.8,2.6);look(table0,'drumplate',0,.46,1.06,.45,.1,2.6,.1);look(ear,'ear',.3,-.4,.3,.36,.1,3.8,1);look(cabinet,'keys',0,-.1,0,.75,.2,3.4,1.2);look(cabinet,'highcabinet',0,-.1,0,.75,.1,3.6,1.2)
  look(glass,'glassdial',0,0,.5,1.2,.12,5.8);look(tally,'tallyboard',0,0,0,pi+.35,.1,5.6);look(wallE,'sevenclocks',1.7,2.75,.1,-.95,.1,4.6);look(engine,'longpendulum',PEN[0],1.4,PEN[1],.75,.25,3.6)
  people.forEach((g,i)=>{look(g,idle[i],0,.7,0,.75,.15,2.5);look(g,says[i],0,.7,0,.75,.15,2.5)})
- look(feast,'lanterns',0,1.6,0,.5,.6,8.6,1.4);look(cal,'calendar',0,1.1,0,.12,.25,3,1);look(board,'bill',0,1,0,1.12,.22,2.3)
+ // The lanterns are offered at the ladder, because at the table somebody always sits nearer. What the camera looks at is still the middle of the table.
+ look(steps,'lanterns',-.776,1.6,2.646,.5,.6,8.6,1.4);look(cal,'calendar',0,1.1,0,.12,.25,3,1);look(board,'bill',0,1,0,1.12,.22,2.3)
  look(feast,'longtable',0,.6,0,.4,.6,4.4,.5);look(wren,'emptychair',0,.7,0,1.25,.45,2.6);look(mine,'yourchair',0,.45,0,.35,.5,2.4)
  for(const n of [...friends,'Ines','Otto','Mica'])look(guests[n].g,'sq'+n,0,.7,0,.5,.5,2.7)
  look(guests.Nils.g,'oneplug',0,.7,0,.5,.5,2.7)
@@ -573,7 +578,8 @@ export function build(k){
  // The drum plays what is on it. Without motion only the sound is left.
  const perform=(rows,wait)=>{if(calm())rows.forEach((r,c)=>chimeAt(r,wait/1000+c*BEAT));else playing={from:performance.now()+wait,next:0}}
  let known={},told=''                         // the solved puzzles, as of the last frame, and who or what was touched last
- const touched={},call=(g,id,...ids)=>{g.name=id;for(const i of ids)tags[i].visible=i===id}
+ // A thing with two names goes by one of them at a time. The other is out of sight, so neither the mark above it nor the button at Pip's feet offers that one.
+ const touched={},call=(g,id,...ids)=>{g.name=id;for(const i of ids)targets[i][0]=(tags[i].visible=i===id)?g:tags[i]}
  let playing=null,lowerAt=-Infinity,landed=-Infinity,clockwork=0,last=0,spring=0,turn=0,opened=-Infinity,lastTick=0
  const struck=Array(5).fill(-1e9),knew={}
  const canvas=document.querySelector('#world'),dlg=document.querySelector('dialog'),aside=document.getElementById('note')
@@ -640,7 +646,7 @@ export function build(k){
   if(!D.drum)turn=0
   const face=1.02-turn*pi/2;while(spin.rotation.y>face+pi)spin.rotation.y-=2*pi;while(spin.rotation.y<face-pi)spin.rotation.y+=2*pi
   spin.rotation.y=hand.down&&hand.by?face:ease(spin.rotation.y,face)
-  for(const g of [cabinet,jib,...links])g.name=D.drum?'keys':'highcabinet';sideParts.forEach((g,i)=>g.name=D.drum?'part/keys/tile'+keySides[i]:'');tags.keys.visible=!!D.drum;tags.highcabinet.visible=!D.drum
+  for(const g of [jib,...links,cabinet])call(g,D.drum?'keys':'highcabinet','keys','highcabinet');sideParts.forEach((g,i)=>g.name=D.drum?'part/keys/tile'+keySides[i]:'')
   turner.visible=focus==='keys'&&!D.keys
   const turned=P('keys')
   if(!D.keys&&keysWrong(turned)){
@@ -713,7 +719,10 @@ export function build(k){
    f.g.rotation.x=ease(f.g.rotation.x,f.at*pi)
   })
   const h=(now-pulledAt)/1000;if(h<1)s.again();bar.rotation.x=h<1?1.3*sin(pi*Math.min(1,h*1.4)):ease(bar.rotation.x,0)
-  yard.visible=!shut;cart.visible=focus!=='bill';cat.position.set(...shut?[.8,D0-.015,.1]:[-4.4,.455,-1.6]);cat.rotation.y=shut?.4:1.7;eye.visible=now-woke<1600;if(eye.visible)s.again();back.visible=!shut;spare.visible=!D.lanterns
+  yard.visible=!shut;cart.visible=focus!=='bill';cat.position.set(...shut?[.8,D0-.015,.1]:[-4.4,.455,-1.6]);cat.rotation.y=shut?.4:1.7;eye.visible=now-woke<1600;if(eye.visible)s.again();back.visible=!shut;
+  // A curtain moves. Then it moves back.
+  const t=(now-peeped-400)/1500;veil.visible=t>0&&t<1&&!hush;if(t<1&&!hush){s.again();const [g,x,y,w,h]=peep,f=.55*Math.max(0,sin(pi*t))**.6;veil.scale.set(w*f,h,.01);veil.position.copy(square.worldToLocal(g.localToWorld(V(x+(f-1)*w/2,y,.062))));veil.rotation.y=g.rotation.y}
+  spare.visible=!D.lanterns
   // The small things in the last pages happen in order, each once the picture has got there: a plate, a minute, the butter.
   const happened=(n,ms)=>!!D.calendar&&(ended||page>n||page===n&&now-shotAt>ms)
   if(page&&now-shotAt<2900)s.again()
