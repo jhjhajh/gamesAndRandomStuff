@@ -49,7 +49,9 @@ for(const [name,[width,height]] of Object.entries(sizes)){
     await g.press('Menu');await check('menu');await g.press('Continue')
     await g.press('Back')
     await g.press('Clue book');await check('clue book');await g.press('Close')
-    await g.press('Hint');await check('hint');await g.press('Keep looking')
+    await g.press('Hint');await check('hint')
+    for(const next of ['Where is that?','Give me a clue','Another clue','Show the answer']){await g.press(next);await check(next)}
+    await g.press('Close')
   })
 }
 
@@ -92,8 +94,8 @@ test('no accessibility violations in the room, a puzzle and every panel',async({
   await audit('room')
   await g.open('Family album')
   await audit('puzzle')
-  await g.press('Hint');await audit('hint panel')
-  await page.keyboard.press('Escape');await g.press('Back')
+  await g.press('Hint');await audit('hints')
+  await g.press('Back')
   await g.press('Wall clock');await audit('a clue laid beside its object')
   await g.press('Back');await g.press('Clue book');await audit('clue book')
   await page.keyboard.press('Escape');await g.press('Menu');await audit('menu')
