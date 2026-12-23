@@ -122,7 +122,8 @@ test('the pile in the post office goes down as the town gets its letters',async(
     await expect(page.locator('body'),'the sky before '+(id||'nothing')).toHaveClass(new RegExp('\\b'+sky+'\\b'))
     if(words){await g.press(pile);await expect(g.status()).toContainText(words)}
     else for(let side=0;side<4;side++){expect(await inSight(),'every letter is gone').toBe(false);await g.press('Rotate right')}
-    await g.press('Front garden');await expect(page.locator('h1')).toHaveText('Front garden')
+    // The front door opens onto the lane.
+    await g.press('Front garden');await expect(page.locator('h1')).toHaveText('Bellweather')
   }
 })
 

@@ -339,7 +339,7 @@ function redraw(now){
   // Leaves and branches in front of what is being looked at let it show through.
   const k=canvas.width/w,near=mechanism||eye,[x,y]=near?[(clear.l+clear.r)/2,(clear.t+clear.b)/2]:onto(pip.head.clone())
   veiled=near?away*.62:0
-  world.common.hole=arrival?[0,0,0,0]:[x*k,canvas.height-y*k,near?veiled:pip.near-.9,(near?Math.hypot(w,h)*2:h*(.21+pip.tight*1.4))*k]
+  world.common.hole=arrival?[0,0,0,0]:[x*k,canvas.height-y*k,near?veiled:pip.near-.9+.55*pip.tight,(near?Math.hypot(w,h)*2:h*(.21+pip.tight*1.4))*k]
  }else{
   const key=[state.room,view,focus?.id,left.visible,right.visible,!!D.music,pal.visible&&Math.min(1,(now-landed)/520),pip.at.toArray().map(v=>v.toFixed(2)),pip.figure.visible].join('/')
   if(lastShadow!==key){sun.shades[0].stale=true;lastShadow=key}
@@ -476,9 +476,10 @@ const ray=new T.Raycaster()
 // The name a player would be pointing at: a puzzle part inside a puzzle, otherwise the object.
 // A figure or a label can answer for a part it is not built into, through `userData.as`.
 function keyOf(o){
- let id=''
- for(;o;o=o.parent){if(!o.visible)return '';id||=o.userData.as?.()||o.name}
- if(!id)return ''
+ let id='',top
+ for(;o;top=o,o=o.parent){if(!o.visible)return '';id||=o.userData.as?.()||o.name;if(o===scene)break}
+ // Until its chapter has come, a part of town has things to poke and nothing to find out.
+ if(!id||wild(state.room)&&barred(zones.indexOf(top))&&!/^to\d/.test(id))return ''
  if(id.startsWith('part/')){let [,room,k]=id.split('/');return room===view||k==='lid'&&focus?.id==='music'&&state.wound?k:room}
  if(id.startsWith('catch'))return view==='mail'?'tile'+id.slice(5):'mail'
  if(id.startsWith('photo_'))return view==='photos'?'tile'+id.slice(6):'photos'
@@ -535,7 +536,7 @@ function placeCursor(){
 let list=null,veiled=0
 function things(){
  if(list)return list
- const roots=!wild(state.room)?scene.children.filter(o=>o!==world.wilds&&o!==pip.figure):[...zones.filter((z,i)=>wild(i)&&z.visible&&!barred(i)&&world.far(i,pip.at.x,pip.at.z)<19),...fronts.filter(o=>(o===evening.root?evening.cars[1]:o).getWorldPosition(new V).distanceTo(pip.at)<26),pal]
+ const roots=!wild(state.room)?scene.children.filter(o=>o!==world.wilds&&o!==pip.figure):[...zones.filter((z,i)=>wild(i)&&z.visible&&world.far(i,pip.at.x,pip.at.z)<19),...fronts.filter(o=>(o===evening.root?evening.cars[1]:o).getWorldPosition(new V).distanceTo(pip.at)<26),pal]
  list=[]
  const take=o=>{if(!o.visible)return;if(o.isMesh&&o.raycast===T.Mesh.prototype.raycast)list.push(o);for(const c of o.children)take(c)}
  for(const o of roots)if(o.visible){o.updateWorldMatrix(true,true);take(o)}
@@ -565,9 +566,7 @@ const acts=id=>!!id&&(!!targets[real(id)]||leads(id)!==undefined)
 // The part, or the thing, that belongs to the close-up already open.
 const own=id=>partKey.test(id)||real(id)===(view||focus?.id)
 // The solid thing that can be seen at a point. The invisible boxes round small things do not count.
-function sight(x,y){
- return ahead(x,y).find(({object:o})=>(o.userData.baked||!(o.layers.mask&2))&&!o.material.transparent)?.object
-}
+const contact=(x,y)=>ahead(x,y).find(({object:o})=>(o.userData.baked||!(o.layers.mask&2))&&!o.material.transparent),sight=(x,y)=>contact(x,y)?.object
 const aids=id=>!!links[view]?.includes(id)&&id in clues&&!games[id]
 const bulk=o=>o.userData.bulk??=new T.Box3().setFromObject(o).getSize(new V).length()
 // What a tap means: the thing under it, or else the nearest one within a finger's width.
@@ -716,7 +715,7 @@ canvas.onpointermove=e=>{
  const door=e.pointerType==='touch'||room===undefined?null:doorway10(room)||null;if(door!==hot){hot=door;dirty=true}
  canvas.style.cursor=(id?!(view&&mine&&!partKey.test(id)):!view&&loose(e.clientX,e.clientY))?'pointer':view?'default':'grab'
  const part=id==='lid'?(state.lidClosed?'Open the lid':'Close the lid'):view==='film'?({tile6:'Play film',tile7:'Turn reel',Bulb:'Bulb',Belt:'Belt',Reel:'Reel'})[id]:null
- const name=part||(mine?'':room!==undefined?rooms[room]+(locked(room)?', locked':''):targetNames[id])||''
+ const name=part||(mine?'':room!==undefined?wayName(room)+(locked(room)?', locked':''):targetNames[id])||''
  hover.hidden=!name||e.pointerType==='touch'
  if(!hover.hidden){hover.textContent=name;hover.style.left=Math.min(w-130,e.clientX+10)+'px';hover.style.top=Math.max(0,e.clientY-40)+'px'}
  }
@@ -1264,7 +1263,9 @@ function go(i){
  for(const m of flatWalls)m.visible=!place?.round
  // Where the evening train waits: always where Pip can get back on, and at the station once people can walk.
  if(D.dial){const at=wild(i)?i===12&&!D.name?'bridge':'start':i!==11?'':D.levers&&!D.name?'bridge':from===10||!D.levers?'barn':'';if(at)state.berth=at}
- document.body.classList.toggle('wild',wild(i));evening.park(berth());updateSky(i!==from||!wild(from));$('h1').textContent=rooms[i];arrived(from);markDoors()
+ document.body.classList.toggle('wild',wild(i));evening.park(berth());updateSky(i!==from||!wild(from));$('h1').textContent=rooms[i]
+ for(const wall of [left,right,south,east])wall.visible=!wild(i)
+ gate.visible=i===1;arrived(from);markDoors()
  sounds.room(i)
  bag();save();if(i){if(entering){say('The key turns, and the door swings open.');if(!state.turned)document.body.classList.add('coach')}else if(i===1&&!D.photos)say('Walk through a door, or tap it. The bright ones still need you.',4200)}
  welcome(i)
@@ -1664,8 +1665,14 @@ function loose(x,y,o=sight(x,y)){
  while(o&&!o.userData.poke)o=o.parent
  return o
 }
+// Out of doors Pip goes up to it first.
 function poke(x,y){
- const o=loose(x,y);if(!o||wild(state.room)&&o.getWorldPosition(new V).distanceTo(pip.at)>4.5)return false
+ const o=loose(x,y);if(!o)return false
+ const hit=wild(state.room)&&!focus&&contact(x,y),at=hit&&ray.from.clone().addScaledVector(ray.way,hit.distance)
+ if(!at||at.distanceTo(pip.at)<4.5||!pip.walk(at.x,at.z,()=>{pip.face(at.x,at.z);knock(o)},1.1,world.pull))knock(o)
+ return true
+}
+function knock(o){
  const {sound,mates,words}=o.userData.poke
  misses=0;if(!focus)sheet('')
  if(words)say(typeof words==='function'?words(D,state):words,3600)
@@ -1674,7 +1681,6 @@ function poke(x,y){
  if(sound==='piano')for(const f of [1,2])tone([262,294,330,392,440,523][Math.floor(Math.random()*6)]*f,1.1/f,0,.06/f**2)
  else if(sound==='radio')for(let i=0;i<7;i++)tone(300+Math.random()*1500,.05,i*.05,.02)
  else for(const [f,d,lag=0,volume=.06] of noises[sound])tone(f,d,lag,volume)
- return true
 }
 function shake(now){
  if(!shaken.length)return
@@ -1846,10 +1852,10 @@ const shows=o=>!o||o.visible&&shows(o.parent)
 // A way to another room can wait for a puzzle, or change once one is solved.
 const offered=({to,when,train})=>(!info(to)?.shown||!!D[info(to).shown])&&(!when||!!when(D))&&(!train||evening.berth==='start')
 function caption10(el,i){
- if(el.dataset.room===String(i)&&i!==7&&i<FIRST)return
- el.dataset.room=i
- const shut=locked(i);el.innerHTML=(shut?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6ZM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>':'')+rooms[i]
- el.setAttribute('aria-label',rooms[i]+(shut?', locked':''))
+ const name=wayName(i);if(el.dataset.name===name&&i!==7&&i<FIRST)return
+ el.dataset.name=name;el.dataset.room=i
+ const shut=locked(i);el.innerHTML=(shut?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6ZM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>':'')+name
+ el.setAttribute('aria-label',name+(shut?', locked':''))
 }
 // Out of doors a hint hangs one sign over the place to go to. It waits at the edge while that is out of the picture.
 const beacon=(pin(scene,[0,0,0]),labels.at(-1))
@@ -2061,7 +2067,8 @@ function markDoors(){
  wayfind()
  plates.forEach((m,n)=>{
   const to=n>2?0:exits(state.room)[n];m.parent.visible=to!==undefined&&!info()?.round&&!(passages[n-1]&&!passages[n-1].visible)
-  if(to!==undefined)m.material=plateArt[to]??=new T.MeshBasicMaterial({map:paint(c=>{fill(c,'#fbf1da');caption(c,rooms[to].replace('Front garden','Garden').toUpperCase(),'#1f3b4d',74)},2.15/.4)})
+  if(to===undefined)return
+  const name=wayName(to);m.material=plateArt[name]??=new T.MeshBasicMaterial({map:paint(c=>{fill(c,'#fbf1da');caption(c,name.replace('Front garden','Garden').toUpperCase(),'#1f3b4d',74)},2.15/.4)})
  })
  emblems.forEach((m,n)=>{
   const to=exits(state.room)[n],key=locked(to)?'lock':to;m.visible=!!doorArt[key];if(!m.visible)return
@@ -2087,12 +2094,19 @@ function threshold(d){
  const turn=!wild(state.room)&&e[12]*e[8]+e[14]*e[10]>0?-1/l:1/l
  return {x:e[12],y:e[13],z:e[14],nx:e[8]*turn,nz:e[10]*turn,half:(d.wide||1)*Math.hypot(e[0],e[2])/2}
 }
-// Pip comes in by the door that leads back to where they were. After a cut in the story it is the usual spot.
+// Three rooms stand in the town as houses. The first way out of them is their front door, and the sign on it says so.
 // The signal box stands on the far side of the water, so until the bridge is mended only the train goes on from there.
+const wayName=(to,from=state.room)=>[11,13,16].includes(from)&&wild(to)&&exits(from)[0]===to&&(from!==11||!!D.name)?'Town':rooms[to]
+// The door Pip comes out of: that front door, or in the open air one that stands in the place itself.
+const cameBy=(from,i)=>{
+ if(wayName(i,from)==='Town')return doors.find(d=>d.front===from)
+ const d=doorway10(from);return !wild(i)||d?.way&&from!==11&&within(d.way,zones[i])?d:null
+}
+// Pip comes in by the door that leads back to where they were. After a cut in the story it is the usual spot.
 function arrived(from){
  const i=state.room,f=floorIn(i),stop=world.stops[i]
  if(wild(i)&&i===from&&pip.floor===f&&world.room(pip.at.x,pip.at.z,i)===i)return
- const saved=pip.floor?null:state.at,back=i!==from&&(from!==11||!!D.name)&&(doorway10(from)||wild(from)&&!wild(i)&&doors.find(d=>inSight(d)&&wild(doorTo(d)??-1)))
+ const saved=pip.floor?null:state.at,back=i!==from&&(cameBy(from,i)||wild(from)&&!wild(i)&&doors.find(d=>inSight(d)&&wild(doorTo(d)??-1)))
  if(saved&&wild(i))pip.put(f,...saved)
  // Off the train, clear of the board and the ticket machine.
  else if(i===9&&from===10)pip.put(f,-29.1,29.5,.2,1.6)
@@ -2100,7 +2114,7 @@ function arrived(from){
  else if(back){pip.put(f,-1.4,-1.2,1.2)}
  else if(stop)pip.put(f,...stop)
  else pip.put(f,1,1,Math.atan2(-1,-1),.5)
- pip.behind(wild(i)&&!saved&&back?.way?i&&i!==9?.5:-.6:pi);if(wild(i)){pip.pitch=.3;pip.step(.001,performance.now(),pip.az,true,true);district(pip.at.x,pip.at.z);remember()}
+ pip.behind(wild(i)&&!saved&&back?.way?back.view??(i&&i!==9?.5:-.6):pi);if(wild(i)){pip.pitch=.3;pip.step(.001,performance.now(),pip.az,true,true);district(pip.at.x,pip.at.z);remember()}
 }
 // Where Pip stands is part of the save.
 function remember(){const {x,y,z}=pip.at;state.at=[x,z,pip.yaw,y].map(v=>+v.toFixed(2))}
@@ -2144,7 +2158,7 @@ function district(x,z){
  $('h1').textContent=i===undefined?'Bellweather':rooms[i]
  if(i===undefined||i===state.room){barredAt=-1;return}
  if(barred(i)){if(barredAt!==i){barredAt=i;const why=refusal(i);if(why)say(why)}return}
- barredAt=-1;state.room=i;was={...D};angle=info(i)?.angle??.54;markDoors();sounds.room(i);bag();save();welcome(i)
+ barredAt=-1;state.room=i;was={...D};angle=info(i)?.angle??.54;markDoors();updateSky();sounds.room(i);bag();save();welcome(i)
 }
 // The nearest thing that can be used from here, with its name. The same key or button always uses it.
 // It is for whoever steers Pip. A finger or a mouse goes straight to the thing itself.
@@ -2169,14 +2183,14 @@ function offer(){
   for(const d of doors){const to=doorTo(d);if(!d.way||to===undefined||!inSight(d)||d.id==='up')continue;const t=threshold(d);if((x-t.x)*t.nx+(z-t.z)*t.nz<-.2||Math.abs(t.y-y)>1.6)continue;weigh('door'+to,t,Math.hypot(t.x-x,t.z-z)-.4,new V(t.x,t.y+2.1,t.z))}
  }
  near=best;chip.hidden=!best;if(!best)return
- const to=best.id.startsWith('door')?+best.id.slice(4):undefined,name=to===undefined?targetNames[best.id]||'':rooms[to]+(locked(to)?', locked':'')
+ const to=best.id.startsWith('door')?+best.id.slice(4):undefined,name=to===undefined?targetNames[best.id]||'':wayName(to)+(locked(to)?', locked':'')
  if(chip.title!==name){chip.title=name;chip.innerHTML='<kbd>Space</kbd><span>'+name+'</span>';chip.setAttribute('aria-label',name)}
  // It lies at Pip's feet, where it never covers a clue.
  const [X,Y]=onto(pip.at.clone());chip.style.transform='translate(-50%,0) translate('+Math.round(Math.max(90,Math.min(w-90,X)))+'px,'+Math.round(Math.max(110,Math.min(h-110,Y+16)))+'px)'
 }
 // A tap on the ground, and Pip walks there.
 function strollTo(x,y){
- const solid=ahead(x,y).find(({object:o})=>(o.userData.baked||!(o.layers.mask&2))&&!o.material.transparent),{from,way}=ray;let far=solid?.distance??90,to=null
+ const solid=contact(x,y),{from,way}=ray;let far=solid?.distance??90,to=null
  if(wild(state.room))to=world.spot(from,way,far)||solid&&from.clone().addScaledVector(way,far)
  else if(way.y<0){far=Math.min(far,(from.y-.05)/-way.y);to=from.clone().addScaledVector(way,far)}
  // The sea answers with a splash.
@@ -2531,7 +2545,7 @@ function paintParts(ease,now){
 }
 
 for(const [id,{at:f,y,w,h,z},color] of [['to13',world.town.post,tints.red],['to11',world.town.cabin,teal],['to16',world.town.dome,teal]]){
- const leaf=hang(f,id,-1,z,w,h,{y,depth:.6});f.name=id;fronts.push(f)
+ const leaf=hang(f,id,-1,z,w,h,{y,depth:.6});f.name=id;fronts.push(f);doors.at(-1).front=+id.slice(2)
  box(leaf,color,0,y+h/2,z,w,h,.1);box(leaf,light,0,y+h*.76,z+.06,w*.54,h*.22,.02);box(leaf,dark,0,y+h*.3,z+.055,w*.62,h*.34,.02);ball(leaf,gold,w*.34,y+h*.46,z+.08,.055)
 }
 // The evening local, and what it takes to let people in.
@@ -2728,7 +2742,7 @@ function registerEnd(){tell([['The Register','The book opens at a page that was 
 const berth=()=>D.dial?state.berth||(!D.name&&(state.room===11||state.room===12)?'bridge':'start'):null
 let lightWave=null
 const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
-const tools={reshade(){sun.shades[0].stale=true},world,can,rooms,ways,posts,people,lantern,doors:[],T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriage(make),c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
+const tools={reshade(){sun.shades[0].stale=true},world,pip,can,rooms,ways,posts,people,lantern,doors:[],T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriage(make),c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
 Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
 // Out of doors nobody walks through the furniture either.
 function settle10(zone,engine){if(wild(zones.indexOf(zone)))world.floor.furnish(zone,o=>o===engine||o===pal);if(engine)world.floor.solid([[20.3,-24.7],[24.8,-24.7],[24.8,-23.3],[20.3,-23.3]],2.8,5,()=>!evening.lead)}
@@ -2789,7 +2803,9 @@ function watch(id){
 // The ending is told where it happened.
 const theEnd=()=>{const id=J.ids.at(-1);if(state.room!==locations[id])go(locations[id]);tell(J.scenes[id])}
 function townMap(){
- panel('Town map',drawMap(state.room,i=>rooms[i],i=>i!==state.room&&!firstStep.has(i)),[['Stay here']])
+ const far=locations[goal()],fresh=!finished()&&far!==state.room&&!state.sides?.[far]
+ const {x,z}=pip.at,air=wild(state.room)
+ panel('Town map',drawMap(air?world.room(x,z,state.room):state.room,i=>rooms[i],i=>i!==state.room&&!firstStep.has(i),air&&[x,z],fresh?far>7?far:0:-1),[['Stay here']])
  dlg.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{const to=Number(b.dataset.room);dlg.close();travel(to,true)})
 }
 // The town lights up along the railway, then the last train passes behind the house.
@@ -2855,6 +2871,8 @@ function onFootFrom(i){
  }
  return out
 }
+// A thing goes by its own name, and a way out by the place it leads to or by what its sign says.
+const called=(k,name)=>{const to=leads(k);return targetNames[real(k)]===name||to!==undefined&&(rooms[to]===name||wayName(to)===name)}
 if(window.__BW_TEST__)window.bellweather={
  idle:()=>!dirty&&!travelling&&!arrival&&!show&&!pip.busy(),
  where:()=>({room:state.room,view,focus:focus?.id||'',cursor:cursorKey,zoom,wild:wild(state.room)}),
@@ -2868,7 +2886,7 @@ if(window.__BW_TEST__)window.bellweather={
  stand:(x,z,yaw=0,y=1.5)=>{pip.put(world.floor,x,z,yaw,y);pip.behind();pip.pitch=.3;pip.step(.001,performance.now(),pip.az,true,true);district(x,z);dirty=true;return [pip.at.x,pip.at.y,pip.at.z].map(v=>+v.toFixed(2))},
  // Out of doors there is nothing to turn round. Pip goes up to the thing, and the camera looks past Pip's shoulder at it.
  face:(name,turn=.6)=>{
-  const plain=name.replace(/, (locked|done)$/,''),is=k=>acts(k)&&(targetNames[real(k)]===plain||rooms[leads(k)]===plain),d=doors.find(d=>d.way&&inSight(d)&&is('to'+doorTo(d)));let to
+  const plain=name.replace(/, (locked|done)$/,''),is=k=>acts(k)&&called(k,plain),d=doors.find(d=>d.way&&inSight(d)&&is('to'+doorTo(d)));let to
   if(d){const t=threshold(d);to=[t.x+t.nx*1.6,t.z+t.nz*1.6,t]}
   else{
    const id=Object.keys(targets).find(k=>is(k)&&shows(targets[k][0]));if(id)to=beside(id)
@@ -2894,14 +2912,15 @@ if(window.__BW_TEST__)window.bellweather={
  // The same for something known by its name, and what a tap at a point would mean.
  find:name=>{
   const plain=name.replace(/, (locked|done)$/,''),keys=new Set(things().map(keyOf))
-  for(const k of keys)if(acts(k)&&(targetNames[real(k)]===plain||rooms[leads(k)]===plain)){const p=screenPoint(k);if(p)return p}
+  for(const k of keys)if(acts(k)&&called(k,plain)){const p=screenPoint(k);if(p)return p}
   return null
  },
  means:pointed,
  // Where a point on a named object is on the screen, in the object's own units.
  point:(name,x=0,y=0,z=0)=>onScreen([scene.getObjectByName(name),x,y,z]),
  // The scene's outline on screen: [left, top, right, bottom].
- frame:()=>{const p=new V,box=new T.Box3,f=[1e9,1e9,-1e9,-1e9];for(const m of things()){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();box.copy(m.geometry.boundingBox);for(let i=0;i<8;i++){p.set(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z).applyMatrix4(m.matrixWorld).project(cam);const x=(1+p.x)*w/2,y=(1-p.y)*h/2;f[0]=Math.min(f[0],x);f[1]=Math.min(f[1],y);f[2]=Math.max(f[2],x);f[3]=Math.max(f[3],y)}}return f.map(Math.round)},
+ // Out of doors it is Pip who must never be cut off.
+ frame:()=>{const p=new V,box=new T.Box3,f=[1e9,1e9,-1e9,-1e9],all=wild(state.room)?[]:things();if(wild(state.room))pip.figure.traverse(m=>m.geometry&&all.push(m));for(const m of all){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();box.copy(m.geometry.boundingBox);for(let i=0;i<8;i++){p.set(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z).applyMatrix4(m.matrixWorld).project(cam);const x=(1+p.x)*w/2,y=(1-p.y)*h/2;f[0]=Math.min(f[0],x);f[1]=Math.min(f[1],y);f[2]=Math.max(f[2],x);f[3]=Math.max(f[3],y)}}return f.map(Math.round)},
  solid:(x,y)=>!!sight(x,y),
  pokes:(x,y)=>{const o=!identify(x,y)&&loose(x,y);return o&&o.userData.poke.sound+o.id},shaking:()=>shaken.length,
  // What the repairs have changed for good, as it can be seen in the room right now.
@@ -2909,7 +2928,7 @@ if(window.__BW_TEST__)window.bellweather={
  // Anything recoloured after its shape was merged into the scenery, which nobody would see.
  stale:()=>{const out=[];scene.traverse(o=>{if(o.userData.baked&&o.userData.baked!==o.material){let n=o;while(n&&!n.name)n=n.parent;out.push(n?.name||'something')}});return out},
  unseen:()=>document.body.classList.contains('unseen'),
- knows:name=>Object.values(targetNames).includes(name.replace(/, (locked|done)$/,''))||rooms.includes(name.replace(/, locked$/,'')),
+ knows:name=>Object.values(targetNames).includes(name.replace(/, (locked|done)$/,''))||[...rooms,'Town'].includes(name.replace(/, locked$/,'')),
  // Where each room leads once the given puzzles are solved: by what stands in it, and by its labels.
  roads:done=>{
   for(const k of Object.keys(D))delete D[k]

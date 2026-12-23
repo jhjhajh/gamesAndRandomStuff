@@ -70,11 +70,11 @@ export function outdoors(k){
  // ── The weather, and how it changes ──
  const list=m=>[...m.way,...tone(m.sun[0]),m.sun[1],...tone(m.air[0]),...tone(m.air[1]),m.air[2],...m.sky.flatMap(tone),...tone(m.haze[0]),m.haze[1],...m.sea.flatMap(tone),...tone(m.cloud),m.lamps,m.stars]
  const indoors={way:sun.way.clone(),sun:[sun.color.getHex(),sun.intensity],air:[hemi.color.getHex(),hemi.groundColor.getHex(),hemi.intensity]}
- let have=null,want=list(moods['']),name='',since=0,seen=null
+ let have=null,want=list(moods['']),name='',since=0,seen=null,haze=0
  function set(v){
   let i=0;const next=n=>v.slice(i,i+=n),ink=(c,[r,g,b])=>c.setRGB(r,g,b)
   sun.way.set(...next(3)).normalize();ink(sun.color,next(3));[sun.intensity]=next(1);ink(hemi.color,next(3));ink(hemi.groundColor,next(3));[hemi.intensity]=next(1)
-  common.skyTop=next(3);common.skyLow=next(3);common.sunDisc=next(3);common.mist=next(4);common.deep=next(3);common.shallow=next(3);common.cloudInk=next(3);common.lights=next(1);common.stars=next(1)
+  common.skyTop=next(3);common.skyLow=next(3);common.sunDisc=next(3);common.mist=next(4);common.deep=next(3);common.shallow=next(3);common.cloudInk=next(3);common.lights=next(1);common.stars=next(1);haze=common.mist[3]
  }
  // The lamps along the lanes. Only the nearest few give light.
  const bulbs=Array.from({length:6},()=>{const p=new T.PointLight(0xffc06a,0,9,1.6);wilds.add(p);return p});let lit=null
@@ -122,6 +122,8 @@ export function outdoors(k){
     const q=1-exp(-dt*1.7);have=have.map((v,i)=>v+(want[i]-v)*q);still=false;set(have);if((since+=dt)>.25){since=0;sun.shades[1].stale=true}
    }else if(have!==want){have=want;set(have);sun.shades[1].stale=sun.shades[0].stale=true}
    if(moved||!still){sun.shades[0].at.copy(near.set(look.x-eye.x,0,look.z-eye.z).setLength(5).add(look));sun.shades[0].stale=true}
+   // From high up the air is clearer.
+   common.mist[3]=haze/(1+max(0,eye.y-14)/16)
    common.feet=[at.x,at.z,at.y,0];l.grow(eye);renderer.focus=look
    if(!k.reduce){t.clouds.rotation.y=s*.0016;t.boats.forEach((g,i)=>{g.position.y=tide+.03*sin(s*1.1+i*2);g.rotation.z=.03*sin(s*.8+i)})}
    if(!lit||hypot(lit[0]-look.x,lit[1]-look.z)>2){lit=[look.x,look.z];t.lamps.map(([x,y,z])=>[hypot(x-look.x,z-look.z),x,y,z]).sort((a,b)=>a[0]-b[0]).slice(0,6).forEach(([,x,y,z],i)=>bulbs[i].position.set(x,y+2.75,z))}
