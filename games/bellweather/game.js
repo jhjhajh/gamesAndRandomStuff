@@ -1746,6 +1746,11 @@ const card=group(dial,-2.3,1.52,.06,0,'timetable');card.rotation.z=.06
 box(card,cream,0,0,0,.6,.46,.02)
 art(card,0,0,.012,.56,.42,c=>{fill(c,'#fbf1d8');label(c,'EVENING LOCAL',50,16,10,'#8a5a31');for(let j=0;j<4;j++)line(c,'#5b4636',1.4,14,40+j*14,86-j*6,40+j*14)})
 ball(card,0xa2402c,0,.2,.02,.03)
+// A keeper's hatch in the panelling. It leads behind the dial, and stays shut until Chapter VI.
+const hatch=group(tower,-2.95,.64,-3.78,0,'to17')
+box(hatch,gold,0,0,0,1.04,1.04,.08);box(hatch,teal,0,0,.03,.92,.92,.08);disk(hatch,gold,0,0,.08,.27)
+for(let i=0;i<8;i++){const t=group(hatch,.29*sin(i*pi/4),.29*cos(i*pi/4),.08);t.rotation.z=-i*pi/4;box(t,gold,0,0,0,.1,.11,.04)}
+disk(hatch,navy,0,0,.11,.1);for(const y of [-.3,.3])box(hatch,gold,-.44,y,.09,.12,.16,.04)
 targets.dial=[dial,0,2.2,0,.02,.06,3.4]
 targets.timetable=[card,0,0,0,.02,.04,1.2]
 activeMachine.dial=[dial,0,2.15,.1,.02,.05,3.1]
@@ -1807,7 +1812,7 @@ function raise(n){
  for(const gate of m.gates)doorway(gate)
 }
 function doorway(gate){pin(gate.parent,gate.point,0,null);labels.at(-1).gate=gate}
-doorway({parent:garden,point:[-3.2,3.6,-3.6],from:0,to:9});doorway({parent:garden,point:[3.3,3.2,-3.6],from:0,to:13})
+doorway({parent:garden,point:[-3.2,3.6,-3.6],from:0,to:9});doorway({parent:garden,point:[3.3,3.2,-3.6],from:0,to:13});doorway({parent:tower,point:[-2.95,1.2,-3.7],from:8,to:17})
 function paintJourney(ease,now){
  here()?.paint(ease,now,{room:state.room,D,view,focus:focus?.id,pieces,pick,az,again:()=>{dirty=true},
   beep:([a,b])=>tone(640,(b-a)*.28,0,.03),

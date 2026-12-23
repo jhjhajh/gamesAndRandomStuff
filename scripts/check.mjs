@@ -13,4 +13,6 @@ for(const game of JSON.parse(readFileSync('games.json'))){
 for(const file of execFileSync('git',['ls-files','-co','--exclude-standard','-z'],{encoding:'utf8'}).split('\0')){
   if(/\.m?js$/.test(file)&&existsSync(file))execFileSync(process.execPath,['--check',file],{stdio:'inherit'})
 }
-execFileSync(process.execPath,['--test',...readdirSync('tests/unit').map(f=>'tests/unit/'+f)],{stdio:['ignore','ignore','inherit']})
+// Quiet when everything passes, the full report when something does not.
+try{execFileSync(process.execPath,['--test',...readdirSync('tests/unit').map(f=>'tests/unit/'+f)],{encoding:'utf8',stdio:'pipe'})}
+catch(e){console.error(e.stdout);process.exit(1)}

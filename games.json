@@ -7,6 +7,7 @@
     "url":"https://angjiahui.com/games/the-town-that-forgot",
     "entry":"games/bellweather/index.html",
     "licenses":["THREE-LICENSE","dm-sans-LICENSE","fraunces-LICENSE"],
+    "budget":500000,
     "cover":"games/bellweather/cover.jpg"
   }
 ]

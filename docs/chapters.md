@@ -13,13 +13,17 @@ A chapter is one file in `games/bellweather/` plus a rules file. `chapters.js` l
 
 Tables keyed by id: `clues` `[title, html]`, `stories` `[title, html]`, `games` `[title, instruction, null, null, null, text kept in the journal once solved]`, `tips` `[where to look, how to think, the answer]`, `links` (clue ids shown beside a puzzle), `related` (puzzle to its main clue), `actions` (button verb), `objectives`, `quests` (short line for the tracker), `lookFor`, `locations` (puzzle to room number), `foundAt` (clue to room number), `useful` (clue to the name of its puzzle), `solves` (clue to puzzle id), `prizes` `[what happened, where next]`, `names` (label for every object), `motifs` (48×48 SVG path for every object), `scenes`, `fresh` (puzzle id to a function returning the starting array).
 
+Words follow the rules in `docs/story.md`. Join things with a full stop or a new row, never with a dot or a dash. A heading can carry its chapter or place on a line above: `titled('Chapter IV','Friday’s Post')` from `props.js`.
+
+Panels have a few ready-made blocks: `<div class="marks10"><b>3</b><b>1</b></div>` for a row of answers, `<div class="ticket9"><span><b>P</b> Pier</span>…</div>` for a three-column key, `<div class="table"><div class="row"><span>Left</span><small>Right</small></div>…</div>` for a list with notes. Anything drawn can be an inline SVG.
+
 Lists: `ids` (puzzles in order), `rooms`, `chapters` `[{name,title,list}]`. Function: `evidence(id)` returns HTML for a solved puzzle.
 
 **rooms** `{name, part, open, angle, shown, needs, locked, props, wall, exits, sky, bed, tick, arrive}`
 - `open` true for an island in the open air. Otherwise the room gets walls, and `props` picks from `'floor','win','rug'`, `wall` a colour name, `exits` `[n,n,n]` where its door leads.
 - `angle` starting turn in radians. `shown` and `needs` are puzzle ids: when a doorway label appears, and when it opens. `locked` is said when it does not.
 - `sky` one of `morning low evening spare night`, or a function of the solved map. `bed` `[filter, Hz, Q, level]` for the background sound.
-- `arrive` panels for the first visit.
+- `arrive` panels for the first visit, in the same form as a scene.
 
 **scenes** `{puzzleId: [[title, html or function, button, room], ...]}` shown when solved and again on review. A function gets `{D, state, pages, total}`. A room number on the last panel walks there.
 
@@ -40,7 +44,7 @@ Return `{spots, targets, machines, gates, operate, paint}` and optionally `start
 
 - `spots` `[object, id, x, y, z]` where the label sits.
 - `targets` `{id: [object, x, y, z, yaw, tilt, width]}` the close look.
-- `machines` `{puzzleId: [object, x, y, z, yaw, tilt, width, least width on a phone?]}` the puzzle view.
+- `machines` `{puzzleId: [object, x, y, z, yaw, tilt, height, width]}` the puzzle view. The camera fits `height` between the buttons and `width` across the screen, whichever needs more room. Leave `width` out for something about square.
 - `gates` `[{parent, point:[x,y,z], from, to}]` doorways to other rooms.
 - `operate(id, i, a, api)` applies tap `i` to the array `a`. Return true when solved, false when not, a string to refuse with a message. `api` has `tone(hz, seconds, delay, volume)`, `pick()` and `pick(i)` for the selected part (-1 for none), `tell(panels)`, `remember(key)`.
 - `paint(ease, now, s)` every drawn frame in this chapter's rooms. `s` has `room D view focus pieces pick az again()`. Call `ease(current, target)` for motion; it asks for more frames until it settles. **Do not ask for frames for ever**: the game draws only when something changes. Hide anything that would stand in front of a machine while `s.focus` is that machine.
@@ -55,6 +59,7 @@ npm run check && npm run build
 npx playwright test tests/<chapter>.spec.js
 npm run shots -- <puzzle ids>        # screenshots/<size>-<id>.png
 npm run shots -- room:13 room:14     # whole rooms from all four sides
+WORKERS=1 npm run shots -- oven      # one picture at a time, when the machine is busy
 ```
 
 Every part must be reachable at 1440×900, 390×844 and 360×640. The page has a size budget, so prefer a few well-placed shapes to many.
