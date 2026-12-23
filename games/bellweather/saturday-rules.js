@@ -20,6 +20,8 @@ export const channelOk=a=>buoys(a).join()===rocks.join()
 export const rings=[...Array(7).keys()].map(i=>[1.42*Math.sin(.2+i*Math.PI*2/7),-.14-1.2*Math.cos(.2+i*Math.PI*2/7)])
 export const ropes=[[2,5],[5,0],[0,6],[6,3],[3,1],[1,4],[4,2],[2,3],[5,6],[5,3]]
 export const ropeStart=[0,3,4,5,6,1,2]
+// Pairs of rings to swap that clear it from there. The last hint gives these, and the solved boat is tied this way.
+export const untangle=[1,4,2,4,3,5,5,6]
 export const swap=(a,i,j)=>{[a[i],a[j]]=[a[j],a[i]]}
 // Pairs of ropes that cross. Rings on an oval: two ropes cross when their ends take turns round it.
 export function crossings(at){
@@ -33,6 +35,7 @@ export const stars=[[99,37],[81,18],[79,47],[60,27],[73,69],[50,85],[29,70],[30,
 export const lines=[[0,1],[0,2],[1,3],[2,3],[2,4],[2,10],[3,7],[3,10],[4,5],[4,10],[5,6],[6,7],[6,10],[7,8],[7,9],[8,9]]
 export const firstStar=6                       // the brightest, under the tail
 export const arrows=[0,8]                      // these lines go one way only: 0 to 1 and 4 to 5
+export const finchLine=[6,7,8,9,7,3,2,0,1,3,10,2,4,5,6,10,4] // one of the twenty ways, for the last hint
 // Which line a step would draw, or -1 when there is none, it is drawn already or it goes against an arrow.
 export function lineFor(path,to){
  const from=path.at(-1),used=drawn(path)
@@ -64,10 +67,8 @@ export const shadow=(k,turns)=>{
 export const shadowOk=a=>a.every(v=>v%8===0)
 
 export const fresh={buoys:()=>Array(25).fill(0),ropes:()=>ropeStart.slice(),stars:()=>[],shadow:()=>brassStart.slice()}
-// One known answer to each puzzle, as the parts to tap in order.
-export const solutions={
- buoys:rocks,
- ropes:[1,4,2,4,3,5,5,6],
- stars:[6,7,8,9,7,3,2,0,1,3,10,2,4,5,6,10,4],
+// One known answer to each puzzle, as the parts to tap in order. Only the tests read it.
+export const solutions=/* @__PURE__ */(()=>({
+ buoys:rocks,ropes:untangle,stars:finchLine,
  shadow:brassStart.flatMap((v,i)=>Array(8-v).fill(i))
-}
+}))()
