@@ -139,7 +139,7 @@ export function build(k){
  // On the quay: the railway halt, Nils's shed, and the steps up the Hill.
  const quay=group(harbour,0,1.1,-3.45),iron=0x44505e,plank=0xd9a463
  lampPost(quay,.72,.28)
- fingerpost(quay,-2.2,0,-.3,[13,.2,-1],[DOME,-.1,1])
+ fingerpost(quay,-2.2,0,-.3,[13,.2,-1],[DOME,-.1,1]).children.forEach(arm=>{if(arm.name)hits.push([arm,arm.name==='to13'?-.8:.8,.1,0,1.7,.85,.5])})
  const halt=group(quay,-3.2,0,-.12)
  for(const x of [-.58,.58])box(halt,C.wood,x,.75,0,.1,1.5,.1)
  box(halt,C.gold,0,1.24,0,1.4,.5,.07);plate(halt,'PIER',0,1.24,.04,1.3,.41);plate(halt,'PIER',0,1.24,-.04,1.3,.41).rotation.y=pi
@@ -155,8 +155,9 @@ export function build(k){
  each(4,i=>box(steps,[0xcfc2a7,0xb5a894][i%2],0,(i+1)*.12,-.07-i*.15,1.16,(i+1)*.24,1.34-i*.3))
  for(const x of [-.5,.5]){box(steps,C.wood,x,1.62,-.55,.1,1.5,.1);rod(steps,C.oak,[x,.62,.62],[x,1.62,-.5],.035);box(steps,C.wood,x,.42,.62,.07,.5,.07)}
  mesh(steps,new T.TorusGeometry(.5,.06,6,16,pi),C.wood,0,2.36,-.55);disk(steps,C.navy,0,2.5,-.55,.34,.08);disk(steps,C.gold,0,2.5,-.55,.36,.05)
- for(const j of [1,-1]){disk(steps,C.light,0,2.5,-.55+j*.05,.23,.02);disk(steps,C.navy,j*.1,2.56,-.55+j*.056,.19,.02)}
- for(const x of [-1.45,-.1,2.62]){cyl(quay,C.navy,x,.16,.58,.09,.32,.12,12);cyl(quay,C.navy,x,.34,.58,.14,.08,.14,12)}
+ for(const j of [0,1]){const g=group(steps,0,2.5,-.55,j*pi);mesh(g,new T.CircleGeometry(.24,28),C.light,0,0,.045);mesh(g,new T.CircleGeometry(.19,28),C.navy,.09,.05,.05)}
+ const leaf=keep(group(steps,-.44,0,.66));for(const y of [.17,.43])box(leaf,0x2f7f78,.43,y,0,.88,.07,.04);each(4,i=>box(leaf,0x2f7f78,.1+i*.22,.31,.02,.12,.5+.06*(i%3>0),.03));k.doors?.push({leaf,to:DOME,turn:-1.3})
+ for(const x of [-2.3,-1.4,2.62]){cyl(quay,C.navy,x,.16,.58,.09,.32,.12,12);cyl(quay,C.navy,x,.34,.58,.14,.08,.14,12)}
  for(const x of [-.18,.18])rod(harbour,C.wood,[-1.0+x,1.15,-2.6],[-1.0+x,-.3,-2.6],.035);each(5,i=>rod(harbour,C.oak,[-1.18,.95-i*.25,-2.58],[-.82,.95-i*.25,-2.58],.028))
  box(quay,C.oak,-1.36,.17,-.4,.66,.34,.46);box(quay,0x2f7f78,-1.32,.46,-.42,.56,.24,.42);cyl(quay,plank,-.82,.12,-.44,.24,.2,.27,12)
  cyl(quay,C.wood,2.78,.32,-.42,.23,.62,.2,14);for(const y of [.14,.5])cyl(quay,C.navy,2.78,y,-.42,.235,.05,.235,14)
@@ -166,6 +167,7 @@ export function build(k){
  const rib=hull(heel,3.8,1.5,1.05,[C.red,C.red,C.cream,0x2f7f78,C.oak,C.oak,plank])
  box(heel,C.cream,.3,1.28,0,1.05,.62,.86);box(heel,C.oak,.3,1.62,0,1.2,.08,1.02)
  for(const s of [-1,1]){disk(heel,C.gold,.12,1.34,s*.44,.15,.04);disk(heel,C.navy,.12,1.34,s*.45,.1,.05);box(heel,C.navy,.56,1.36,s*.44,.3,.22,.03)}
+ const cabin=keep(group(heel));for(const j of [-1,1]){disk(cabin,C.light,.12,1.34,j*.468,.11,.03);box(cabin,C.light,.56,1.36,j*.455,.32,.24,.03)}
  cyl(heel,C.oak,1.0,2.05,0,.055,2.3,.08,10);rod(heel,C.oak,[1.0,1.75,0],[-1.35,1.95,0],.045);ball(heel,C.gold,1.0,3.24,0,.08)
  each(7,i=>ball(heel,C.cream,.78-i*.32,1.96+i*.02,0,.21,.13,.14))
  box(heel,C.wood,-1.86,.55,0,.12,.9,.07)
@@ -176,7 +178,8 @@ export function build(k){
  for(const z of [-1.68,1.68])box(slip,0x7a4a2e,0,-.2,z,3.62,.52,.12)
  const floats=[C.gold,0x2f9a93,C.navy,C.cream,0x7c5a94,0x7fa95a,0x86c0dc]
  rings.forEach(([x,z],i)=>{const g=parts(slip,'ropes',i,x,0,z);cyl(g,iron,0,.015,0,.24,.03,.24,16);const r=mesh(g,new T.TorusGeometry(.19,.04,6,16),iron,0,.06,0);r.rotation.x=pi/2-.25;hits.push([g,0,.2,0,.78,.5,.78])})
- const knots=floats.map(col=>{const g=keep(group(slip));ball(g,0xc99a5f,0,.12,0,.17,.12,.17);cyl(g,col,0,.27,0,.17,.12,.2,12);cyl(g,col,0,.36,0,.09,.07,.17,12);return g})
+ let tied=fresh.ropes()
+ const knots=floats.map((col,n)=>{const g=keep(group(slip));g.userData.as=()=>'part/ropes/tile'+tied.indexOf(n);ball(g,0xc99a5f,0,.12,0,.17,.12,.17);cyl(g,col,0,.27,0,.17,.12,.2,12);cyl(g,col,0,.36,0,.09,.07,.17,12);return g})
  // Each rope is a tube of the same few points, laid again whenever a knot moves.
  const SEG=18,AROUND=6,coil=[];each(SEG,i=>each(AROUND,j=>{const a=i*AROUND+j,b=i*AROUND+(j+1)%AROUND;coil.push(a,a+AROUND,b,b,a+AROUND,b+AROUND)}))
  const lineOf=ropes.map(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array((SEG+1)*AROUND*3),3));g.setIndex(coil);const m=keep(mesh(slip,g,C.red,0,0,0));m.frustumCulled=false;m.raycast=()=>{};m.userData.calm=0;return m})
@@ -205,23 +208,23 @@ export function build(k){
  })
  // Seven buoys on a plank at the landward end, and small flags for squares known to be clear.
  const rack=group(harbour,.36,-.02,Z0-2.5*CELL);box(rack,C.wood,0,.05,0,.3,.08,3.7);for(const z of [-1.5,1.5])box(rack,C.dark,0,-.05,z,.36,.16,.14)
- const floatsAt=[],buoy=each(7,i=>{const g=keep(group(harbour));cyl(g,C.navy,0,.03,0,.2,.06,.17,14);cyl(g,C.red,0,.13,0,.19,.16,.22,14);cyl(g,C.cream,0,.25,0,.15,.09,.185,14);cyl(g,C.red,0,.36,0,.06,.14,.145,14);cyl(g,C.navy,0,.5,0,.018,.16,.018,6);ball(g,C.gold,0,.6,0,.06);floatsAt.push(null);return g})
+ const floatsAt=[],beacon=new T.MeshLambertMaterial({color:C.gold,emissive:0xffc75a,emissiveIntensity:0,flatShading:true}),buoy=each(7,i=>{const g=keep(group(harbour));g.userData.as=()=>'part/buoys/tile'+(floatsAt[i]??25+i);cyl(g,C.navy,0,.03,0,.2,.06,.17,14);cyl(g,C.red,0,.13,0,.19,.16,.22,14);cyl(g,C.cream,0,.25,0,.15,.09,.185,14);cyl(g,C.red,0,.36,0,.06,.14,.145,14);cyl(g,C.navy,0,.5,0,.018,.16,.018,6);keep(ball(g,C.gold,0,.6,0,.065)).material=beacon;floatsAt.push(null);return g})
  const flags=each(25,i=>{if(i in stakes)return;const g=keep(group(channel,cellX(i),0,cellZ(i)));cyl(g,C.oak,0,.03,0,.1,.06,.1,10);cyl(g,C.cream,0,.24,0,.016,.44,.016,6);facets(g,0xf4f0e2,[[[0,.45,.0],[0,.25,0],[.0,.35,-.26]],[[0,.25,0],[0,.45,0],[.0,.35,-.26]]]);return g})
- const crate=group(harbour,.12,.04,3.42,.35,'soundings')
- box(crate,C.oak,0,.17,0,.62,.4,.46);for(const y of [.06,.27])box(crate,0xd9a463,0,y,.235,.6,.13,.02)
- {const b=group(crate,-.02,.385,0,.2);box(b,0x2f7f78,0,0,0,.5,.03,.36);art(b,0,.02,0,.46,.32,c=>{fill(c,'#fbf1d8');line(c,'#c9a777',1,50,2,50,98);for(let j=0;j<4;j++){line(c,'#6b9aa0',1,8+j*11,14,8+j*11,80);line(c,'#6b9aa0',1,8,14+j*22,41,14+j*22)}label(c,'2',24,46,20,'#a2402c');for(let j=0;j<7;j++)line(c,'#6b5544',1.4,57,16+j*11,92-j*7%19,16+j*11)},true);rod(b,C.gold,[.12,.035,.12],[.3,.035,-.08],.014)}
- cyl(crate,iron,.46,.09,.1,.05,.26,.08,8);rod(crate,C.cream,[.46,.2,.1],[.3,.02,.42],.012)
-
- // Sand things.
+ const crate=group(harbour,-.08,.05,3.44,.3,'soundings');crate.scale.setScalar(1.35);hits.push([crate,0,.36,.02,.92,.95,.9])
+ box(crate,C.oak,0,.17,0,.62,.4,.46);box(crate,C.wood,-.02,.44,-.12,.5,.2,.05);for(const y of [.06,.27])box(crate,0xd9a463,0,y,.235,.6,.13,.02)
+ {const b=group(crate,-.02,.5,.02,.12);b.rotation.order='YXZ';b.rotation.x=.55;box(b,C.wood,0,-.03,.04,.6,.03,.46);box(b,C.wood,0,.0,.27,.6,.06,.03);box(b,0x2f7f78,0,0,0,.5,.03,.36);art(b,0,.02,0,.46,.32,c=>{fill(c,'#fbf1d8');line(c,'#c9a777',1,50,2,50,98);for(let j=0;j<4;j++){line(c,'#6b9aa0',1,8+j*11,14,8+j*11,80);line(c,'#6b9aa0',1,8,14+j*22,41,14+j*22)}label(c,'2',24,46,20,'#a2402c');for(let j=0;j<7;j++)line(c,'#6b5544',1.4,57,16+j*11,92-j*7%19,16+j*11)},true);rod(b,C.gold,[.12,.035,.12],[.3,.035,-.08],.014)}
+ 
+ // Sand things, and a few shallow pools that catch the sky.
+ for(const [x,z,r,d,a] of [[.75,-1.72,.62,.3,.3],[-.75,-1.98,.5,.22,-.2],[3.5,-.95,.5,.3,1.2]]){const p=mesh(harbour,new T.CylinderGeometry(1,1,.012,11),0xa9cdd2,x,low+.018,z);p.scale.set(r,1,d);p.rotation.y=a}
  anchor(harbour,-.95,-.2,3.62,.85,.3,.55);anchor(harbour,-2.55,-.42,-2.28,.95,.3,-.24);anchor(quay,2.38,.02,.42,.55,-.4,.12)
  const nils=keep(friend(harbour,'Nils',3.45,-.3,.18))
- const wreck=group(harbour,-3.2,.02,3.5,.35,'wreck')
+ const wreck=group(harbour,-3.2,.02,3.5,.35,'wreck');hits.push([wreck,-.1,.4,0,1.7,1,1.2])
  box(wreck,0x7a4a35,-.1,.2,-.05,1.7,.26,.26).rotation.y=.5;box(wreck,0x8a553c,.1,.4,.05,1.5,.22,.22).rotation.set(0,-.55,.12);box(wreck,C.steel,.1,.53,.05,1.6,.06,.07).rotation.set(0,-.55,.12)
  box(wreck,0x6f4231,-.62,.36,-.2,.24,.95,.24).rotation.set(.25,.5,.3)
  const tag=box(wreck,C.gold,.18,.42,.19,.34,.18,.02);tag.rotation.set(0,-.55,.12)
  // A gull or two, and a crab with somewhere to be.
  const gull=(p,x,y,z,a)=>{const g=group(p,x,y,z,a);ball(g,0xfaf6ea,0,.13,0,.12,.11,.2);ball(g,0xfaf6ea,0,.27,.13,.08);for(const j of [-1,1])ball(g,0x9fb0b8,j*.09,.15,-.03,.05,.08,.19);box(g,0x44505e,0,.14,-.2,.1,.03,.12);const m=mesh(g,new T.ConeGeometry(.03,.1,5),C.gold,0,.26,.235);m.rotation.x=pi/2;return g}
- gull(quay,-3.75,1.5,-.12,.6);gull(harbour,2.62-.02,1.52,-2.87,-.5)
+ gull(quay,2.28,1.95,-.12,.5);gull(harbour,2.62-.02,1.52,-2.87,-.5)
  const crab=keep(group(harbour,-1.9,.08,3.3));ball(crab,0xd8622f,0,.08,0,.15,.08,.11);for(const j of [-1,1]){ball(crab,0xd8622f,j*.2,.1,.09,.06,.05,.05);ball(crab,C.navy,j*.05,.17,.07,.02);each(3,i=>rod(crab,0xb94e24,[j*.1,.07,i*.06-.07],[j*.22,-.02,i*.09-.1],.016))}
 
  // The Friday boat. Only her funnel and masthead lamp show until the fog lifts.
@@ -258,28 +261,35 @@ export function build(k){
  const vault=(a,e,r=R)=>[r*cos(e)*sin(a),.5+r*sin(e),4-r*cos(e)*cos(a)],low2=a=>Math.acos(min(1,Math.SQRT1_2/cos(a)))
  const quad=(a,b,c,d)=>[[a,b,c],[a,c,d]],tube=(p,col,pts,r)=>mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(v=>new V(...v))),pts.length*2,r,6),col,0,0,0)
  const star4=(p,col,at,r,face)=>{const g=group(p,...at);facets(g,col,each(8,i=>{const q=j=>{const s=j%2?r*.3:r;return [s*sin(j*pi/4),s*cos(j*pi/4),0]};return [[0,0,r*.12],q(i+1),q(i)]}));if(face)g.lookAt(face);return g}
- const shells=[],bay=(wall4,slit)=>{
+ const shells=[],shutters=[],seams=[],bay=(wall4,slit,before,after)=>{
   const g=keep(group(wall4));shells.push(g)
-  const inside=[[],[]],outside=[],rim=[],wall=[[[0,0,0],[4,0,0],[4,.5,0]],[[0,0,0],[-4,.5,0],[-4,0,0]]],arc=[]
+  const inside=[[],[]],outside=[],rim=[],ends=[[],[]],wall=[[[0,0,0],[4,0,0],[4,.5,0]],[[0,0,0],[-4,.5,0],[-4,0,0]]],arc=[]
   each(18,i=>{
-   const a=(i-9)*pi/36,b=a+pi/36,open=slit*(a+b)/2>pi*8/36,top=open?SILL:RIM,rows=open?4:6
+   const a=(i-9)*pi/36-(i?0:.006),b=(i-8)*pi/36+(i===17?.006:0),open=slit*(a+b)/2>pi*8/36,top=open?SILL:RIM,rows=open?4:6
    const at=(u,j,r)=>{const l=low2(u);return vault(u,l+(max(l,top)-l)*j/rows,r)}
    each(rows,j=>{inside[(i>>1)%2].push(...quad(at(a,j),at(b,j),at(b,j+1),at(a,j+1)));outside.push(...quad(at(b,j,R+.15),at(a,j,R+.15),at(a,j+1,R+.15),at(b,j+1,R+.15)))
-    for(const u of i?i===17?[b]:[]:[a]){const q=[at(u,j),at(u,j+1),at(u,j+1,R+.15),at(u,j,R+.15)];rim.push(...quad(...q),...quad(...q.reverse()))}})
+    if(i%17===0){const u=i?b:a,q=[at(u,j),at(u,j+1),at(u,j+1,R+.15),at(u,j,R+.15)];ends[i&1].push(...quad(...q),...quad(...q.reverse()))}})
    rim.push(...quad(at(a,rows),at(b,rows),at(b,rows,R+.15),at(a,rows,R+.15)))
    wall.push([[0,0,0],at(b,0),at(a,0)]);arc.push(at(a,0));if(i===17)arc.push(at(b,0))
   })
+  // The cut edges at either end only show while the next wall is out of sight.
+  for(const [i,next] of [before,after].entries()){const e=keep(group(g));facets(e,0xd9c3a2,ends[i]);seams.push([e,next])}
   facets(g,night,inside[0]);facets(g,0x353f73,inside[1]);facets(g,0x5b9a88,outside);facets(g,0xd9c3a2,rim);facets(g,0xc99287,wall)
   tube(g,C.gold,arc.map(([x,y,z])=>[x*.992,y-.03,z+.05]),.05);tube(g,C.gold,each(10,i=>vault((i-4.5)*pi/18,RIM,R+.07)),.1)
-  if(slit){for(const u of [slit*pi*8/36])tube(g,C.gold,each(5,i=>vault(u,SILL+(RIM-SILL)*i/4,R-.02)),.055);tube(g,C.gold,each(3,i=>vault(slit*(8+i/2)*pi/36,SILL,R-.02)),.055)}
+  if(slit){
+   tube(g,C.gold,each(5,i=>vault(slit*pi*8/36,SILL+(RIM-SILL)*i/4,R-.02)),.055);tube(g,C.gold,each(3,i=>vault(slit*(8+i/2)*pi/36,SILL,R-.02)),.055)
+   const door=keep(group(g,0,0,4)),slat=[[],[]];door.userData.way=slit;shutters.push(door)
+   each(9,j=>each(2,i=>{const e=SILL-.02+j*(RIM-SILL+.02)/9,f=e+(RIM-SILL+.02)/9,[a,b]=[i,i+1].map(v=>slit*(8+v/2)*pi/36),q=(u,v)=>{const [x,y,z]=vault(u,v,R+.06);return [x,y,z-4]};slat[j%2].push(...slit>0?quad(q(a,e),q(b,e),q(b,f),q(a,f)):quad(q(b,e),q(a,e),q(a,f),q(b,f)))}))
+   facets(door,0xb5793f,slat[0]);facets(door,0x935c2f,slat[1])
+  }
   box(g,plum,0,.5,.05,7.96,1.0,.1);each(9,i=>box(g,0x65456b,(i-4)*.87,.52,.105,.7,.66,.02));box(g,C.gold,0,1.02,.06,7.96,.05,.14);box(g,C.dark,0,.09,.07,7.98,.18,.16)
   for(const j of [-1,1])box(g,0xd9c3a2,j*4.06,.28,-.02,.14,.6,.16)
  }
- bay(west,1);bay(north,-1);bay(south,0);bay(east,0)
+ bay(west,1,south,north);bay(north,-1,west,east);bay(south,0,east,west);bay(east,0,north,south)
  // Gold stars on the inside of the vault, and a moon out in the gap.
  const heavens=[[-28,46,.13],[-18,50,.09],[-8,49,.12],[6,51,.08],[16,48,.13],[26,40,.09],[32,50,.11],[-37,34,.1],[-41,15,.12],[-34,51,.08],[33,31,.1],[38,40,.08],[-24,38,.07],[-32,25,.08]]
  for(const [i,g] of shells.entries())for(const [a,e,r] of heavens)star4(g,C.light,vault((i%2?-a:a)*pi/180,e*pi/180,R-.05),r,g.localToWorld(new V(0,.5,4)))
- {const g=group(shells[0],...vault(.77,.62,R+.45));g.lookAt(shells[0].localToWorld(new V(0,.5,4)));const o=new T.Shape;o.absarc(0,0,.3,-1.2,1.9);o.absarc(.13,.07,.24,2.2,-1.5,true);mesh(g,new T.ShapeGeometry(o,16),0xfff0c2,0,0,0);for(const [x,y,r] of [[-.3,-.7,.07],[.28,.62,.07],[.2,-.55,.05]])star4(g,0xfff0c2,[x,y,0],r)}
+ {const g=group(shells[0],...vault(.775,.5,R+.1));g.lookAt(g.getWorldPosition(new V).add(new V(5.9,5.2,6.3)));const o=new T.Shape;o.absarc(0,0,.3,-1.2,1.9);o.absarc(.13,.07,.24,2.2,-1.5,true);mesh(g,new T.ShapeGeometry(o,16),0xfff0c2,0,0,0);for(const [x,y,r] of [[-.16,.26,.05],[-.2,-.16,.06]])star4(g,0xfff0c2,[x,y,0],r)}
 
  // The harbour lamp: a glass lantern as tall as a person, on a stand that turns.
  const Q=.0285,FROM=[1,1.12,0],WALL=-3.93,onWall=(x,y)=>[(x-49)*Q+.25,2.65-(y-53)*Q],toward=(f,x,y)=>{const [a,b]=onWall(x,y);return [FROM[0]+f*(WALL-FROM[0]),FROM[1]+f*(b-FROM[1]),-f*a]}
@@ -297,7 +307,7 @@ export function build(k){
  const metal=[0xe5a145,copper,0xd8c07a],tint=[0xa4661b,0x9a4526,0x7c7030],AT=[.5,.62,.38],outline=(k,f)=>{const o=new T.Shape(brass[k].shape.map(([x,y])=>new T.Vector2(x*Q*f,-y*Q*f)));if(!k){const h=new T.Path;h.absarc(7*Q*f,9*Q*f,2.6*Q*f,0,pi*2);o.holes.push(h)}return o}
  for(const z of [-.13,.13])rod(rig,C.gold,[-.1,.1,z],[-2.4,.1,z],.035);for(const x of [-.25,-1.2,-2.3])box(rig,C.wood,x,.06,0,.14,.06,.5)
  const plates3=brass.map(({pivot},k)=>{
-  const [x,y,z]=toward(AT[k],...pivot),post=group(rig,x-.05,0,z);rod(post,C.steel,[0,.1,0],[0,y,0],.03);cyl(post,C.gold,0,.16,0,.07,.12,.13,12)
+  const [x,y,z]=toward(AT[k],...pivot),post=parts(rig,'shadow',k,x-.05,0,z);rod(post,C.steel,[0,.1,0],[0,y,0],.03);cyl(post,C.gold,0,.16,0,.07,.12,.13,12)
   const g=parts(rig,'shadow',k,x,y,z);g.rotation.y=pi/2;const turn=keep(group(g))
   mesh(turn,new T.ExtrudeGeometry(outline(k,AT[k]),{depth:.05,bevelEnabled:false}),metal[k],0,0,0);disk(turn,C.gold,0,0,.06,.055,.05);disk(turn,C.wood,0,0,.09,.025,.03);disk(g,C.steel,0,0,-.04,.09,.06)
   return turn
@@ -305,7 +315,7 @@ export function build(k){
  // The round of light on the wall, the shaft that carries it, and the shadow the three pieces throw together.
  const beam=keep(group(west,0,0,0,0,'shadow'));art(beam,...onWall(49,53),.035,3.42,3.42,c=>{const g=c.createRadialGradient(50,50,8,50,50,50);g.addColorStop(0,'#fff6d6');g.addColorStop(.75,'#ffe9ae');g.addColorStop(.93,'#ffd98a');g.addColorStop(1,'#eab669');fill(c,g)},false,true)
  const basic=c=>new T.MeshBasicMaterial({color:c}),dark=basic(0x33263f),tints=tint.map(basic)
- const cast=brass.map(({pivot},n)=>{const g=parts(beam,'shadow',n,...onWall(...pivot),.05),m=keep(mesh(g,new T.ShapeGeometry(outline(n,1)),C.navy,0,0,n*.004));m.material=dark;m.castShadow=false;return m})
+ const cast=brass.map(({pivot},n)=>{const g=parts(beam,'shadow',n+3,...onWall(...pivot),.05),m=keep(mesh(g,new T.ShapeGeometry(outline(n,1)),C.navy,0,0,n*.004));m.material=dark;m.castShadow=false;return m})
  {const [cx,cy]=onWall(49,53),at=(i,f)=>{const a=i*pi/20;return [f*(cx+1.71*sin(a)),FROM[1]+f*(cy+1.71*cos(a)-FROM[1]),5-f*4.96]};flat(beam,cut(each(40,i=>quad(at(i,.16),at(i+1,.16),at(i+1,1),at(i,1))).flat()),0xffe9ae,.12)}
 
  // Edda's star chart: a round slate with the Finch chalked behind its own stars.
@@ -316,7 +326,7 @@ export function build(k){
   c.fillStyle=bright?'rgba(158,196,214,.62)':'rgba(140,176,200,.26)';c.beginPath();c.moveTo(99,37);c.quadraticCurveTo(88,30,86,24);c.quadraticCurveTo(80,15,70,18);c.quadraticCurveTo(61,21,56,28);c.quadraticCurveTo(42,34,30,42);c.lineTo(3,28);c.lineTo(8,56);c.lineTo(26,60);c.quadraticCurveTo(28,78,50,85);c.quadraticCurveTo(68,85,74,69);c.quadraticCurveTo(80,58,81,46);c.quadraticCurveTo(90,42,99,37);c.fill()
   c.fillStyle=bright?'rgba(214,232,238,.6)':'rgba(178,212,228,.2)';c.beginPath();c.moveTo(60,34);c.quadraticCurveTo(66,52,51,58);c.quadraticCurveTo(38,62,14,50);c.quadraticCurveTo(36,46,44,38);c.fill()
   c.strokeStyle=bright?'rgba(158,196,214,.62)':'rgba(140,176,200,.3)';c.lineWidth=1.3;for(const x of [44,55]){c.beginPath();c.moveTo(x,83);c.lineTo(x+3,93);for(const q of [-3,1,4.5]){c.moveTo(x+3,92.6);c.lineTo(x+3+q,95.4)}c.stroke()}
-  dot(c,82,27,1.9,bright?'#1b2c48':'rgba(220,236,240,.5)')
+  dot(c,82,27,1.9,bright?'#1b2c48':'rgba(220,236,240,.5)');c.restore()
  }
  const slate=(z,bright)=>art(chart,0,0,z,2.4,2.4,c=>{
   fill(c,'#1d2f4d');for(const r of [47,45.6,30,15]){c.strokeStyle=r>40?'#d9a463':'rgba(217,196,150,.18)';c.lineWidth=.5;c.beginPath();c.arc(50,50,r,0,pi*2);c.stroke()}
@@ -331,10 +341,10 @@ export function build(k){
  const threads=lines.map(()=>{const m=keep(box(chart,C.light,0,0,.125,.1,.034,.03));m.visible=false;m.userData.g=0;return m})
  const ring=keep(mesh(chart,new T.TorusGeometry(.15,.022,6,24),C.light,0,0,.14));ring.visible=false
  // The almanac on its stand, between the chart and the door.
- const stand=group(north,.12,0,.62,0,'almanac');cyl(stand,C.wood,0,.05,0,.24,.1,.28,16);cyl(stand,C.oak,0,.5,0,.05,.9,.07,10)
- const open2=(p,left,right)=>{for(const j of [-1,1]){const g=group(p,j*.155,.02,0);g.rotation.z=j*.1;box(g,C.cream,0,0,0,.31,.05,.42);art(g,0,.028,0,.29,.4,j<0?left:right,true)}box(p,plum,0,-.025,0,.68,.03,.47)}
+ const stand=group(north,.2,0,.72,0,'almanac');cyl(stand,C.wood,0,.05,0,.3,.1,.36,16);cyl(stand,C.oak,0,.55,0,.06,1,.09,10);hits.push([stand,0,.75,0,1.16,1.5,.95])
+ const open2=(p,left,right,s=1)=>{const o=group(p);o.scale.setScalar(s);for(const j of [-1,1]){const g=group(o,j*.155,.02,0);g.rotation.z=j*.1;box(g,C.cream,0,0,0,.31,.05,.42);art(g,0,.028,0,.29,.4,j<0?left:right,true)}box(o,plum,0,-.025,0,.68,.03,.47)}
  const rows4=(c,n,y=20)=>{for(let j=0;j<n;j++)line(c,'#8a7461',2,14,y+j*12,86-(j*23)%30,y+j*12)}
- {const t=group(stand,0,1.0,0);t.rotation.x=.5;box(t,C.wood,0,-.06,0,.74,.05,.54);open2(t,c=>{fill(c,'#fbf0d6');lines.slice(0,16).forEach(([a,b])=>line(c,'#7c5a94',2,...stars[a].map(v=>v*.8+10),...stars[b].map(v=>v*.8+10)))},c=>{fill(c,'#fbf0d6');rows4(c,6)})}
+ {const t=group(stand,0,1.1,0);t.rotation.x=.62;box(t,C.wood,0,-.08,0,1.08,.06,.8);box(t,C.gold,0,-.02,.4,1.08,.1,.05);open2(t,c=>{fill(c,'#fbf0d6');lines.slice(0,16).forEach(([a,b])=>line(c,'#7c5a94',2,...stars[a].map(v=>v*.8+10),...stars[b].map(v=>v*.8+10)))},c=>{fill(c,'#fbf0d6');rows4(c,6)},1.45)}
 
  // Ledgers, all the same height and all square to the shelf.
  const cloth=[0x7c5a94,C.navy,0x2f7f78,0x8f3f36,0x5d4a86,0xa5793f],ledgers=(p,x,y,z,n,w,h,from=0)=>each(n,i=>{const c=cloth[(from+(i/5|0))%6];box(p,c,x+i*w,y+h/2,z,w-.015,h,.3);box(p,C.light,x+i*w,y+h*.72,z+.152,w-.05,.035,.01)})
@@ -345,15 +355,15 @@ export function build(k){
  const barrel=keep(group(scope,0,1.6,0));{const g=group(barrel);g.rotation.x=-pi/2;for(const [col,y,r,h,b] of [[C.navy,.35,.19,1.5,.16],[C.gold,1.08,.215,.12,.215],[C.gold,-.36,.17,.1,.17],[C.gold,.32,.195,.1,.19],[C.wood,-.58,.1,.4,.1],[C.gold,-.8,.12,.08,.08]])cyl(g,col,0,y,0,r,h,b,18);cyl(g,C.gold,.24,.05,0,.04,.7,.04,10)}
  // Edda's desk, with the book of harbour lights on it.
  const bureau=group(west,-2.95,0,.62);box(bureau,C.oak,0,.76,0,1.66,.09,.86);for(const j of [-1,1]){box(bureau,C.wood,j*.58,.36,0,.42,.72,.72);each(3,i=>{box(bureau,C.oak,j*.58,.14+i*.23,.37,.34,.18,.03);ball(bureau,C.gold,j*.58,.14+i*.23,.4,.028)})}
- {const g=group(bureau,.36,.8,-.2);cyl(g,C.gold,0,.03,0,.14,.05,.16,14);rod(g,C.gold,[0,.03,0],[0,.52,0],.025);const h=cyl(g,0x7c5a94,0,.55,.02,.13,.2,.26,16);h.scale.z=.8;cyl(g,C.light,0,.44,.02,.2,.03,.2,14)}
- cyl(bureau,C.navy,-.66,.88,-.22,.07,.14,.09,12);rod(bureau,0xf4efe2,[-.66,.9,-.22],[-.56,1.22,-.3],.014)
- const lights=group(bureau,-.2,.83,.08,.12,'lights');open2(lights,c=>{fill(c,'#fbf0d6');rows4(c,5,34);label(c,'The Pier',50,18,15,'#8a4f2b')},c=>{fill(c,'#fbf0d6');dot(c,50,46,33,'#ffe29a');c.fillStyle='#2c3350';for(const k of [0,1,2]){c.beginPath();for(const [x,y] of shadow(k,0))c.lineTo(50+(x-49)*.56,46+(y-53)*.56);c.fill()}rows4(c,1,88)})
+ box(bureau,C.wood,-.12,.92,-.13,.9,.24,.05);{const g=group(bureau,.66,.8,-.24);cyl(g,C.gold,0,.03,0,.14,.05,.16,14);rod(g,C.gold,[0,.03,0],[0,.52,0],.025);const h=cyl(g,0x7c5a94,0,.55,.02,.13,.2,.26,16);h.scale.z=.8;cyl(g,C.light,0,.44,.02,.2,.03,.2,14)}
+ cyl(bureau,C.navy,-.73,.88,-.28,.07,.14,.09,12);rod(bureau,0xf4efe2,[-.73,.9,-.28],[-.62,1.24,-.34],.014)
+ const lights=group(bureau,-.12,1.0,.1,.1,'lights');lights.rotation.order='YXZ';lights.rotation.x=.5;box(lights,C.wood,0,-.07,.03,1,.05,.72);box(lights,C.wood,0,-.02,.38,1,.1,.04);hits.push([lights,0,.12,0,1.3,.8,1]);open2(lights,c=>{fill(c,'#fbf0d6');rows4(c,5,34);label(c,'The Pier',50,18,15,'#8a4f2b')},c=>{fill(c,'#fbf0d6');dot(c,50,46,33,'#ffe29a');c.fillStyle='#2c3350';for(const k of [0,1,2]){c.beginPath();for(const [x,y] of shadow(k,0))c.lineTo(50+(x-49)*.56,46+(y-53)*.56);c.fill()}rows4(c,1,88)},1.36)
  // One year on one sheet. Every day of it was a Thursday, and every day is crossed through.
- box(south,C.wood,1.75,3.38,.12,2.16,.09,.1);art(south,1.75,2.5,.12,2.06,1.7,c=>{
+ box(south,C.wood,1.38,3.1,.12,2.16,.09,.1);art(south,1.38,2.22,.12,2.06,1.7,c=>{
   fill(c,'#f8edd2');c.fillStyle='#8f3f36';c.fillRect(0,0,100,15);label(c,'THURSDAY 28 MARCH',50,8.4,9.5,'#ffe9bd')
   ;[31,28,31,30,31,30,31,31,30,31,30,31].forEach((n,m)=>{const x=4+m%4*24,y=20+(m/4|0)*26.5;c.fillStyle='#ecdcb6';c.fillRect(x-1,y-1.5,21,23.5);for(let d=0;d<n;d++){const a=x+1.4+d%7*2.75,b=y+1.6+(d/7|0)*4.4;line(c,'#b94024',.62,a-1,b-1.5,a+1,b+1.5);line(c,'#b94024',.62,a+1,b-1.5,a-1,b+1.5)}})
  })
- const case4=group(south,-1.55,0,.34);box(case4,C.wood,0,1.36,-.2,3.1,2.72,.08);for(const x of [-1.52,0,1.52])box(case4,C.wood,x,1.36,0,.09,2.72,.48);for(const y of [.06,.72,1.38,2.04,2.7])box(case4,C.oak,0,y,0,3.14,.08,.5)
+ const case4=group(south,-1.5,0,.34);box(case4,C.wood,0,1.36,-.2,3.1,2.72,.08);for(const x of [-1.52,0,1.52])box(case4,C.wood,x,1.36,0,.09,2.72,.48);for(const y of [.06,.72,1.38,2.04,2.7])box(case4,C.oak,0,y,0,3.14,.08,.5)
  each(8,i=>{const x=i%2*1.52-1.4,y=.1+(i>>1)*.66;i===5?(ledgers(case4,x,y,.02,5,.13,.5,4),cyl(case4,copper,x+.95,y+.15,.04,.16,.3,.12,14)):ledgers(case4,x,y,.02,10,.139,.5,i*2)})
  const frame=group(south,1.75,0,.62);for(const j of [-1,1]){box(frame,C.wood,j*.66,.62,0,.09,1.24,.12);box(frame,C.wood,j*.66,.04,0,.12,.08,.5)}for(const y of [.24,1.2])box(frame,C.oak,0,y,0,1.42,.08,.12)
  each(5,r=>{const y=.38+r*.17;rod(frame,C.steel,[-.64,y,0],[.64,y,0],.014);each(10,i=>{const m=cyl(frame,[C.red,C.gold,0x2f7f78,0x7c5a94,C.navy][r],(i<[3,6,5,10,0][r]?-.58:.02)+i*.062,y,0,.07,.05,.07,10);m.rotation.z=pi/2})})
@@ -361,7 +371,8 @@ export function build(k){
  const plans=group(east,-.7,0,.5);box(plans,C.wood,0,.46,0,2.7,.92,.84);box(plans,C.oak,0,.95,0,2.84,.08,.96);each(10,i=>{const x=i%2*1.3-.65,y=.13+(i>>1)*.165;box(plans,C.oak,x,y,.43,1.22,.13,.03);box(plans,C.gold,x,y,.455,.26,.035,.03)})
  {const g=group(plans,-.95,.99,-.05);cyl(g,C.navy,0,.05,0,.2,.1,.24,14);cyl(g,copper,0,.24,0,.19,.26,.26,18);ball(g,copper,0,.37,0,.19,.1,.19);ball(g,C.wood,0,.49,0,.05);tube(g,copper,[[.2,.22,0],[.34,.3,0],[.4,.44,0]],.035);tube(g,C.wood,[[-.17,.4,0],[-.12,.62,0],[.12,.62,0],[.17,.4,0]],.022)}
  cyl(plans,0x7c5a94,-.42,1.07,.12,.1,.16,.08,14);cyl(plans,0x5b3a28,-.42,1.152,.12,.085,.01,.085,14)
- const diary=group(plans,.6,1.02,.06,-.08,'margins');open2(diary,c=>{fill(c,'#fbf0d6');for(const [y,r] of [[24,0],[50,1],[76,2]]){if(r<2){dot(c,22,y,9,'#e5a145');dot(c,22+(r?5:0),y,8,'#33405f')}else{dot(c,26,y,5,'#e5a145');line(c,'#e5a145',2,24,y,8,y-6);line(c,'#e5a145',2,24,y+2,10,y+4)}line(c,'#8a7461',2,40,y-3,88,y-3);line(c,'#8a7461',2,40,y+6,74,y+6)}},c=>{fill(c,'#fbf0d6');rows4(c,6)})
+ box(plans,C.wood,.55,1.1,-.14,.86,.22,.05)
+ const diary=group(plans,.55,1.17,.06,-.08,'margins');diary.rotation.order='YXZ';diary.rotation.x=.45;box(diary,C.wood,0,-.07,.03,.96,.05,.7);hits.push([diary,0,.12,0,1.3,.8,1]);open2(diary,c=>{fill(c,'#fbf0d6');for(const [y,r] of [[24,0],[50,1],[76,2]]){if(r<2){dot(c,22,y,9,'#e5a145');dot(c,22+(r?5:0),y,8,'#33405f')}else{dot(c,26,y,5,'#e5a145');line(c,'#e5a145',2,24,y,8,y-6);line(c,'#e5a145',2,24,y+2,10,y+4)}line(c,'#8a7461',2,40,y-3,88,y-3);line(c,'#8a7461',2,40,y+6,74,y+6)}},c=>{fill(c,'#fbf0d6');rows4(c,6)},1.32)
  for(const j of [0,1,2]){const g=group(east,j*1.16-1.86,2.62,.08);disk(g,C.gold,0,0,0,.52,.1);art(g,0,0,.06,.92,.92,c=>{fill(c,'#1d2744');for(let i=0;i<14;i++)dot(c,8+i*41%86,10+i*29%82,.9,'#f6e6b8')
   if(j<2){const h=c.createRadialGradient(50,50,18,50,50,42);h.addColorStop(0,'#ffd984');h.addColorStop(1,'rgba(255,190,90,0)');c.fillStyle=h;c.fillRect(0,0,100,100);dot(c,50,50,25,'#ffc861');dot(c,j?60:50,j?44:50,j?24:23.5,'#141b30')}
   else{c.fillStyle='rgba(168,210,230,.75)';c.beginPath();c.moveTo(68,62);c.quadraticCurveTo(40,46,10,16);c.quadraticCurveTo(34,56,60,70);c.fill();dot(c,65,65,9,'#fff2c8')}},false,true)}
@@ -369,12 +380,12 @@ export function build(k){
  mesh(dome,new T.RingGeometry(3.02,3.1,72),C.gold,0,.04,0).rotation.x=-pi/2;each(24,i=>{const a=i*pi/12;box(dome,C.gold,2.92*sin(a),.034,2.92*cos(a),.04,.014,i%6?.12:.3).rotation.y=a})
  const globe=group(dome,3.05,0,-3.05);cyl(globe,C.wood,0,.06,0,.34,.12,.4,18);cyl(globe,C.wood,0,.34,0,.07,.5,.09,10);mesh(globe,new T.TorusGeometry(.55,.035,6,32),C.gold,0,1.08,0).rotation.y=pi/4;mesh(globe,new T.TorusGeometry(.55,.045,6,32),C.oak,0,1.08,0).rotation.x=pi/2
  const sky=keep(group(globe,0,1.08,0));ball(sky,0x2f4a78,0,0,0,.46);each(12,i=>{const a=i*2.4,b=(i%5-2)*.42,v=[cos(b)*sin(a),sin(b),cos(b)*cos(a)];star4(sky,C.light,v.map(n=>n*.462),.06,sky.localToWorld(new V(...v).multiplyScalar(9)))})
- for(const [i,n] of [100,200,300,365].entries()){const g=group(dome,3.36,.035,1.18+i*.74),h=i<3?6:4;each(h,j=>{box(g,cloth[(i*2+(j>>1))%6],0,.06+j*.12,0,.62,.105,.48);box(g,C.cream,.012,.06+j*.12,0,.62,.07,.45)});const t=group(g,0,h*.12,0,-pi/2);box(t,C.wood,0,.03,0,.3,.05,.12);const f=group(t,0,.17,0);f.rotation.x=-.2;for(const q of [0,pi]){const m=plate(f,String(n),0,0,q?-.012:.012,.4,.22,false,'#6a2f2a','#fbf0d6');m.rotation.y=q}}
+ for(const [i,n] of [100,200,300,365].entries()){const g=group(dome,3.42,.035,1.1+i*.73),h=i<3?6:4;each(h,j=>{box(g,cloth[(i*2+(j>>1))%6],0,.06+j*.12,0,.62,.105,.48);box(g,C.cream,.012,.06+j*.12,0,.62,.07,.45)});const t=group(g,0,h*.12,0,-pi/2);box(t,C.wood,0,.03,0,.3,.05,.12);const f=group(t,0,.17,0);f.rotation.x=-.2;for(const q of [0,pi]){const m=plate(f,String(n),0,0,q?-.012:.012,.4,.22,false,'#6a2f2a','#fbf0d6');m.rotation.y=q}}
  const edda=keep(friend(dome,'Edda',-1.95,.03,2.45));edda.rotation.y=.95
 
  k.batch(T,[harbour,dome,west,north,south,east,...moving.filter(g=>g.isGroup)],moving)
  for(const [g,...at] of hits)box(g,C.gold,...at).layers.set(1)
- for(const g of shells)for(const o of g.children)o.castShadow=false
+ for(const g of shells)g.traverse(o=>{o.castShadow=false})
 
  const spots=[[channel,'buoys',X0-2.5*CELL,.9,Z0-2.5*CELL],[slip,'ropes',0,.9,0],[crate,'soundings',0,1,0],[wreck,'wreck',0,1,0],[chart,'stars',0,1.5,0],[stand,'almanac',0,1.5,0],[rig,'shadow',FROM[0],2.6,0],[lights,'lights',0,.5,0],[diary,'margins',0,.5,0]]
  const targets={buoys:[channel,X0-2.5*CELL,.1,Z0-2.5*CELL,pi/2-.35,.7,5],ropes:[slip,0,.1,0,.2,.8,4.4],soundings:[crate,0,.5,0,.3,.7,1.9],wreck:[wreck,0,.35,0,.3,.6,2.6],stars:[chart,0,0,0,.1,.1,3],almanac:[stand,0,1,0,.25,.62,1.7],shadow:[rig,-1.4,1.7,0,1.05,.5,5.6],lights:[lights,0,0,0,1.35,.72,1.5],margins:[diary,0,0,0,-1.35,.72,1.5]}
@@ -401,7 +412,8 @@ export function build(k){
   const roll=-1.02*(1-up)+rock+swell*2;heel.rotation.x=roll
   let lowest=9;if(up<1)for(let i=0;i<=8;i++)for(const [,y,z] of rib(i/8).slice(0,6))for(const j of [-1,1])lowest=min(lowest,y*cos(roll)-j*z*sin(roll))
   boat.position.set(1.7+.75*up,up<1?max(low-.02-lowest,(tide.position.y-.53)*up+(low-.02-lowest)*(1-up)):tide.position.y-.53+swell,-.95-.1*up);boat.rotation.y=-.75+.5*up
-  {const hop=film==='ropes'?smooth(.7,.9,reel):free,A=[3.45,-.3,.18],B=[1.3,.36,-.72];nils.position.set(...A.map((v,i)=>v+(B[i]-v)*hop+(i===1?1.3*sin(pi*hop):0)));nils.rotation.y=.2+.5*hop;if(up===1&&hop===1)nils.position.y+=swell}
+  {const hop=film==='ropes'?smooth(.7,.9,reel):free,A=[3.45,-.3,.18],B=[1.32,.36,-1.16];nils.position.set(...A.map((v,i)=>v+(B[i]-v)*hop+(i===1?1.3*sin(pi*hop):0)));nils.rotation.y=.2+.5*hop;if(up===1&&hop===1)nils.position.y+=swell}
+  cabin.visible=free>.9;beacon.emissiveIntensity=D.buoys?.9:0
   if(film==='ropes')reshade()
   // The channel: buoys fly from the plank to their squares and back.
   channel.position.y=tide.position.y;net.visible=!D.ropes
@@ -409,12 +421,12 @@ export function build(k){
   const a=D.buoys?rocks.reduce((b,i)=>(b[i]=1,b),fresh.buoys()):pieces.buoys||fresh.buoys(),out=buoys(a)
   floatsAt.forEach((sq,n)=>{if(sq!==null&&a[sq]!==1)floatsAt[n]=null})
   for(const i of out)if(!floatsAt.includes(i))floatsAt[floatsAt.indexOf(null)]=i
-  buoy.forEach((g,n)=>{const i=floatsAt[n],[x,y,z]=i===null?[.36,.07,Z0-2.5*CELL-1.56+n*.52]:[cellX(i),tide.position.y-.03+.014*sin(sway*1.3+i),cellZ(i)],p=g.position;p.x=ease(p.x,x);p.z=ease(p.z,z);const far=hypot(p.x-x,p.z-z);p.y=y+min(.9,far*.5);if(far>.01)reshade()})
+  buoy.forEach((g,n)=>{const i=floatsAt[n],[x,y,z]=i===null?[.36,s.view==='buoys'&&s.pick===25+n?.5:.07,Z0-2.5*CELL-1.56+n*.52]:[cellX(i),tide.position.y-.03+.014*sin(sway*1.3+i),cellZ(i)],p=g.position;p.x=ease(p.x,x);p.z=ease(p.z,z);const far=hypot(p.x-x,p.z-z);p.y=far>.01?y+min(.9,far*.5):ease(p.y,y);if(far>.01)reshade()})
   flags.forEach((g,i)=>{if(g)g.visible=a[i]===2})
   for(const i in plates){const n=count(+i,out)-stakes[i],{post,rim}=plates[i];rim.material=mat(n>0?C.red:n?C.oak:0x2f9a93);post.rotation.z=ease(post.rotation.z,n>0?-.22:0);post.position.y=-.95*free;post.visible=free<1}
   reefs.forEach(r=>{const v=heavy(ease,r.scale.x,D.buoys?1:.001,.3);r.scale.setScalar(v);r.visible=v>.01})
   // The moorings.
-  const at=D.ropes?tidy:pieces.ropes||fresh.ropes(),cross=crossings(at),tangled=new Set(cross.flat())
+  const at=tied=D.ropes?tidy:pieces.ropes||fresh.ropes(),cross=crossings(at),tangled=new Set(cross.flat())
   at.forEach((n,i)=>{const p=knots[n].position,[x,z]=rings[i],far=hypot(x-p.x,z-p.z);p.x=ease(p.x,x);p.z=ease(p.z,z);p.y=ease(p.y,s.view==='ropes'&&s.pick===i?.42:min(.5,far*.6))})
   lineOf.forEach((m,i)=>{const bad=tangled.has(i),[p,q]=ropes[i];m.material=mat(bad?C.red:0xe6c48e);m.userData.calm=ease(m.userData.calm,bad?0:1);lay(m,knots[p].position,knots[q].position,m.userData.calm,i)})
   chalk.forEach((m,i)=>{m.visible=i<cross.length})
@@ -422,19 +434,21 @@ export function build(k){
   crab.position.x=-1.9+.45*sin(sway*.35);crab.rotation.y=.12*sin(sway*6)
   // The light goes round, the fog lets go, and the Friday boat comes in.
   const sail=smooth(.42,.95,home),lift=smooth(.66,.97,home)
-  ferry.position.set(-5.15+3.4*sail,-.95+(LEVEL[2]+.35)*smooth(0,.4,sail)+(home===1?.01*sin(sway*.9):0),-1.94);deck.visible=home>.42;met.visible=home===1
+  rosa.visible=home>0;ferry.position.set(-5.15+3.4*sail,-.95+(LEVEL[2]+.35)*smooth(0,.4,sail)+(home===1?.01*sin(sway*.9):0),-1.94);deck.visible=home>.42;met.visible=home===1
   // The two banks nearest the quay swell and hide her until she is inside the harbour.
   fog.forEach((g,j)=>{const wide=j<2?smooth(.3,.44,home):0,v=(1+.75*wide)*(1-lift);g.visible=home<1&&v>.12;g.scale.setScalar(max(.001,v*(1+.02*sin(sway*.7+j*2))))
    const near=s.focus==='buoys';g.position.set(-4.8-wide*(j?1.5:.9)-1.6*lift-(near?.75:0),near?-.5:0,-2.2+j*1.5-(j===1?.1*wide:0))})
-  sweep.visible=film==='shadow'&&home>.03&&home<.62
-  if(sweep.visible){const u=(home-.03)/.59,x=3.4-8*u,z=.5-.75*sin(pi*u),y=tide.position.y+.03;pool.position.set(x,y,z);pool.scale.setScalar(smooth(0,.14,u)*(1-smooth(.88,1,u))+.001);shaft.position.set(7.5,7.4,-7.5);shaft.lookAt(harbour.localToWorld(new V(x,y,z)));shaft.scale.set(2.2*pool.scale.x,1.7*pool.scale.x,hypot(x-7.5,y-7.4,z+7.5))}
+  const round=film==='shadow'?(home-.03)/.59:D.shadow?sway%17/8:0
+  sweep.visible=round>0&&round<1
+  if(sweep.visible){const u=round,x=3.4-8*u,z=.5-.75*sin(pi*u),y=tide.position.y+.03;pool.position.set(x,y,z);pool.scale.setScalar(smooth(0,.14,u)*(1-smooth(.88,1,u))+.001);shaft.position.set(7.5,7.4,-7.5);shaft.lookAt(harbour.localToWorld(new V(x,y,z)));shaft.scale.set(2.2*pool.scale.x,1.7*pool.scale.x,hypot(x-7.5,y-7.4,z+7.5))}
   if(film==='shadow')reshade()
  }
 
  function paintDome(ease,s){
   const {D,pieces,view,focus}=s
   // Things that would stand between the player and the chart.
-  rig.visible=beam.visible=scope.visible=edda.visible=focus!=='stars'
+  rig.visible=scope.visible=edda.visible=focus!=='stars';if(focus==='stars')west.parent.visible=false
+  for(const [g,next] of seams)g.visible=!next.parent.visible
   const path=D.stars?solutions.stars:pieces.stars||[],used=drawn(path)
   threads.forEach((m,n)=>{
    const k=used.indexOf(n),u=m.userData;if(k>=0)u.ends=[path[k],path[k+1]].map(spot)
@@ -445,6 +459,7 @@ export function build(k){
   finished.visible=!!D.stars;ring.visible=!D.stars&&path.length>0
   if(ring.visible){const [x,y]=spot(path.at(-1));ring.position.set(ease(ring.position.x,x),ease(ring.position.y,y),.14)}
   barrel.rotation.x=heavy(ease,barrel.rotation.x,D.stars?1.12:-.16,.35)
+  for(const g of shutters){g.rotation.y=heavy(ease,g.rotation.y,D.stars?g.userData.way*pi/17:0,.25);g.visible=Math.abs(g.rotation.y)<pi/17.1}
   // The brass and its shadow turn together, always the shorter way round.
   const a=D.shadow?[0,0,0]:pieces.shadow||fresh.shadow()
   a.forEach((v,n)=>{
@@ -454,18 +469,31 @@ export function build(k){
    cast[n].material=mine?tints[n]:dark;cast[n].position.z=mine?.014:n*.004
    if(Math.abs(v-spin[n])%8>.01)reshade()
   })
-  sky.rotation.y=sway*.05
+  if(D.stars)sky.rotation.y=sway*.12
+  if(D.shadow)panes.rotation.y=sway*.25
+  panes.material.emissiveIntensity=D.shadow?.75:.45
  }
 
  return {
   spots,targets,machines,gates,
+  drags:{
+   buoys:{carry:i=>i>24?buoy[i-25]:null},
+   ropes:{carry:i=>knots[tied[i]]},
+   stars:{trace:a=>a.length?a.at(-1):-1},
+   shadow:{turn:i=>[i<3?plates3[i]:cast[i-3],0,0,0],steps:8}
+  },
   start(){look=last=-1},
   // Returns true when solved, false when not, or a message to refuse the move.
   operate(id,i,a,tools){
    api=tools;const {tone,pick}=tools
    if(id==='buoys'){
+    // Parts from 25 on are the buoys still on the plank. Pick one up, then tap its square.
+    const held=pick()-25
+    if(i>24){const same=held===i-25;pick(same?-1:i);tone(same?247:330,.1);return false}
     if(i in stakes){look=look===i?-1:i;plates[i].post.rotation.z=.3;tone(180,.09);return false}
-    look=-1;mark(a,i);tone([240,392,620][a[i]],.12);if(a[i]===1)tone(262,.2,.09)
+    look=-1;pick(-1)
+    if(held>=0&&a[i]!==1){a[i]=1;floatsAt[held]=i}else mark(a,i)
+    tone([240,392,620][a[i]],.12);if(a[i]===1)tone(262,.2,.09)
     return channelOk(a)&&(film='',true)
    }
    if(id==='ropes'){
@@ -480,7 +508,7 @@ export function build(k){
     tone(a.length>n?220*2**([0,2,4,5,7,9,11,12,14,16,17,19,21,23,24,26,28][n]/12):185,.24)
     return chartOk(a)
    }
-   if(!still.has('north')){knocks[i]=1;tone(140,.12);return '“North first,” says Edda.'}
+   i%=3;if(!still.has('north')){knocks[i]=1;tone(140,.12);return '“North first,” says Edda.'}
    a[i]=(a[i]+1)%8;last=i;tone(208,.07);tone([311,277,233][i],.16,.05)
    if(!shadowOk(a))return false
    film='shadow';reel=0;return true
@@ -498,7 +526,7 @@ export function build(k){
     if(t<1&&!step){step=1;api.tell([letter])}
     if(t<1&&step===1){if(dialog.open){this.start=performance.now();reel=0;return}step=2;abroad=true;for(const [f,d,at] of [[262,1.6,.3],[330,1.6,.9],[392,2,1.5],[139,1.5,5.2],[175,1.5,5.2],[139,2,7],[175,2,7]])api.tone(f,d,at,.05)}
     reel=max(0,t);if(t<1)return
-    film='';abroad=true
+    film='';abroad=step>0
     if(step){scenes.shadow.shift();queueMicrotask(()=>scenes.shadow.unshift(letter))}
    }}
   },
