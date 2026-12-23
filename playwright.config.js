@@ -1,11 +1,13 @@
 import {defineConfig} from '@playwright/test'
 // Chromium, unless BROWSER asks for the engine of Safari (webkit) or of Firefox (firefox).
 const browserName=process.env.BROWSER||'chromium',launch=arg=>browserName==='chromium'?{executablePath:process.env.CHROME_BIN,args:[arg]}:{}
+// With full motion the scenes play at their own pace, and the tests hold every longer pause for four times as long.
+const patience=process.env.MOTION?3:1
 export default defineConfig({
-  testDir:'tests',testMatch:'**/*.spec.js',timeout:900000,expect:{timeout:15000},workers:2,
+  testDir:'tests',testMatch:'**/*.spec.js',timeout:process.env.MOTION?1800000:900000,expect:{timeout:15000*patience},workers:2,
   reporter:[['list'],['html',{open:'never'}]],
   use:{browserName,reducedMotion:process.env.MOTION?'no-preference':'reduce',
-    actionTimeout:15000, navigationTimeout:45000,
+    actionTimeout:15000*patience, navigationTimeout:45000,
     baseURL:'https://games.invalid/bellweather.html',
     screenshot:'only-on-failure',trace:{mode:'retain-on-failure',screenshots:false},
     launchOptions:launch(process.env.SOFTWARE?'--disable-webgl':'--enable-unsafe-swiftshader'),
