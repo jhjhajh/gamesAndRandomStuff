@@ -33,7 +33,7 @@ jobs:
           path: dist/
 
   # Every test on both screens, with and without WebGL, on a phone in Safari's engine and in Firefox.
-  # Each run is in three parts, so nobody waits for one long job. They all ask for reduced motion,
+  # Each run is in parts, so nobody waits for one long job. They all ask for reduced motion,
   # so the stories are played once more with everything moving.
   play:
     needs: build
@@ -53,7 +53,8 @@ jobs:
         include:
           - {part: 1, run: {name: full motion, size: laptop, motion: 1, tests: chapter1 prologue journey}}
           - {part: 2, run: {name: full motion, size: laptop, motion: 1, tests: friday}}
-          - {part: 3, run: {name: full motion, size: laptop, motion: 1, tests: saturday spareday}}
+          - {part: 3, run: {name: full motion, size: laptop, motion: 1, tests: saturday}}
+          - {part: 4, run: {name: full motion, size: laptop, motion: 1, tests: spareday}}
     name: ${{ matrix.run.name }}, part ${{ matrix.part }}
     env:
       SOFTWARE: ${{ matrix.run.software }}

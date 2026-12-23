@@ -39,7 +39,11 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await says('Nils','I’d only lost the sea');await says('Nils','named after me')
   await says('Tally','The chalk counts the crossings')
   // The fog is drawn in a way of its own, and it still has to answer. It is the only soft thing out here.
-  const soft=await page.evaluate(()=>{const b=window.bellweather;for(let y=60;y<innerHeight-60;y+=9)for(let x=9;x<innerWidth;x+=9)if(document.elementFromPoint(x,y)?.id==='world'&&!b.means(x,y)&&String(b.pokes(x,y)).startsWith('cloth'))return [x,y]})
+  // The banks breathe, so this is a point with fog on every side of it.
+  const soft=await page.evaluate(()=>{
+    const b=window.bellweather,fog=(x,y)=>document.elementFromPoint(x,y)?.id==='world'&&!b.means(x,y)&&String(b.pokes(x,y)).startsWith('cloth')
+    for(let y=60;y<innerHeight-60;y+=9)for(let x=9;x<innerWidth;x+=9)if([[0,0],[12,0],[-12,0],[0,12],[0,-12]].every(([i,j])=>fog(x+i,y+j)))return [x,y]
+  })
   expect(soft,'fog to poke').toBeTruthy();await g.at(...soft);await expect(g.status()).toContainText('coal smoke');await g.idle()
 
   // A floating boat brings the tide up over the stakes, so the rocks come before the ropes.

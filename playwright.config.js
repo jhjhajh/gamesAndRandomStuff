@@ -5,6 +5,8 @@ const browserName=process.env.BROWSER||'chromium',launch=arg=>browserName==='chr
 const patience=process.env.MOTION?3:1
 export default defineConfig({
   testDir:'tests',testMatch:'**/*.spec.js',timeout:process.env.MOTION?1800000:900000,expect:{timeout:15000*patience},workers:2,
+  // Online a job is cut off after 40 minutes. Stopping a little earlier leaves time to write the report.
+  globalTimeout:process.env.CI?36*60000:0,
   reporter:[['list'],['html',{open:'never'}]],
   use:{browserName,reducedMotion:process.env.MOTION?'no-preference':'reduce',
     actionTimeout:15000*patience, navigationTimeout:45000,
