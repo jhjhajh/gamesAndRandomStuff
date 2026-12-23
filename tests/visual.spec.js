@@ -21,7 +21,7 @@ test('puzzle with tools and a reward',async({page,baseURL},info)=>{
   await seed(page,{room:1,done:{mail:true,enter:true},notes:{chair:['','']},items:['Reel']})
   await page.goto(baseURL);await settle(page,g)
   await expect(page).toHaveScreenshot('hall.png',shot)
-  await g.press('Family album');await g.click(page.locator('#action'));await g.idle()
+  await g.open('Family album')
   await page.evaluate(()=>{document.querySelector('#message').hidden=true})
   await expect(page).toHaveScreenshot('album.png',shot)
 })

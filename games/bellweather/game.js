@@ -3,7 +3,7 @@ import * as T from './three.js'
 import {software} from './software.js'
 import {ambience} from './ambience.js'
 import {J,FIRST,modules} from './chapters.js'
-import {titled,symbol,glyph} from './props.js'
+import {titled,symbol,glyph,props} from './props.js'
 import {furnish} from './rooms.js'
 import {drawMap} from './map.js'
 import {bellFaces,bellLetters,switches,routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder,timetable,lostTime} from './puzzles.js'
@@ -127,7 +127,6 @@ for(let i=-2;i<=2;i++)ball(door,light,i*.079,2.95+.06*sin(i*2),.3,.028)
 box(door,gold,.61,1.36,.3,.2,.57,.07);ball(door,light,.61,1.38,.42,.117)
 disk(door,gold,0,1.75,.28,.45);disk(door,navy,0,1.75,.32,.37)
 for(let i=0;i<12;i++){let a=i*pi/6;box(door,light,.55*sin(a),1.75+.55*cos(a),.28,.04,.13,.04).rotation.z=-a}
-let seal=disk(door,light,0,1.75,.36,.32)
 const clock=group(right,-.36,2.71,.31,0,'clock')
 box(clock,dark,0,-.64,0,.79,1.43,.36);box(clock,oak,0,-1.32,0,.95,.13,.49)
 box(clock,navy,0,-.88,.19,.56,.72,.03)
@@ -137,8 +136,6 @@ disk(clock,wood,0,0,.14,.7,.29);disk(clock,gold,0,0,.31,.622,.08)
 art(clock,0,0,.36,1.11,1.11,c=>{fill(c,'#ffebc0');for(let i=1;i<=12;i++)label(c,i,50+40*sin(i*pi/6),50-40*cos(i*pi/6),11)},false,true)
 let hand=group(clock,0,0,.39)
 box(hand,navy,0,.155,0,.059,.34,.04);box(clock,dark,0,.2,.38,.025,.41,.02);disk(clock,gold,0,0,.44,.065)
-let coin=group(clock,0,-.94,.36,0,'coin')
-disk(coin,gold,0,0,0,.27);art(coin,0,0,.03,.47,.47,c=>{fill(c,'#ffd378');symbol(c,'sun',50,50,74,'#38291e')},false,true)
 const rug=group(scene,.15,.049,.16)
 cyl(rug,navy,0,0,0,2.37,.025,2.37,96)
 art(rug,0,.015,0,4.7,4.7,c=>{
@@ -168,7 +165,7 @@ box(lid,oak,0,.106,.52,1.98,.21,1.09)
 for(let x of [-.81,.81])box(lid,gold,x,.111,.52,.1,.23,1.11)
 box(lid,navy,0,.22,.52,1.45,.046,.65)
 let focus=null,zoom=1
-let view='' ,angle=.54,az=angle,pitch=.51,span=12,center=new V(0,1.58,0),selected='',dirty=true
+let view='' ,angle=.54,az=angle,pitch=.51,span=12,center=new V(0,1.58,0),dirty=true
 let w,h,pad,lastFrame=0,lastShadow='',fast=false,slowFrames=0
 const gpu=!!renderer.isWebGLRenderer
 function resolution(moving){
@@ -322,18 +319,22 @@ function keyOf(o){
 // Screen point where a tap would land on this key now, or null if hidden or covered.
 function screenPoint(key){
  const box=new T.Box3,c=new V,p=new V,size=new V
+ let best=null,room=-1
  for(const m of pickable){
   if(keyOf(m)!==key)continue
   if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
   box.copy(m.geometry.boundingBox).getCenter(c);box.getSize(size)
   for(const [a,b,d] of [[0,0,0],[.3,0,0],[-.3,0,0],[0,.3,0],[0,-.3,0],[0,0,.3],[0,0,-.3],[.3,.3,.3],[-.3,-.3,-.3]]){
    p.set(c.x+a*size.x,c.y+b*size.y,c.z+d*size.z).applyMatrix4(m.matrixWorld).project(cam)
-   const x=(1+p.x)*w/2,y=(1-p.y)*h/2
-   if(x<1||y<1||x>w-1||y>h-1||document.elementFromPoint(x,y)!==canvas)continue
-   if(identify(x,y)===key)return {x:Math.round(x*10)/10,y:Math.round(y*10)/10}
+   const x=Math.round((1+p.x)*w/2),y=Math.round((1-p.y)*h/2)
+   if(x<1||y<1||x>w-1||y>h-1||document.elementFromPoint(x,y)!==canvas||identify(x,y)!==key)continue
+   // Prefer a point with some of the same thing all round it.
+   const clear=[[4,0],[-4,0],[0,4],[0,-4]].filter(([i,j])=>identify(x+i,y+j)===key).length
+   if(clear===4)return {x,y}
+   if(clear>room){room=clear;best={x,y}}
   }
  }
- return null
+ return best
 }
 // Keyboard play inside a puzzle: arrows move a ring between parts, Enter presses.
 const partKey=/^(tile\d+|lid|Winder|Reel|Bulb|Belt|Prism)$/
@@ -365,8 +366,25 @@ function placeCursor(){
 }
 function identify(x,y){
  ray.layers.enable(1);ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},cam)
- for(let {object:o} of ray.intersectObjects(pickable,false)){const k=keyOf(o);if(k)return k}
+ for(let {object:o} of ray.intersectObjects(pickable,false)){
+  const k=keyOf(o);if(k)return k
+  // Anything solid is in the way. Glass and light are not.
+  if(!o.material.transparent)return ''
+ }
  return ''
+}
+// Some things answer for something bigger, and some lead to another room.
+const real=id=>id==='desk'||id==='ledger'?'drawers':id.startsWith('book')?'shelf':id==='chest'?'music':id
+const leads=id=>id==='home'?1:id==='gardenGate'?0:id==='up'?5:/^to\d/.test(id)?+id.slice(2):id==='door'?exits[state.room][0]:/^exit\d/.test(id)?exits[state.room][+id.slice(4)]:undefined
+const acts=id=>!!id&&(!!targets[real(id)]||leads(id)!==undefined)
+// The part, or the thing, that belongs to the close-up already open.
+const own=id=>partKey.test(id)||real(id)===(view||focus?.id)
+// What a tap means: the thing under it, or else the nearest one within a finger's width.
+function pointed(x,y,touch){
+ const id=identify(x,y),fits=k=>view?partKey.test(k):acts(k)
+ if(fits(id))return id
+ for(const r of touch?[11,22]:[7])for(let i=0;i<8;i++){const k=identify(x+r*cos(i*pi/4),y+r*sin(i*pi/4));if(fits(k))return k}
+ return acts(id)?id:''
 }
 let pickable=[];let drag=null
 canvas.onpointerleave=()=>hover.hidden=true
@@ -382,11 +400,11 @@ canvas.onpointermove=e=>{
  if(Math.hypot(dx,e.clientY-drag.y)>6)drag.m=true
  if(!view&&drag.m&&!arrival){if(focus){let base=focus.id==='film'&&D.film?pi/2:targets[focus.id][4];focus.yaw=Math.max(base-.67,Math.min(base+.67,drag.a-dx*2/w))}else{angle=drag.a-dx*5/w;if(Math.abs(dx)>w/8)turned()}dirty=true;canvas.style.cursor='grabbing'}}
  else{
- const id=identify(e.clientX,e.clientY)
- canvas.style.cursor=view?(/^(tile|lid|Winder|Reel|Bulb|Belt|Prism)/.test(id)?'pointer':'default'):id?'pointer':'grab'
+ const id=pointed(e.clientX,e.clientY),room=id?leads(id):undefined,mine=id&&(view||focus)&&own(id)
+ canvas.style.cursor=id&&!(view&&mine&&!partKey.test(id))?'pointer':view?'default':'grab'
  const part=id==='lid'?$('#lidToggle').textContent:view==='film'?({tile6:'Play film',tile7:'Turn reel',Bulb:'Bulb',Belt:'Belt',Reel:'Reel'})[id]:null
- const name=part||targetNames[id]||''
- hover.hidden=!name||(!part&&(!!view||!!focus))||e.pointerType==='touch'
+ const name=part||(mine?'':room!==undefined?rooms[room]+(locked(room)?', locked':''):targetNames[id])||''
+ hover.hidden=!name||e.pointerType==='touch'
  if(!hover.hidden){hover.textContent=name;hover.style.left=Math.min(w-130,e.clientX+10)+'px';hover.style.top=Math.max(0,e.clientY-40)+'px'}
  }
 }
@@ -410,7 +428,7 @@ function sign(p,id,x,y,z,s,w=1.65,a=0,h=.58){
  return g
 }
 function cottage(p,x,y,z,s,id){
- let g=group(p,x,y,z,0,id);g.scale.setScalar(s)
+ let g=group(p,x,y,z),front=group(g,0,0,0,0,id);g.scale.setScalar(s)
  box(g,0xffcf8a,0,1.61,0,4,3.2,3.2)
  for(let j of [-1,1]){
  for(let i=0;i<9;i++)box(g,i%2?0xc24f32:0xe96a39,j*(i+.5)*.264,4.53-i*.155,0,.35,.18,3.86).rotation.z=-j*.53
@@ -423,7 +441,7 @@ function cottage(p,x,y,z,s,id){
  for(let a of [-1,1])for(let b of [-1,1])box(f,light,j*1.13+a*.194,1.85+b*.31,d+.075,.33,.55,.05)
  box(f,wood,j*1.13,1.1,d,.99,.12,.34)
  }}
- box(g,teal,0,1.02,1.67,1.14,2,.17);ball(g,gold,.38,1,1.8,.08)
+ box(front,teal,0,1.02,1.67,1.14,2,.17);ball(front,gold,.38,1,1.8,.08)
  box(g,wood,.99,4,-.7,.58,1.92,.64);box(g,dark,.99,5,-.7,.71,.18,.76)
  disk(g,navy,0,3.65,1.61,.38);disk(g,light,0,3.65,1.65,.29)
  return g
@@ -472,8 +490,9 @@ for(let i=0;i<4;i++){
  const print=art(g,0,0,.09,1.2,1.52,c=>{fill(c,['#f5a878','#86b991','#8ecadc','#c3a8ce'][i]);dot(c,65,25,16,'#fff0b2');dot(c,18,105,55,'#31786b');dot(c,81,109,48,'#275269');label(c,['KITE','EGG','NEST','WING'][i],50,78,18,'white')})
  frames.push({print,mat:print.material,pin:disk(g,navy,0,.63,.11,.07)})
 }
-for(let i=0;i<6;i++)box(hall,oak,-2.96,.21+i*.185,1.98-i*.61,1.8,.4+i*.37,.64)
-sign(hall,'up',-2.96,2.56,-1.15,'UPSTAIRS',1.8,pi/2)
+const stairs=group(hall,0,0,0,0,'up')
+for(let i=0;i<6;i++)box(stairs,oak,-2.96,.21+i*.185,1.98-i*.61,1.8,.4+i*.37,.64)
+sign(stairs,'up',-2.96,2.56,-1.15,'UPSTAIRS',1.8,pi/2)
 let train=table(living,'train',-.46,.48,3.65,2.36)
 let sink=group(kitchen,-.2,0,.1,.51,'pipes')
 box(sink,teal,0,.77,0,3.62,1.42,1.76);box(sink,cream,0,1.54,0,3.82,.16,1.97)
@@ -500,7 +519,6 @@ for(let i of [-1,1]){
  for(let j of [-1,1])box(crate,oak,j*.58,.63,0,.13,1.34,1.35)
  sign(crate,'reels',0,.67,.67,i<0?'FILM':'SPARES',1.04)
 }
-for(let o of [coin,seal])o.visible=false
 const D=state.done,N=state.notes
 if(!state.v8){
  if(D.final)state.dusk=true
@@ -598,7 +616,7 @@ function write(id,title,body){
  if(!useful[id])return say(body.replaceAll('<br>',' '),5300)
  const fresh=!N[id];N[id]=[title,body];save();dirty=true;if(fresh)progressed();updateProgress()
  panel(title,body,[['Close']]);if(fresh)say('Saved to clue book',1800)}
-function intro(){panel('A Letter for Nobody','<i>Dear Pip,<br>I’ve left the front door unlocked. Come home before the last train leaves. And whatever happens, don’t let them take down the clock.<br><br>Grandpa</i><br><br>Grandpa died seven years ago. This postcard was stamped this morning.',[['Explore the garden',()=>{state.started=true;save();closeBoard();if(!state.turned)document.body?.classList?.add('coach');say('Drag the island, or use the arrows below, to look behind the house.',6500)} ]])}
+function intro(){panel('A Letter for Nobody','<i>Dear Pip,<br>I’ve left the front door unlocked. Come home before the last train leaves. And whatever happens, don’t let them take down the clock.<br><br>Grandpa</i><br><br>Grandpa died seven years ago. This postcard was stamped this morning.',[['Explore the garden',()=>{state.started=true;save();closeBoard();if(!state.turned)document.body?.classList?.add('coach');say('Drag to look around the house. Tap anything to see it up close.',6500)} ]])}
 // The hidden compartment uses the original catches without rewriting the house code.
 state.delivery??=[]
 function postInput(){return D.final?state.delivery:(state.pieces.mail||[])}
@@ -704,17 +722,20 @@ function updateMode(){
  if(!view){cursorKey='';$('#cursor').hidden=true}
  document.body?.classList?.toggle('focused',!!focus)
  $('#undo').hidden=!view
- selected='';bag()
+ bag()
  syncPhysical()
  const close=!!focus||!!view
  header.hidden=close;back.hidden=!close;tracker.hidden=close
  action.hidden=!focus||!!view;zoomBar.hidden=!!view
- back.textContent=view?'Object':'Room'
  $('#destinations').hidden=close
  $('#zoomReset').textContent=Math.round(zoom*100)+'%'
  updateProgress()
 }
+// Everything a puzzle needs before its parts will move.
+const ready=id=>games[id]&&!D[id]&&(id!=='drawers'||D.light)&&(id!=='dial'||D.register)&&!(needs[id]||[]).some(k=>!held(k))
+function approach(id){focusOn(id);if(ready(id))start(id)}
 function focusOn(id){
+ view='';moving.length=0
  const [object,x,y,z,yaw,tilt,width]=id==='film'&&D.film?[filmGlow,0,0,0,pi/2,.06,4.35]:targets[id]
  focus={id,at:object.localToWorld(new V(x,y,z)),yaw,tilt,width}
  zoom=1;dirty=true;hover.hidden=true;tone(280,.12);say('')
@@ -738,26 +759,32 @@ function useFocus(){
  if(clues[id])write(id,...clues[id])
 }
 $('#undo').onclick=resetMechanism;action.onclick=useFocus
-function stepBack(){
- if(view&&focus){view='';moving.length=0;dirty=true;zoom=1;say('');updateMode()}
- else closeBoard()
-}
 function closeBoard(){view='';focus=null;dirty=true;zoom=1;moving.length=0;say('');updateMode()}
-back.onclick=stepBack
+back.onclick=closeBoard
 function setZoom(value){
- if(view)return
+ // Zooming out of a close-up leaves it.
+ if((view||focus)&&value<.82){fingers.clear();return closeBoard()}
+ if(view){zoom=Math.min(1,value);return}
  zoom=Math.max(.8,Math.min(focus?2.2:2.5,value));dirty=true
  $('#zoomReset').textContent=Math.round(zoom*100)+'%'
 }
 $('#closer').onclick=()=>setZoom(zoom*1.2)
 $('#farther').onclick=()=>setZoom(zoom/1.2)
 $('#zoomReset').onclick=()=>setZoom(1)
-canvas.onwheel=e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.0014))}
+let coasting=0
+canvas.onwheel=e=>{
+ e.preventDefault()
+ // A trackpad keeps scrolling after the fingers lift. Leaving a close-up uses up that whole gesture.
+ const now=performance.now(),near=!!(view||focus)
+ if(now<coasting){coasting=Math.max(coasting,now+160);return}
+ setZoom(zoom*Math.exp(-e.deltaY*.0014))
+ if(near&&!view&&!focus)coasting=now+400
+}
 const fingers=new Map()
 let pinch=0,pinchValue=1
 function distance(){const [a,b]=[...fingers.values()];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
 function go(i){
- const entering=i>0&&!D.enter;if(entering){if(!D.mail)return say('The door is locked. Try the red postbox.');if(selected!=='House key')return say('Select the house key first.');D.enter=true;state.items=state.items.filter(x=>x!=='House key')}
+ const entering=i>0&&!D.enter;if(entering){if(!D.mail)return say('Locked, and the key is not under the mat.');D.enter=true;state.items=state.items.filter(x=>x!=='House key');tone(520,.05);tone(330,.09,.09)}
  if(i===7&&!D.film)return say('The attic projector hides the release.')
  const place=info(i);if(place)raise(place.module)
  closeBoard();state.room=i;angle=place?place.angle??.75:i?.75:.54;zones.forEach((g,j)=>g.visible=j===i)
@@ -766,10 +793,11 @@ function go(i){
  for(const p of passages)p.visible=i<8
  hung.forEach((walls,j)=>walls.forEach(g=>g.visible=j===i))
  for(const wall of [right,south,east])wall.children[0].material=left.children[0].material
+ markDoors()
  $('h1').textContent=rooms[i]
  $('#brand').textContent=place?place.part:finished()?'Epilogue':D.name?chapter().name:i===8?'Prologue':'Chapter I'
  sounds.room(i)
- bag();save();if(i){if(entering)say('The front door is open.',1800);else if(i===1&&!D.photos)say('Tap a doorway to go through it. Turn the room to find more.',3200)}
+ bag();save();if(i){if(entering)say('The key turns, and the door swings open.',2400);else if(i===1&&!D.photos)say('Tap a doorway to go through it. Turn the room to find more.',3200)}
  // The first visit opens with a few words. They stay unread until the last page is closed.
  if(place?.arrive&&!state.seen?.[i])tell(place.arrive,()=>{state.seen={...state.seen,[i]:true};save()})
 }
@@ -794,7 +822,7 @@ function detail(k){
 }
 function inventory(){
  const row=k=>[k,()=>detail(k),held(k)?kit[k][0]:'Used']
- panel('Your tools',state.items.length?'Inside a puzzle, choose a tool and tap its socket.':'Your bag is empty.',[['Close']],[...state.items,...acquired().filter(k=>!held(k))].map(row))
+ panel('Your tools',state.items.length?'Tap an empty socket and the right part goes in.':'Your bag is empty.',[['Close']],[...state.items,...acquired().filter(k=>!held(k))].map(row))
 }
 function sketch(id){
  const drawings={
@@ -816,7 +844,6 @@ function evidence(id){
  const names=['Kite','Egg','Nest','Wing']
  const stamps={2:'Sun',4:'Star',6:'Moon'}
  const strip=a=>'<div class="marks10">'+a.map(n=>'<b>'+n+'</b>').join('')+'</div>'
- if(!D[id]&&!N[id])return '<div class="missing10">'+({timetable:'Tower clock',lectern:'Tower lectern',chart:'Tower wall',rear:'Back of the house',address:'House plaque',chair:'Armchair',recipe:'Kitchen stove',quilt:'Bedroom pillow',reels:'Attic crates'}[id]||J.names[id]||games[id]?.[0])+', not found yet</div>'
  let content
  if(id==='train')content='<div class="ticket9">'+trainNames.map((n,i)=>'<span><b>'+(routeOrder.indexOf(i)+1)+'</b> '+n+(stamps[i]?'<br><em>'+stamps[i]+'</em>':'')+'</span>').join('')+'</div>'
  else if(id==='mail')content=strip(delivery.map(n=>n+1))
@@ -829,7 +856,9 @@ function evidence(id){
  return '<section class="fact10"><small>'+ (games[id]?.[0]||N[id][0])+'</small>'+content+'</section>'
 }
 function compare(id){
- panel(games[id][0],'<div class="instruction">'+games[id][1]+'</div>'+links[id].map(evidence).join(''),[['Continue'],['All clues',notes]])
+ const [found,missing]=[true,false].map(k=>links[id].filter(i=>!!(D[i]||N[i])===k))
+ panel(games[id][0],'<div class="instruction">'+games[id][1]+'</div>'+found.map(evidence).join('')
+  +(missing.length?'<div class="missing10">'+(missing.length>1?missing.length+' clues':'One clue')+' still to find.</div>':''),[['Continue'],['All clues',notes]])
 }
 function localNotes(){
  const id=view||focus?.id
@@ -862,25 +891,19 @@ function bag(){
  slots.forEach((b,i)=>{
  const k=state.items[i];b.disabled=!k;b.title=k||'Empty slot'
  b.innerHTML=k?icon(k):'';b.setAttribute('aria-label',k||'Empty slot')
- b.setAttribute('aria-pressed',String(selected===k&&!!k))
- b.onclick=k?()=>{
- if((k==='House key'&&outside())||(view&&(needs[view]||[]).includes(k)&&!fitted[k])){
- selected=selected===k?'':k;dirty=true;bag();say(selected?k==='House key'?'Now tap the front door.':'Now tap the socket for the '+k.toLowerCase()+'.':'Back in the bag.');return
- }
- detail(k)
- }:null
+ b.onclick=k?()=>view&&(needs[view]||[]).includes(k)&&!fitted[k]?operate(k):detail(k):null
  })
  $('#bag').hidden=!state.items.length;$('#inventory').setAttribute('aria-label','Tools carried: '+state.items.length)
 }
 $('#inventory').onclick=inventory
 $('#notes').onclick=localNotes
 const controls=()=>panel('Controls','<div class="table">'+[
- ['Turn','Drag, or ← and →'],['Look closer','Tap a dot or an object'],['Zoom','Pinch or scroll'],['Step back','Esc'],['Use a tool','Choose it, then tap its socket'],
- ['Clue book','J'],['Tools','I'],['Object labels','L'],['Inside a puzzle','Arrows move, Enter presses']
+ ['Turn','Drag, or ← and →'],['Look closer','Tap anything'],['Zoom','Pinch or scroll'],['Step back','Zoom out, or Esc'],
+ ['Clue book','J'],['Tools','I'],['Show what you can tap','L'],['Inside a puzzle','Arrows move, Enter presses']
 ].map(([a,b])=>'<div class="row"><span>'+a+'</span><small>'+b+'</small></div>').join('')+'</div>',[['Close']])
 $('#menu').onclick=()=>panel(titled(chapter().name+', '+chapter().title,'The Town That Forgot'),'',[['Continue']],[
  ['Chapter progress',()=>tracker.onclick()],['Clue book',notes],...(D.name?[['Town map',townMap]]:[]),
- ['Object labels',toggleTags,state.marks?'On':'Off'],['Controls',controls],
+ ['Show what you can tap',toggleTags,state.marks?'On':'Off'],['Controls',controls],
  ['Watch the arrival again',()=>{go(0);arrival=true;viaduct.position.set(0,1.2,6.2);depart=performance.now();document.body.classList.toggle('arriving',true)}],
  ['Start again',()=>panel('Start again?','This clears everything you have found, in every chapter.',[['Keep my progress'],['Start again',reset]])]
 ])
@@ -919,8 +942,9 @@ function start(id){
  updateMode();save();here()?.start?.(id)
  $('#notes').animate?.([{scale:'1',boxShadow:'0 0 0 0 #ffd477'},{scale:'1.13',boxShadow:'0 0 0 4px #ffd477'},{scale:'1',boxShadow:'0 0 0 7px transparent'}],950)
  const pending=(needs[id]||[]).filter(k=>!fitted[k])
- say(pending.length?'Select a tool in the bag, then tap its socket.':id==='final'&&state.dusk?'Now match the second frame, dawn.':games[id][1],4100)
+ say(pending.length?emptySocket:id==='final'&&state.dusk?'Now match the second frame, dawn.':games[id][1],4100)
 }
+const emptySocket='A part is missing. Tap the empty socket to fit it.'
 function toggleLid(){
  if(!state.wound||focus?.id!=='music')return
  cameraMoving();state.lidClosed=!state.lidClosed
@@ -950,6 +974,8 @@ function syncPhysical(){
 }
 function filmReady(){return state.flipped&&pieces.film?.join('')===weave.join('')}
 function reject(message){tone(124,.16);say(message,2600);void msg.offsetWidth;msg.classList.add('wrong');if(!muted&&window.navigator?.userActivation?.isActive)window.navigator.vibrate?.([12,40,12])}
+// A ring where the finger landed, so every tap is seen to arrive.
+function ripple(x,y,found){if(!reduce)$('#ripple').animate?.([.35,found?1.25:.8].map((s,i)=>({opacity:i?0:found?.95:.5,transform:'translate('+x+'px,'+y+'px) scale('+s+')'})),{duration:found?420:300,easing:'ease-out'})}
 function clickFeedback(x,y){
  if(!muted){if(window.navigator?.userActivation?.isActive)window.navigator.vibrate?.(9);tone(580,.035,0,.036);tone(190,.055,.026,.035)}
 }
@@ -962,9 +988,8 @@ function operate(key){
  if(id==='music'&&state.wound&&key==='tile5')return
  const required=needs[id]||[],missing=required.filter(k=>!fitted[k])
  if(missing.length){
-  if(!selected)return say('Select '+missing.join(' or ')+' from your tools.')
-  if(key!==selected)return reject('Fit '+selected+' to the matching brass socket.')
-  fitted[key]=true;selected='';bag();save();dirty=true;tone(680)
+  if(!missing.includes(key))return say(emptySocket)
+  fitted[key]=true;bag();save();dirty=true;tone(680)
   return say(key==='Winder'?'Turn the brass winder.':missing.length>1?'The '+key.toLowerCase()+' is in. Next, the '+missing.filter(k=>k!==key).join(' and the ').toLowerCase()+'.':games[id][1],4000)
  }
  if(id==='music'&&!state.wound){
@@ -1037,7 +1062,7 @@ function operate(key){
 }
 let slam=0
 function solved(id){
- D[id]=true;progressed()
+ D[id]=true;progressed();markDoors()
  let [title,,,,item,body]=games[id]
  state.items=state.items.filter(k=>!needs[id]?.includes(k))
  if(item)state.items.push(item)
@@ -1064,38 +1089,33 @@ function tap(id){
  if(show){show.skip=true;dirty=true;return}
  if(arrival)return arrive()
  if(id==='lid'&&state.wound)return toggleLid()
- if(view==='music'&&state.lidClosed)return say('Open the lid to play.')
- if(view)return operate(id)
- if(focus)return id?useFocus():stepBack()
- if(id==='desk'||id==='ledger')id='drawers'
- if(id.startsWith('book'))id='shelf'
- if(id==='chest')id='music'
- if(targets[id])return focusOn(id)
- if(id==='home')return travel(1)
- if(id==='gardenGate')return travel(0)
- if(id==='up')return travel(5)
- if(id.startsWith('to'))return travel(Number(id.slice(2)))
- if(id==='door')return travel(exits[state.room][0])
- if(id.startsWith('exit'))return travel(exits[state.room][Number(id.slice(4))])
-
- if(games[id])return start(id)
- if(clues[id])return write(id,...clues[id])
- say('Drag to look around. Tap a dot to look closer.')
+ if(id)misses=0
+ // A close-up answers for its own parts. Anything else in sight works as it does from across the room.
+ if((view||focus)&&(!id||own(id))){
+  if(view==='music'&&state.lidClosed&&id)return say('Open the lid to play.')
+  return view?operate(id):id?useFocus():closeBoard()
+ }
+ if(!id)return missed()
+ const room=leads(id)
+ return room===undefined?approach(real(id)):travel(room)
 }
+// Tapping plain wall is part of looking. Only a run of misses earns a word of advice.
+let misses=0
+function missed(){tone(150,.05,0,.03);if(++misses%4===0)say('Drag to look around. Tap anything you want to see up close.',3600)}
 canvas.onpointercancel=()=>{fingers.clear();drag=null;dirty=true}
-canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);drag=null;dirty=true;if(click){let k=identify(e.clientX,e.clientY);if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
+canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);drag=null;dirty=true;if(click){let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');ripple(e.clientX,e.clientY,!!k);if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
 function turned(){if(!state.turned){state.turned=true;save()}document.body?.classList?.remove('coach')}
-function rotate(i){if(view)return stepBack();turned();if(focus){focus.yaw=targets[focus.id][4]+i*.56;dirty=true;return}cameraMoving();angle+=i*pi/2;dirty=true;tone(180,.21)}
+function rotate(i){if(view)return closeBoard();turned();if(focus){focus.yaw=targets[focus.id][4]+i*.56;dirty=true;return}cameraMoving();angle+=i*pi/2;dirty=true;tone(180,.21)}
 document.querySelectorAll('.turn').forEach((b,i)=>b.onclick=()=>rotate(i?1:-1))
 window.addEventListener('keydown',e=>{if(dlg.open)return;if(arrival)return arrive()
  if(show){show.skip=true;dirty=true;return}
  if(view&&/^Arrow/.test(e.key)){e.preventDefault();return moveCursor(...{ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key])}
  if(view&&cursorKey&&(e.key==='Enter'||e.key===' ')&&document.activeElement===document.body){e.preventDefault();const p=screenPoint(cursorKey);if(p)clickFeedback(p.x,p.y);tap(cursorKey);return}
-if(e.key==='Escape')stepBack();if(e.key==='+'||e.key==='=')setZoom(zoom*1.2);if(e.key==='-')setZoom(zoom/1.2);if(e.key==='ArrowRight')rotate(1);if(e.key==='ArrowLeft')rotate(-1);if(e.key==='j')localNotes();if(e.key==='i')inventory();if(e.key==='l')toggleTags();if(e.key==='m')map()})
+if(e.key==='Escape')closeBoard();if(e.key==='+'||e.key==='=')setZoom(zoom*1.2);if(e.key==='-')setZoom(zoom/1.2);if(e.key==='ArrowRight')rotate(1);if(e.key==='ArrowLeft')rotate(-1);if(e.key==='j')localNotes();if(e.key==='i')inventory();if(e.key==='l')toggleTags();if(e.key==='m')map()})
 // Four cutaway walls. Only the far pair is shown from any camera angle.
 const south=group(scene,0,0,4,pi),east=group(scene,4,0,0,-pi/2)
 const exits=[[],[2,3,4],[1,3,4],[1,2,5],[1,7,2],[1,6,3],[5,1,4],[4,1,6],[7,7,7],...J.rooms.map(r=>r.exits||[])]
-const locked=i=>i===7?!D.film:!!info(i)?.needs&&!D[info(i).needs]
+const locked=i=>i===7?!D.film:i===8?!D.final:!!info(i)?.needs&&!D[info(i).needs]
 const labels=[]
 function pin(parent,point,number,face){
  const el=document.createElement('button')
@@ -1146,7 +1166,7 @@ motifs.Hour=motifs.clock;motifs.Wren=motifs.bird
 
 const targetNames={dial:'Tower clock',timetable:'Timetable',register:'Tower bells',lectern:'Register',chart:'Bell chart',bird:'Mica',rear:'Roof tiles',home:'Front door',mail:'Postbox',photos:'Family album',chair:'Armchair',recipe:'Stove',train:'Railway',pipes:'Sink',music:'Music box',quilt:'Pillow',light:'Mirror',drawers:'Desk',film:'Projector',final:'Model town',reels:'Film crates',clock:'Wall clock',shelf:'Bookshelf',frame:'Picture',window:'Window',atlas:'Painting',letters:'Letters',address:'House sign',ledger:'Ledger',desk:'Desk',chest:'Music box',up:'Stairs'}
 const hover=$('#hover')
-function toggleTags(){state.marks=!state.marks;save();updateProgress();dirty=true;say(state.marks?'Object labels shown':'Object labels hidden',1350)}
+function toggleTags(){state.marks=!state.marks;save();updateProgress();dirty=true;say(state.marks?'Everything you can tap is marked.':'Marks hidden.',1500)}
 const points=[
  [house,'address',0,2.62,1.75],[bird,'bird',0,1.6,0],[mail,'mail',0,2.65,0],[house,'rear',0,2,-1.8],
  [photos,'photos',0,1,0],[clock,'clock',0,.83,0],[chair,'chair',0,1.7,0],
@@ -1162,12 +1182,10 @@ function mark(o,id,x,y,z){
 }
 function marks(placed){
  for(let {o,id,b,p} of points){
- let visible=!view&&!drag&&!show&&!(N[id]&&stories.includes(id))&&(id!=='grandpa'||!D.name)&&(D.register||id!=='dial'&&id!=='timetable')&&(id!=='address'||cos(az)>.3)&&(id!=='rear'||cos(az)<-.25)&&!(id==='chair'&&state.room!==2)
+ let visible=!view&&!drag&&!show&&!(N[id]&&stories.includes(id))&&(id!=='grandpa'||!D.name)&&(D.register||id!=='dial'&&id!=='timetable')&&(id!=='address'||cos(az)>.3)&&(id!=='rear'||cos(az)<-.25)
  visible&&=shows(o)
  if(!visible){b.hidden=true;continue}
- // A dot sits on the object itself; a label hangs above it.
- const t=targets[id],dotted=!state.marks&&!(guided()&&id===aim())&&t
- let v=(dotted?new V(t[1],t[2],t[3]).applyMatrix4(t[0].matrixWorld):p.clone().applyMatrix4(o.matrixWorld)).project(cam)
+ let v=p.clone().applyMatrix4(o.matrixWorld).project(cam)
  let x=Math.max(50,Math.min(w-50,(1+v.x)*w/2)),y=(1-v.y)*h/2
  const low=h-(h<560?66:142),high=w<721&&h>560?157:67
  y=Math.max(high,Math.min(low,y))
@@ -1180,17 +1198,19 @@ function marks(placed){
    b.title=label;b.setAttribute('aria-label',label);b.setAttribute('data-done',done?'yes':'no')
    b.innerHTML=picture(id)
   }
- b.style.transform='translate(-50%,-50%) translate('+Math.round(x)+'px,'+Math.round(dotted?pos:pos-17)+'px)'
+ b.style.transform='translate(-50%,-50%) translate('+Math.round(x)+'px,'+Math.round(pos-17)+'px)'
  }
 }
 
 const shows=o=>!o||o.visible&&shows(o.parent)
+// A way to another room can wait for a puzzle, or change once one is solved.
+const offered=({to,when})=>(!info(to)?.shown||!!D[info(to).shown])&&(!when||!!when(D))
 function pins(){
  if(focus||view)return
  const placed=[]
  for(const {el,parent,point,number,face,gate:way} of labels){
   const room=state.room
-  if(way){el.hidden=room!==way.from||!!show||!shows(parent)||!!info(way.to)?.shown&&!D[info(way.to).shown]||way.from===0&&cos(az)<.1;if(el.hidden)continue}
+  if(way){el.hidden=room!==way.from||!!show||!shows(parent)||!offered(way);if(el.hidden)continue}
   const visible=!!way||!show&&(number!==-1||room===1)&&!view&&(face===garden?!room&&cos(az)>.28:face===hall?room===1&&sin(az)>.1:room&&face.visible&&parent.visible)
   el.hidden=!visible
   if(!visible)continue
@@ -1225,7 +1245,6 @@ for(let [wall,index] of [[south,1],[east,2]]){
  for(let x of [-.74,.74])box(passage,wood,x,1.41,.16,.08,2.56,.09)
  for(let y of [.26,1.22,2.6])box(passage,wood,0,y,.16,1.54,.085,.096)
  disk(passage,gold,0,2,.18,.41);disk(passage,navy,0,2,.22,.35)
- box(passage,light,0,2,.26,.31,.31,.03).rotation.z=pi/4
  ball(passage,gold,.56,1.49,.27,.1)
  pin(passage,[0,3.7,0],index,wall);passages.push(passage)
 }
@@ -1327,16 +1346,39 @@ for(let i of [-1,1]){
 box(bed,wood,0,1.42,-2.29,2.57,1.42,.16)
 for(let j=0;j<6;j++){
  let x=-2.05,y=.4+j*.37,z=1.98-j*.61
- rod(hall,wood,[x,y,z],[x,y+.76,z],.045)
- ball(hall,gold,x,y+.76,z,.073)
+ rod(stairs,wood,[x,y,z],[x,y+.76,z],.045)
+ ball(stairs,gold,x,y+.76,z,.073)
 }
-rod(hall,oak,[-2.05,1.16,1.98],[-2.05,3.01,-1.07],.076)
+rod(stairs,oak,[-2.05,1.16,1.98],[-2.05,3.01,-1.07],.076)
+// The signpost by the path. Each arm goes up when there is somewhere new to go.
+const ways=[],posts=[]
+props({T,group,box,cyl,ball,art,paint,fill,label,caption,line,mesh,parts,c:tints,rooms,ways,posts}).fingerpost(garden,2.55,.22,1.25,[9],[13])
 const {atlas,letters}=furnish({group,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,zones,walls:zone=>wallsOf(zones.indexOf(zone)),c:tints})
 targets.atlas=[atlas,0,0,0,.15,.08,2.9];targets.letters=[letters,0,0,0,-1.42,.1,2.4]
 for(const [o,id,y] of [[atlas,'atlas',.85],[letters,'letters',.95]])points.push(mark(o,id,0,y,0))
 const worldGroup=group()
 for(let obj of [...scene.children])if(obj!==board&&obj!==worldGroup&&!obj.isLight)worldGroup.add(obj)
 batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,...passages,...hung.flat(),floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot,cornerPot],[sidePot,cornerPot,...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,...[left,right,south,east].map(w=>w.children[0])])
+// Every inside door carries a picture of what is behind it, or a padlock while it is shut.
+const doorArt={
+ 0:'M24 43V25M24 32L16 23M24 29L32 21M15 33Q1 27 10 16Q9 8 21 9Q31 2 37 15Q49 32 30 33',
+ 1:'M6 41V33H16V25H26V17H36V9H43V41Z',2:'M11 21V12Q24 4 37 12V21M13 29V23A5 5 0 0 0 3 23V35H45V23A5 5 0 0 0 35 23V29ZM10 36V41M38 36V41',
+ 3:'M6 20H42L39 38H9ZM3 20H45M9 15Q24 8 39 15M21 10h6M15 4V7M33 4V7',4:'M24 13Q15 6 5 10V38Q15 34 24 41Q33 34 43 38V10Q33 6 24 13V41',
+ 5:'M5 10V40M43 21V40M5 32H43M5 21H43M11 20V14H22V21',6:'M3 26L24 7L45 26M10 21V41H38V21M24 21a5 5 0 1 0 .01 0',
+ 7:'M30 6a10 10 0 0 0-9 14L6 35l7 7L28 27a10 10 0 0 0 14-9l-7 3-6-6Z',8:'M24 5v4M14 30q0-17 10-17t10 17l4 6H10ZM20 40a4 4 0 0 0 8 0',
+ 10:'M9 28V10Q24 3 39 10V30Q39 36 33 36H15Q9 36 9 28ZM11 21H37M24 9V21M16 29h1M31 29h1M16 36L10 42M32 36L38 42',
+ 15:'M24 13V42M24 13a4.5 4.5 0 1 0-.01 0M14 21H34M6 28Q9 42 24 42Q39 42 42 28',lock:'M12 22H36V42H12ZM17 22V15a7 7 0 0 1 14 0V22M24 29v6'
+},doorPaint={}
+const emblems=[[door,1.75,.345],...passages.map(p=>[p,2,.27])].map(([p,y,z])=>mesh(p,new T.CircleGeometry(.335,48),navy,0,y,z))
+function markDoors(){
+ emblems.forEach((m,n)=>{
+  const to=exits[state.room][n],key=locked(to)?'lock':to;m.visible=!!doorArt[key];if(!m.visible)return
+  m.material=doorPaint[key]??=new T.MeshBasicMaterial({map:paint(c=>{fill(c,'#193b46');c.translate(17,16);c.scale(1.38,1.38);c.strokeStyle='#ffdf92';c.lineWidth=3.4;c.lineCap=c.lineJoin='round';c.stroke(new Path2D(doorArt[key]))})})
+ })
+ // An arm goes up on a signpost once there is a way to go there.
+ for(const way of ways)way.arm.visible=offered(way)
+ for(const post of posts)post.visible=post.children.some(a=>a.visible&&a.name)
+}
 // All moving parts live in the same coordinates as the furniture.
 // The enamel keys confirm a press. Separate counters retain the sequence.
 const faces=Array.from({length:6},(_,i)=>{
@@ -1547,7 +1589,6 @@ function paintParts(ease,now){
  if(down)dirty=true
  for(const [k,g] of Object.entries(sockets)){
   g.visible=!fitted[k]
-  g.scale.setScalar(selected===k?1.2:1)
  }
  if(!state.room)catches.forEach((m,i)=>{
   const lit=view==='mail'&&down&&pressed===i
@@ -1790,7 +1831,7 @@ function prologueEnd(){
 // Where the train stands behind the garden, or null when it is somewhere else.
 let trainHere=D.name||D.dial&&!D.ticket?5.4:null,lightWave=null
 const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
-const tools={T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriageCar,cliff,c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
+const tools={rooms,ways,posts,T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriageCar,cliff,c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
 Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
 // A chapter's scenery is built the first time someone walks into it.
 const built=[],here=()=>built[info()?.module]
@@ -1805,7 +1846,7 @@ function raise(n){
  for(const gate of m.gates)doorway(gate)
 }
 function doorway(gate){pin(gate.parent,gate.point,0,null);labels.at(-1).gate=gate}
-doorway({parent:garden,point:[-3.2,3.6,-3.6],from:0,to:9});doorway({parent:garden,point:[3.3,3.2,-3.6],from:0,to:13});doorway({parent:hatch,point:[0,.56,.1],from:8,to:17})
+doorway({parent:garden,point:[2.55,3.3,1.25],from:0,to:9});doorway({parent:garden,point:[2.55,2.5,1.25],from:0,to:13});doorway({parent:hatch,point:[0,.56,.1],from:8,to:17})
 function paintJourney(ease,now){
  here()?.paint(ease,now,{room:state.room,D,view,focus:focus?.id,pieces,pick,az,again:()=>{dirty=true},
   beep:([a,b])=>tone(640,(b-a)*.28,0,.03),
@@ -1865,7 +1906,43 @@ if(window.__BW_TEST__)window.bellweather={
  idle:()=>!dirty&&!travelling&&!arrival&&!show,
  where:()=>({room:state.room,view,focus:focus?.id||'',cursor:cursorKey}),
  save:()=>JSON.parse(JSON.stringify(state)),
- locate:screenPoint
+ locate:screenPoint,
+ // The same for something known by its name, and what a tap at a point would mean.
+ find:name=>{
+  const plain=name.replace(/, (locked|done)$/,''),keys=new Set(pickable.map(keyOf))
+  for(const k of keys)if(acts(k)&&(targetNames[real(k)]===plain||rooms[leads(k)]===plain)){const p=screenPoint(k);if(p)return p}
+  return null
+ },
+ means:pointed,
+ knows:name=>Object.values(targetNames).includes(name.replace(/, (locked|done)$/,''))||rooms.includes(name.replace(/, locked$/,'')),
+ // Where each room leads once the given puzzles are solved: by what stands in it, and by its labels.
+ roads:done=>{
+  for(const k of Object.keys(D))delete D[k]
+  Object.assign(D,done);state.seen=Object.fromEntries(rooms.map((_,i)=>[i,true]))
+  const shell=[left,right,south,east,...hung.flat()],there=o=>!o||shell.includes(o)||o.visible&&there(o.parent)
+  return rooms.map((_,i)=>{
+   if(locked(i))return null
+   go(i);gate.visible=i===1
+   const stands=new Set,says=new Set(labels.filter(l=>l.gate?.from===i&&offered(l.gate)).map(l=>l.gate.to))
+   for(const root of [zones[i],left,right,south,east,...hung[i]||[]])root.traverse(o=>{
+    if(!o.name||!there(o))return
+    const to=o.name==='clock'?(i===7?D.final?8:undefined:D.film?7:undefined):leads(o.name)
+    if(to!==undefined&&!locked(to))stands.add(to)
+   })
+   return {stands:[...stands],says:[...says].filter(n=>!locked(n))}
+  })
+ },
+ // Everything a tap could land on right now, with a point that reaches it.
+ reach:()=>{
+  const found=new Map,p=new V
+  for(const m of pickable){
+   if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
+   m.geometry.boundingBox.getCenter(p).applyMatrix4(m.matrixWorld).project(cam)
+   const x=(1+p.x)*w/2,y=(1-p.y)*h/2;if(x<1||y<1||x>w-1||y>h-1||document.elementFromPoint(x,y)!==canvas)continue
+   const key=identify(x,y);if(key&&!found.has(key))found.set(key,{key,x,y,is:real(key),acts:acts(key),leads:leads(key),own:!!(view||focus)&&own(key)})
+  }
+  return [...found.values()]
+ }
 }
 if(state.started||D.mail)arrival=false
 else if(reduce)intro()

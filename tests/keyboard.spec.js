@@ -43,7 +43,7 @@ test('arrow keys inside a puzzle no longer leave it',async({page,baseURL},info)=
   const g=driver(page,info)
   await seed(page,{room:1,done:{mail:true,enter:true},notes:{chair:['','']},items:['Reel']})
   await page.goto(baseURL);await g.idle()
-  await g.press('Family album');await g.click(page.locator('#action'));await g.idle()
+  await g.open('Family album')
   for(const k of ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'])await page.keyboard.press(k)
   await g.idle()
   expect((await g.where()).view).toBe('photos')

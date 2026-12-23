@@ -130,7 +130,6 @@ footer{position:fixed;left:50%;bottom:var(--foot);translate:-50% 0;display:flex;
 #inventory,.slot{position:relative;width:44px;height:44px;box-shadow:none;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
 .slot{background:var(--paper-2);color:var(--ink)}
 .slot:empty{display:none}
-.slot[aria-pressed=true]{background:var(--brass);color:#fff}
 .slot .tool{width:28px;height:28px}
 .working .turn{visibility:hidden}
 
@@ -175,7 +174,8 @@ body:has(#action:not([hidden])) #message{bottom:calc(var(--foot) + 132px)}
 .destination svg{width:14px;height:14px;margin-left:-3px;stroke-width:2}
 .destination[data-important=true]{background:var(--ink);color:var(--paper)}
 
-/* Objects wear a small dot until the player asks for labels or for help. */
+/* Nothing is pointed out until the player asks: with the marks switched on, with the
+   keyboard, or with a hint. Until then they find things by trying them. */
 .spot{width:34px;height:34px;padding:0;color:var(--ink);background:var(--paper)}
 .spot svg{width:22px;height:22px;stroke-width:2.6}
 .spot:before{content:"";position:absolute;inset:-6px}
@@ -184,10 +184,8 @@ body:has(#action:not([hidden])) #message{bottom:calc(var(--foot) + 132px)}
 .spot[data-important=true]{background:var(--brass);color:#fff;animation:beckon 2.4s ease-in-out infinite}
 @media(hover:hover){.spot:hover{background:#fff;color:var(--ink)}}
 @keyframes beckon{50%{box-shadow:0 0 0 7px rgba(181,119,47,.18),var(--shadow)}}
-body:not(.marks) .spot:not([data-important=true],:hover,:focus-visible){background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-body:not(.marks) .spot:not([data-important=true],:hover,:focus-visible) svg{opacity:0}
-body:not(.marks) .spot:not([data-important=true],:hover,:focus-visible):after{left:50%;top:50%;bottom:auto;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;transform:none;background:var(--paper);border:3px solid var(--ink);box-shadow:0 1px 5px rgba(31,43,51,.35)}
-body:not(.marks) .spot[data-done=yes]:not(:hover,:focus-visible):after{opacity:.45}
+body:not(.marks) :is(.spot,.destination):not([data-important=true],:focus-visible){opacity:0;pointer-events:none}
+#ripple{position:fixed;left:-22px;top:-22px;z-index:3;width:44px;height:44px;border:2.5px solid var(--paper);border-radius:50%;opacity:0;pointer-events:none}
 .stuck #hint{background:var(--brass);color:#fff;animation:beckon 2s ease-in-out infinite}
 .cinema :is(nav,header,footer,#destinations,#message,.bar,#lidToggle,#action,#tracker,#zoomBar){display:none!important}
 #destinations[inert]{opacity:0;pointer-events:none}

@@ -1,6 +1,9 @@
 // Keep the individual scene nodes for picking. Render their static surfaces in a
 // single indexed mesh per moving or independently visible assembly.
-export function batch(T,roots,skip){
+// Anything marked `userData.own` can be shown and hidden alone, so it gets its own mesh.
+export function batch(T,assemblies,skip){
+ const roots=[...assemblies]
+ for(const root of roots)root.traverse(o=>{if(o.userData.own&&!roots.includes(o))roots.push(o)})
  const material=new T.MeshLambertMaterial({vertexColors:true,flatShading:true})
  const boundaries=new Set([...roots,...skip])
  for(const root of roots){

@@ -5,8 +5,8 @@ const upTo=(...more)=>Object.fromEntries([...chapterOne,'register','dial',...mor
 
 test('Chapters II and III, from the station to the last page',async({page,baseURL},info)=>{
   const g=driver(page,info),title=page.locator('dialog h2')
-  const read=async(name,close='Close')=>{await g.press(name);await g.click(page.locator('#action'));await expect(page.locator('dialog')).toBeVisible();await g.press(close);await g.press('Room')}
-  const start=async name=>{await g.press(name);await g.click(page.locator('#action'));await g.idle();expect((await g.where()).view).not.toBe('')}
+  const read=async(name,close='Close')=>{await g.open(name);await expect(page.locator('dialog')).toBeVisible();await g.press(close);await g.press('Back')}
+  const start=async name=>{await g.open(name);expect((await g.where()).view).not.toBe('')}
   const solved=async(n,text)=>{await expect(page.locator('#message.reward')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n.replace('/',' of ')));await g.idle()}
   const walk=async room=>{await g.press(room);await expect(page.locator('h1')).toHaveText(room)}
 
@@ -62,7 +62,7 @@ test('guidance waits until it is asked for',async({page,baseURL},info)=>{
   await expect(page.locator('#tracker')).toContainText('Check the stove')
   await expect(g.button('Stove')).toHaveAttribute('data-important','true')
   // Once that step is done the game goes quiet again.
-  await g.press('Stove');await g.click(page.locator('#action'));await g.press('Close');await g.press('Room')
+  await g.open('Stove');await g.press('Close');await g.press('Back')
   await expect(page.locator('#destinations [data-important=true]')).toHaveCount(0)
 })
 
@@ -70,9 +70,9 @@ test('story pages are kept in the journal',async({page,baseURL},info)=>{
   const g=driver(page,info)
   await seed(page,{room:4,done:{mail:true,enter:true}})
   await page.goto(baseURL);await g.idle()
-  await g.press('Bookshelf');await g.click(page.locator('#action'))
+  await g.open('Bookshelf')
   await expect(page.locator('dialog')).toContainText('Story page 1 of 8')
-  await g.press('Close');await g.press('Room')
+  await g.press('Close');await g.press('Back')
   await page.reload();await g.idle()
   await g.press('Journal');await g.press('Story pages 1 of 8')
   await expect(page.locator('dialog')).toContainText('Maintenance log')
@@ -82,7 +82,7 @@ test('a wrong pull shuts the desk drawers',async({page,baseURL},info)=>{
   const g=driver(page,info)
   await seed(page,{room:4,done:{mail:true,enter:true,photos:true,pipes:true,music:true,train:true,light:true}})
   await page.goto(baseURL);await g.idle()
-  await g.press('Desk');await g.click(page.locator('#action'));await g.idle()
+  await g.open('Desk')
   await g.tiles(...S.drawers.slice().reverse())
   await expect(g.status()).toContainText('slide shut')
   await expect.poll(async()=>(await g.save()).pieces.drawers.length).toBe(0)
@@ -96,7 +96,7 @@ test('full motion: the town wakes, the train passes, and a tap skips',async({pag
   await page.emulateMedia({reducedMotion:'no-preference'})
   await seed(page,{room:7,done:before,dusk:true})
   await page.goto(baseURL);await g.idle()
-  await g.press('Model town');await g.click(page.locator('#action'));await g.idle()
+  await g.open('Model town')
   await g.tiles(...S.dawn.slice(0,-1))
   const p=await page.evaluate(k=>window.bellweather.locate(k),'tile'+S.dawn.at(-1));await g.at(p.x,p.y)
   await expect(page.locator('body')).toHaveClass(/cinema/)
