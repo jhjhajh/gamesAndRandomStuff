@@ -1,3 +1,4 @@
+import {readSave} from './saves.js'
 import {batch} from './batch.js'
 import * as T from './three.js'
 import {software} from './software.js'
@@ -366,9 +367,7 @@ canvas.onpointermove=e=>{
  if(!hover.hidden){hover.textContent=name;hover.style.left=Math.min(w-130,e.clientX+10)+'px';hover.style.top=Math.max(0,e.clientY-40)+'px'}
  }
 }
-// A damaged or foreign save starts a fresh chapter rather than a blank page.
-let state=(()=>{try{const s=JSON.parse(storage.getItem('bellweather-1')||'null');if(s&&typeof s==='object'&&s.done&&typeof s.done==='object')return s}catch{}return null})()||{room:0,done:{},notes:{},pieces:{},items:[]}
-state.notes??={};state.pieces??={};state.items=Array.isArray(state.items)?state.items:[]
+let state=readSave(storage.getItem('bellweather-1'))
 // A save can only place you in a room you could have reached: indoors needs the
 // front door, the workshop the film, the tower the finale.
 {const r=state.room,d=state.done;if(!(Number.isInteger(r)&&r>=0&&r<=12)||r>0&&!d.enter||r===7&&!d.film||r===8&&!d.final||r===9&&!d.dial||r===10&&!d.ticket||r===11&&!d.lamp||r===12&&!d.levers)state.room=0}
@@ -483,7 +482,7 @@ if(!state.v8){
  for(const id of Object.keys(state.pieces))if(!D[id])delete state.pieces[id]
  state.v8=true
 }
-state.valves??=D.pipes?[2,3]:[0,0]
+state.valves??=D.pipes?pressure.slice():[0,0]
 state.flipped??=!!D.film
 state.dusk??=false
 // Carry completed milestones forward. Rebuild their physical evidence for the new route.
@@ -846,6 +845,9 @@ $('#hint').onclick=()=>{
 const slots=Array.from({length:4},()=>{let b=document.createElement('button');b.className='slot';$('#bag').append(b);return b})
 const pieces=state.pieces
 const fitted=state.fitted??={}
+// Notes are drawn as HTML, so a save may only bring back the game's own. The same goes for tools.
+for(const id of Object.keys(N))if(!Object.hasOwn(clues,id)&&!(Object.hasOwn(games,id)&&D[id]))delete N[id]
+state.items=[...new Set(state.items)].filter(k=>Object.keys(kit).includes(k))
 if(D.final)pieces.final=dawnWindows.slice()
 const fresh=id=>freshPieces(id,state.dusk)
 let pick=-1,pressed=-1,pressTime=-Infinity,pressView=''
