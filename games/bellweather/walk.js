@@ -127,10 +127,10 @@ export function traveller({group,cyl,ball,box,c:C}){
 // `az` is the side the camera stands on, as everywhere in the game: at 0 it looks towards -z.
 export function stroll(k){
  const {T,reduce,sound}=k,V=T.Vector3,{pip,move}=traveller(k),keys=new Set,stick=[0,0],head=new V,back=new V
- const me={pip,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,run:false,fast:4.6,glance:null}
- let speed=0,path=[],then=null,stuck=0,steps=0,near=me.far,looked=-1e9
+ const me={figure:pip,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null}
+ let speed=0,path=[],then=null,stuck=0,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0
  // Put Pip somewhere at once. `y` is about how high the ground is there.
- me.put=(floor,x,z,yaw=me.yaw,y=floor.base(x,z)+.4)=>{
+ me.put=(floor,x,z,yaw=me.yaw,y=max(-1,floor.base(x,z))+.4)=>{
   const [X,Z,h]=floor.nearest(x,z,y);Object.assign(me,{floor,yaw,foot:h});me.at.set(X,h,Z);speed=0;path=[];then=null;near=me.far;pip.position.copy(me.at);pip.rotation.y=yaw
  }
  // Walk to within `close` of a point, then do something. False when there is no way there.
@@ -144,7 +144,11 @@ export function stroll(k){
  me.halt=()=>{path=[];then=null;stick[0]=stick[1]=0;keys.clear()}
  me.busy=()=>path.length>0||keys.size>0||hypot(...stick)>.12||speed>.05
  me.look=(x,y,now)=>{me.az-=x;me.pitch=max(-.12,min(1.15,me.pitch+y));looked=now}
- me.behind=()=>{me.az=me.yaw+pi;looked=-1e9}
+ // The camera goes behind Pip, or round to the front of somebody who has just come out of a door.
+ me.behind=(turn=pi)=>{me.az=me.yaw+turn;looked=-1e9;sweep=0;me.tight=0}
+ // Bring the camera round by an angle.
+ me.swing=a=>{if(reduce)me.az+=a;else sweep+=a}
+ me.face=(x,z)=>{turned=Math.atan2(x-me.at.x,z-me.at.z);if(reduce){me.yaw=turned;turned=null}}
  // One moment of walking. `held` keeps the feet still while something is being looked at. Returns whether anything moved.
  me.step=(dt,now,az,held,follow)=>{
   const {at,floor}=me;let x=0,y=0,dx=0,dz=0,want=0,left=9
@@ -158,7 +162,8 @@ export function stroll(k){
   }
   speed+=(want-speed)*min(1,dt*(want>speed?9:14));if(speed<.03&&!want)speed=0
   let way=min(speed*dt,path.length?left:9),gone=0
-  if(want>.05)me.yaw+=wrap(Math.atan2(dx,dz)-me.yaw)*min(1,dt*12)
+  if(want>.05){turned=null;me.yaw+=wrap(Math.atan2(dx,dz)-me.yaw)*min(1,dt*12)}
+  else if(turned!==null){const by=wrap(turned-me.yaw);me.yaw+=by*min(1,dt*11);if(abs(by)<.02)turned=null}
   for(const n=ceil(way/.11),part=way/n;gone<n&&want;gone++){
    // Where the way is blocked, the feet find the nearest direction that is free.
    const a=[0,.35,-.35,.7,-.7,1.05,-1.05,1.35,-1.35].find(a=>{const c=cos(a),s=sin(a),X=at.x+(dx*c+dz*s)*part*c,Z=at.z+(dz*c-dx*s)*part*c,h=floor.stand(X,Z,me.foot);if(h===null)return false;at.x=X;at.z=Z;me.foot=h;return true})
@@ -169,13 +174,16 @@ export function stroll(k){
   pip.position.copy(at);pip.rotation.y=me.yaw
   const g=me.glance,turn=g?max(-1.1,min(1.1,wrap(Math.atan2(g.x-at.x,g.z-at.z)-me.yaw))):0,{step}=move(dt,now,speed,abs(turn)<1.1?turn:0,reduce)
   if(step!==steps){steps=step;if(speed>1)sound?.(step,at)}
-  let still=!speed&&abs(drop)<.004
+  let still=!speed&&abs(drop)<.004&&turned===null;me.pace=speed
   if(follow){
+   if(sweep){const by=abs(sweep)<.004?sweep:sweep*min(1,dt*9);me.az+=by;sweep-=by;looked=now;still=false}
    // The camera swings round behind by itself, but never while somebody is using it to look around.
    if(speed>.4&&now-looked>800){me.az+=sin(wrap(me.yaw+pi-me.az))*dt*min(1.5,speed*.32);me.pitch+=(.27-me.pitch)*min(1,dt*.7)}
    head.set(at.x,at.y+1.25,at.z);back.set(sin(me.az)*cos(me.pitch),sin(me.pitch),cos(me.az)*cos(me.pitch))
-   const free=floor.sight(head,back,me.far),gap=free-near;near+=gap*min(1,reduce?1:dt*(gap<0?16:2.4));if(abs(gap)>.02)still=false
-   me.near=near;me.head=head
+   // A wall in the way brings the camera closer, but never so close that Pip fills the picture. The rest of the wall is seen through.
+   const seen=floor.sight(head,back,me.far),least=min(3.7,me.far),free=max(least,seen),gap=free-near,tight=(seen<least?1:0)-me.tight;me.tight+=abs(tight)<.01?tight:tight*min(1,reduce?1:dt*7);if(tight)still=false
+   near+=gap*min(1,reduce?1:dt*(gap<0?16:2.4));if(abs(gap)>.02)still=false
+   me.near=near
   }
   return !still
  }

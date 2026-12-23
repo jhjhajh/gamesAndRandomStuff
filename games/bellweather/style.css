@@ -103,10 +103,6 @@ header{position:fixed;top:var(--edge);left:var(--side);max-width:min(380px,calc(
 h1{font-size:clamp(24px,2.4vw,34px);line-height:1.1;color:var(--ink);text-shadow:0 1px 0 rgba(255,255,255,.5)}
 body:is(.dusk,.storm,.evening,.night) header h1,body:is(.dusk,.storm,.evening,.night) #brand{color:#fff7ea;text-shadow:0 1px 8px rgba(30,30,60,.4)}
 
-/* When the train stands behind the garden, a little haze keeps the far rails off the title. */
-.line header::before{content:"";position:absolute;z-index:-1;inset:-100px -70px -34px -120px;background:radial-gradient(closest-side,#475271 45%,transparent)}
-.line.morning header::before{background:radial-gradient(closest-side,#acd4e6 45%,transparent)}
-
 #tracker{
  pointer-events:auto;margin-top:12px;display:flex;align-items:center;gap:12px;
  padding:9px 16px 9px 12px;border-radius:var(--r);text-align:left;max-width:100%;
@@ -149,7 +145,7 @@ footer{position:fixed;left:50%;bottom:var(--foot);translate:-50% 0;display:flex;
 /* A thing on its way into the bag, or being carried out of it. */
 #gift{position:fixed;left:-38px;top:-38px;z-index:5;width:76px;height:76px;display:grid;place-items:center;border-radius:50%;background:var(--paper);box-shadow:0 0 0 5px rgba(255,212,119,.55),var(--shadow);pointer-events:none}
 #gift .tool{width:46px;height:46px;stroke-width:2}
-.focused .turn{display:none}
+.focused .turn,.wild .turn{display:none}
 
 /* The paper beside whatever is being looked at. The scene stays live around it. */
 #note{
@@ -212,6 +208,8 @@ footer{position:fixed;left:50%;bottom:var(--foot);translate:-50% 0;display:flex;
 .destination,.spot{position:fixed;left:0;top:0;transition:none}
 .destination{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 13px;font-size:13px;font-weight:600;white-space:nowrap;border-radius:999px}
 .destination:after{content:"";position:absolute;left:50%;bottom:-4px;width:8px;height:8px;margin-left:-4px;background:inherit;transform:rotate(45deg);border-radius:1px}
+.destination[data-side=left]:after{left:-4px;bottom:11px;margin:0}
+.destination[data-side=right]:after{left:auto;right:-4px;bottom:11px}
 .destination:before{content:"";position:absolute;inset:-7px -2px}
 .destination svg{width:14px;height:14px;margin-left:-3px;stroke-width:2}
 .destination[data-important=true]{background:var(--brass-ink);color:#fff;animation:beckon 2.4s ease-in-out infinite}
@@ -230,11 +228,14 @@ footer{position:fixed;left:50%;bottom:var(--foot);translate:-50% 0;display:flex;
 body:not(.marks) :is(.spot,.destination):not([data-important=true],:focus-visible){opacity:0;pointer-events:none}
 #ripple{position:fixed;left:-22px;top:-22px;z-index:3;width:44px;height:44px;border:2.5px solid var(--paper);border-radius:50%;opacity:0;pointer-events:none}
 .stuck #hint{background:var(--brass);color:#fff;animation:beckon 2s ease-in-out infinite}
-.cinema :is(nav,header,footer,#destinations,#message,.bar,#note,#tracker){display:none!important}
+.cinema :is(nav,header,footer,#destinations,#message,.bar,#note,#tracker,#use){display:none!important}
 #destinations[inert]{opacity:0;pointer-events:none}
 .working #destinations{display:none}
 #world[aria-busy=true]{cursor:progress}
 
+ /* The thing Pip can reach, with the key that uses it. */
+#use{position:fixed;left:0;top:0;z-index:1;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px 0 6px;font-size:14px;font-weight:600;white-space:nowrap;background:var(--paper)}
+#use kbd{display:grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:7px;background:var(--ink);color:var(--paper);font:600 13px/1 var(--sans)}
 #cursor{position:fixed;left:-28px;top:-28px;z-index:3;width:56px;height:56px;border-radius:50%;border:4px solid #f2b65a;background:rgba(242,182,90,.18);box-shadow:0 0 0 2px #1f2b33,0 0 0 5px rgba(255,255,255,.9);pointer-events:none;transition:transform .12s ease-out}
 #hover{position:fixed;z-index:4;pointer-events:none;padding:5px 10px;border-radius:8px;background:var(--ink);color:var(--paper);font-size:13px;font-weight:600;white-space:nowrap}
 
@@ -247,7 +248,7 @@ body:not(.marks) :is(.spot,.destination):not([data-important=true],:focus-visibl
 #skip{width:100%;height:48px;padding:0 28px;border-radius:10px;font-weight:600;background:var(--ink);color:var(--paper);box-shadow:none}
 @media(hover:hover){#skip:hover{background:#2c3c46}}
 @media(min-aspect-ratio:11/10){.arriving #arrival{inset:50% auto auto max(5vw,var(--side));width:29vw;max-width:400px;translate:0 -50%;text-align:left}}
-.arriving :is(nav,header,footer,#destinations,#message,.bar,#note){display:none!important}
+.arriving :is(nav,header,footer,#destinations,#message,.bar,#note,#use){display:none!important}
 
 /* ── Panels: a sheet of paper ─────────────────────────── */
 dialog{

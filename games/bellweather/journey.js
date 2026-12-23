@@ -8,13 +8,13 @@ export const STATION=9,CARRIAGE=10,BOX=11,BRIDGE=12
 export const ids=['ticket','seats','lamp','levers','weights','rings','name']
 // See chapters.js for what each field means.
 export const rooms=[
- {name:'Station',part:'Chapter II',open:true,angle:.5,shown:'dial',needs:'dial',bed:['lowpass',420,.4,.026]},
+ {name:'Station',part:'Chapter II',open:true,angle:.5,shown:'dial',needs:'dial',locked:'No trains today. The timetable goes by the tower clock, and the tower clock has stopped.',bed:['lowpass',420,.4,.026]},
  {name:'Carriage',cosy:true,part:'Chapter II',open:true,angle:.42,needs:'ticket',locked:'The carriage door is locked. You need a punched ticket.',bed:['lowpass',170,.8,.050]},
- {name:'Signal box',part:'Chapter II',angle:.75,props:['floor','win'],wall:0x7a3f37,exits:[CARRIAGE],needs:'lamp',locked:'Nothing out there but dark, and a light that keeps blinking.',bed:['bandpass',380,.9,.024]},
+ {name:'Signal box',part:'Chapter II',angle:.75,props:['floor','win'],wall:0x7a3f37,exits:D=>[D.levers?BRIDGE:CARRIAGE],needs:'lamp',locked:'Nothing out there but dark, and a light that keeps blinking.',bed:['bandpass',380,.9,.024]},
  {name:'The bridge',part:'Chapter III',open:true,angle:.5,needs:'levers',bed:['lowpass',640,.5,.058]}
 ]
 // Where the signs lead. build() says where each of them stands, in the same order. Once the line is clear the train stands at the bridge.
-export const roads=[{from:STATION,to:CARRIAGE},{from:STATION,to:0},{from:CARRIAGE,to:STATION},{from:CARRIAGE,to:BOX,when:D=>!D.levers},{from:CARRIAGE,to:BRIDGE,when:D=>D.levers},{from:BRIDGE,to:BOX}]
+export const roads=[{from:STATION,to:CARRIAGE,train:true},{from:STATION,to:0},{from:CARRIAGE,to:STATION},{from:CARRIAGE,to:BOX,when:D=>!D.levers},{from:CARRIAGE,to:BRIDGE,when:D=>D.levers},{from:BRIDGE,to:BOX}]
 export const chapters=[
  {name:'Chapter II',title:'The Evening Local',list:['ticket','seats','lamp','levers']},{name:'Chapter III',title:'Tomorrow',list:['weights','rings','name']}
 ]
@@ -110,24 +110,19 @@ const BEAT=300
 
 // ── Scenery ────────────────────────────────────────────────────────
 export function build(k){
- const {T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,zones,car,cliff,c:C}=k
+ const {T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,zones,c:C}=k
  const pi=Math.PI,[station,carriage,cabin,bridge]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g}
  const {plate,board,written,person,friend,lampPost,fingerpost,letterFaces,wheels}=props(k),{can}=k
  // Things that move together when one of them is touched.
  const together=list=>{for(const g of list)g.userData.poke.mates=list;return list}
  const answers=(m,sound,words)=>{m.userData.poke={sound,turn:0,words};return m}
 
- // Station: a platform on its own small cliff, with the train waiting behind it.
- cliff(station)
+ // Station: a platform on its own small cliff, with the line behind it.
  box(station,0xd8c7a8,0,.17,.5,8.3,.3,5.2);box(station,0xefe0c2,0,.33,-1.98,8.3,.05,.22);box(station,C.gold,0,.335,-1.7,8.3,.04,.07)
  for(let i=0;i<9;i++)for(let j=0;j<5;j++)if((i+j)%2)box(station,0xcdbb99,i*.92-3.68,.325,j*.96-1.1,.9,.01,.94)
  box(station,0x6d6a72,0,.1,-3,8.4,.2,1.9)
  for(let i=-9;i<=9;i++)box(station,C.wood,i*.45,.22,-3,.2,.07,1.6)
  for(const z of [-.5,.5])box(station,C.navy,0,.3,-3+z,8.4,.08,.1)
- const waiting=group(station,0,.25,-3,0,'to'+CARRIAGE);car(waiting,.1,0)
- {const at=group(waiting,.56,.52,.8);box(at,C.navy,0,.78,-.03,1.04,1.64,.1);box(at,C.gold,0,1.62,.02,1.1,.07,.14);box(at,C.navy,0,-.12,.16,1.1,.1,.4)
-  const leaf=keep(group(at,-.44,0,.06));box(leaf,C.teal,.44,.76,0,.88,1.5,.05);box(leaf,C.light,.44,1.08,.03,.56,.6,.02);box(leaf,C.gold,.44,.76,.03,.6,.04,.03);ball(leaf,C.gold,.76,.62,.06,.045)
-  k.doors.push({leaf,to:CARRIAGE,turn:-1.3,depth:.9})}
  for(const x of [-3.5,3.5])lampPost(station,x,-1.1)
  const sign=can(group(station,-2.3,.32,-1.35),'wood',.02,D=>D.name?'Wren Lane. It is named after your grandfather.':'Wren Lane. It is named after somebody. Nobody has ever said who.');for(const x of [-.95,.95])box(sign,C.wood,x,.85,0,.1,1.7,.1)
  box(sign,C.gold,0,1.55,0,2.24,.56,.09);plate(sign,'WREN LANE',0,1.55,.05,2.14,.47)
@@ -251,13 +246,12 @@ export function build(k){
  // The bridge: a quay, a gap in the rails, and an engine with no name.
  for(let i=0;i<13;i++)box(bridge,[0x7a4a35,0x8a553c,0x6f4231][i%3],i*.65-3.9,.02,1.72,.63,.2,4.9)
  box(bridge,C.navy,0,-.2,1.72,8.46,.26,4.96)
- for(const x of [-3.9,-2,0,2,3.9])for(const z of [-.5,4])cyl(bridge,C.dark,x,-1,z,.14,1.9,.14,8)
- box(bridge,0x565b6b,-1.5,-.12,-2.1,5.5,.5,2.4);box(bridge,0x565b6b,4.05,-.12,-2.1,.9,.5,2.4)
- const water=[];for(let i=0;i<7;i++)water.push(keep(can(box(bridge,[0x27466a,0x2f5578,0x3a688a][i%3],(i-3)*1.5,-1.55+.05*(i%2),.4,1.52,.18,9.6),'splash',.06,'Cold. It goes down further than it looks.')))
- together(water)
- const track=(p,x,w)=>{for(const z of [-.36,.36])box(p,C.steel,x,.2,z,w,.08,.08);for(let i=0;i<w/.42-.5;i++)box(p,C.dark,x-w/2+.2+i*.42,.14,0,.18,.06,1.1)}
+ for(const x of [-3.9,-2,0,2,3.9])for(const z of [-.5,4])cyl(bridge,C.dark,x,-2.9,z,.14,5.6,.16,8)
+ // Two piers of the old bridge, and the gap between them.
+ box(bridge,0xa8988c,-1.5,-2.9,-2.1,5.5,6.06,2.15);box(bridge,0xa8988c,4.05,-2.9,-2.1,.9,6.06,2.15);for(const x of [-1.5,4.05])for(const z of [-3.2,-1])box(bridge,0x8f8079,x,-.02,z,x<0?5.5:.9,.2,.16)
+ const track=(p,x,w)=>{for(const z of [-.5,.5])box(p,C.steel,x,.2,z,w,.08,.08);for(let i=0;i<w/.42-.5;i++)box(p,C.dark,x-w/2+.2+i*.42,.14,0,.18,.06,1.1)}
  const rails=group(bridge,0,0,-2.1);track(rails,-3.82,.86);track(rails,.76,.98);track(rails,4.05,.9)
- cyl(bridge,0x565b6b,-1.55,-.12,-2.1,1.86,.5,1.86,40)
+ cyl(bridge,0x988880,-1.55,-2.9,-2.1,1.86,6.06,1.86,40)
  const turner=keep(group(bridge,-1.55,0,-2.1));cyl(turner,C.navy,0,.13,0,1.8,.05,1.8,40);cyl(turner,C.gold,0,.115,0,1.86,.04,1.86,40);track(turner,0,3.5)
  const draw=keep(can(group(bridge,3.6,.12,-2.1),'wood',.03,D=>D.weights?'The bridge is down, and it means to stay down.':'The bridge is up. It will not come down for a guess.'));box(draw,C.wood,-1.18,-.06,0,2.36,.16,1.5);const deck=group(draw,0,-.1,0);track(deck,-1.18,2.36)
  const engine=keep(can(group(bridge,-1.55,.24,-2.1),'horn',.01,D=>D.name?'She answers to Wren now.':'A good engine. All she needs is a name.'))
@@ -293,6 +287,11 @@ export function build(k){
  const chalk=group(bridge,3.65,.12,.45,-.4,'tally');for(const j of [-1,1])rod(chalk,C.wood,[j*.36,0,0],[j*.3,1.3,0],.03);box(chalk,C.wood,0,.85,.03,.86,.94,.05);art(chalk,0,.85,.06,.76,.84,c=>{fill(c,'#26343a');label(c,'SPAN '+span,50,24,15,'#eef0e6');for(let j=0;j<4;j++)line(c,'#c9d0c8',2,24+j*12,46,24+j*12,76);line(c,'#c9d0c8',2,16,70,68,50)})
  const belt=group(bridge,-3.9,1,3.6,.7,'buoy');box(belt,C.wood,0,-.3,-.08,.1,1.3,.08);const life=mesh(belt,new T.TorusGeometry(.32,.1,10,24),C.cream,0,.1,.05);life.name='';for(let i=0;i<4;i++)box(belt,C.red,.32*Math.cos(i*pi/2),.1+.32*Math.sin(i*pi/2),.05,.2,.2,.22)
  lampPost(bridge,-3.95,-.35)
+ // Nobody goes over on foot either, until it has been looked at.
+ const closed=[4.35,-16.4].map(x=>{
+  const g=keep(can(group(bridge,x,.12,-.45,x>0?-pi/2:-pi/2),'wood',.02,'“Closed. The bridge will be inspected on Friday.”'))
+  for(const x of [-.58,.58])box(g,C.wood,x,.55,0,.1,1.1,.12);for(let i=0;i<5;i++)box(g,i%2?C.cream:C.red,(i-2)*.24,.86,.02,.24,.2,.07);plate(g,'CLOSED',0,.52,.04,.9,.3);return g
+ })
 
  k.batch(T,[station,far,near,carriage,repeater,cardFace,clip,cabin,...boxWalls,log,stove,bridge,scale,table,chalk,...moving.filter(g=>g.isGroup)],moving)
  // Larger, unseen shapes that catch taps.
@@ -318,7 +317,7 @@ export function build(k){
  const gates=[[station,0,3.05,-3],[station,-3.25,3.1,2.55],[carriage,4.32,2.1,-.62],[carriage,-4.32,2.1,-.62],[carriage,-4.32,2.1,-.62],[bridge,-3.2,2.9,-.35]]
 
  // ── Machines in motion ────────────────────────────────────────────
- let watch=0,beepOn=false,down=-Infinity,cross=0,green=true,turned=null,turnAt=0
+ let watch=0,beepOn=false,down=-Infinity,green=true,turned=null,turnAt=0
  const slot=(tray,i,a)=>{const n=a.slice(0,i).filter(t=>t===tray).length;return tray?[(n%2?.29:-.29),(tray===1?.31:.05)+(n>>1)*.34]:[(i-2)*.74,0]}
  // What a finger can do besides tapping.
  const drags={
@@ -328,7 +327,8 @@ export function build(k){
  return {
   spots,targets,machines,gates,drags,looks:{driver:[driver,.5,.95,0,.34,.2,4.4]},
   start(id){if(id==='lamp'){watch=performance.now()+700;beepOn=false}},
-  setCross(v){cross=v},
+  // She leaves the turntable for good once she has her name.
+  engine,
   signal:{at:allClear,yaw:pi,tilt:.1,width:4.4,clear(v){green=v}},
   busy:(view,D)=>view==='lamp'&&!D.lamp,
   // Returns true when solved, false when not, or a message to refuse the move.
@@ -352,7 +352,6 @@ export function build(k){
   ambient(t,s){
    // The signal box is at the far left, so that is the way she goes, from whichever side you look.
   if(s.room===CARRIAGE&&s.D.seats&&!s.D.lamp){view.offset.x=(near.visible?t:-t)*.09%1;for(const g of running)g.rotation.z=t*1.6}
-   if(s.room===BRIDGE&&!s.D.name)water.forEach((m,i)=>m.position.y=-1.55+.1*Math.sin(t*1.7+i*1.3))
   },
   paint(ease,now,s){
    const {room,D,view:open,focus,pieces,pick,az}=s,P=id=>D[id]?solved[id]:pieces[id]||freshPieces(id)
@@ -385,8 +384,9 @@ export function build(k){
     // She swings round slowly once the rings are set, and the plate under her with her.
     if(!!D.rings!==turned){turnAt=turned===null||s.still?-1e9:now+1100;turned=!!D.rings}
     const t=Math.min(1,Math.max(0,(now-turnAt)/2600));if(t<1)s.again()
-    engine.rotation.y=turner.rotation.y=turned?pi*(1-t*t*(3-2*t)):pi
-    engine.position.x=-1.55+cross*9;driver.visible=focus!=='name'&&focus!=='weights'&&cross===0&&!D.name
+    turner.rotation.y=turned?pi*(1-t*t*(3-2*t)):pi;if(engine.parent===bridge)engine.rotation.y=turner.rotation.y
+    for(const g of closed)g.visible=!D.name
+    driver.visible=focus!=='name'&&focus!=='weights'&&!D.name&&!s.show
     scale.visible=focus!=='rings'&&focus!=='name';table.visible=focus!=='name';chalk.visible=focus!=='weights'
    }
   }

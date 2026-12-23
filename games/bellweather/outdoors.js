@@ -7,10 +7,10 @@ const {sin,cos,abs,max,hypot,floor,exp,PI:pi}=Math
 // Where each of them stands: x, height, z, and how far it reaches to every side.
 export const places={0:[-28,1.325,8,6.4],9:[-30,1.22,30,6.4],12:[24,2.76,-21.9,6.4],14:[-27,2.98,-32,6.4],15:[22,.15,-48,6.6],18:[0,1.55,2,9]}
 export const wild=i=>i in places
-// Where Pip stands on coming to one of them from far away, and which way Pip looks.
-const stops={0:[-28.4,12.4,pi],9:[-26.6,33.6,-2.5],12:[21.6,-19.4,2.4],14:[-27,-26.4,pi],15:[18.6,-54.4,.6],18:[1.2,9.4,pi]}
+// Where Pip stands on coming to one of them from far away, which way Pip looks, and about how high that is.
+const stops={0:[-28.4,12.4,pi,1.6],9:[-26.6,33.6,-2.5,1.4],12:[21.6,-19.4,2.4,2.9],14:[-27,-26.4,pi,3],15:[18.6,-54.4,.6,1.3],18:[1.2,9.4,pi,1.7]}
 // Nothing grows, and no sky light falls, where these stand: x, z, width, depth, how dark.
-const covered=[[-28.5,6.3,5.4,4.6,.95],[-28.5,10,1.7,3.6,.4],[-28.75,-33.95,3.6,3.2,.95],[-25.8,-33.75,3.4,3.2,.95],[-29,-31.2,2.2,2.6,.95]]
+const covered=[[-28.5,6.3,5.4,4.6,.95],[-28.5,10,1.7,3.6,.4],[-28.75,-33.95,3.6,3.2,.95],[-25.8,-33.75,3.4,3.2,.95],[-29,-31.2,2.2,2.6,.95],[-30,30.5,8.2,5,.7]]
 const NOWHERE=-99
 
 // ── Weather ────────────────────────────────────────────────────────
@@ -46,11 +46,12 @@ export function outdoors(k){
  for(const [x,z,w,d,a,round] of t.plots)feet.solid(round?ring(x,z,w):turned(x,z,w,d,a),NOWHERE,ground(x,z)+(max(w,d)<1.3?1.4:6))
  for(const [x,z,r] of t.trunks){const y=ground(x,z);feet.solid(ring(x,z,r),y-1,y+2.6,undefined,true)}
  for(const [a,b,y] of t.walls)feet.solid([a,b],y-.6,y+.9,undefined,true)
+ for(const [shape,y] of t.decks)feet.solid(shape,y-.4,y,undefined,true)
 
  // ── The weather, and how it changes ──
  const list=m=>[...m.way,...tone(m.sun[0]),m.sun[1],...tone(m.air[0]),...tone(m.air[1]),m.air[2],...m.sky.flatMap(tone),...tone(m.haze[0]),m.haze[1],...m.sea.flatMap(tone),...tone(m.cloud),m.lamps,m.stars]
  const indoors={way:sun.way.clone(),sun:[sun.color.getHex(),sun.intensity],air:[hemi.color.getHex(),hemi.groundColor.getHex(),hemi.intensity]}
- let have=null,want=list(moods['']),name='',since=0,seen=false
+ let have=null,want=list(moods['']),name='',since=0,seen=null
  function set(v){
   let i=0;const next=n=>v.slice(i,i+=n),ink=(c,[r,g,b])=>c.setRGB(r,g,b)
   sun.way.set(...next(3)).normalize();ink(sun.color,next(3));[sun.intensity]=next(1);ink(hemi.color,next(3));ink(hemi.groundColor,next(3));[hemi.intensity]=next(1)
@@ -62,8 +63,26 @@ export function outdoors(k){
 
  const me={
   floor:feet,land:l,town:t,wilds,ground,stops,DECK,common,
-  // Which of the open-air rooms this is, if any.
-  room(x,z,more=0){for(const i in places){const [a,,b,r]=places[i];if(abs(x-a)<r+more&&abs(z-b)<r+more)return +i}},
+  // Which of the open-air rooms this is, if any. The one Pip is in already reaches a little further, so nobody flickers between two.
+  room(x,z,now){for(const i of [now,...Object.keys(places)])if(i in places){const [a,,b,r]=places[i],s=r+(i===now?1:0);if(abs(x-a)<s&&abs(z-b)<s)return +i}},
+  // Where a line of sight meets the ground.
+  spot(from,way,far=90){
+   const p=from.clone();for(let i=.5;i<far;i+=.45){p.copy(from).addScaledVector(way,i);if(p.y<ground(p.x,p.z)){for(let s=.22;s>.01;s/=2)p.addScaledVector(way,p.y<ground(p.x,p.z)?-s:s);return p}}
+   return null
+  },
+  // Lanes are easier walking than grass.
+  pull:(x,z)=>l.free(x,z)?1:.7,
+  // How far one can see from a point before a house or a hill is in the way.
+  clear(from,way,far){
+   for(const [x,z,w,d,a,round] of t.plots){
+    // The line is measured along the walls of the house.
+    const c=cos(a),s=sin(a),u=from.x-x,v=from.z-z,p=u*c-v*s,q=u*s+v*c,m=way.x*c-way.z*s,n=way.x*s+way.z*c;let lo=0,hi=far
+    for(const [o,k,r] of [[p,m,w-.1],[q,n,(round?w:d)-.1]]){if(abs(k)<1e-6){if(abs(o)>r)hi=-1;continue}const i=(-r-o)/k,j=(r-o)/k;lo=max(lo,Math.min(i,j));hi=Math.min(hi,max(i,j))}
+    if(lo<hi&&from.y+way.y*lo<ground(x,z)+max(w,d)*1.1+1)far=Math.min(far,lo)
+   }
+   for(let i=1;i<far;i+=.7)if(from.y+way.y*i<ground(from.x+way.x*i,from.z+way.z*i)-.25)return i
+   return far
+  },
   far(i,x,z){const [a,,b]=places[i];return hypot(a-x,b-z)},
   // The two banks of the river. They meet at the bridge.
   north:(x,z)=>z<-16.5&&x<26.4,
@@ -77,15 +96,16 @@ export function outdoors(k){
    a.stale=true
   },
   // One frame out of doors. `at` is Pip, `eye` the camera. Returns whether the weather is still changing.
-  tick(t10,dt,at,eye,moved){
+  // `look` is what the camera looks at, which is where the light has to be right.
+  tick(t10,dt,at,eye,moved,look=at){
    const s=t10*.001;let still=true
    if(have.some((v,i)=>abs(v-want[i])>.0015)){
     const q=1-exp(-dt*1.7);have=have.map((v,i)=>v+(want[i]-v)*q);still=false;set(have);if((since+=dt)>.25){since=0;sun.shades[1].stale=true}
    }else if(have!==want){have=want;set(have);sun.shades[1].stale=sun.shades[0].stale=true}
-   if(moved||!still){sun.shades[0].at.copy(near.set(at.x-eye.x,0,at.z-eye.z).setLength(5).add(at));sun.shades[0].stale=true}
-   common.feet=[at.x,at.z,at.y,0];l.grow(eye);renderer.focus=at
+   if(moved||!still){sun.shades[0].at.copy(near.set(look.x-eye.x,0,look.z-eye.z).setLength(5).add(look));sun.shades[0].stale=true}
+   common.feet=[at.x,at.z,at.y,0];l.grow(eye);renderer.focus=look
    if(!k.reduce){t.clouds.rotation.y=s*.0016;t.boats.forEach((g,i)=>{g.position.y=tide+.03*sin(s*1.1+i*2);g.rotation.z=.03*sin(s*.8+i)})}
-   if(!lit||hypot(lit[0]-at.x,lit[1]-at.z)>2){lit=[at.x,at.z];t.lamps.map(([x,y,z])=>[hypot(x-at.x,z-at.z),x,y,z]).sort((a,b)=>a[0]-b[0]).slice(0,6).forEach(([,x,y,z],i)=>bulbs[i].position.set(x,y+2.75,z))}
+   if(!lit||hypot(lit[0]-look.x,lit[1]-look.z)>2){lit=[look.x,look.z];t.lamps.map(([x,y,z])=>[hypot(x-look.x,z-look.z),x,y,z]).sort((a,b)=>a[0]-b[0]).slice(0,6).forEach(([,x,y,z],i)=>bulbs[i].position.set(x,y+2.75,z))}
    for(const b of bulbs)b.intensity=common.lights[0]>.4?14*common.lights[0]:0
    return !still
   }

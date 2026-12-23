@@ -340,7 +340,7 @@ export function build(k){
  const stamps=sheet.map((v,i)=>{const [x,z]=place(i),g=keep(parts(drawer,'stamps',i,x,.1,z)),m=mesh(g,edge,C.cream,0,0,0);m.rotation.x=-pi/2;m.material=print(v,-1);m.castShadow=false;return {g,m,hop:-1e4}})
 
  // ── The mill ───────────────────────────────────────────────────────
- k.cliff(mill);box(mill,0x80af60,0,.12,0,8.35,.21,8.35)
+ 
  const G=.22,plaster=0xf6e6c4,brick=0xa9573d,stone=0xa39a90,soot=0x2f2622,clay=[0xa64037,0xc44d35,0xdf6442,0xe47e46],greens=[0x257053,0x4f9f51,0x9dca44]
  // Wilf's house, built onto the side of the tower. Its roof runs from left to right.
  const home=group(mill,-1.75,G,-1.95)

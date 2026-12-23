@@ -57,7 +57,9 @@ export function town(k,land){
   box(g,tiles[0],0,top+.12,0,w+.56,.14,.26)
   for(const s of [-1,1])for(const e of [-1,1]){const b=box(g,C.wood,s*(w/2+.16),top-L/2*sin(tilt)+.02,e*L/2*cos(tilt),.1,.2,L);b.rotation.x=e*tilt}
  }
- function house(x,z,turn,{w=4.6,d=3.8,n=1,wall=C.cream,tiles='red',trim=C.wood,door=C.teal,rise=d*.52,shut,porch,sign}={}){
+ // A door one can go through is hung by the game. The town only builds the frame round it.
+ const frame=(g,c,w,h,d)=>{for(const s of [-1,1])box(g,c,s*(w/2-.055),h/2,.03,.11,h,d);box(g,c,0,h-.055,.03,w,.11,d)}
+ function house(x,z,turn,{w=4.6,d=3.8,n=1,wall=C.cream,tiles='red',trim=C.wood,door=C.teal,rise=d*.52,shut,porch,sign,hung}={}){
   const y=ground(x,z),g=group(scene,x,y,z,turn),h=.3+n*2.3
   plots.push([x,z,w/2+.1,d/2+.1,turn]);taken.push([x,z,max(w,d)*.6+.6]);shade(x,z,abs(cos(turn))>.7?w+.8:d+.8,abs(cos(turn))>.7?d+.8:w+.8,.95)
   box(g,0x8d8791,0,.05,0,w+.16,.7,d+.16);box(g,wall,0,h/2+.1,0,w,h,d)
@@ -65,7 +67,8 @@ export function town(k,land){
   for(let i=1;i<=n;i++)box(g,trim,0,i*2.3+.3,0,w+.12,.13,d+.12)
   const face=(turn,out,list,o)=>windows(group(g,sin(turn)*out,0,cos(turn)*out,turn),list,trim,{shut,...o}),X=w>4?w*.3:w*.27
   const front=group(g,0,0,d/2),at=porch||w<4?0:-X
-  box(front,trim,at,1.28,.03,1.16,2.1,.12);box(front,door,at,1.24,.08,.94,1.96,.1);pane(front,at,1.75,.14,.5,.42,true);ball(front,C.gold,at+.32,1.15,.16,.055);box(front,0xa59fa6,at,.24,.32,1.5,.2,.7);box(front,0xb9b2ae,at,.12,.62,1.7,.2,.7)
+  if(hung)frame(front,trim,1.16,2.33,.12);else{box(front,trim,at,1.28,.03,1.16,2.1,.12);box(front,door,at,1.24,.08,.94,1.96,.1);pane(front,at,1.75,.14,.5,.42,true);ball(front,C.gold,at+.32,1.15,.16,.055)}
+  box(front,0xa59fa6,at,.24,.32,1.5,.2,.7);box(front,0xb9b2ae,at,.12,.62,1.7,.2,.7)
   if(porch){box(front,trim,at,2.5,.45,1.7,.12,1.1);for(const s of [-1,1])box(front,trim,at+s*.75,1.35,.88,.12,2.3,.12)}
   windows(front,[...(porch||w<4?(w<4?[]:[[-X,1.55],[X,1.55]]):[[X*.62,1.55,1.05]]),...Array.from({length:n-1},(_,i)=>[-X,0,X].filter(v=>v||w>4.4).map(v=>[v,(i+1)*2.3+1.55])).flat()],trim,{shut,sill:true})
   face(pi,d/2,Array.from({length:n},(_,i)=>[[-X,i*2.3+1.55],[X,i*2.3+1.55]]).flat())
@@ -114,11 +117,11 @@ export function town(k,land){
  const stand=(x,z,turn,w,d,y=ground(x,z),round)=>{const g=group(scene,x,y,z,turn),flat=abs(cos(turn))>.7;plots.push([x,z,w/2,d/2,turn,round]);taken.push([x,z,max(w,d)*.6]);shade(x,z,flat?w:d,flat?d:w,.95);return keep(g)}
  // The post office. Its umbrella has been up for seven years.
  const post=(()=>{
-  const {g,front,h}=house(24,2.6,0,{w:6.4,d:4.4,n:1,wall:0x2f7f7a,trim:C.cream,tiles:'red',door:C.red,rise:2.7,porch:true})
+  const {g,front,h}=house(24,2.6,0,{w:6.4,d:4.4,n:1,wall:0x2f7f7a,trim:C.cream,tiles:'red',door:C.red,rise:2.7,porch:true,hung:true})
   box(front,C.gold,0,2.86,.62,3.6,.62,.1);art(front,0,2.86,.68,3.5,.54,c=>{fill(c,'#193b46');caption(c,'POST OFFICE','#ffdf92')})
   const box2=group(g,2.3,.42,3.1);cyl(box2,C.red,0,.62,0,.3,1.24,.32,12);cyl(box2,C.red,0,1.3,0,.34,.12,.34,12);ball(box2,C.red,0,1.36,0,.32,.14,.32);box(box2,C.dark,0,1.02,.3,.34,.06,.06);box(box2,C.cream,0,.74,.31,.3,.24,.03)
   const vane=group(g,-1.7,h+2.75,0);rod(vane,C.navy,[0,0,0],[0,1,0],.03);rod(vane,C.gold,[-.4,.7,0],[.4,.7,0],.025);ball(vane,C.teal,0,1.1,0,.2,.15,.12);ball(vane,C.teal,.2,1.25,0,.1);cyl(vane,C.gold,.34,1.25,0,.01,.14,.05,5).rotation.z=-pi/2
-  return {g,front}
+  return {g,front,at:group(front),y:.26,z:.08,w:.94,h:1.96}
  })()
  // The signal box stands over the line at Barn, with the barn behind it.
  const cabin=stand(-3,-29.2,0,4.6,3.6)
@@ -126,7 +129,8 @@ export function town(k,land){
  box(cabin,C.cream,0,2.52,0,4.3,.1,3.3);box(cabin,C.cream,0,3.72,0,4.3,.14,3.3);for(const x of [-2.02,2.02])for(const z of [-1.52,1.52])box(cabin,C.cream,x,3.1,z,.16,1.2,.16)
  for(const [turn,out,w] of [[0,1.5,3.9],[pi,1.5,3.9],[pi/2,2,2.9],[-pi/2,2,2.9]]){const f=group(cabin,sin(turn)*out,0,cos(turn)*out,turn),n=w>3?4:3;for(let i=0;i<n;i++)pane(f,(i+.5-n/2)*w/n,3.12,0,w/n-.06,1.1,true);for(let i=1;i<n;i++)box(f,C.cream,(i-n/2)*w/n,3.12,0,.08,1.14,.06);box(f,C.cream,0,3.2,.01,w,.05,.04)}
  roof(cabin,3.78,4.5,3.4,1.2,roofs.blue,C.cream)
- {const f=group(cabin,-1.1,0,1.6);box(f,C.cream,0,.98,.03,1.12,1.86,.12);box(f,C.teal,0,.94,.08,.92,1.76,.1);pane(f,0,1.42,.14,.5,.4,true);ball(f,C.gold,.32,.9,.17,.055);box(f,0xb9b2ae,0,.05,.4,1.3,.16,.8)
+ const cabinDoor=group(cabin,-1.1,0,1.6)
+ {frame(cabinDoor,C.cream,1.12,1.91,.12);box(cabinDoor,0xb9b2ae,0,.05,.4,1.3,.16,.8)
  box(cabin,C.gold,1.05,1.2,1.64,1.7,.5,.08);art(cabin,1.05,1.2,1.69,1.6,.42,c=>{fill(c,'#193b46');caption(c,'BARN','#ffdf92')})}
  const barn=stand(4.3,-33.2,-pi/2,5.4,4.4)
  box(barn,0xa5402f,0,1.5,0,5,3,4);for(let i=0;i<12;i++)for(const z of [-2.02,2.02])box(barn,0x8f3527,i*.42-2.3,1.5,z,.05,3,.04);for(const x of [-2.5,2.5])for(const z of [-2,2])box(barn,C.cream,x,1.5,z,.2,3,.2)
@@ -140,11 +144,35 @@ export function town(k,land){
  for(let i=0;i<5;i++){const a=i*pi*.4+.63,f=group(dome,sin(a)*3.32,0,cos(a)*3.32,a);if(i){box(f,C.navy,0,1.6,0,.9,1.2,.14);pane(f,0,1.6,.08,.74,1.04,true);box(f,C.navy,0,1.6,.09,.05,1.04,.03)}}
  box(dome,C.navy,0,4.7,2.2,.9,2.9,.3).rotation.x=-.72
  cyl(dome,C.navy,0,6.1,0,.7,.2,.8,12);cyl(dome,C.navy,0,7.3,0,.12,.5,.8,12);for(let i=0;i<8;i++)box(dome,C.gold,.5*sin(i*pi/4),6.65,.5*cos(i*pi/4),.06,1,.06);for(let i=0;i<4;i++)pane(group(dome,0,6.65,0,i*pi/2),0,0,.42,.8,.86,true)
- {const f=group(dome,0,0,3.3);box(f,C.navy,0,1.4,.05,1.5,2.4,.24);box(f,C.teal,0,1.3,.12,1.14,2.1,.2);pane(f,0,1.8,.23,.6,.5,true);ball(f,C.gold,.4,1.2,.26,.06);box(f,0xb9b2ae,0,.1,.5,1.8,.4,1);box(f,0xa59fa6,0,-.05,1.1,2.1,.3,1)}
+ const domeDoor=group(dome,0,0,3.42)
+ {const f=domeDoor;frame(f,C.navy,1.5,2.5,.3);box(f,0xb9b2ae,0,.1,.5,1.8,.4,1);box(f,0xa59fa6,0,-.05,1.1,2.1,.3,1)}
  // The well.
  const well=stand(-46,-9,.3,2.2,2.2,undefined,true)
  cyl(well,0x8d8791,0,.42,0,.95,.9,1.02,14);cyl(well,0xa9a3a8,0,.9,0,1.06,.14,1.06,14);cyl(well,0x14303c,0,.96,0,.78,.05,.78,14);for(const s of [-1,1])rod(well,C.wood,[s*.86,.8,0],[s*.86,2.5,0],.08);rod(well,C.oak,[-.95,1.9,0],[.95,1.9,0],.07);rod(well,C.cream,[0,1.9,0],[0,1.35,0],.02);cyl(well,C.oak,0,1.2,0,.2,.32,.16,10)
  for(const s of [-1,1]){const b=box(well,s>0?0xa64037:0xc44d35,0,2.72,s*.42,2.3,.1,1.05);b.rotation.x=s*.62}
+
+ // ── Ways over the water, and the halt at Home ──
+ const decks=[]   // boards to walk on: outline and height
+ const ways=keep(group(scene)),plank=(x,z,w,d,y,a=0)=>{box(ways,pick([0x7a4a35,0x8a553c,0x6f4231]),x,y-.06,z,w-.02,.12,d).rotation.y=a;decks.push([[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+u*w/2*cos(a)+v*d/2*sin(a),z-u*w/2*sin(a)+v*d/2*cos(a)]),y])}
+ // A handrail goes from post to post.
+ const rail=(list,h=.86)=>list.forEach(([x,y,z],i)=>{box(ways,C.wood,x,y+h/2-.1,z,.1,h+.2,.1);const n=list[i+1];if(n){for(const u of [h,h*.52])rod(ways,C.oak,[x,y+u,z],[n[0],n[1]+u,n[2]],.035);walls.push([[x,z],[n[0],n[2]],y])}})
+ // The footway beside the railway bridge.
+ for(const [a,b] of [[5,20.1],[28,42.8]]){for(let x=a+.25;x<b;x+=.5)plank(x,-22.35,.5,1.25,DECK+.02);rail(Array.from({length:9},(_,i)=>[a+.1+i*(b-a-.2)/8,DECK,-21.76]));for(let i=0;i<9;i++)rod(ways,C.dark,[a+.1+i*(b-a-.2)/8,DECK-.1,-21.9],[a+.1+i*(b-a-.2)/8,DECK-1.2,-22.95],.06)}
+ // Something to keep people off the line.
+ for(const [a,b] of [[5,19.6],[28.6,42.8]])rail(Array.from({length:7},(_,i)=>[a+i*(b-a)/6,DECK,-23.02]),.5);walls.push([[19.6,-23.02],[28.6,-23.02],DECK])
+ // The footbridge in the west. It rises a little in the middle, and there is a gate at its far end.
+ const arch=z=>.98+.022*(z+21.6)+.85*sin(pi*(z+21.6)/9.4),west=x=>-48.25+.02*(x+17)**2*.6
+ for(let z=-21.4;z<-12.1;z+=.42)plank(west(z),z,1.7,.42,arch(z))
+ for(const s of [-1,1]){rail(Array.from({length:8},(_,i)=>{const z=-21.5+i*1.33;return [west(z)+s*.86,arch(z),z]}));for(const z of [-18.4,-15.2])cyl(ways,C.dark,west(z)+s*.7,arch(z)-1.7,z,.12,3.2,.14,7)}
+ // The gate at the far end of it can only be opened from over there.
+ const wicket=(()=>{
+  const x=west(-21.7),y=arch(-21.6),g=group(scene,x,y,-21.75);for(const s of [-1,1]){box(g,C.wood,s*.86,.62,0,.16,1.3,.16);ball(g,C.gold,s*.86,1.32,0,.1)}
+  const leaf=group(g,-.78,.1,0);for(let i=0;i<6;i++)box(leaf,C.oak,.13+i*.26,.42,0,.2,.84+.1*sin(i*pi/5),.06);for(const u of [.16,.66])box(leaf,C.wood,.78,u,-.05,1.52,.09,.05);const bolt=group(leaf,1.2,.44,-.1);box(bolt,C.navy,0,0,0,.5,.07,.05);ball(bolt,C.gold,-.18,0,-.05,.05)
+  return {g,leaf,bolt,x,z:-21.75,y}
+ })()
+ // The platform the evening local comes home to.
+ {const y=ground(12,24.6)+.26,g=keep(group(scene,12,y,24.55));shade(12,24.6,6.6,2.2,.6);box(g,0xd8c7a8,0,-.2,0,6.4,.4,2);box(g,0xefe0c2,0,.01,.88,6.4,.04,.24);decks.push([[[8.8,23.55],[15.2,23.55],[15.2,25.55],[8.8,25.55]],y])
+ for(const s of [-1,1])box(g,C.wood,s*.95-1.6,.85,-.72,.1,1.7,.1);box(g,C.gold,-1.6,1.5,-.72,2.1,.54,.09);art(g,-1.6,1.5,-.67,2,.45,c=>{fill(c,'#193b46');caption(c,'HOME','#ffdf92')});for(let i=0;i<3;i++)box(g,C.oak,1.5,.45,-.75+i*.16,1.7,.06,.14);for(const s of [-1,1])box(g,C.navy,1.5+s*.7,.22,-.6,.08,.44,.46)}
 
  // ── Along the lanes ──
  // Lamps, close enough together that each one is in sight of the next.
@@ -159,7 +187,7 @@ export function town(k,land){
  }
  fence([-19.4,30.5],[-19.4,28.3],[-14,28.6]);fence([-46.4,-5],[-44,-12]);fence([32,8.2],[38.6,3.6],[41.7,-2]);fence([-34,-38.6],[-41,-37],[-42,-27],[-36.6,-26.6])
  // Telegraph poles run beside the line, and the wires hang between them.
- {const poles=[],wires=[];for(let i=6;i<n;i+=22){const {p}=rails[i],[a,b]=side[i],x=p.x-a*2.1,z=p.z-b*2.1;if(ground(x,z)>.8&&!plots.some(([u,v,w,d])=>abs(x-u)<w+1.4&&abs(z-v)<d+1.4))poles.push([x,ground(x,z),z,atan2(a,b)+pi/2,1,1,i])}
+ {const poles=[],wires=[];for(let i=6;i<n;i+=22){const {p}=rails[i],[a,b]=side[i],x=p.x-a*2.1,z=p.z-b*2.1;if(ground(x,z)>.8&&!(z>20&&z<32&&(abs(x+29)<11||abs(x-12)<5))&&!plots.some(([u,v,w,d])=>abs(x-u)<w+1.4&&abs(z-v)<d+1.4))poles.push([x,ground(x,z),z,atan2(a,b)+pi/2,1,1,i])}
  strew(form(g=>{cyl(g,C.wood,0,2.3,0,.07,4.6,.1,6);for(const y of [3.9,4.3]){box(g,C.wood,0,y,0,1.2,.08,.08);for(const x of [-.5,.5])cyl(g,C.cream,x,y+.1,0,.04,.12,.05,6)}}),poles.map(v=>v.slice(0,6)));for(const [x,,z] of poles)trunks.push([x,z,.15])
  poles.forEach((a,i)=>{const b=poles[(i+1)%poles.length];if((b[6]-a[6]+n)%n>23)return;for(const [h,o] of [[4.42,-.5],[4.42,.5],[4.02,-.5],[4.02,.5]])for(let j=0;j<7;j++){const at=t=>[a[0]+(b[0]-a[0])*t+cos(a[3])*o,a[1]+(b[1]-a[1])*t+h-.55*4*t*(1-t),a[2]+(b[2]-a[2])*t-sin(a[3])*o],p=at(j/7),q=at((j+1)/7);wires.push(...p,...q,p[0],p[1]+.025,p[2],...q,q[0],q[1]+.025,q[2],p[0],p[1]+.025,p[2])}})
  const m=mesh(scene,new T.BufferGeometry(wires),0x2a3340,0,0,0);m.material=new T.MeshBasicMaterial({color:0x2a3340,side:T.DoubleSide});m.raycast=()=>{};m.castShadow=false}
@@ -195,5 +223,5 @@ base.rgb=mix(vec3(.05,.10,.15),mix(skyLow,skyTop,clamp(d.y*1.6+.3,0.,1.))*.8,.3+
  land.common.lights=[0];land.common.cloudInk=land.tone(0xffffff)
  for(const g of built)batch(T,[g],[])
 
- return {strew,form,house,shapes:{oak,pine,poplar,bush,rock},open,taken,trunks,plots,walls,glass,rails,side,over,pick,between,steep,windows,roof,pane,lamps,boats,clouds,post,cabin,dome,built}
+ return {strew,form,house,shapes:{oak,pine,poplar,bush,rock},open,taken,trunks,plots,walls,decks,wicket,glass,rails,side,over,pick,between,steep,windows,roof,pane,lamps,boats,clouds,post,cabin:{g:cabin,at:cabinDoor,y:.13,z:.06,w:.92,h:1.68},dome:{g:dome,at:domeDoor,y:.3,z:.1,w:1.28,h:2.1},built}
 }
