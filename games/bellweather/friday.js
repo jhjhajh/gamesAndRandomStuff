@@ -513,7 +513,7 @@ export function build(k){
  const leap=(at,ms)=>sin(pi*since(at,ms)),wobble=(at,ms,n)=>{const t=since(at,ms);return sin(t*pi*n)*(1-t)}
  const rackAt=i=>{const x=(i%2-.5)*1.1,y=i<2?.970:.340;return [-2.15+x,1.17+y*cos(.5)+.05*sin(.5),-1.64-y*sin(.5)+.05*cos(.5)]}
  const RUN=gears[gearAnswer[0]]*4*pi        // twice round for the sails
- let push,last,reel=null,air=0,spin=0,tone
+ let push,last,reel=null,air=0,spin=0
  // How far a film has got. It is over when none is playing.
  const shown=id=>reel?.id===id?reel.t:1
  // Move something to its place. The first time, it is simply there.
@@ -606,11 +606,11 @@ export function build(k){
   },
   touch(id){poked[id]=performance.now()},
   operate(id,i,a,api){
-   const before=a.join(),had=api.pick(),t=performance.now()
+   const {tone}=api,before=a.join(),had=api.pick(),t=performance.now()
    let hand=press[id](a,i,had);const moved=a.join()!==before,won=done[id](a)
    // Two parts at the same moment is a piece being dropped, and then nothing stays in hand.
    if(t-last<20)hand=-1
-   last=t;api.pick(hand);tone=api.tone
+   last=t;api.pick(hand)
    if(stamps[i]&&id==='stamps'){stamps[i].hop=t;tone([330,392,440,494,587][a[i]+1],.09)}
    else if(!moved)tone(hand>=0&&hand!==had?523:330,.07)
    if(id==='sorting'&&moved){tone(196,.07);tone(294,.06,.05)}
@@ -630,7 +630,7 @@ export function build(k){
    if(moved&&!won&&!a.includes(-1))return {sorting:'“Read them to me again,” says Mica.',stamps:'“One of these is going to come back,” says Mica.'}[id]||false
    return won
   },
-  film(id){
+  film(id,{tone}){
    if(id==='stamps')each(7,i=>tone(520+i%2*90,.05,i*.09,.04))
    if(id==='gears')each(16,i=>tone(i%2?98:123,.14,i*.3,.05))
    return id==='stamps'||id==='gears'?{time:id==='gears'?6400:1500,draw(t){reel=t<1?{id,t}:null}}:null

@@ -427,6 +427,8 @@ function play(time,draw,done,still){
  hover.hidden=true;document.body.classList.add('cinema')
  show={time,draw,done,skip:reduce&&!still};dirty=true
 }
+// A chapter can have a short scene for a puzzle that was solved, or for a page of its story.
+function filmed(id,next){const f=here()?.film?.(id,{tone});f?play(f.time,f.draw,next):next()}
 function chime(){[392,493.88,587.33,784].forEach((n,i)=>tone(n,.85,i*.11))}
 // A sheet of paper: words, then a contents list, then what to do next.
 // A button is [name, action]. A list row is [name, action, note on the right].
@@ -1513,8 +1515,7 @@ function solved(id){
   if(id==='name'){if(dlg.open)dlg.close();return crossing()}
   if(J.scenes[id]){
    if(dlg.open)dlg.close()
-   const film=here()?.film?.(id),next=()=>{updateProgress();tell(J.scenes[id])}
-   return film?play(film.time,film.draw,next):next()
+   return filmed(id,()=>{updateProgress();tell(J.scenes[id])})
   }
  },reduce?480:1300)
 }
@@ -2513,13 +2514,15 @@ function operateJourney(id,i,a){
  const note=machine.progress?.(id,a);if(note)say(note,2200)
 }
 // Pages of story over the place they happen in: [title, words, button, way]. The way is where the last button leads,
-// or {to, stay, look}: `stay` is a second button that only closes, and `look` is what the camera turns to.
+// or {to, stay, look, film}: `stay` is a second button that only closes, and `look` is what the camera turns to.
+// On an earlier page `to` is the room where the next one is told, and `film` is played there first.
 // `ways` are the buttons on the last page, when the chapter does not name them.
 function tell([[title,body,button,way],...rest],done=lead,ways){
- const {to,stay,look}=Object(way)===way?way:{to:way}
+ const {to,stay,look,film}=Object(way)===way?way:{to:way}
+ const on=()=>{if(to)go(to);filmed(film,()=>tell(rest,done,ways))}
  if(dlg.open)dlg.close()
  const last=(ways||[[button||'Continue',()=>done?.(to)],...(stay&&done?[[stay,()=>done()]]:[])]).map(([name,fn])=>[name,()=>{told();fn()}])
- panel(title,typeof body==='function'?body({D,state,pages:pages(),total:stories.length}):body,rest.length?[[button||'Continue',()=>tell(rest,done,ways)]]:last,[],'tale')
+ panel(title,typeof body==='function'?body({D,state,pages:pages(),total:stories.length}):body,rest.length?[[button||'Continue',on]]:last,[],'tale')
  watch(look)
 }
 // Only what is in this room can be looked at. A story can also be read again from somewhere else.

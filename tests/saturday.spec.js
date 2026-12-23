@@ -146,10 +146,26 @@ test('nobody is in two places',async({page,baseURL},info)=>{
   for(const [room,goal,who] of [[HARBOUR,'buoys',['Nils']],[HARBOUR,'shadow',['Nils']],[HARBOUR,'drum',['Ines','Otto']],[HARBOUR,'lanterns',[]],[DOME,'shadow',['Edda']],[DOME,'drum',[]]]){
     await jump(page,g,save(room,goal));expect(await about(),room+' before '+goal).toEqual(who)
   }
-  // Read about her again and she is there to be read about.
+  // Whoever is read about again is there for it: first up here, then down on the quay, where the story goes on.
+  const who=()=>page.evaluate(()=>window.bellweather.who())
+  await jump(page,g,{...save(DOME,'drum'),done:Object.fromEntries(order.map(k=>[k,true]))})
   await g.press('Harbour lamp');await g.press('Read it again')
-  await expect(title).toHaveText('The one who counts things');await g.capture('Read again');await page.keyboard.press('Escape');await g.idle()
-  await g.press('Back');expect(await about()).toEqual(['Edda'])
+  await expect(title).toHaveText('The one who counts things');await g.capture('Read again');expect(await who()).toEqual(['Edda'])
+  await g.press('Continue');await g.press('Turn the light')
+  await expect(title).toHaveText('The Friday boat');expect(await who()).toEqual(['Ines','Nils','Otto','Rosa'])
+  for(const b of ['Continue','Continue','Continue','Stay a while'])await g.press(b)
+  await expect(page.locator('dialog')).toBeHidden();expect(await about()).toEqual(['Ines','Nils','Otto','Rosa'])
+})
+
+test('a reload on the quay starts the story again up in the light',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','what is saved does not depend on the screen')
+  const g=driver(page,info),title=page.locator('dialog h2'),heading=page.locator('h1')
+  await seed(page,save(DOME,'shadow'));await page.goto(baseURL);await g.idle()
+  await g.open('Harbour lamp');await g.tiles(...S.shadow)
+  await g.press('Continue');await g.press('Turn the light')
+  await expect(title).toHaveText('The Friday boat');await expect(heading).toHaveText('The harbour')
+  await page.reload();await g.idle()
+  await expect(title).toHaveText('The one who counts things');await expect(heading).toHaveText('The light')
 })
 
 // Where a part's own middle is on the screen, and a point on it that can be tapped.
@@ -262,8 +278,8 @@ test('full motion: the boat rights itself and the Friday boat comes in',async({p
 
   await jump(page,g,save(DOME,'shadow'))
   await last('Harbour lamp',S.shadow)
-  // The letter is read before the light goes round. It cannot be put away unread, so nobody misses the boat.
-  await expect(title).toHaveText('The one who counts things',{timeout:30000});await page.keyboard.press('Escape')
+  // The letter is read before the light goes round.
+  await expect(title).toHaveText('The one who counts things',{timeout:30000});await g.click(g.button('Continue'))
   await expect(page.locator('dialog')).toContainText('He took Friday');await g.click(g.button('Turn the light'))
   // Then it is played out down at the harbour, and a tap ends the scene early.
   await expect(page.locator('h1')).toHaveText('The harbour');await expect(body).toHaveClass(/cinema/);await expect(page.locator('dialog')).not.toBeVisible()

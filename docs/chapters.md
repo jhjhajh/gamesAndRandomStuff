@@ -32,7 +32,7 @@ Lists: `ids` (puzzles in order), `rooms`, `chapters` `[{name,title,list}]`, `sai
 
 **scenes** `{puzzleId: [[title, html or function, button, way], ...]}` shown when solved and again on review. If the page is reloaded before the last page is put away, the scene is told again. A function gets `{D, state, pages, total}`. The way is optional:
 - On the last page, a room number walks there and the id of a thing in this room opens it. A button must do what it says, so *Open the stamp drawer* opens the drawer.
-- `{to, stay, look}` does more. `to` is the same number or id. `stay` is the label of a second button that only closes the page. `look` is what the camera turns to while the page is open: a key of `looks` or of `targets`. Whoever is speaking, or whatever has just changed, should be in the picture.
+- `{to, stay, look}` does more. `to` is the same number or id. `stay` is the label of a second button that only closes the page. `look` is what the camera turns to while the page is open: a key of `looks` or of `targets`. Whoever is speaking, or whatever has just changed, should be in the picture. On a page that is not the last, `to` is the room where the next page is told, and `film` names a short scene that plays there first.
 
 The last page of a chapter has `titled('End of Chapter IV', …)` for a heading, a button to where the next chapter starts, and `stay:'Stay a while'`.
 
@@ -49,7 +49,7 @@ Called once, the first time the player walks in. `k.zones` are this chapter's em
 - `k.batch(T,roots,moving)` at the end merges still geometry into one mesh per root. Every group that moves or hides must be in `roots` as well as `moving`, as `journey.js` does with `keep`. A single mesh that changes colour goes in `moving`. Miss one and it still changes, but on a copy nobody sees. Every browser test ends by asking `window.bellweather.stale()` for parts like that.
 - Large invisible boxes on layer 1 (`.layers.set(1)`) make small parts easier to tap. They must not cover each other.
 
-Return `{spots, targets, machines, gates, drags, operate, paint}` and optionally `looks` and `start(id,{tell}) busy(view,D) progress(id,a) ambient(t,s) film(id) touch(id)`.
+Return `{spots, targets, machines, gates, drags, operate, paint}` and optionally `looks` and `start(id,{tell}) busy(view,D) progress(id,a) ambient(t,s) film(id,{tone}) touch(id)`.
 
 - `spots` `[object, id, x, y, z]` where the label sits.
 - `targets` `{id: [object, x, y, z, yaw, tilt, width]}` the close look.
@@ -59,7 +59,7 @@ Return `{spots, targets, machines, gates, drags, operate, paint}` and optionally
 - `operate(id, i, a, api)` applies tap `i` to the array `a`. Return true when solved, false when not, a string to refuse with a message. `api` has `tone(hz, seconds, delay, volume)`, `pick()` and `pick(i)` for the selected part (-1 for none), `tell(panels)`, `remember(key)`.
 - `paint(ease, now, s)` every drawn frame in this chapter's rooms. `s` has `room D was view focus look pieces pick az again() stir()`. `was` is what had been solved when the player came in: somebody who has gone somewhere else leaves by `was`, never by `D`, so nobody disappears while they are being looked at. `look` is what the open page is looking at, so somebody can be there for as long as it is read. Call `ease(current, target)` for motion; it asks for more frames until it settles. `again()` asks for one more frame, for motion that ends. Use `stir()` for motion that does not: it rests after 45 seconds without a touch, and tests do not wait for it. The game draws only when something changes. Hide anything that would stand in front of a machine while `s.focus` is that machine.
 - `touch(id)` is called when the player taps something of yours, just before its words appear, so a person can turn round or a drawer can rattle.
-- `film(id)` returns `{time, draw(t)}` for a short scene before the panels. It is skipped with reduced motion, so `draw(1)` must leave everything in its final state.
+- `film(id, {tone})` returns `{time, draw(t)}` for a short scene. It is asked with the id of a puzzle that was just solved, before its story, and with the `film` of a page. It is skipped with reduced motion, so `draw(1)` must leave everything in its final state. Draw its first moment as soon as it is asked for, or the end of it shows for one frame.
 
 `pieces[id]` is the saved array. When `D[id]` is true, draw the solved state from the rules, because a save may not carry the pieces.
 
