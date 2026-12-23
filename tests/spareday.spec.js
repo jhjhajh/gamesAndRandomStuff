@@ -208,7 +208,7 @@ test('every post can be filled one wrong way, and Nils says why',async({page,bas
   await g.start('Lanterns','lanterns');await g.tiles(6);await g.hears(7,'It would need two plugs')
   expect((await g.now('lanterns'))[spanOf(6,7)],'the string stays up').toBe(2);expect(await g.done('lanterns')).toBe(false)
   // The words fade and the reason stays: the three posts that no power gets to are grey.
-  await expect(page.locator('#message')).toBeHidden()
+  await expect(page.locator('#message')).toBeHidden({timeout:40000})
   for(const i of posts.keys())expect(await yellow(page,await point(page,'part/lanterns/tile'+i,-.24,.07,.1))>40,'post '+i+' has power').toBe(![5,6,7].includes(i))
   await g.capture('Two plugs')
   // Nils says it again to anyone who asks, for as long as it is true.

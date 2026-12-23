@@ -380,7 +380,8 @@ function say(t,ms=4300,who=null){
  msg.className=who?'speech':'';msg.hidden=!t
  if(who){msg.innerHTML=t;const box=new T.Box3().setFromObject(who);speaker={who,up:new V((box.min.x+box.max.x)/2,box.max.y,(box.min.z+box.max.z)/2).sub(who.getWorldPosition(new V))};dirty=true}
  else msg.textContent=t
- if(t)timer=setTimeout(()=>say(''),ms)
+ // Long words stay for as long as they take to read.
+ if(t)timer=setTimeout(()=>say(''),Math.max(ms,t.length*62))
 }
 function placeSpeech(){
  const v=speaker.who.getWorldPosition(new V).add(speaker.up).project(cam),x=(1+v.x)*w/2,y=(1-v.y)*h/2,W=msg.offsetWidth,H=msg.offsetHeight
