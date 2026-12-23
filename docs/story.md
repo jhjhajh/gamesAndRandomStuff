@@ -172,7 +172,7 @@ The one channel that still has water in it, as a grid, 5 by 5. The rocks are und
 
 ### 6. `ropes`, The moorings
 
-Seven years of ropes. Seven rings around the slipway, ropes between them, everything crossed over everything. Tap two rings to swap what is tied to them until no rope crosses another. Crossing ropes show in red. Ten ropes, eighteen crossings to begin with, and any untangled ring will do. Then the boat rolls upright.
+Seven years of ropes. Seven rings around the slipway, ropes between them, everything crossed over everything. Tap two rings to swap what is tied to them until no rope crosses another. Crossing ropes show in red. Ten ropes, eighteen crossings to begin with, and any untangled ring will do. A rope that is clear goes slack and turns to straw. The tally on the slipway has a stroke for each crossing left. Tap it: *The chalk counts the crossings.* When none is left the boat rolls upright, and Nils ties her to the quay with one rope. *It is mostly knot.*
 
 **After, "The one with the boat":**
 
@@ -190,9 +190,16 @@ Seven years of ropes. Seven rings around the slipway, ropes between them, everyt
 
 Edda's star chart has to be redrawn so she can find north and aim the light. Draw the constellation of the Finch in one line, using every faint line once and none twice. Tap the stars in order. Tapping the last star takes the last line back. Clue, the almanac: *One line, never lifted, never drawn twice. The brightest star rises first. Where there is an arrow, follow it.* The brightest is under the tail. Two of the lines carry a small arrow, so a lucky wander does not finish it. The figure looks like a small bird facing right. Any correct single line is accepted.
 
+A star that will not do says why:
+
+- *"The brightest one rises first," says Edda.*
+- *No line joins those two.*
+- *You have drawn that line. Once is enough.*
+- *The arrow points the other way.*
+
 ### 8. `shadow`, The light
 
-The lamp works. The brass frame in front of it was knocked crooked. Three brass pieces hang in front of the lamp and throw one shadow on the wall. Turn each piece, a step at a time, until the shadow is a wren. Boats know this harbour by its bird. The player should be able to see they are getting closer, and which part of the shadow they are turning, so tint it. Clue: the harbour's entry in the almanac, with its small drawing.
+The lamp works. The brass frame in front of it was knocked crooked. Three brass pieces hang in front of the lamp and throw one shadow on the wall. One shaft runs from the lamp through the legs, then the head, then the tail, so turning a piece turns the ones beyond it as well. Turn them, a step at a time, until the shadow is a wren. Boats know this harbour by its bird. Working outwards from the lamp always gets there: legs three steps, head two, tail five. The player should be able to see they are getting closer, and which parts of the shadow they are turning, so tint them. Clue: the harbour's entry in the almanac, with its small drawing.
 
 **After, "The one who counts things":**
 
@@ -202,11 +209,11 @@ The lamp works. The brass frame in front of it was knocked crooked. Three brass 
 >
 > She writes something down. *"He took Friday. The tower keeps a spare, and it wasn't Friday. So it's still up there."*
 
-**Then, "The Friday boat"** (a short scene: the light goes round, a wren the size of a church crosses the water, a lit boat comes in):
+**Then, "The Friday boat"** (*Turn the light* walks down to the harbour, and a short scene plays there: the light goes round, a wren the size of a church crosses the water, a lit boat comes in):
 
 > A horn, close by. The Friday boat comes in on a Saturday with every lamp lit.
 >
-> Ines comes down the plank with one suitcase and a small boy asleep on her shoulder.
+> Ines comes up the plank with one suitcase and a small boy asleep on her shoulder.
 >
 > *"You're late," says Rosa.*
 >
@@ -216,13 +223,17 @@ The lamp works. The brass frame in front of it was knocked crooked. Three brass 
 >
 > *"Otto," he says.*
 
-(Next panel.)
+**"End of Chapter V", "Rosa's letter":**
 
 > Later Rosa holds out her hand to you without looking round. *"Go on, then."*
 >
-> Her letter is at the bottom of the bag.
+> Her letter is at the bottom of the bag. She puts it in her coat, unopened, and buttons the pocket.
 
-**Story pages:** `wreck` in the harbour, a piece of the old bridge with a brass tag: *Due for inspection, Friday.* `almanac` margins in the dome (use the id `margins`), Edda's list of what the sky did without her: two eclipses and a comet. The comet is back in seventy-six years. She has put it in the diary.
+(On the quay after that she says: *"The letter can wait. I did."* She opens it in Chapter VI.)
+
+By the next time the player comes by, Rosa, Nils and Edda have gone up the tower. Ines and Otto stay on the quay until the four keys are turned, and then they are in the square.
+
+**Story pages:** `wreck` in the harbour, a buffer stop off the old bridge with a plate on the beam: *Due for inspection, Friday.* `almanac` margins in the dome (use the id `margins`), Edda's list of what the sky did without her: two eclipses and a comet. The comet is back in seventy-six years. She has put it in the diary.
 
 ---
 
