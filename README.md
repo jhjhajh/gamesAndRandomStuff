@@ -9,7 +9,7 @@
 | | |
 | --- | --- |
 | Chapter I, A Letter for Nobody | Search Grandpa's house. Nine linked puzzles and one secret delivery. |
-| Prologue, The Register | Ring the keeper's name on the tower bells and start the clocks again. |
+| Interlude, The Register | Ring the keeper's name on the tower bells and start the clocks again. |
 | Chapter II, The Evening Local | Punch a ticket, seat four forgetful passengers, answer a signal lamp and set the levers. |
 | Chapter III, Tomorrow | Balance a broken bridge, turn the engine and give the driver back his name. |
 | Chapter IV, Friday's Post | Sort seven years of letters, share out the stamps, set the mill turning and get the bread out. |
@@ -78,7 +78,7 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | File | Covers |
 | --- | --- |
 | chapter1.spec.js | A full playthrough of Chapter I, both endings and restart |
-| prologue.spec.js | The clock tower prologue and its locks |
+| prologue.spec.js | The clock tower interlude and its locks |
 | journey.spec.js | Chapters II and III to the end, guidance on request, story pages and the story scenes |
 | friday.spec.js, saturday.spec.js, spareday.spec.js | Chapters IV, V and VI to the end, by tap, by hand and on a small phone |
 | explore.spec.js | One look leads to the next without stepping back, and every puzzle can be walked to at every stage |

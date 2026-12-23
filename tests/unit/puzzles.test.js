@@ -69,15 +69,18 @@ test('sun relay taps split the beam along the route',()=>{
 })
 
 test('model town: dusk and dawn each have one set of presses',()=>{
-  for(const [dusk,goal,presses] of [[false,P.goalWindows,P.solutions.dusk],[true,P.dawnWindows,P.solutions.dawn]]){
+  for(const [goal,presses] of [[P.goalWindows,P.solutions.dusk],[P.dawnWindows,P.solutions.dawn]]){
     const works=[]
     for(let mask=0;mask<512;mask++){
-      const a=P.freshPieces('final',dusk)
+      const a=P.freshPieces('final')
       for(let i=0;i<9;i++)if(mask>>i&1)P.toggle(a,i)
       if(a.join('')===goal.join(''))works.push([...Array(9).keys()].filter(i=>mask>>i&1))
     }
     assert.deepEqual(works,[presses])
   }
+  // The last hint names the roofs by the numbers painted on them, counted from Start and then from Home.
+  const n=i=>P.routeOrder.indexOf(i)
+  assert.deepEqual(P.solutions.dusk.map(i=>n(i)+1).sort(),[3,8,9]);assert.deepEqual(P.solutions.dawn.map(i=>9-n(i)).sort(),[3,8,9])
 })
 
 test('secret postbox code follows the lullaby along the railway',()=>{
@@ -139,6 +142,16 @@ test('levers: the road can be set, but never without a detour',()=>{
 })
 
 test('bridge scale: one way to hang every case',()=>assert.equal(every(5,3).filter(P.weightsOk).length,1))
+
+test('letter wheels start blank and only count once they are turned',()=>{
+  for(const id of ['lamp','name']){
+    const a=P.freshPieces(id)
+    assert.ok(a.every(v=>P.shown(v)===-1),id+' shows nothing at first')
+    // Left alone, a wheel is blank even where the letter under it would be right.
+    const word=P.solutions[id].reduce((b,i)=>{b[i]=(b[i]+1)%8;return b},a.slice())
+    for(let i=0;i<4;i++){const b=word.slice();b[i]=P.blank(b[i]);assert.ok(!P.journeyOk(id,b),id+' with wheel '+i+' blank')}
+  }
+})
 
 test('known routes solve the new machines and none starts solved',()=>{
   const move={ticket:(a,i)=>{a[i]^=1},lamp:(a,i)=>{a[i]=(a[i]+1)%8},name:(a,i)=>{a[i]=(a[i]+1)%8},weights:(a,i)=>{a[i]=(a[i]+1)%3},rings:P.turnRing}

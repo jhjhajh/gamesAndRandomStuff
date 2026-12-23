@@ -2,7 +2,7 @@
 // This file holds their words, their scenery and how their machines move. The
 // rules and answers live in puzzles.js, and game.js runs taps, saves and panels.
 import {props,symbol,glyph} from './props.js'
-import {trainNames,stamped,ticketHoles,passengers,letters,morse,signalWord,leverLocks,leverStops,leverFree,cases,span,lean,turnRing,journeyOk,freshPieces,keeperName} from './puzzles.js'
+import {trainNames,stamped,ticketHoles,passengers,letters,morse,signalWord,leverLocks,leverStops,leverFree,cases,span,lean,turnRing,journeyOk,freshPieces,keeperName,shown} from './puzzles.js'
 
 export const STATION=9,CARRIAGE=10,BOX=11,BRIDGE=12
 export const ids=['ticket','seats','lamp','levers','weights','rings','name']
@@ -27,21 +27,20 @@ export const clues={
  notice:['Notice to passengers','<b>The evening local</b><br>Board at Start. Leave at Home. In between, the train calls wherever the railway map carries a stamp.<br><br><i>Punch every stop on your ticket. The conductor cannot see you otherwise.</i>'],
  seating:['The conductor’s clipboard','“They have forgotten where they sit, and we cannot leave until they are settled.<br><br>Rosa and Nils always keep one seat between them, Rosa in the lower number. Edda takes that seat, so they can all talk.<br><br>Wilf snores. Never put him beside the child.<br><br>The child has seat five, next to the door.”'],
  codecard:['Lamp code','Pinned beside the repeater.<div class="ticket9">'+[...letters].map(c=>'<span><b>'+c+'</b><br>'+code(c)+'</span>').join('')+'</div>'],
- flashes:['The light on the line','Someone up ahead keeps sending the same four letters.<div class="marks10">'+[...signalWord].map(c=>'<b>'+code(c)+'</b>').join('')+'</div>'],
  signalplan:['The signalman’s orders','“Pull a lever for every place the train will stop. Leave the rest standing.<br><br>Look at the brass plate before you pull. It names the levers that hold this one, and which way each must lean. '+glyph('up')+' is standing, '+glyph('down')+' is pulled.”'],
  tally:['Chalked on the scale','“The span weighs nine. Balance it and it will come down.<br><br>Every case goes on one tray or the other. Nobody’s things are left behind.”<br><br><i>The child’s satchel weighs eleven. It is full of postcards.</i>'],
- grandpa:['The driver','He has soot on his cuffs and the same way of standing. He looks at you for a long time.<br><br><i>“I know you kept my clock. I don’t know what they called me. I said my own name out loud in the tower, once, to see what would happen.”</i><br><br>He nods at the blank plate on the engine. <i>“She was named for me. So was the lane. I used to ride with four friends, and they had a joke about it. You could read me along the seats.”</i>']
+ grandpa:['The driver','He has soot on his cuffs and the same way of standing. He looks at you for a long time.<br><br><i>“I know you kept my clock. I don’t know what they called me. I said my own name out loud in the tower, once, to see what would happen.”</i><br><br>He nods at the engine. There is a plate on her side with nothing on it. <i>“She was named for me. So was the lane. I used to ride with four friends, and they had a joke about it. You could read me along the seats.”</i>']
 }
 // Pages that tell the story and solve nothing. They are kept in the clue book.
 export const stories={
  paper:['A folded newspaper','<b>The Bellweather Post</b>, Thursday. The front page says a storm is expected by evening and the bridge will be inspected on Friday. Someone has filled in the crossword. Every answer is <i>Thursday</i>.'],
- logbook:['The signalman’s log','19:05. Evening local at the Pier. Line clear.<br>19:05. Evening local at the Pier. Line clear.<br>19:05. Evening local at the Pier. Line clear.<br><br>It goes on like this for three hundred pages. On the last one: <i>19:06.</i>'],
+ logbook:['The signalman’s log','19:05. Evening local on the bridge. Line clear.<br>19:05. Evening local on the bridge. Line clear.<br>19:05. Evening local on the bridge. Line clear.<br><br>It goes on like this for three hundred pages. On the last one: <i>19:06.</i>'],
  buoy:['A lifebelt','The rope has been cut and tied again so many times that it is mostly knots. A child’s mitten is caught in one of them. It fits nobody here any more. It used to fit you.']
 }
 export const games={
  ticket:['Evening ticket','Punch every stop the train will make.',null,null,null,'The ticket is good for one journey. On the back, in pencil, “Seat five. I kept it for you.”'],
  seats:['The passengers','Move people from seat to seat until everyone is where the clipboard wants them.',null,null,null,'One by one they look up and say hello, as if you had only stepped out for a moment. Wilf, Rosa, Edda, Nils. The train begins to move.'],
- lamp:['The signal repeater','Watch the lamp. Spell the word it sends on the four wheels.',null,null,null,'You send the word back. A long pause, then one short flash. The brakes sigh and the train stops beside a signal box.'],
+ lamp:['The signal repeater','Somebody down the line keeps sending four letters. The small light under a wheel shows which one is coming.',null,null,null,'You send the word back. A long pause, then one short flash. The brakes sigh and the train stops beside a signal box.'],
  levers:['The lever frame','Set the road for this train. The plate on each lever shows what is holding it.',null,null,null,'The last signal drops to green, all the way to the bridge.'],
  weights:['The bridge scale','Move the cases between the trays. Balance the span with every case aboard.',null,null,null,'The span comes down as gently as a lid.'],
  rings:['The turntable','Join the rails from the engine to the bridge. Each ring carries the next one in with it.',null,null,null,'The table locks. The engine rolls round to face the water.'],
@@ -50,7 +49,7 @@ export const games={
 export const tips={
  ticket:['The notice on the platform says where the train calls. The line shows which stations carry a stamp.','The stamped stations are the sun, the star and the moon. Add the first and last stops.','Punch '+ticketHoles.map(i=>trainNames[i]).join(', ')+'.'],
  seats:['The child has seat five. The other four have to share what is left.','Rosa, Edda and Nils sit in a row in that order. Try the row in each place and see where it leaves Wilf and the child.','From seat one: '+passengers.join(', ')+'.'],
- lamp:['Watch one full message. The flashes are written down for you. The code card is on the wall.','A long gap separates letters. The second letter is two short flashes and the third is one.','The word is '+signalWord+'.'],
+ lamp:['Take one letter at a time. Count the short and long flashes while its light is on, then find them on the code card.','The whole message, written down.<div class="marks10">'+[...signalWord].map(c=>'<b>'+code(c)+'</b>').join('')+'</div>','The word is '+signalWord+'.'],
  levers:['Your ticket shows which places the train will stop.','Hill, Pier and Mill end pulled. Barn has to be pulled for a while to free Pier, then put back.','Pull or return, in order: Hill, Well, Hill, Barn, Pier, Barn, Hill, Mill, Well.'],
  weights:['Read the chalk on the scale. The number on each case is its weight.','The span and the cases weigh forty-two together, so each side must come to twenty-one.','Hang Wilf’s and Nils’s cases with the span. Put Rosa’s, Edda’s and the child’s on the far tray.'],
  rings:['Work from the outside in.','The outer ring moves the middle one, and the middle moves the inner. The inner ring moves alone, so finish with it.','From reset: outer twice, middle once, inner three times.'],
@@ -66,14 +65,19 @@ export const whys={
  rings:'The outer ring moves the middle one, and the middle moves the inner. Working inwards undoes nothing.',
  name:'Wilf, Rosa, Edda, Nils. The name was on the front of the house.'
 }
-export const links={ticket:['notice','train'],seats:['seating'],lamp:['codecard','flashes'],levers:['signalplan','ticket'],weights:['tally'],rings:[],name:['grandpa','seats']}
+export const links={ticket:['notice','train'],seats:['seating'],lamp:['codecard'],levers:['signalplan','ticket'],weights:['tally'],rings:[],name:['grandpa','seats']}
 export const related={ticket:'notice',seats:'seating',lamp:'codecard',levers:'signalplan',weights:'tally',name:'grandpa'}
+// What has to happen before these will start, and what they say until then.
+export const waits={
+ lamp:[['seats'],'The lamp is dark. Nobody signals a train that is standing still.'],
+ name:[['weights','rings'],D=>D.rings?'She is ready to go. The bridge is not.':'She is facing the wrong way. Turn her round first.']
+}
 export const objectives={ticket:'Punch your ticket',seats:'Settle the passengers',lamp:'Answer the light on the line',levers:'Set the levers',weights:'Balance the bridge',rings:'Line up the turntable',name:'Name the engine'}
 export const lookFor={notice:'Read the station notice',seating:'Find the conductor’s clipboard',codecard:'Find the lamp code',signalplan:'Read the signalman’s orders',tally:'Read the chalk on the scale',grandpa:'Talk to the driver'}
 export const locations={ticket:STATION,seats:CARRIAGE,lamp:CARRIAGE,levers:BOX,weights:BRIDGE,rings:BRIDGE,name:BRIDGE}
-export const foundAt={notice:STATION,seating:CARRIAGE,codecard:CARRIAGE,flashes:CARRIAGE,signalplan:BOX,tally:BRIDGE,grandpa:BRIDGE}
-export const useful={notice:'Evening ticket',seating:'The passengers',codecard:'Signal repeater',flashes:'Signal repeater',signalplan:'Lever frame',tally:'Bridge scale',grandpa:'Nameplate'}
-export const solves={notice:'ticket',seating:'seats',codecard:'lamp',flashes:'lamp',signalplan:'levers',tally:'weights',grandpa:'name'}
+export const foundAt={notice:STATION,seating:CARRIAGE,codecard:CARRIAGE,signalplan:BOX,tally:BRIDGE,grandpa:BRIDGE,paper:STATION,logbook:BOX,buoy:BRIDGE}
+export const useful={notice:'Evening ticket',seating:'The passengers',codecard:'Signal repeater',signalplan:'Lever frame',tally:'Bridge scale',grandpa:'Nameplate'}
+export const solves={notice:'ticket',seating:'seats',codecard:'lamp',signalplan:'levers',tally:'weights',grandpa:'name'}
 export const prizes={ticket:['Ticket punched','The carriage door is open'],seats:['Everyone is settled','The train is moving'],lamp:['Message answered','Signal box ahead'],levers:['Line clear','To the bridge'],weights:['The span is down','The bridge'],rings:['The engine is turned','The bridge'],name:['The engine has a name','Tomorrow']}
 export const names={notice:'Notice',ticket:'Ticket machine',paper:'Newspaper',seats:'Passengers',seating:'Clipboard',lamp:'Signal repeater',codecard:'Lamp code',levers:'Lever frame',signalplan:'Signal plan',logbook:'Logbook',weights:'Bridge scale',tally:'Chalk marks',rings:'Turntable',name:'Nameplate',grandpa:'The driver',buoy:'Lifebelt'}
 export const motifs={
@@ -97,7 +101,7 @@ export function evidence(id){
 // The lamp's message as [start, end] beats, with one long rest before it repeats.
 export const message=(()=>{
  const on=[];let t=0
- for(const c of signalWord){for(const k of morse[c]){const n=k==='.'?1:3;on.push([t,t+n]);t+=n+1}t+=2}
+ for(const [i,c] of [...signalWord].entries()){for(const k of morse[c]){const n=k==='.'?1:3;on.push([t,t+n,i]);t+=n+1}t+=2}
  return {on,beats:t+6}
 })()
 const BEAT=300
@@ -106,7 +110,7 @@ const BEAT=300
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,zones,car,cliff,c:C}=k
  const pi=Math.PI,[station,carriage,cabin,bridge]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g}
- const {plate,board,written,person,lampPost,fingerpost,letterFaces,wheels}=props(k)
+ const {plate,board,written,person,lampPost,fingerpost,letterFaces,wheels}=props(k),{can}=k
 
  // Station: a platform on its own small cliff, with the train waiting behind it.
  cliff(station)
@@ -120,7 +124,7 @@ export function build(k){
   const leaf=keep(group(at,-.44,0,.06));box(leaf,C.teal,.44,.76,0,.88,1.5,.05);box(leaf,C.light,.44,1.08,.03,.56,.6,.02);box(leaf,C.gold,.44,.76,.03,.6,.04,.03);ball(leaf,C.gold,.76,.62,.06,.045)
   k.doors.push({leaf,to:CARRIAGE,turn:-1.3,depth:.9})}
  for(const x of [-3.5,3.5])lampPost(station,x,-1.1)
- const sign=group(station,-2.3,.32,-1.35);for(const x of [-.95,.95])box(sign,C.wood,x,.85,0,.1,1.7,.1)
+ const sign=can(group(station,-2.3,.32,-1.35),'wood',.02,'Wren Lane. It is named after somebody. Nobody has ever said who.');for(const x of [-.95,.95])box(sign,C.wood,x,.85,0,.1,1.7,.1)
  box(sign,C.gold,0,1.55,0,2.24,.56,.09);plate(sign,'WREN LANE',0,1.55,.05,2.14,.47)
  const machine=group(station,1.9,.32,.6,.12,'ticket')
  box(machine,C.red,0,.75,0,1.9,1.5,.7);box(machine,C.navy,0,1.53,0,2.02,.1,.82);cyl(machine,C.gold,0,1.66,0,.5,.2,.62,20)
@@ -129,7 +133,7 @@ export function build(k){
  const holes=trainNames.map((n,i)=>{
   const g=parts(machine,'ticket',i,(i%3-1)*.53,.72+(1-(i/3|0))*.37,.385)
   box(g,0xf3e4c0,0,0,0,.5,.34,.02);plate(g,n,0,.075,.012,.44,.15,false,'#5b3420','#f3e4c0')
-  const hole=disk(g,C.navy,0,-.075,.012,.07,.02);keep(g);return hole
+  keep(g);return keep(disk(g,C.navy,0,-.075,.012,.07,.02))
  })
  const notice=group(station,-.3,.32,-1.1,0,'notice');for(const x of [-.5,.5])box(notice,C.wood,x,.6,0,.08,1.2,.08);board(notice,0,1.3,.04,1.2,.95,c=>written(c,'NOTICE'))
  const bench=group(station,-2.2,.32,1.3,.35,'paper')
@@ -137,7 +141,7 @@ export function build(k){
  for(const x of [-.85,.85])box(bench,C.navy,x,.22,0,.08,.44,.5)
  const news=group(bench,.35,.5,0,.3);box(news,C.cream,0,0,0,.52,.03,.4);art(news,0,.018,0,.5,.38,c=>written(c,'THE POST',7),true)
  // Luggage waiting to be loaded. The same five cases come back at the bridge.
- const trolley=group(station,-.7,.32,2.5,-.5);box(trolley,C.navy,0,.25,0,1.3,.08,.75);for(const x of [-.5,.5])disk(trolley,C.dark,x,.13,.38,.13,.06)
+ const trolley=can(group(station,-.7,.32,2.5,-.5),'wood',.03,'Somebody’s whole summer, packed and waiting.');box(trolley,C.navy,0,.25,0,1.3,.08,.75);for(const x of [-.5,.5])disk(trolley,C.dark,x,.13,.38,.13,.06)
  for(const [i,x,y,w] of [[0,-.35,.47,.5],[1,.28,.45,.6],[2,-.05,.78,.7]])box(trolley,k.luggage[i],x,y,0,w,.32,.5)
 
  // Carriage: two long walls, and only the far one is drawn.
@@ -156,7 +160,6 @@ export function build(k){
   return w
  }
  const far=wall(-2.1,0,true),near=wall(2.1,pi,false)
- for(let i=0;i<5;i++){box(far,0xa54423,(i-2)*1.66,.4,.55,1.46,.4,.86);box(far,0xc9562f,(i-2)*1.66,.98,.2,1.46,.86,.2)}
  // The gates at each end of the carriage say where they lead. Once the line is clear the train stands at the bridge.
  const before=D=>!D.levers,after=D=>!!D.levers
  for(const [side,to,when] of [[1,STATION],[-1,BOX,before],[-1,BRIDGE,after]]){
@@ -170,6 +173,7 @@ export function build(k){
  const bench5=group(carriage,0,0,-2.1,0,'seats'),seatParts=[],riders=[]
  // Whoever sits in a seat answers for it, name plate and all.
  let seated=[0,1,2,3,4]
+ for(let i=0;i<5;i++){box(bench5,0xa54423,(i-2)*1.66,.4,.55,1.46,.4,.86);box(bench5,0xc9562f,(i-2)*1.66,.98,.2,1.46,.86,.2)}
  for(let i=0;i<5;i++){const g=parts(bench5,'seats',i,(i-2)*1.66,.6,.62);box(g,C.gold,0,-.22,.47,1.24,.41,.03);seatParts.push(keep(g));hits.push([g,0,.5,0,1.2,1.5,.5])}
  for(const [i,name] of passengers.entries()){
   const g=group(bench5,(i-2)*1.66,.6,.62,0)
@@ -179,13 +183,13 @@ export function build(k){
   plate(g,name.toUpperCase(),0,-.22,.49,1.17,.34);g.userData.as=()=>'part/seats/tile'+seated.indexOf(i);riders.push(keep(g))
  }
  const clip=group(carriage,3.95,0,.55,-.5,'seating');cyl(clip,C.gold,0,.6,0,.04,1.2,.16,10);const clipTop=group(clip,0,1.3,0);clipTop.rotation.x=-.35;board(clipTop,0,0,0,.62,.8,c=>written(c,'SEATS'))
- const cardFace=group(carriage,-3.95,0,1.75,.6,'codecard');cyl(cardFace,C.gold,0,.6,0,.04,1.2,.16,10);board(cardFace,0,1.5,0,.84,.7,c=>{fill(c,'#f6e9cb');label(c,'LAMP CODE',50,13,10,'#8a5a31');[...letters].forEach((l,i)=>{const x=i%2?56:10,y=34+(i>>1)*18;label(c,l,x+4,y,13,'#a2402c');[...morse[l]].reduce((o,s)=>{s==='.'?dot(c,x+o+2,y,2.6,'#193b46'):line(c,'#193b46',4.6,x+o,y,x+o+7,y);return o+(s==='.'?7:10)},15)})})
+ const cardFace=group(carriage,-3.95,0,1.75,.6,'codecard');cyl(cardFace,C.gold,0,.6,0,.04,1.2,.16,10);board(cardFace,0,1.5,0,.84,.7,c=>{fill(c,'#f6e9cb');label(c,'LAMP CODE',50,13,10,'#8a5a31');[...letters].forEach((l,i)=>{const x=i%2?53:8,y=34+(i>>1)*18;label(c,l,x+4,y,13,'#a2402c');[...morse[l]].reduce((o,s)=>{s==='.'?dot(c,x+o+2,y,2.4,'#193b46'):line(c,'#193b46',4.4,x+o,y,x+o+7,y);return o+(s==='.'?6.5:9)},13)})})
  const repeater=group(carriage,-2.55,0,1.05,.35,'lamp')
  for(const x of [-.7,.7])box(repeater,C.wood,x,.4,0,.12,.8,.5)
  box(repeater,C.wood,0,.82,0,1.8,.1,.8);box(repeater,C.navy,0,1.42,0,1.7,1.12,.5);box(repeater,C.gold,0,2,0,1.78,.06,.58)
  disk(repeater,C.gold,0,1.7,.26,.25,.08);const eye=keep(disk(repeater,C.dim,0,1.7,.31,.2,.04))
  const faces=letterFaces(letters)
- const lampWheels=wheels(repeater,'lamp',faces,1.16,.27,.4,.34,keep)
+ const lampWheels=wheels(repeater,'lamp',faces,1.17,.27,.4,.34,keep),pips=[0,1,2,3].map(i=>keep(disk(repeater,C.dim,(i-1.5)*.4,.905,.26,.034,.03)))
 
  // Signal box: five levers, a plan of the line and the signalman's log.
  const frame=group(cabin,-.35,0,.25,.35,'levers')
@@ -193,10 +197,10 @@ export function build(k){
  const levers=leverStops.map((stop,i)=>{
   const g=parts(frame,'levers',i,(i-2)*.75,.3,0)
   box(g,C.dark,0,.05,0,.2,.05,1.1)
-  const arm=group(g,0,.05,0);rod(arm,C.steel,[0,0,0],[0,1.25,0],.045);const grip=cyl(arm,C.red,0,1.32,0,.075,.34,.075,12);keep(arm)
+  const arm=group(g,0,.05,0);rod(arm,C.steel,[0,0,0],[0,1.25,0],.045);const grip=keep(cyl(arm,C.red,0,1.32,0,.075,.34,.075,12));keep(arm)
   plate(g,trainNames[stop].toUpperCase(),0,.47,.68,.66,.2)
   art(g,0,.22,.68,.66,.26,c=>{fill(c,'#e5a145');const l=leverLocks[i];l.forEach(([j,v],n)=>{const x=50+(n-(l.length-1)/2)*46;label(c,j+1,x-9,54,70,'#1c3650');symbol(c,v?'down':'up',x+9,51,44,'#1c3650')})})
-  plate(g,String(i+1),0,-.145,.765,.36,.23);const free=disk(g,C.navy,.0,.66,.68,.05,.03)
+  plate(g,String(i+1),0,-.145,.765,.36,.23);const free=keep(disk(g,C.navy,.0,.66,.68,.05,.03))
   hits.push([g,0,.75,.3,.66,1.6,.7]);keep(g)
   return {arm,free,grip}
  })
@@ -205,18 +209,19 @@ export function build(k){
   leverStops.forEach((s,i)=>{const x=14+i*18;dot(c,x,58,4,'#193b46');dot(c,x,58,2,'#f4e6c6');label(c,trainNames[s],x,78,11,'#193b46');label(c,i+1,x,40,13,'#a2402c')})})
  const log=group(cabin,2.7,0,1.5,-.6,'logbook');box(log,C.wood,0,.5,0,1.2,1,.8);box(log,C.oak,0,1.03,0,1.3,.08,.9)
  const book=group(log,0,1.1,0,.15);box(book,C.red,0,0,0,.86,.06,.6);art(book,0,.035,0,.8,.55,c=>{fill(c,'#f3e2bd');line(c,'#8a5a31',.8,50,4,50,96);for(let j=0;j<8;j++)for(const x of [8,56])label(c,'19:05',x+16,12+j*11,8,'#5b4636')},true)
- const stove=group(cabin,3.15,0,-1.2);cyl(stove,C.navy,0,.6,0,.38,1.1,.42,14);cyl(stove,C.navy,0,2.6,0,.1,3,.1,10);box(stove,C.light,0,.5,.37,.3,.2,.06)
+ const stove=can(group(cabin,3.15,0,-1.2),'metal',.008,'The kettle has been about to boil for a long time.');cyl(stove,C.navy,0,.6,0,.38,1.1,.42,14);cyl(stove,C.navy,0,2.6,0,.1,3,.1,10);box(stove,C.light,0,.5,.37,.3,.2,.06)
  ball(stove,C.steel,.02,1.33,.1,.2,.17,.2);cyl(stove,C.navy,.02,1.5,.1,.06,.06,.09,10);rod(stove,C.steel,[.18,1.33,.16],[.36,1.48,.24],.035)
  for(let i=0;i<5;i++)box(cabin,C.oak,-.75,.06,1.45+i*.22,3.3,.05,.15).rotation.y=.35
  // A signal box is mostly windows. Two of its walls look down the line at night.
  const boxWalls=k.walls(cabin),[,,boxS,boxE]=boxWalls
+ const nights=[],days=[]
  function outlook(p,x,w,panes,lamps){
   box(p,C.navy,x,2.62,.08,w+.3,2.36,.12);box(p,C.oak,x,1.4,.24,w+.44,.1,.42)
-  art(p,x,2.62,.15,w,2.06,c=>{
-   const g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,'#3d4266');g.addColorStop(.75,'#b7838d');fill(c,g)
-   for(let i=0;i<26;i++)dot(c,(i*37+9)%100,(i*23)%52,.28+i%3*.12,'#fbeedd')
-   for(let i=0;i<2;i++){c.fillStyle=['#5b5279','#34385c'][i];c.beginPath();c.moveTo(0,100);for(let j=0;j<=12;j++)c.lineTo(j*8.4,62+i*17+9*Math.sin(j*(1.7+i)+x));c.lineTo(100,100);c.fill()}
-   lamps.forEach(([a,b,s])=>{c.fillStyle=s;c.beginPath();c.ellipse(a,b,1.7/Math.max(1,c.shape),1.7,0,0,pi*2);c.fill()})})
+  for(const day of [0,1])(day?days:nights).push(keep(art(p,x,2.62,.15,w,2.06,c=>{
+   const g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,day?'#7fbfdd':'#3d4266');g.addColorStop(.75,day?'#ffe9b8':'#b7838d');fill(c,g)
+   if(!day)for(let i=0;i<26;i++)dot(c,(i*37+9)%100,(i*23)%52,.28+i%3*.12,'#fbeedd')
+   for(let i=0;i<2;i++){c.fillStyle=(day?['#8fb0a8','#5d8f7a']:['#5b5279','#34385c'])[i];c.beginPath();c.moveTo(0,100);for(let j=0;j<=12;j++)c.lineTo(j*8.4,62+i*17+9*Math.sin(j*(1.7+i)+x));c.lineTo(100,100);c.fill()}
+   if(!day)lamps.forEach(([a,b,s])=>{c.fillStyle=s;c.beginPath();c.ellipse(a,b,1.7/Math.max(1,c.shape),1.7,0,0,pi*2);c.fill()})})))
   for(let i=1;i<panes;i++)box(p,C.wood,x-w/2+i*w/panes,2.62,.18,.09,2.06,.06)
   box(p,C.wood,x,2.62,.18,w,.08,.06)
  }
@@ -232,7 +237,9 @@ export function build(k){
  box(bridge,0x565b6b,-1.5,-.12,-2.1,5.5,.5,2.4);box(bridge,0x565b6b,4.05,-.12,-2.1,.9,.5,2.4)
  const water=[];for(let i=0;i<7;i++)water.push(keep(box(bridge,[0x27466a,0x2f5578,0x3a688a][i%3],(i-3)*1.5,-1.55+.05*(i%2),.4,1.52,.18,9.6)))
  const track=(p,x,w)=>{for(const z of [-.36,.36])box(p,C.steel,x,.2,z,w,.08,.08);for(let i=0;i<w/.42-.5;i++)box(p,C.dark,x-w/2+.2+i*.42,.14,0,.18,.06,1.1)}
- const rails=group(bridge,0,0,-2.1);track(rails,-1.5,5.5);track(rails,4.05,.9)
+ const rails=group(bridge,0,0,-2.1);track(rails,-3.82,.86);track(rails,.76,.98);track(rails,4.05,.9)
+ cyl(bridge,0x565b6b,-1.55,-.12,-2.1,1.86,.5,1.86,40)
+ const turner=keep(group(bridge,-1.55,0,-2.1));cyl(turner,C.navy,0,.13,0,1.8,.05,1.8,40);cyl(turner,C.gold,0,.115,0,1.86,.04,1.86,40);track(turner,0,3.5)
  const draw=keep(group(bridge,3.6,.12,-2.1));box(draw,C.wood,-1.18,-.06,0,2.36,.16,1.5);const deck=group(draw,0,-.1,0);track(deck,-1.18,2.36)
  const engine=keep(group(bridge,-1.55,.24,-2.1))
  const barrel=cyl(engine,C.teal,.35,.92,0,.46,2.1,.46,20);barrel.rotation.z=pi/2
@@ -242,7 +249,7 @@ export function build(k){
  const beam=disk(engine,C.gold,1.42,.95,0,.17,.06);beam.rotation.set(0,0,pi/2)
  const nameplate=group(engine,.28,.98,.5,0,'name');box(nameplate,C.gold,0,0,-.01,1.36,.42,.05);box(nameplate,C.navy,0,0,.015,1.28,.35,.03)
  const nameWheels=wheels(nameplate,'name',faces,0,.03,.3,.25,keep)
- const driver=keep(person(bridge,-.25,.12,-.35,0x315677,C.navy,1.15));driver.name='grandpa';driver.rotation.y=.3;ball(driver,0xf1ece2,0,.93,.15,.15,.1,.09)
+ const driver=keep(person(bridge,-1.05,.12,-.12,0x315677,C.navy,1.15));driver.name='grandpa';driver.rotation.y=.3;ball(driver,0xf1ece2,0,.93,.15,.15,.1,.09)
  const table=group(bridge,-2.35,.14,1.55,0,'rings')
  cyl(table,C.dark,0,0,0,1.55,.06,1.55,40)
  // The way in comes from the engine, the way out leads to the bridge.
@@ -294,7 +301,7 @@ export function build(k){
  ]
 
  // ── Machines in motion ────────────────────────────────────────────
- let watch=0,beepOn=false,down=-Infinity,cross=0
+ let watch=0,beepOn=false,down=-Infinity,cross=0,green=true,turned=null,turnAt=0
  const slot=(tray,i,a)=>{const n=a.slice(0,i).filter(t=>t===tray).length;return tray?[(n%2?.29:-.29),(tray===1?.31:.05)+(n>>1)*.34]:[(i-2)*.74,0]}
  // What a finger can do besides tapping.
  const drags={
@@ -305,6 +312,7 @@ export function build(k){
   spots,targets,machines,gates,drags,
   start(id){if(id==='lamp'){watch=performance.now()+700;beepOn=false}},
   setCross(v){cross=v},
+  signal:{at:allClear,yaw:pi,tilt:.1,width:4.4,clear(v){green=v}},
   busy:(view,D)=>view==='lamp'&&!D.lamp,
   // Returns true when solved, false when not, or a message to refuse the move.
   operate(id,i,a,api){
@@ -316,7 +324,7 @@ export function build(k){
     a[i]^=1;api.tone(98,.18);api.tone(147,.12,.05)
    }
    else if(id==='weights')a[i]=(a[i]+1)%3
-   else if(id==='rings'){turnRing(a,i);api.tone(130,.12)}
+   else if(id==='rings'){turnRing(a,i);api.tone(130,.12);if(journeyOk(id,a))for(let n=0;n<7;n++)api.tone(74+n%2*8,.42,1.3+n*.36,.05)}
    return journeyOk(id,a)
   },
   progress(id,a){
@@ -330,24 +338,24 @@ export function build(k){
   },
   paint(ease,now,s){
    const {room,D,view:open,focus,pieces,pick,az}=s,P=id=>D[id]?solved[id]:pieces[id]||freshPieces(id)
-   allClear.visible=!!D.levers
+   allClear.visible=!!D.levers&&green
    if(room===STATION){const a=P('ticket');holes.forEach((m,i)=>m.material=mat(a[i]?C.light:C.navy))}
    if(room===CARRIAGE){
-    far.visible=bench5.visible=Math.cos(az)>-.02;near.visible=!far.visible
+    far.visible=Math.cos(az)>-.02;near.visible=!far.visible
     repeater.visible=!['seats','codecard'].includes(focus);cardFace.visible=focus!=='seats'&&focus!=='lamp';clip.visible=focus!=='seats'
     const a=seated=P('seats');a.forEach((who,i)=>{const g=riders[who];g.position.x=ease(g.position.x,(i-2)*1.66);g.position.y=ease(g.position.y,open==='seats'&&pick===i?.78:.6)})
-    const w=P('lamp');lampWheels.forEach((m,i)=>m.material=faces[w[i]+1])
-    let lit=!!D.lamp
+    const w=P('lamp');lampWheels.forEach((m,i)=>m.material=faces[shown(w[i])+1])
+    let lit=!!D.lamp,letter=-1
     if(open==='lamp'&&!D.lamp){
      const beat=(now-watch)/BEAT,b=beat%message.beats
      lit=beat>0&&message.on.some(([p,q])=>b>=p&&b<q)
      if(lit&&!beepOn)s.beep(message.on.find(([p,q])=>b>=p&&b<q))
      beepOn=lit
-     if(beat>message.beats-6)s.seen()
+     letter=beat>0?message.on.findLast(([p])=>b>=p)[2]:-1;if(b>message.beats-5)letter=-1
     }
-    eye.material=mat(lit?C.light:C.dim);eye.scale.setScalar(lit?1.12:1)
+    eye.material=mat(lit?C.light:C.dim);eye.scale.setScalar(lit?1.12:1);pips.forEach((m,i)=>m.material=mat(i===letter||D.lamp?C.light:C.dim))
    }
-   if(room===BOX){log.visible=stove.visible=focus!=='levers';const a=P('levers');levers.forEach(({arm,free,grip},i)=>{arm.rotation.x=ease(arm.rotation.x,a[i]?.62:-.3);free.material=mat(leverFree(a,i)?C.light:C.navy);grip.material=mat(a[i]?C.teal:C.red)});if(now-down<200)s.again()}
+   if(room===BOX){for(const m of nights)m.visible=!D.name;for(const m of days)m.visible=!!D.name;log.visible=stove.visible=focus!=='levers';const a=P('levers');levers.forEach(({arm,free,grip},i)=>{arm.rotation.x=ease(arm.rotation.x,a[i]?.62:-.3);free.material=mat(leverFree(a,i)?C.light:C.navy);grip.material=mat(a[i]?C.teal:C.red)});if(now-down<200)s.again()}
    if(room===BRIDGE){
     const a=P('weights'),tip=D.weights?0:Math.max(-.24,Math.min(.24,lean(a)*.018))
     arm.rotation.z=ease(arm.rotation.z,-tip)
@@ -355,7 +363,11 @@ export function build(k){
     bags.forEach((g,i)=>{const t=a[i],[x,y]=slot(t,i,a);g.position.x=ease(g.position.x,t?(t===1?-1.4:1.4)+x:x);g.position.y=ease(g.position.y,t?trays[t-1].position.y+y:0);g.position.z=ease(g.position.z,t?-.42:.62)})
     const r=P('rings');rings.forEach((g,i)=>{const want=-r[i]*pi/3;g.rotation.y=ease(g.rotation.y,g.rotation.y+Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y)))})
     draw.rotation.z=ease(draw.rotation.z,D.weights?0:-1.05)
-    const n=P('name');nameWheels.forEach((m,i)=>m.material=faces[n[i]+1])
+    const n=P('name');nameWheels.forEach((m,i)=>m.material=faces[shown(n[i])+1])
+    // She swings round slowly once the rings are set, and the plate under her with her.
+    if(!!D.rings!==turned){turnAt=turned===null||s.still?-1e9:now+1100;turned=!!D.rings}
+    const t=Math.min(1,Math.max(0,(now-turnAt)/2600));if(t<1)s.again()
+    engine.rotation.y=turner.rotation.y=turned?pi*(1-t*t*(3-2*t)):pi
     engine.position.x=-1.55+cross*9;driver.visible=focus!=='name'&&focus!=='weights'&&cross===0&&!D.name
     scale.visible=focus!=='rings'&&focus!=='name';table.visible=focus!=='name';chalk.visible=focus!=='weights'
    }

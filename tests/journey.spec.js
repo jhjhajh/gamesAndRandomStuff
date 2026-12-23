@@ -7,7 +7,7 @@ test('Chapters II and III, from the station to the last page',async({page,baseUR
   const g=driver(page,info),title=page.locator('dialog h2')
   const {read}=g
   const start=async name=>{await g.open(name);expect((await g.where()).view).not.toBe('')}
-  const solved=async(n,text)=>{await expect(page.locator('#message.reward')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n.replace('/',' of ')));await g.idle()}
+  const solved=async(n,text)=>{await expect(page.locator('#note .prize')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n.replace('/',' of ')));await g.idle()}
   const walk=async room=>{await g.press(room);await expect(page.locator('h1')).toHaveText(room)}
 
   await seed(page,{room:0,done:upTo(),dusk:true})
@@ -20,8 +20,6 @@ test('Chapters II and III, from the station to the last page',async({page,baseUR
   await walk('Carriage');await read('Clipboard')
   await start('Passengers');await g.tiles(...S.seats);await solved('2/4','Everyone is settled')
   await read('Lamp code');await start('Signal repeater')
-  // The flashes are written down once the whole message has played, and join the paper beside it.
-  await expect(g.note).toContainText('The light on the line',{timeout:30000})
   await expect(g.note.locator('.missing10')).toHaveCount(0)
   await g.tiles(...S.lamp);await solved('3/4','Message answered')
 
@@ -70,10 +68,40 @@ test('story pages are kept in the clue book',async({page,baseURL},info)=>{
   const g=driver(page,info)
   await seed(page,{room:4,done:{mail:true,enter:true}})
   await page.goto(baseURL);await g.idle()
-  await g.read('Bookshelf','Story page 1 of 8')
+  // A page has its own number, whichever is found first.
+  await g.read('Bookshelf','Story page 4 of 8')
   await page.reload();await g.idle()
   await g.press('Clue book');await g.press('Story pages 1 of 8')
-  await expect(page.locator('dialog')).toContainText('Maintenance log')
+  await expect(page.locator('dialog')).toContainText('4. Maintenance log')
+  // The rest say which room they are in, unless that room is still ahead.
+  const row=n=>page.locator('dialog .row').filter({hasText:'Page '+n})
+  await expect(page.locator('dialog .row')).toHaveCount(7)
+  await expect(row(1)).toContainText('Entrance hall');await expect(row(2)).toContainText('Living room')
+  for(const n of [6,7,8])await expect(row(n)).toContainText('Further on')
+})
+
+test('the last of the eight pages says who wrote them',async({page,baseURL},info)=>{
+  const g=driver(page,info),last='Dear Pip, you can stop writing now.'
+  const found=Object.fromEntries(['letters','atlas','window','frame','paper','logbook','buoy'].map(k=>[k,['','']]))
+  await seed(page,{room:4,done:upTo('ticket','seats','lamp','levers','weights','rings','name'),notes:found,dusk:true})
+  await page.goto(baseURL);await g.idle()
+  await g.press('Clue book');await g.press(/^Story pages/)
+  await expect(page.locator('dialog')).not.toContainText(last)
+  await g.press('Close')
+  await g.press('Bookshelf');await expect(g.note).toContainText(last)
+})
+
+test('a machine that has to wait says what comes first',async({page,baseURL},info)=>{
+  const g=driver(page,info)
+  await seed(page,{room:10,done:upTo('ticket'),dusk:true})
+  await page.goto(baseURL);await g.idle()
+  await g.open('Signal repeater')
+  expect((await g.where()).view).toBe('');await expect(g.note).toContainText('The lamp is dark')
+  await page.evaluate(done=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),room:12,done})),upTo('ticket','seats','lamp','levers','weights'))
+  await page.reload();await g.idle()
+  // Naming her ends part one, so the bridge and the turntable have to come before it.
+  await g.open('Nameplate')
+  expect((await g.where()).view).toBe('');await expect(g.note).toContainText('facing the wrong way')
 })
 
 test('a wrong pull shuts the desk drawers',async({page,baseURL},info)=>{
@@ -86,7 +114,7 @@ test('a wrong pull shuts the desk drawers',async({page,baseURL},info)=>{
   await expect.poll(async()=>(await g.save()).pieces.drawers.length).toBe(0)
   await g.idle()
   await g.tiles(...S.drawers)
-  await expect(page.locator('#message.reward')).toContainText('Belt')
+  await expect(page.locator('#note .prize')).toContainText('Belt')
 })
 
 test('full motion: the town wakes, the train passes, and a tap skips',async({page,baseURL},info)=>{

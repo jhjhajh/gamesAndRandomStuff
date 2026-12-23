@@ -17,7 +17,7 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   const solved=async(n,reward)=>{
     await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 9'))
     await expect(page.locator('#back')).toBeHidden()
-    await expect(page.locator('#message.reward')).toContainText(reward)
+    await expect(page.locator('#note .prize')).toContainText(reward)
     await g.idle()
   }
 
@@ -76,8 +76,11 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   await press('Belt')
   await tiles(6);await expect(status()).toContainText('Thread all six')
   await tiles(7);await tiles(...S.film)
-  await tiles(6);await solved(8,'The workshop is open')
-  await press('Projector')
+  await tiles(6)
+  // The camera turns to the wall behind it, where the film is showing.
+  await expect(page.locator('#note .prize')).toContainText('The workshop is open')
+  await expect.poll(async()=>(await g.where()).view).toBe('');await g.idle()
+  expect((await g.where()).focus).toBe('film')
   await g.capture('Wall projection');await press('Back')
 
   await walk('Study');await walk('Workshop');await start('Model town')

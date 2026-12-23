@@ -99,6 +99,28 @@ test('every place a puzzle needs can be walked to at every stage',async({page,ba
   }
 })
 
+test('a finger on the furniture never opens the door beside it',async({page,baseURL},info)=>{
+  const g=driver(page,info)
+  await seed(page,{room:1,done:before('register'),seen:everySeen,dusk:true})
+  await page.goto(baseURL)
+  let tried=0
+  for(const room of [1,2,3,4,5,6,7,8]){
+    await page.evaluate(room=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),room})),room)
+    await page.reload();await g.idle()
+    for(let turn=0;turn<4;turn++){
+      const {wrong,n}=await page.evaluate(touch=>{
+        // Squarely on it: the light from a door may fall across its foot, and that belongs to the door.
+        const {reach,pokes,means}=window.bellweather,doors=new Set(reach(touch).filter(p=>p.leads!==undefined).map(p=>p.key)),wrong=[];let n=0
+        for(let y=70;y<innerHeight-80;y+=9)for(let x=6;x<innerWidth;x+=9)if([[0,0],[5,0],[-5,0],[0,5],[0,-5]].every(([a,b])=>pokes(x+a,y+b))){n++;const key=means(x,y,touch);if(doors.has(key))wrong.push(key+' at '+x+', '+y)}
+        return {wrong:wrong.slice(0,3),n}
+      },!!g.mobile)
+      expect(wrong,'room '+room+', side '+turn).toEqual([]);tried+=n
+      await g.press('Rotate right')
+    }
+  }
+  expect(tried,'points on furniture').toBeGreaterThan(300)
+})
+
 test('a label never takes a tap meant for what is beside it',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='phone','a mouse has no near misses')
   const g=driver(page,info)

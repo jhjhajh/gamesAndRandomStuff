@@ -17,7 +17,7 @@ The clock forgets every name it hears spoken. Grandpa stopped using names so he 
 | | |
 | --- | --- |
 | Chapter I, A Letter for Nobody | A postcard arrives from a man who is dead. Pip searches the house and learns that the town lost a day. |
-| Prologue, The Register | Pip opens the keeper's register and sets the tower to the lost minute. The evening local arrives. |
+| Interlude, The Register | Pip opens the keeper's register and sets the tower to the lost minute. The evening local arrives. |
 | Chapter II, The Evening Local | Pip boards, helps the four passengers remember themselves, and clears the line. |
 | Chapter III, Tomorrow | Pip mends the bridge, gives the engine and Grandpa their name, and says goodbye. It is Friday. |
 

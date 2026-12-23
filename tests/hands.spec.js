@@ -55,7 +55,7 @@ test('people and pictures are carried to a new place',async({page,baseURL},info)
     const now=await pieces(g,'seats'),j=now.indexOf(solved[i])
     if(j!==i&&!(await g.save()).done.seats)await g.drag('tile'+j,'tile'+i)
   }
-  await expect(page.locator('#message.reward')).toContainText('Everyone is settled')
+  await expect(page.locator('#note .prize')).toContainText('Everyone is settled')
 })
 
 test('the family album is hung by hand',async({page,baseURL},info)=>{
@@ -87,7 +87,7 @@ test('the engine is driven along the line, and back',async({page,baseURL},info)=
   await g.drag(route[2],route[1])
   expect(await pieces(g,'train')).toEqual([...line,...S.train.slice(0,2)])
   await g.drag(...route.slice(1))
-  await expect(page.locator('#message.reward')).toContainText('Bulb')
+  await expect(page.locator('#note .prize')).toContainText('Bulb')
 })
 
 test('film is threaded in one stroke',async({page,baseURL},info)=>{
@@ -160,6 +160,7 @@ test('furniture with nothing to hide still answers',async({page,baseURL},info)=>
   expect(spots.length).toBeGreaterThan(1)
   await g.at(...spots[0])
   await expect.poll(()=>page.evaluate(()=>window.bellweather.shaking()+(matchMedia('(prefers-reduced-motion: reduce)').matches?1:0))).toBeGreaterThan(0)
+  await expect(g.status(),'and there is something to say about it').not.toBeEmpty()
   expect(await g.where()).toMatchObject({view:'',focus:''})
   await expect(page.locator('dialog')).toBeHidden()
 })

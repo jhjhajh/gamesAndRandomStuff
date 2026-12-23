@@ -36,19 +36,22 @@ export const waterPath=[0,5,10,11,6,1,2,7,12,13,8,3,4,9,14]
 // Light a roof and its four neighbours.
 export function toggle(a,i){for(let j=0;j<9;j++)if(Math.abs(i%3-j%3)+Math.abs((i/3|0)-(j/3|0))<=1)a[j]^=1}
 
-export function freshPieces(id,dusk){
+// A letter wheel shows nothing until it is turned. 8 more than a letter is that letter with its face still blank.
+export const blank=v=>v+8,shown=v=>v>7?-1:v
+
+export function freshPieces(id){
  if(id==='photos')return [0,1,2,3]
  if(id==='pipes')return [0,0,0,3,3,1,3,0,0,0,0,0,3,0,3]
  if(id==='light')return [0,1,2,0,2,0,1,1,0]
- if(id==='final'){if(dusk)return goalWindows.slice();let a=goalWindows.slice();for(let i of [0,1,3,5,6,8])toggle(a,i);return a}
+ if(id==='final')return Array(9).fill(0)
  if(id==='train')return [0]
  if(id==='dial')return [0,0]
  if(id==='ticket')return Array(9).fill(0)
  if(id==='seats')return [3,4,0,1,2]
- if(id==='lamp')return [1,7,5,2]
+ if(id==='lamp')return [1,7,5,2].map(blank)
  if(id==='levers'||id==='weights')return [0,0,0,0,0]
  if(id==='rings')return [4,3,2]
- if(id==='name')return [5,3,6,1]
+ if(id==='name')return [5,3,6,1].map(blank)
  return []
 }
 
@@ -135,7 +138,7 @@ export function journeyOk(id,a){
  if(id==='rings')return a.every(v=>v===0)
  if(id==='name')return a.join()===spell(keeperName).join()
 }
-const wheelTaps=(id,word)=>spell(word).flatMap((n,i)=>Array((n-freshPieces(id)[i]+8)%8).fill(i))
+const wheelTaps=(id,word)=>spell(word).flatMap((n,i)=>Array((n-freshPieces(id)[i]+16)%8).fill(i))
 
 // One known route through every puzzle, as taps. Shared by the unit tests and
 // the browser playthrough so neither can drift from the rules above.
@@ -150,8 +153,8 @@ export const solutions=/* @__PURE__ */(()=>({
  light:[0,0,1,3,3,4,4,6,6],
  drawers:drawersOpen,
  film:weave,
- dusk:[0,1,3,5,6,8],
- dawn:[0,2,3,5,6,8],
+ dusk:[5,6,8],
+ dawn:[0,2,3],
  secret:secretCode.split('').map(Number),
  register:bellOrder,
  dial:[...Array(dialAnswer[0]).fill(0),...Array(dialAnswer[1]).fill(1),2],

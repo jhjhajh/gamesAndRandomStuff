@@ -6,11 +6,26 @@ export const test=base.extend({
     if(new URL(baseURL).hostname==='games.invalid'){
       await page.route(baseURL,r=>r.fulfill({path:process.env.GAME_HTML||'dist/bellweather.html',contentType:'text/html'}))
     }
-    await page.addInitScript(()=>{window.__BW_TEST__=true})
-    const errors=[]
+    const errors=[],lost=[]
     page.on('pageerror',e=>errors.push(e.message))
+    await page.exposeFunction('__lost',text=>lost.push(text))
+    await page.addInitScript(()=>{
+      window.__BW_TEST__=true
+      // Whatever a test is about, a message that shows has to be somewhere it can be read.
+      addEventListener('DOMContentLoaded',()=>{
+        const box=document.querySelector('#message'),look=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          const {left,top,right,bottom,width}=box.getBoundingClientRect()
+          if(width&&(left<-1||top<-1||right>innerWidth+1||bottom>innerHeight+1))window.__lost(box.textContent+' at '+[left,top,right,bottom].map(Math.round))
+        }))
+        if(box)new MutationObserver(look).observe(box,{attributes:true,childList:true,characterData:true,subtree:true})
+      })
+    })
     await use(page)
     expect(errors,'uncaught page errors').toEqual([])
+    expect(lost,'messages drawn off the screen').toEqual([])
+    // A light that was merged into the scenery can change colour without anyone seeing it.
+    const stale=page.isClosed()?[]:await page.evaluate(()=>window.bellweather?.stale?.()||[]).catch(()=>[])
+    expect(stale,'parts recoloured where nobody can see it').toEqual([])
   }
 })
 export {expect}

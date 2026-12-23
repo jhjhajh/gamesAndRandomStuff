@@ -32,7 +32,7 @@ test('the postbox with the keyboard only',async({page,baseURL},info)=>{
   await key('ArrowRight')
   await expect(page.locator('#cursor')).toBeVisible()
   await play(S.mail)
-  await expect(page.locator('#message.reward')).toContainText('House key')
+  await expect(page.locator('#note .prize')).toContainText('House key')
   await expect(page.locator('#cursor')).toBeHidden()
   expect((await g.save()).done.mail).toBe(true)
 })

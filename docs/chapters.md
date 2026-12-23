@@ -11,7 +11,7 @@ A chapter is one file in `games/bellweather/` plus a rules file. `chapters.js` l
 
 ## Exports of `<chapter>.js`
 
-Tables keyed by id: `clues` `[title, html]`, `stories` `[title, html]`, `games` `[title, instruction, null, null, null, text kept in the clue book once solved]`, `tips` `[how to read the evidence, how to think, the answer]` (where to find the evidence is a hint of its own, made from `related` and `lookFor`), `whys` (one line, shown once a puzzle is solved: how the clues lead to the answer), `links` (clue ids shown beside a puzzle), `related` (puzzle to its main clue), `objectives`, `quests` (short line for the tracker), `lookFor`, `locations` (puzzle to room number), `foundAt` (clue to room number), `useful` (clue to the name of its puzzle), `solves` (clue to puzzle id), `prizes` `[what happened, where next]`, `names` (label for every object), `motifs` (48×48 SVG path for every object), `scenes`, `fresh` (puzzle id to a function returning the starting array).
+Tables keyed by id: `clues` `[title, html]`, `stories` `[title, html]`, `games` `[title, instruction, null, null, null, text kept in the clue book once solved]`, `tips` `[how to read the evidence, how to think, the answer]` (where to find the evidence is a hint of its own, made from `related` and `lookFor`), `whys` (one line, shown once a puzzle is solved: how the clues lead to the answer), `links` (clue ids shown beside a puzzle), `related` (puzzle to its main clue), `objectives`, `quests` (short line for the tracker), `lookFor`, `locations` (puzzle to room number), `foundAt` (clue or story page to room number), `useful` (clue to the name of its puzzle), `solves` (clue to puzzle id), `prizes` `[what happened, where next]`, `names` (label for every object), `motifs` (48×48 SVG path for every object), `scenes`, `fresh` (puzzle id to a function returning the starting array), `waits` (puzzle id to `[ids that come first, what it says until then]`, for a machine that stands in the same room as the one before it).
 
 The words of a clue can be a function of the solved map, `mica:['Mica',D=>D.stamps?'…':'…']`, and are asked for once per tap. An id in neither `useful` nor `stories` is only talk: its words appear as a speech bubble over the object and the camera stays put. To have a line spoken and kept as a clue too, list its id in `said`.
 
@@ -42,7 +42,7 @@ Called once, the first time the player walks in. `k.zones` are this chapter's em
 - Lettering is Fraunces and is drawn at build time. `label` keeps its proportions on a picture of any shape, and `plate` or `caption(ctx, text, colour)` fills a sign. Never type a symbol such as a star or an arrow head, because phones may show an emoji. Use `symbol(ctx, name, x, y, size, colour)` on a picture and `glyph(name)` in a panel, both from `props.js`.
 - `parts(parent,puzzle,n,x,y,z)`: a tappable part, reported as `tileN`. Keep part numbers in the same order as the puzzle's array where you can.
 - `cliff(zone)`: the flowering rock edge for open rooms.
-- `k.batch(T,roots,moving)` at the end merges still geometry into one mesh per root. Every group that moves, hides or changes material on its own must be in `roots` as well as `moving`, as `journey.js` does with `keep`.
+- `k.batch(T,roots,moving)` at the end merges still geometry into one mesh per root. Every group that moves or hides must be in `roots` as well as `moving`, as `journey.js` does with `keep`. A single mesh that changes colour goes in `moving`. Miss one and it still changes, but on a copy nobody sees. Every browser test ends by asking `window.bellweather.stale()` for parts like that.
 - Large invisible boxes on layer 1 (`.layers.set(1)`) make small parts easier to tap. They must not cover each other.
 
 Return `{spots, targets, machines, gates, drags, operate, paint}` and optionally `start(id,{tell}) busy(view,D) progress(id,a) ambient(t,s) film(id) touch(id)`.
@@ -83,7 +83,9 @@ Things are moved, turned and traced where they are. A puzzle must play with taps
 A tap that changes nothing in the room feels like a form. Whatever the player does, the scene answers.
 
 - **A repair leaves a mark for good.** Draw it in `paint` from `D[id]`, so it is there on every later visit: a lamp that turns green, water that runs, a shutter that is up. Give the group `userData.mend='name'` and a test can see it with `window.bellweather.mended()`.
+- **What it gave stays on the paper.** The reward heads the card beside the thing just mended, and the card stays until the player puts it away.
 - **People react.** Anyone made with `person()` or `friend()` from `props.js` hops when something is solved and shakes their head at a wrong answer. For any other living thing, give its group `userData.own=true` and push it onto `k.people`. Move it only in `paint`; the game adds the hop on top.
+- **Furniture has something to say.** `k.can(group, sound, turn, words)` makes a thing answer a poke with a sound, a small swing in radians and a short line, which can be a function of the solved map. The sounds are listed at `noises` in `game.js`. The line is only ever talk, so it must not sound like a clue.
 - **A move says what it did.** `progress(id, a)` returns a few words after each move when the picture alone is not enough: which stops a ray passes, how the scale leans. Say what happened, not whether it was right.
 - **Mica comes along** in the first thirteen rooms and has a line for each puzzle (`remarks` in `game.js`). Later chapters place their own Mica.
 

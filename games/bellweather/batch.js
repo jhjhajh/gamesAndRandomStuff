@@ -37,7 +37,8 @@ export function batch(T,assemblies,skip){
      let f=d<0?.68:d<.35?.84:1.01+.13*d
      rgb.push(0xff000000|Math.min(255,linear.r*264*f)|Math.min(255,linear.g*253*f)<<8|Math.min(255,linear.b*236*(f+.14*(1-d)))<<16)
     }
-    o.layers.set(1)
+    // From here on only the merged copy is drawn. The tests check that nothing recolours the original.
+    o.layers.set(1);o.userData.baked=o.material
     o.matrixAutoUpdate=false
    }
    o.children.forEach(visit)

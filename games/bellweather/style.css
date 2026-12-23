@@ -182,6 +182,12 @@ footer{position:fixed;left:50%;bottom:var(--foot);translate:-50% 0;display:flex;
 .help b{display:block;font-size:13px;font-weight:600;color:var(--brass-ink)}
 .instruction+.help{padding-top:12px;border-top:1px solid var(--line)}
 .ways+.fact10{margin-top:14px;border-top:1px solid var(--line)}
+/* What a solved puzzle gave, at the head of its paper. */
+.prize{display:flex;align-items:center;gap:12px;margin:0 0 11px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.prize>svg{flex:none;width:34px;height:34px;color:var(--brass-ink);stroke-width:2.2}
+.prize strong,.prize small{display:block}
+.prize strong{font-weight:600}
+.prize small{font-size:13.5px;color:var(--ink-2)}
 #note .why{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:14.5px;color:var(--ink-2)}
 
 /* Status toast */
@@ -194,10 +200,6 @@ footer{position:fixed;left:50%;bottom:var(--foot);translate:-50% 0;display:flex;
 /* Something said by someone in the scene: the same words, over their head. */
 #message.speech{left:0;top:0;bottom:auto;translate:none;max-width:min(calc(100vw - 28px),300px);background:var(--paper);color:var(--ink);font-size:15px;line-height:1.45;text-align:left;animation:none}
 #message.speech:after{content:"";position:absolute;left:var(--tail,50%);bottom:-5px;width:12px;height:12px;margin-left:-6px;background:inherit;transform:rotate(45deg);border-radius:2px}
-#message.reward:not([hidden]){display:flex;align-items:center;gap:14px;text-align:left;padding:10px 20px 10px 16px}
-#message.reward>svg{flex:none;width:34px;height:34px;color:var(--brass-soft);stroke-width:2.2}
-#message.reward strong{display:block;font-weight:600}
-#message.reward small{display:block;font-size:13px;color:var(--brass-soft)}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}}
 #message.wrong{background:#7a3328;animation:nudge .32s ease-in-out}
 @keyframes nudge{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
