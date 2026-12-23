@@ -1939,7 +1939,9 @@ const plates=[[right,1.72,3.99,.25],...passages.map(p=>[p.parent,1.59,3.95,.25])
 const unfinished=i=>Object.keys(locations).some(id=>locations[id]===i&&!D[id]&&!early(id))||Object.keys(foundAt).some(id=>foundAt[id]===i&&!N[id]&&solves[id]&&!D[solves[id]])
 // The front door is the one lock that opens with a key and not with a puzzle's name.
 const barred=n=>locked(n)||n===1&&!D.mail
-const nextRooms=i=>[...exits[i],...(i===1?[0,5,...(D.film?[7]:[])]:i===0?[1]:i===7&&D.final?[8]:[]),...labels.filter(l=>l.gate?.from===i&&offered(l.gate)).map(l=>l.gate.to)].filter(n=>!barred(n))
+// The signs are known from the start. The scenery they stand in may not be built yet.
+const roads=[{from:0,to:9},{from:0,to:13},{from:8,to:17},...J.roads]
+const nextRooms=i=>[...exits[i],...(i===1?[0,5,...(D.film?[7]:[])]:i===0?[1]:i===7&&D.final?[8]:[]),...roads.filter(r=>r.from===i&&offered(r)).map(r=>r.to)].filter(n=>!barred(n))
 let bright=new Set
 function wayfind(){
  bright=new Set;const seen=new Set([state.room]);let edge=nextRooms(state.room).map(n=>[n,n])
@@ -2498,11 +2500,11 @@ function raise(n){
  for(const [o,id,x,y,z] of m.spots){
   points.push(mark(o,id,x,y,z))
  }
- for(const gate of m.gates)doorway(gate)
+ m.gates.forEach((at,k)=>doorway(modules[n].roads[k],...at))
  scene.updateMatrixWorld();for(const d of tools.doors.splice(0))fitDoor(d)
 }
-function doorway(gate){pin(gate.parent,gate.point,0,null);labels.at(-1).gate=gate}
-doorway({parent:garden,point:[2.55,3.3,1.25],from:0,to:9});doorway({parent:garden,point:[2.55,2.5,1.25],from:0,to:13});doorway({parent:hatch,point:[0,.56,.1],from:8,to:17})
+function doorway(road,parent,...point){pin(parent,point,0,null);labels.at(-1).gate=road}
+doorway(roads[0],garden,2.55,3.3,1.25);doorway(roads[1],garden,2.55,2.5,1.25);doorway(roads[2],hatch,0,.56,.1)
 function paintJourney(ease,now){
  here()?.paint(ease,now,{room:state.room,D,was,still:reduce,view,focus:focus?.id,look:gaze?.id||'',pieces,pick,az,again:()=>{dirty=true},stir:()=>stir(now),
   beep:([a,b])=>tone(640,(b-a)*.28,0,.03)})

@@ -18,6 +18,7 @@ export const rooms=[
   ]},
  {name:'The square',part:'Chapter VI',open:true,angle:.6,shown:'keys',needs:'keys',locked:'The stairs go down to the square. You have only just come up.',sky:D=>D.lanterns?'night':'spare',bed:['lowpass',520,.4,.03]}
 ]
+export const roads=[{from:CLOCKWORKS,to:SQUARE},{from:SQUARE,to:CLOCKWORKS}]
 export const chapters=[{name:'Chapter VI',title:'The Spare Day',list:ids}]
 
 // A friend's sign, in a 24 by 24 box: the outline, then the lines cut into it.
@@ -756,7 +757,7 @@ export function build(k){
   spots,targets,
   looks:{rosa:[works,-2.5,.75,3.4,.75,.3,2.9],leaf:[works,HOOK[0]-.1,LOW,HOOK[1],.75,.2,1.4,2.5],supper:[feast,-.2,.9,-1.2,.05,.62,4.1,5.6],chair:[feast,-.2,.6,0,.45,.5,3,5],minute:[feast,-.25,1.4,-2.6,.08,.4,5.6,5.6],post:[feast,-.1,.7,-.1,.12,.58,2.5,3.9],whole:[square,0,1.9,-.9,.1,.5,9.4,9]},
   machines:{drum:[engine,-.08,1.7,.3,.45,.12,3.55,3.5],keys:[cabinet,0,-.14,0,.75,.15,2.7,3.6],lanterns:[square,0,2.55,0,0,1.15,6.1,6.7],calendar:closeUp},
-  gates:[{parent:stairs,point:[0,1.15,0],from:CLOCKWORKS,to:SQUARE},{parent:gate,point:[0,1.95,.1],from:SQUARE,to:CLOCKWORKS}],
+  gates:[[stairs,0,1.15,0],[gate,0,1.95,.1]],
   drags,
   busy:()=>hand.down&&!!hand.by,
   start(id,{tell}){

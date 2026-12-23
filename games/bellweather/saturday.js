@@ -27,6 +27,7 @@ export const rooms=[
  {name:'The light',part:'Chapter V',round:true,angle:.75,props:['floor'],wall:0xc99287,exits:[HARBOUR],shown:'ropes',needs:'ropes',locked:'Nobody climbs the Hill until the boat is afloat.',sky:'evening',bed:['lowpass',240,.6,.03],tick:clockwork,
   arrive:[[titled('On the Hill','The light'),'“Three hundred and sixty-five weeks,” says Edda. “One whole year, made entirely of Thursdays. I have been over it twice. Sit down. Don’t touch that.”','Sit down',{look:'counting'}]]}
 ]
+export const roads=[{from:HARBOUR,to:13},{from:HARBOUR,to:DOME}]
 export const chapters=[{name:'Chapter V',title:'Low Water',list:ids}]
 export const quests={buoys:'Open the channel',ropes:'Free Nils’s boat',stars:'Find north for Edda',shadow:'Light the harbour'}
 
@@ -500,7 +501,7 @@ export function build(k){
   landing:[harbour,-1.6,1.05,-2.4,.5,.3,4.2],late:[quay,-.4,.7,.12,.5,.24,2.3],awake:[quay,-.4,.62,.2,.5,.24,2.2],pocket:[quay,-.92,.62,.12,.5,.22,1.8],
   counting:[edda,0,.85,0,.55,.2,2.4]
  }
- const gates=[{parent:quay,point:[-2.2,3.05,-.3],from:HARBOUR,to:13},{parent:quay,point:[3.52,2.95,-.5],from:HARBOUR,to:DOME}]
+ const gates=[[quay,-2.2,3.05,-.3],[quay,3.52,2.95,-.5]]
 
  // ── In motion ──────────────────────────────────────────────────────
  // `film` names the short scene that is running and `reel` says how far it has got.

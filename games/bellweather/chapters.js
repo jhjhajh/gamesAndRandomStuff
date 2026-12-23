@@ -16,6 +16,7 @@ export const J={
  said:modules.flatMap(m=>m.said||[]),
  rooms:modules.flatMap((m,module)=>m.rooms.map(r=>({...r,module}))),
  chapters:modules.flatMap(m=>m.chapters),
+ roads:modules.flatMap(m=>m.roads),
  owner,
  evidence:id=>modules[owner(id)]?.evidence?.(id)||''
 }

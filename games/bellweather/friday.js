@@ -13,6 +13,7 @@ export const rooms=[
  {name:'The mill',part:'Chapter IV',open:true,angle:.5,shown:'stamps',needs:'stamps',locked:'The letters have no stamps on them yet.',sky:'morning',bed:['lowpass',620,.4,.034],arrive:[
   [titled('The mill','Wilf overslept'),'Wilf slept in his own bed for the first time in seven years and overslept. The dough did not. He left it to prove on a Thursday. It has gone up the stairs, out of the landing window and down over the oven.<br><br>The oven door is behind it. Only the mill is strong enough to move it, and the mill has been taken to bits for cleaning.','Look at the bits','gears']]}
 ]
+export const roads=[{from:POST,to:MILL},{from:POST,to:HARBOUR},{from:MILL,to:POST}]
 export const chapters=[{name:'Chapter IV',title:'Friday’s Post',list:ids}]
 
 // ── Words ──────────────────────────────────────────────────────────
@@ -597,7 +598,7 @@ export function build(k){
   // What the pages of story look at.
   looks:{sideDoor:[post,-2.8,1.15,2.3,.8,.3,3.7],baking:[mill,-1.35,1.1,1.2,.5,.34,4.4],letter:[wilf,0,.8,0,.6,.2,2.6],hook:[stack,.25,1.85,.4,.5,.14,2.4],gate:[mill,2.35,1,2.95,.55,.24,3.2]},
   machines:{sorting:[post,-2.15,2.26,-3,0,.6,3.7,3.85],stamps:[post,-2.15,1.56,-1,0,.8,2.98,2.8],gears:[frame,-.39,-1.04,0,0,.1,3.12,2.2],oven:[tray,0,0,.36,0,1.12,2.3,1.95]},
-  gates:[{parent:out,point:[0,3.4,.3],from:POST,to:MILL},{parent:quay,point:[0,4.4,.3],from:POST,to:HARBOUR},{parent:arch,point:[0,2.5,0],from:MILL,to:POST}],
+  gates:[[out,0,3.4,.3],[quay,0,4.4,.3],[arch,0,2.5,0]],
   drags:{
    sorting:{carry:(i,a)=>letters[i<HOLE?i:a.indexOf(i-HOLE)]?.g},
    stamps:{carry:i=>stamps[i]?.g,places:[...letters.map(({g})=>[g,0,0,0]),[drawer,0,.1,0]],at:(a,i)=>a[i]<0?letters.length:a[i]},

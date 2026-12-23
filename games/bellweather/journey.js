@@ -13,6 +13,8 @@ export const rooms=[
  {name:'Signal box',part:'Chapter II',angle:.75,props:['floor','win'],wall:0x7a3f37,exits:[CARRIAGE],needs:'lamp',locked:'Nothing out there but dark, and a light that keeps blinking.',bed:['bandpass',380,.9,.024]},
  {name:'The bridge',part:'Chapter III',open:true,angle:.5,needs:'levers',bed:['lowpass',640,.5,.058]}
 ]
+// Where the signs lead. build() says where each of them stands, in the same order. Once the line is clear the train stands at the bridge.
+export const roads=[{from:STATION,to:CARRIAGE},{from:STATION,to:0},{from:CARRIAGE,to:STATION},{from:CARRIAGE,to:BOX,when:D=>!D.levers},{from:CARRIAGE,to:BRIDGE,when:D=>D.levers},{from:BRIDGE,to:BOX}]
 export const chapters=[
  {name:'Chapter II',title:'The Evening Local',list:['ticket','seats','lamp','levers']},{name:'Chapter III',title:'Tomorrow',list:['weights','rings','name']}
 ]
@@ -295,12 +297,7 @@ export function build(k){
   ticket:[machine,0,.74,.38,.12,.2,1.86],seats:[bench5,0,1.05,.6,0,.05,5,8.5],lamp:[repeater,0,1.45,.3,.35,.03,1.95],levers:[frame,0,1.22,.5,.35,.12,4.6,4.2],
   weights:[scale,0,1.3,0,0,.06,4.2],rings:[table,0,.1,0,0,1.42,3.3],name:[nameplate,0,0,.05,0,.03,1.55]
  }
- const gates=[
-  {parent:station,point:[0,3.05,-3],from:STATION,to:CARRIAGE},{parent:station,point:[-3.25,3.1,2.55],from:STATION,to:0},
-  {parent:carriage,point:[4.32,2.1,-.62],from:CARRIAGE,to:STATION},
-  {parent:carriage,point:[-4.32,2.1,-.62],from:CARRIAGE,to:BOX,when:before},{parent:carriage,point:[-4.32,2.1,-.62],from:CARRIAGE,to:BRIDGE,when:after},
-  {parent:bridge,point:[-3.2,2.9,-.35],from:BRIDGE,to:BOX}
- ]
+ const gates=[[station,0,3.05,-3],[station,-3.25,3.1,2.55],[carriage,4.32,2.1,-.62],[carriage,-4.32,2.1,-.62],[carriage,-4.32,2.1,-.62],[bridge,-3.2,2.9,-.35]]
 
  // ── Machines in motion ────────────────────────────────────────────
  let watch=0,beepOn=false,down=-Infinity,cross=0,green=true,turned=null,turnAt=0
