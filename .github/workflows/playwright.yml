@@ -1,21 +1,17 @@
 name: Game checks
 on:
   workflow_dispatch:
+    inputs:
+      live:
+        description: 'Also test the published game'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
-  try:
+  firefox:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        run:
-          - {name: both chapters one, tests: saturday spareday}
-          - {name: both chapters two, tests: saturday spareday}
-    name: ${{ matrix.run.name }}
-    env:
-      MOTION: 1
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,14 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run build
-      - run: npx playwright test --project=laptop --global-timeout=4800000 ${{ matrix.run.tests }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: report ${{ matrix.run.name }}
-          path: playwright-report/
-          retention-days: 7
+      - run: npm init -y >/dev/null; npm i @playwright/test@1.66.1 --no-save
+      - run: npx playwright install --with-deps firefox
+      - run: node webgl.mjs before
+      - run: sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0 libgl1 xvfb >/dev/null; node webgl.mjs mesa
+      - run: xvfb-run -a node webgl.mjs xvfb
