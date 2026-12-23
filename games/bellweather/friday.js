@@ -193,14 +193,14 @@ export function build(k){
   for(let i=0;i<3;i++){c.fillStyle='#b94024';c.fillRect(19+i*21,60,20,21);c.fillStyle='#fbf1d8';c.fillRect(21.5+i*21,62.5,15,16);dot(c,29+i*21,70.5,4,'#168883')}
   label(c,'in one piece',50,91,8.5,'#1c3650')})
 
- // Seven years of letters, stacked as they came. The door behind them opens halfway. An umbrella keeps them dry.
+ // Seven years of letters, stacked as they came. By the door they are low enough to climb over. An umbrella keeps them dry.
  // Once the harbour is lit Mica has brought them down to a low heap, and at the end they are all delivered.
  const envelope=(p,x,y,z,turn,tip,lean,n)=>{
   const g=group(p,x,y,z,turn);g.rotation.set(lean,turn,tip);box(g,paper[n%6],0,0,0,.5,.024,.34);box(g,[C.red,C.teal,C.navy,leaf][n%4],.18,.014,-.1,.075,.006,.085)
   for(const j of [-1,1])box(g,0xb49a6c,-.03+j*.105,.014,.03,.25,.005,.01).rotation.y=-j*.6;return g
  }
  const pile=keep(group(north,0,0,0,0,'drift')),[high,small]=[1,.3].map(share=>{
-  const heap=guest(group(pile)),tall=(i,j)=>i<0||i>6||j>5||j<[2,3,3,4][i]?0:share*Math.max(0,3.7*smooth((i+.9)/4.6)*(1-j*.165)**1.3+(noise(i*7+j)-.5)*.42)
+  const heap=guest(group(pile)),tall=(i,j)=>i<0||i>6||j>5||j<[2,3,3,4][i]?0:share*Math.min(i<3?.4:9,Math.max(0,3.7*smooth((i+.9)/4.6)*(1-j*.165)**1.3+(noise(i*7+j)-.5)*.42))
   each(42,n=>{
    const i=n%7,j=n/7|0,top=tall(i,j);let y=Math.max(0,Math.min(tall(i-1,j),tall(i+1,j),tall(i,j+1))-.2),q=n*50
    while(y<top){

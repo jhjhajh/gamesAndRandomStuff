@@ -117,7 +117,8 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await walk('The mill');await walk('Post office')
   // The front door leads out into the street, and the way back in is behind you.
   await g.press('Front garden');await expect(heading).toHaveText('Bellweather');await walk('Post office')
-  await walk('The harbour')
+  // The half door goes down to the quay, where the next chapter begins.
+  await walk('The harbour');expect((await g.save()).room).toBe(15);await expect(title).toContainText('Low Water')
 })
 
 test('nobody is up at the mill until the post comes',async({page,baseURL},info)=>{
