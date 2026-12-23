@@ -133,7 +133,7 @@ export const evidence=id=>id==='buoys'?sea(5,(i,x,y)=>rocks.includes(i)?buoyMark
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,fill,dot,line,label,mesh,parts,mat,zones,can,c:C}=k
  const {sin,cos,max,min,hypot,PI:pi}=Math,[harbour,dome]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g}
- const {plate,person,friend,lampPost,fingerpost}=props(k)
+ const {plate,friend,lampPost,fingerpost}=props(k)
  // The engine draws shadows only when the view changes, so ask for new ones while something large moves.
  let gl;const reshade=()=>{if(gl?.shadowMap)gl.shadowMap.needsUpdate=true}
  // What a repair leaves behind for good. Tests count these by name.
@@ -323,9 +323,8 @@ export function build(k){
  const gangway=keep(group(quay,-.28,-.34,1.2));gangway.rotation.x=.76;box(gangway,plank,0,0,0,.42,.05,1.1);each(5,i=>box(gangway,C.oak,0,.04,i*.2-.4,.42,.03,.04))
  // Her coat has a pocket with a button. The letter goes in on the last page.
  const pocket=keep(group(rosa,.2,.5,.19,.82));box(pocket,C.cream,.02,.03,.03,.15,.12,.02).rotation.z=-.12;box(pocket,0x8f2f1b,0,-.02,.045,.2,.13,.02);ball(pocket,C.gold,0,-.01,.06,.022)
- const ines=person(met,0,0,0,0xd9a12b,null,.92);ines.name='inesQuay';ball(ines,0x5b3a28,0,1.08,-.05,.23,.21,.2);ball(ines,0x5b3a28,0,.98,-.2,.1,.14,.09)
+ const ines=friend(met,'Ines',0,0,0),otto=friend(met,'Otto',0,0,0);ines.name='inesQuay';otto.name='ottoQuay'
  box(ines,C.wood,.38,.2,.12,.16,.34,.4);box(ines,C.gold,.38,.39,.12,.05,.04,.12)
- const otto=person(met,0,0,0,0x3c6e8f,null,.62);otto.name='ottoQuay';cyl(otto,C.red,0,1.13,.02,.31,.05,.31,16);cyl(otto,C.red,0,1.24,0,.2,.2,.25,14)
 
  // Fog, lying on the sea past the edge. It takes no light, so it is as pale underneath as it is on top.
  const puff=new T.SphereGeometry(1,28,10),mist=[0xfbf9f1,0xf1f3ed,0xe3ebe8].map(basic)

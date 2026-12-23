@@ -33,13 +33,16 @@ export function props(kit){
   if(hat!==null){cyl(g,hat,0,1.17,0,.27,.04);cyl(g,hat,0,1.25,0,.17,.16,.2,14)}
   return g
  }
- // The four friends look the same wherever they turn up.
- function friend(p,name,x,y,z,s=.95){
-  const i=['Wilf','Rosa','Edda','Nils'].indexOf(name),g=person(p,x,y,z,kit.luggage[i],[C.navy,C.gold,null,C.dark][i],s)
+ // The four friends, Ines and Otto look the same wherever they turn up.
+ function friend(p,name,x,y,z,s){
+  const i=['Wilf','Rosa','Edda','Nils','Ines','Otto'].indexOf(name),g=person(p,x,y,z,[...kit.luggage.slice(0,4),0xd9a13b,0x5b8fb0][i],[C.navy,C.gold,null,C.dark,null,null][i],s??[.95,.95,.95,.95,.93,.62][i])
   g.userData.who=name
   // Wilf has a moustache. Edda's hair comes down to just above her eyes.
   if(!i)for(const j of [-1,1])ball(g,0xe9e4da,j*.065,.955,.205,.08,.034,.04).rotation.z=j*-.3
   if(i===2)ball(g,0xe8e2da,0,1.1,-.035,.234,.178,.226)
+  // Ines wears hers in a knot. Otto has a hat to grow into.
+  if(i===4){ball(g,0x4a3226,0,1.08,-.06,.235,.215,.2);ball(g,0x4a3226,0,1.2,-.2,.1)}
+  if(i===5){cyl(g,C.red,0,1.13,.02,.31,.05,.31,16);cyl(g,C.red,0,1.24,0,.2,.2,.25,14)}
   return g
  }
  const lampPost=(p,x,z)=>{const g=kit.can(group(p,x,0,z),'metal',.008,'The moths have gone home.');cyl(g,C.navy,0,1.4,0,.05,2.8,.09,10);box(g,C.navy,0,2.86,0,.34,.06,.34);box(g,C.light,0,2.64,0,.24,.34,.24);cyl(g,C.navy,0,2.96,0,0,.18,.24,4)}

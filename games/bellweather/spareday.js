@@ -147,7 +147,7 @@ const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,paint,fill,line,label,mesh,parts,mat,zones,cliff,c:C}=k
  const [works,square]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g},mend=(o,what)=>{o.userData.mend=what;return o},V=(...a)=>new T.Vector3(...a)
- const {plate,person,friend}=props(k),{can}=k
+ const {plate,friend}=props(k),{can}=k
  const sign=(c,name,x,y,size,color,cut)=>{const [d,lines]=signShapes[name];c.save();c.translate(x-size/2,y-size/2);c.scale(size/24,size/24);c.fillStyle=color;c.fill(new Path2D(d));c.strokeStyle=cut;c.lineWidth=1.5;c.lineCap='round';c.stroke(new Path2D(lines));c.restore()}
  const arrow=(p,right,r)=>{disk(p,C.gold,0,0,0,r,.05);cyl(p,C.navy,0,0,.03,r*.56,.02,r*.56,3).rotation.set(pi/2,right?pi/2:-pi/2,0)}
  // A clock wheel, cut from one sheet: square teeth round the rim, air between the spokes.
@@ -520,8 +520,7 @@ export function build(k){
  // Wilf takes his coat off for supper. Once nobody is reading about him he shuts his eyes and keeps hold of a roll.
  const roll=keep(group(guests.Wilf.g));cob(roll,-.2,.83,.25,.1,2);ball(roll,0xe9b48c,-.22,.75,.2,.07)
  const [body,,...bits]=guests.Wilf.g.children,blues=[body,bits[1],bits[3]].map(keep),lids=[bits[0],bits[2]].map(keep),PEG=[-.35,-2.4,pi]
- const ines=guest('Ines',person(square,0,0,0,0xd9a13b,null,.93),[1.75,1.85,.25],[southX[2],.76,pi-.3]);ball(ines,0x4a3226,0,1.08,-.06,.235,.215,.2);ball(ines,0x4a3226,0,1.2,-.2,.1)
- const otto=guest('Otto',person(square,0,0,0,0x5b8fb0,null,.62),[1.15,2.25,-.75],[2.12,0,-pi/2]);cyl(otto,C.red,0,1.16,.02,.4,.05,.4,16);cyl(otto,C.red,0,1.28,0,.24,.22,.31,14)
+ guest('Ines',friend(square,'Ines',0,0,0),[1.75,1.85,.25],[southX[2],.76,pi-.3]);guest('Otto',friend(square,'Otto',0,0,0),[1.15,2.25,-.75],[2.12,0,-pi/2])
  let scene=square;while(scene.parent)scene=scene.parent
  const bird=scene.getObjectByName('bird'),finch=bird.clone(true);finch.remove(...finch.children.filter(o=>o.material?.vertexColors));square.add(finch);finch.scale.setScalar(.64);finch.userData.own=true;k.people?.push(finch);guest('Mica',finch,[.45,2.15,.45],[southX[0],.8,pi])
  // The blue feather is only there if it has been earned.
