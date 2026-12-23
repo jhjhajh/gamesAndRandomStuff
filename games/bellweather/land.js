@@ -26,7 +26,8 @@ export const paths=[
  [2.2,-28,12.6,-27,15,-23,16.6,-21.5,22,-21.5,28,-23,31,-27,32],[2,-23,16.6,-14,14,-6,10.5,1,8.4],[2.4,1,8.4,8,9,15,8.4,24,8.2],
  [2,24,8.2,33,6,40,-2,43,-12,44.2,-19.4,43.2,-22,40.8,-23],[1.5,-27,15,-35,12,-41,4,-45.5,-6.5],[1.3,-45.5,-6.5,-48.3,-8.7,-47.95,-12,-48.25,-17,-47.9,-21.8,-44,-25,-36,-25,-28,-25.6],
  [2,5,-24,1,-26.4,-4,-26.6,-14,-23,-22,-23.6,-27,-26.6],[1.8,1,-26,.8,-30,-1.2,-34,-5,-37,-8,-43,-6,-49,0,-54.6,5,-57,14,-55.6,26,-54.6],
- [1.5,5,-57,6,-63,1,-65,-5,-62.6,-9.2,-61.4,-10.6,-63,-10,-65.8],[1.4,5,9.3,6,15,8.4,20,12,23.4]
+ [1.5,5,-57,6,-63,1,-65,-5,-62.6,-9.2,-61.4,-10.6,-63,-10,-65.8],[1.4,5,9.3,6,15,8.4,20,12,23.4],
+ [1.5,-21.9,-23.8,-22.3,-25.6,-22.8,-27.2],[1.4,-27,-26.6,-26.6,-28,-26.4,-29.4],[2.1,-23.6,-28.6,-26.2,-29.6,-29,-29.1],[1.3,-23.5,-28.8,-22.8,-30.6,-22.9,-32.6,-23.4,-33.8] // the mill's yard
 ]
 
 const bump=(x,z)=>sin(x*.31+1)*cos(z*.27)+.5*sin(x*.73-z*.61+2)+.25*sin(x*1.7+z*1.3)
@@ -79,7 +80,7 @@ export function land(k){
  top.fillStyle='#0f0';for(const p of k.paved||[]){round(top,p);top.fill()}
  // Nothing grows where something is built.
  top.strokeStyle=top.fillStyle='#00f';top.lineWidth=2.6;top.beginPath();for(const {p} of rails)top.lineTo(p.x,p.z);top.closePath();top.stroke()
- for(const [x,z,w,d] of pads)if(x!==-28&&x!==-27)top.fillRect(x-w,z-d,2*w,2*d)
+ for(const [x,z,w,d] of pads)if(x!==-28)top.fillRect(x-w,z-d,2*w,2*d)
  const red=blur(dots(top,FINE,0),FINE,3),green=blur(dots(top,FINE,1),FINE,1),built=dots(top,FINE,2),cover=new Uint8Array(FINE*FINE*4)
  const free=(x,z)=>{const i=floor((x-X0)*8),j=floor((z-Z0)*8),n=j*FINE+i;return i>=0&&j>=0&&i<FINE&&j<FINE&&red[n]<.1&&green[n]<.1&&!built[n]}
  const dim=new Float32Array(N*N)   // how much of the sky is hidden

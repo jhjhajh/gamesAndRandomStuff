@@ -5,7 +5,7 @@ const {sin,cos,PI:pi}=Math
 // [room, left, top, width, height] of the button over each landmark, in the drawing's own units (330 by 424).
 export const places=[
  [16,88,8,104,80],[15,172,92,96,72],[14,48,112,98,86],[12,178,182,94,50],
- [17,180,228,104,30],[8,58,228,107,30],[13,186,252,88,60],[0,38,258,98,68],[9,42,352,98,66],[18,120,292,90,50]
+ [17,180,228,104,30],[8,58,228,107,30],[13,186,252,88,60],[0,31,257,98,68],[9,42,352,98,66],[18,130,296,90,50]
 ]
 // From the world to the drawing.
 const X=x=>165+x*2.5,Y=z=>273.4+z*3.1,n=v=>+v.toFixed(1),pairs=a=>Array.from({length:a.length/2},(_,i)=>[X(a[i*2]),Y(a[i*2+1])])
