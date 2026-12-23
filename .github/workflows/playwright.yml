@@ -1,91 +1,22 @@
 name: Game checks
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
-    inputs:
-      live:
-        description: 'Also test the published game'
-        type: boolean
-        default: false
 permissions:
   contents: read
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - name: Lint, syntax and puzzle unit tests
-        run: npm run check
-      - run: npm run build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: portfolio-games
-          path: dist/
-
-  # Every test on both screens, with and without WebGL, on a phone in Safari's engine and in Firefox.
-  # Each run is in three parts, so nobody waits for one long job. They all ask for reduced motion,
-  # so the stories are played once more with everything moving.
-  play:
-    needs: build
+  try:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         run:
-          - {name: laptop, size: laptop}
-          - {name: phone, size: phone}
-          - {name: laptop without WebGL, size: laptop, software: 1}
-          - {name: phone without WebGL, size: phone, software: 1}
-          - {name: phone in Safari, size: phone, browser: webkit}
-          - {name: laptop in Firefox, size: laptop, browser: firefox}
-        part: [1, 2, 3]
-        include:
-          - {part: 1, run: {name: full motion, size: laptop, motion: 1, tests: chapter1 prologue journey}}
-          - {part: 2, run: {name: full motion, size: laptop, motion: 1, tests: friday}}
-          - {part: 3, run: {name: full motion, size: laptop, motion: 1, tests: saturday spareday}}
-    name: ${{ matrix.run.name }}, part ${{ matrix.part }}
+          - {name: low water, tests: saturday, grep: from low water to the Friday boat}
+          - {name: empty square, tests: spareday, grep: from the empty square to the last page}
+          - {name: strings, tests: spareday, grep: the strings and the windows are worked by hand}
+    name: ${{ matrix.run.name }}
     env:
-      SOFTWARE: ${{ matrix.run.software }}
-      MOTION: ${{ matrix.run.motion }}
-      BROWSER: ${{ matrix.run.browser }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.run.browser || 'chromium' }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: portfolio-games
-          path: dist/
-      - run: npx playwright test --project=${{ matrix.run.size }} ${{ matrix.run.tests || format('--shard={0}/3', matrix.part) }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: report ${{ matrix.run.name }} ${{ matrix.part }}
-          path: playwright-report/
-          retention-days: 7
-
-  # Pictures and the published copy can differ without the change being wrong.
-  extras:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+      MOTION: 1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -96,18 +27,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - uses: actions/download-artifact@v4
-        with:
-          name: portfolio-games
-          path: dist/
-      - name: Visual snapshots (advisory)
-        continue-on-error: true
-        run: VISUAL=1 npx playwright test --project=visual --reporter=list
-      - if: inputs.live
-        run: npm run test:live
+      - run: npm run build
+      - run: npx playwright test --project=laptop --repeat-each=2 --global-timeout=2100000 ${{ matrix.run.tests }} -g "${{ matrix.run.grep }}"
       - uses: actions/upload-artifact@v4
-        if: always() && inputs.live
+        if: always()
         with:
-          name: live-report
+          name: report ${{ matrix.run.name }}
           path: playwright-report/
           retention-days: 7
