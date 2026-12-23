@@ -229,3 +229,15 @@ test('full motion: night comes down, everyone sits, and a tap skips ahead',async
   for(const [button,then] of [['Sit down','The empty chair'],['Look at the clock','Five past seven'],['Pass the butter','The post']]){await g.click(g.button(button));await expect(g.title).toHaveText(then)}
   await g.click(g.button('Turn it over'));await expect(g.panel).toContainText('The End')
 })
+
+test('the page about Thursday leaves the day and the handle in sight',async({page,baseURL},info)=>{
+  const phone=info.project.name==='phone'
+  if(phone)await page.setViewportSize({width:360,height:640})
+  const g=await play(page,baseURL,info,save(SQUARE,'calendar'))
+  await g.press('Town calendar');await expect(g.title).toHaveText('The town calendar');await g.idle()
+  await g.beside('calendar',-.12,1.42,.1);await g.beside('calendar',.78,1.18,.2)
+  // However it is shut, the calendar's own paper is there afterwards.
+  if(phone)await g.press('Look at the leaf');else await page.keyboard.press('Escape')
+  await g.idle();await expect(g.panel).toBeHidden();await expect(g.note).toContainText('Turn each window')
+  expect((await g.where()).view).toBe('calendar')
+})
