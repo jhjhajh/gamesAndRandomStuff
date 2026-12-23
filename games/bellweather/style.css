@@ -233,9 +233,18 @@ body:not(.marks) :is(.spot,.destination):not([data-important=true],:focus-visibl
 .working #destinations{display:none}
 #world[aria-busy=true]{cursor:progress}
 
- /* The thing Pip can reach, with the key that uses it. */
+/* The thing Pip can reach, with the key that uses it. */
 #use{position:fixed;left:0;top:0;z-index:1;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px 0 6px;font-size:14px;font-weight:600;white-space:nowrap;background:var(--paper)}
 #use kbd{display:grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:7px;background:var(--ink);color:var(--paper);font:600 13px/1 var(--sans)}
+/* A ring to push with the thumb, where there is no keyboard. What Pip can reach is then a button for the other thumb. */
+#stick{display:none;position:fixed;left:var(--side);bottom:calc(var(--foot) + 2px);width:112px;height:112px;border:2px solid rgba(250,246,238,.62);border-radius:50%;background:rgba(250,246,238,.2);touch-action:none}
+#stick i{position:absolute;inset:31px;border-radius:50%;background:var(--glass);box-shadow:var(--shadow);pointer-events:none}
+@media(pointer:coarse){
+ .wild:not(.focused,.asking,.arriving,.cinema) #stick{display:block}
+ #use{left:auto;top:auto;right:var(--side-r);bottom:calc(var(--foot) + 30px);height:52px;padding:0 22px;font-size:16px;transform:none!important}
+ #use kbd{display:none}
+ .wild:not(.focused) #message:not(.speech){bottom:calc(var(--foot) + 128px)}
+}
 #cursor{position:fixed;left:-28px;top:-28px;z-index:3;width:56px;height:56px;border-radius:50%;border:4px solid #f2b65a;background:rgba(242,182,90,.18);box-shadow:0 0 0 2px #1f2b33,0 0 0 5px rgba(255,255,255,.9);pointer-events:none;transition:transform .12s ease-out}
 #hover{position:fixed;z-index:4;pointer-events:none;padding:5px 10px;border-radius:8px;background:var(--ink);color:var(--paper);font-size:13px;font-weight:600;white-space:nowrap}
 
@@ -351,6 +360,8 @@ body:has(dialog.tale[open]) :is(nav,header,footer,.bar,#note,#message,#tracker,#
  #tracker{position:fixed;left:var(--side);right:var(--side-r);margin:0 auto;width:max-content;bottom:calc(var(--foot) + 66px);padding:7px 14px 7px 10px}
  body:has(#message:not([hidden])) #tracker{visibility:hidden}
  .turn{width:44px;height:44px}
+ /* Out of doors the foot of the screen is for the thumbs. */
+ .wild:not(.focused) #tracker{position:static;margin:10px 0 0;width:auto}
  .bar{gap:6px}
  #back,#undo{height:40px}
  dialog{padding:24px 24px 16px}

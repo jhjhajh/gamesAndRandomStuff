@@ -24,14 +24,12 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   await page.goto(baseURL)
   await button('Explore the garden').waitFor({timeout:30000*patience})
   await press('Explore the garden')
-  await expect(page.locator('body')).toHaveClass(/coach/)
   await press('Mute sound')
   await page.reload()
   await g.idle()
   await expect(button('Enable sound')).toBeVisible()
 
   await clue('House sign')
-  await expect(page.locator('body')).not.toHaveClass(/coach/)
   await clue('Roof tiles')
 
   await start('Postbox')
@@ -39,7 +37,10 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   await tiles(...S.mail);await solved(1,'House key')
   await g.capture('Key reward')
 
-  await walk('Entrance hall');await walk('Living room')
+  // The turn buttons are new in here. They blink until one has been used.
+  await walk('Entrance hall');await expect(page.locator('body')).toHaveClass(/coach/)
+  await press('Rotate left');await expect(page.locator('body')).not.toHaveClass(/coach/)
+  await walk('Living room')
   await clue('Armchair');await walk('Entrance hall')
   await start('Family album')
   await tiles(...S.photos);await solved(2,'Reel')

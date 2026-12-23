@@ -284,7 +284,7 @@ export function build(k){
  const trays=[-1,1].map(s=>{const g=keep(group(scale,s*1.4,.5,-.5));box(g,C.navy,0,0,0,1.26,.08,.86);for(const x of [-.58,.58])rod(g,C.steel,[x,0,0],[0,2.05,0],.014);return g})
  box(trays[0],0x7d8493,0,.17,0,1.1,.26,.6);plate(trays[0],'SPAN '+span,0,.17,.31,.9,.2)
  const bags=cases.map((n,i)=>{const g=parts(scale,'weights',i,0,0,0);box(g,k.luggage[i],0,.15,0,.5,.3,.36);box(g,C.gold,0,.31,0,.16,.04,.05);plate(g,String(n),0,.15,.185,.3,.24);return keep(g)})
- const chalk=group(bridge,3.65,.12,.45,-.4,'tally');for(const j of [-1,1])rod(chalk,C.wood,[j*.36,0,0],[j*.3,1.3,0],.03);box(chalk,C.wood,0,.85,.03,.86,.94,.05);art(chalk,0,.85,.06,.76,.84,c=>{fill(c,'#26343a');label(c,'SPAN '+span,50,24,15,'#eef0e6');for(let j=0;j<4;j++)line(c,'#c9d0c8',2,24+j*12,46,24+j*12,76);line(c,'#c9d0c8',2,16,70,68,50)})
+ const chalk=group(bridge,3.8,.12,.35,.4,'tally');for(const j of [-1,1])rod(chalk,C.wood,[j*.36,0,0],[j*.3,1.3,0],.03);box(chalk,C.wood,0,.85,.03,.86,.94,.05);art(chalk,0,.85,.06,.76,.84,c=>{fill(c,'#26343a');label(c,'SPAN '+span,50,24,15,'#eef0e6');for(let j=0;j<4;j++)line(c,'#c9d0c8',2,24+j*12,46,24+j*12,76);line(c,'#c9d0c8',2,16,70,68,50)})
  const belt=group(bridge,-3.9,1,3.6,.7,'buoy');box(belt,C.wood,0,-.3,-.08,.1,1.3,.08);const life=mesh(belt,new T.TorusGeometry(.32,.1,10,24),C.cream,0,.1,.05);life.name='';for(let i=0;i<4;i++)box(belt,C.red,.32*Math.cos(i*pi/2),.1+.32*Math.sin(i*pi/2),.05,.2,.2,.22)
  lampPost(bridge,-3.95,-.35)
  // Nobody goes over on foot either, until it has been looked at.
@@ -308,7 +308,7 @@ export function build(k){
   notice:[notice,0,1.25,0,.05,.08,2.4],ticket:[machine,0,.85,.3,.16,.12,2.7],paper:[bench,.3,.5,0,.5,.7,2.4],
   seats:[bench5,0,1,.6,.02,.16,5.4],seating:[clip,0,1.3,0,-.4,.25,1.9],codecard:[cardFace,0,1.5,0,.7,.06,1.9],lamp:[repeater,0,1.4,.2,.4,.12,2.6],
   levers:[frame,0,.9,.3,.36,.2,4.6],signalplan:[plan,0,0,0,.02,.05,3.2],logbook:[log,0,1.1,0,-.45,.8,2.2],
-  rings:[table,0,0,0,.02,1.3,3.9],weights:[scale,0,1.35,0,.02,.1,4.6],tally:[chalk,0,.85,0,-.4,.1,2],buoy:[belt,0,.1,0,.7,.1,2],grandpa:[driver,0,.8,0,.3,.1,2.6],name:[engine,.1,.95,.5,.02,.08,3.6]
+  rings:[table,0,0,0,.02,1.3,3.9],weights:[scale,0,1.35,0,.02,.1,4.6],tally:[chalk,0,.85,0,.55,.1,2],buoy:[belt,0,.1,0,.7,.1,2],grandpa:[driver,0,.8,0,.3,.1,2.6],name:[engine,.1,.95,.5,.02,.08,3.6]
  }
  const machines={
   ticket:[machine,0,.74,.38,.12,.2,1.86],seats:[bench5,0,1.05,.6,0,.05,5,8.5],lamp:[repeater,0,1.45,.3,.35,.03,1.95],levers:[frame,0,1.22,.5,.35,.12,4.6,4.2],
