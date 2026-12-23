@@ -10,7 +10,7 @@ export const ids=['sorting','stamps','gears','oven']
 export const rooms=[
  {name:'Post office',part:'Chapter IV',angle:.75,props:['floor'],wall:0xdb8d7c,exits:[0],shown:'name',needs:'name',locked:'The post office is shut. Something is leaning on the door from the inside.',bed:['lowpass',320,.5,.02],arrive:[
   [titled('Chapter IV','Friday’s Post'),'Mica is not late. Mica has never had a Friday before and does not know what one is for.<br><br>You find them at the post office, behind a door that only opens halfway. Seven years of letters are leaning on the other side.<br><br>“Everyone was crossed out except you,” says Mica. “I can’t deliver to nobody. So I kept them dry.”','Squeeze inside']]},
- {name:'The mill',part:'Chapter IV',open:true,angle:.5,shown:'stamps',needs:'stamps',locked:D=>D.name?'The letters have no stamps on them yet.':'Nobody is at home. Somebody left a bowl of dough to prove in the window.',bed:['lowpass',620,.4,.034],arrive:[
+ {name:'The mill',part:'Chapter IV',open:true,angle:.5,shown:'stamps',needs:'stamps',locked:D=>D.name?'The letters have no stamps on them yet.':'Nobody is at home. It smells of yeast round the back.',bed:['lowpass',620,.4,.034],arrive:[
   [titled('The mill','Wilf overslept'),'Wilf slept in his own bed for the first time in seven years and overslept. The dough did not. He left it to prove on a Thursday. It has gone up the stairs, out of the landing window and down over the oven.<br><br>The oven door is behind it. Only the mill is strong enough to move it, and the mill has been taken to bits for cleaning.','Look at the bits','gears']]}
 ]
 export const roads=[{from:POST,to:MILL},{from:POST,to:HARBOUR},{from:MILL,to:POST}]
@@ -357,10 +357,10 @@ export function build(k){
   for(const z of [-1,1])box(home,C.wood,-1.86,1.45,z*1.12,.08,2.9,.13);box(home,C.wood,-1.9,3.5,j*.6,.07,.13,1.62).rotation.x=j*.727
  }
  rod(home,0xb98249,[-2.02,4.1,0],[1.9,4.1,0],.2);each(7,i=>{for(const j of [-1,1])rod(home,C.wood,[-1.86+i*.6,4.24,-.2*j],[-1.5+i*.6,4.24,.2*j],.025)})
- const glass=(p,x,y,z,turn,w=.72,h=.9,pane=C.light)=>{const g=group(p,x,y,z,turn);box(g,C.navy,0,0,0,w+.14,h+.14,.1);box(g,pane,0,0,.03,w,h,.08);box(g,C.wood,0,0,.08,.05,h,.03);box(g,C.wood,0,.05,.08,w,.05,.03);box(g,C.wood,0,-h/2-.1,.1,w+.24,.08,.24);return g}
- can(glass(home,-1.86,1.75,-.1,-pi/2,.76,.94),'glass',.006,says('A bed, neatly made.','The blind is down. Somebody is still asleep.','His bed. It has been slept in.'));for(const x of [-.9,.6])can(glass(home,x,1.6,-1.17,pi,.8,1.1),'glass',.006,says('A kitchen. The kettle is cold.',0,'His kitchen. The kettle is on.'))
+ const glass=(p,x,y,z,turn,w=.72,h=.9,pane=C.light)=>{const g=group(p,x,y,z,turn);box(g,C.navy,0,0,0,w+.14,h+.14,.1);box(g,pane,0,0,.03,w,h,.08);if(pane!==soot){box(g,C.wood,0,0,.08,.05,h,.03);box(g,C.wood,0,.05,.08,w,.05,.03)}box(g,C.wood,0,-h/2-.1,.1,w+.24,.08,.24);return g}
+ can(glass(home,-1.86,1.75,-.1,-pi/2,.76,.94),'glass',.006,says('A bed, neatly made.','The blind is down. Somebody is still asleep.','His bed. It has been slept in.'));for(const x of [-.93,.7])can(glass(home,x,1.6,-1.17,pi,1.1,1.1,x<0?C.light:soot),'glass',.006,says('A kitchen. The kettle is cold.',0,'His kitchen. The kettle is on.'))
  // The landing window, with its shutters pushed right back.
- const upstairs=can(group(home,-.25,2.27,1.14),'wood',.004,says(...proving,'That is how it got out.','There is flour all over the landing.'))
+ const upstairs=can(group(home,-.25,2.27,1.14),'wood',.004,says('Stairs, going down to a kitchen.',proving[1],'That is how it got out.','There is flour all over the landing.'))
  box(upstairs,C.navy,0,0,0,1.3,1.14,.12);const landing=keep(box(upstairs,soot,0,0,.04,1.12,.96,.08));box(upstairs,C.wood,0,-.59,.1,1.5,.09,.3);for(const j of [-1,1]){box(upstairs,C.teal,j*.92,0,.08,.5,1.08,.06);each(4,i=>box(upstairs,0x116961,j*.92,-.37+i*.24,.12,.38,.05,.03))}
  // The tower: eight sides, a red cap and four cloth sails.
  const tower=can(group(mill,1.2,G,-1.75,pi/8),'weight',.002,says('It is not turning today.','It has not turned since Thursday.',0,'You can feel it turning through the wall.'))
@@ -497,7 +497,7 @@ export function build(k){
  // Behind the house: the washing and the wood.
  for(const x of [-3.3,.2]){cyl(mill,C.wood,x,1.1,-3.72,.06,1.8,.08,8);ball(mill,brass,x,2.04,-3.72,.08)}
  const dip=cord(mill,-3.3,7,1.94,-3.72)
- const wash=[-2.4,-.8].map((x,i)=>{
+ const wash=[-2.4,-.3].map((x,i)=>{
   const g=keep(can(group(mill,x,dip(x),-3.72),'cloth',.15,i?'His green socks. He has the one pair.':says('Somebody’s Sunday shirt.','Wilf’s Sunday shirt.')))
   if(i)for(const j of [-1,1]){box(g,leaf,j*.13,-.2,0,.13,.4,.05);box(g,leaf,j*.13+.05,-.38,0,.22,.12,.05);box(g,linen,j*.13,-.06,0,.135,.06,.056)}
   else{box(g,linen,0,-.5,0,.66,.98,.05);for(const j of [-1,1])box(g,linen,j*.42,-.2,0,.26,.36,.05).rotation.z=j*.5;for(const y of [-.3,-.54,-.78])box(g,0x4f97b4,0,y,0,.67,.05,.056)}
@@ -575,11 +575,12 @@ export function build(k){
   if(dough.visible){
    const spot=Math.max(.22,r),small=1-r*.55;if(slab.from!==r){slab.from=r;drape(r)}toes.scale.setScalar(Math.min(1,2-2*r))
    head.position.set(0,along(spot,0)+.12*(1-r),along(spot,1)+.1);head.scale.setScalar(small);dough.scale.set(1+puff,1-puff*.8,1+puff)
-   head.rotation.y=ease(head.rotation.y,Math.min(.6,Math.max(-.6,Math.atan2(px+2.02,pz))))   // it watches Pip
   }
   const fall=smooth(r*2.2-.5);bowl.position.set(...lid[0].map((a,n)=>a+(lid[1][n]-a)*fall));bowl.position.y+=.2*leap(poked.dough,400);bowl.rotation.z=.16*(1-fall)
-  // Until the post comes it still fits its bowl, in the window. On Friday it only just does.
-  bulk.visible=!shut;if(shut){head.position.set(0,2.24,-.55);head.scale.setScalar(D.name?.6:.42);bowl.position.set(-2.02,2.18,-.55);bowl.rotation.z=pi}
+  // On the long Thursday it stands in the open window of the kitchen, round the back, and still fits its bowl.
+  // On Friday it has come up the stairs before anybody else, and looks out over the oven.
+  bulk.visible=!shut;if(shut){const [x,y,z,s]=D.name?[0,2.24,-.55,.6]:[.97,1.5,-3.24,.42];head.position.set(x,y,z);head.scale.setScalar(s);bowl.position.set(x-2.02,y-.06,z);bowl.rotation.z=pi}
+  {const j=shut&&!D.name?-1:1,a=px+2.02-head.position.x,b=pz-head.position.z;head.rotation.y=ease(head.rotation.y,(j<0?pi:0)+Math.min(.6,Math.max(-.6,Math.atan2(j*a,j*b))))}   // it watches Pip
   roll.visible=r>.02&&cut<1;roll.scale.setScalar((.3+.7*r)*(1-cut));roll.rotation.z=travel/gears[order[0]]*.9
   strand.visible=r>.02&&r<1
   risen.forEach((b,i)=>{const u=span(g,.62+i*.03,.12);b.visible=u>0&&u<1;b.position.set(1.2+wx+(ox-.19-1.2-wx)*u,2.82+wy+(-1.62-wy)*u+1.5*sin(pi*u),.3+(oz+1-.3)*u);b.rotation.z=u*9})

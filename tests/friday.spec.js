@@ -125,7 +125,10 @@ test('nobody is up at the mill until the post comes',async({page,baseURL},info)=
   const {g,heading,who,mended}=chapter(page,info),stand=(...at)=>page.evaluate(at=>window.bellweather.stand(...at),at)
   const early=before.slice(0,-1),save=done=>({...state(0),done:Object.fromEntries(done.map(k=>[k,true]))})
   await seed(page,save(early));await page.goto(baseURL);await g.idle()
-  for(const [done,words] of [[early,'left a bowl of dough to prove'],[[...before,'sorting'],'no stamps on them']]){
+  for(const [done,words,spot,dough,answer] of [
+    [early,'smells of yeast round the back',[-28.1,-36.2,0,3],[.97,1.6,-3],'left to prove'],
+    [[...before,'sorting'],'no stamps on them',[-27.6,-28.4,3.1,3],[0,2.5,-.3],'The dough is up']
+  ]){
     await page.evaluate(s=>localStorage.setItem('bellweather-1',JSON.stringify(s)),save(done));await page.reload();await g.idle()
     await stand(-27,-22);await expect(heading).toHaveText('Bellweather')
     // Walking into the yard says why nothing is open. There is nothing to use, and only something to poke.
@@ -134,6 +137,8 @@ test('nobody is up at the mill until the post comes',async({page,baseURL},info)=
     expect(await who()).not.toContain('Wilf');expect((await g.where()).room).toBe(0)
     for(const name of ['The dough','Wilf','Mill gears','Oven'])expect(await page.evaluate(n=>window.bellweather.find(n),name),name).toBeNull()
     await g.at(...await page.evaluate(()=>window.bellweather.point('gears',-.4,-1,0)));await expect(g.status()).toContainText('taken the mill to bits')
+    // The dough is where the words say: at the back of the house first, and up at the front on Friday.
+    await stand(...spot);await g.idle();await g.at(...await page.evaluate(p=>window.bellweather.point('dough',...p),dough));await expect(g.status()).toContainText(answer)
   }
   await expect.poll(mended).not.toHaveProperty('smoke')
 })
