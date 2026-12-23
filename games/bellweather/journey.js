@@ -1,7 +1,7 @@
 // Chapters II and III: the station, the carriage, the signal box and the bridge.
 // This file holds their words, their scenery and how their machines move. The
 // rules and answers live in puzzles.js, and game.js runs taps, saves and panels.
-import {props} from './props.js'
+import {props,symbol,glyph} from './props.js'
 import {trainNames,stamped,ticketHoles,passengers,letters,morse,signalWord,leverLocks,leverStops,leverFree,cases,span,lean,turnRing,journeyOk,freshPieces,keeperName} from './puzzles.js'
 
 export const STATION=9,CARRIAGE=10,BOX=11,BRIDGE=12
@@ -18,7 +18,7 @@ export const chapters=[
 ]
 export const quests={ticket:'Board the evening local',seats:'Help the passengers remember',lamp:'Answer the light on the line',levers:'Clear the road to the bridge',weights:'Mend the bridge',rings:'Turn the engine',name:'Remember his name'}
 
-const code=c=>[...morse[c]].map(k=>k==='.'?'●':'▬').join(' ')
+const code=c=>[...morse[c]].map(k=>glyph(k==='.'?'circle':'dash').replace(/label="\w+/,'label="'+(k==='.'?'short':'long'))).join(' ')
 const strip=a=>'<div class="marks10">'+a.map(n=>'<b>'+n+'</b>').join('')+'</div>'
 const word=w=>strip([...w])
 
@@ -28,7 +28,7 @@ export const clues={
  seating:['The conductor’s clipboard','“They have forgotten where they sit, and we cannot leave until they are settled.<br><br>Rosa and Nils always keep one seat between them, Rosa in the lower number. Edda takes that seat, so they can all talk.<br><br>Wilf snores. Never put him beside the child.<br><br>The child has seat five, next to the door.”'],
  codecard:['Lamp code','Pinned beside the repeater.<div class="ticket9">'+[...letters].map(c=>'<span><b>'+c+'</b><br>'+code(c)+'</span>').join('')+'</div>'],
  flashes:['The light on the line','Someone up ahead keeps sending the same four letters.<div class="marks10">'+[...signalWord].map(c=>'<b>'+code(c)+'</b>').join('')+'</div>'],
- signalplan:['The signalman’s orders','“Pull a lever for every place the train will stop. Leave the rest standing.<br><br>Look at the brass plate before you pull. It names the levers that hold this one, and which way each must lean. ▲ is standing, ▼ is pulled.”'],
+ signalplan:['The signalman’s orders','“Pull a lever for every place the train will stop. Leave the rest standing.<br><br>Look at the brass plate before you pull. It names the levers that hold this one, and which way each must lean. '+glyph('up')+' is standing, '+glyph('down')+' is pulled.”'],
  tally:['Chalked on the scale','“The span weighs nine. Balance it and it will come down.<br><br>Every case goes on one tray or the other. Nobody’s things are left behind.”<br><br><i>The child’s satchel weighs eleven. It is full of postcards.</i>'],
  grandpa:['The driver','He has soot on his cuffs and the same way of standing. He looks at you for a long time.<br><br><i>“I know you kept my clock. I don’t know what they called me. I said my own name out loud in the tower, once, to see what would happen.”</i><br><br>He nods at the blank plate on the engine. <i>“She was named for me. So was the lane. I used to ride with four friends, and they had a joke about it. You could read me along the seats.”</i>']
 }
@@ -171,7 +171,7 @@ export function build(k){
   box(g,C.dark,0,.05,0,.2,.05,1.1)
   const arm=group(g,0,.05,0);rod(arm,C.steel,[0,0,0],[0,1.25,0],.045);const grip=cyl(arm,C.red,0,1.32,0,.075,.34,.075,12);keep(arm)
   plate(g,trainNames[stop].toUpperCase(),0,.47,.68,.66,.2)
-  art(g,0,.22,.68,.66,.26,c=>{fill(c,'#e5a145');const l=leverLocks[i];c.scale(.4,1);l.forEach(([j,v],n)=>{label(c,(j+1)+(v?'▼':'▲'),125+(n-(l.length-1)/2)*112,54,66,'#1c3650')})})
+  art(g,0,.22,.68,.66,.26,c=>{fill(c,'#e5a145');const l=leverLocks[i];c.scale(.4,1);l.forEach(([j,v],n)=>{const x=125+(n-(l.length-1)/2)*112;label(c,j+1,x-22,54,66,'#1c3650');symbol(c,v?'down':'up',x+24,51,40,'#1c3650')})})
   plate(g,String(i+1),0,.02,.69,.2,.13);const free=disk(g,C.navy,.0,.66,.68,.05,.03)
   hits.push([g,0,.75,.3,.66,1.6,.7]);keep(g)
   return {arm,free,grip}

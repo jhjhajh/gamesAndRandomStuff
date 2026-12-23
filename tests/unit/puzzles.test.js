@@ -3,6 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {shapes} from '../../games/bellweather/props.js'
 import * as P from '../../games/bellweather/puzzles.js'
 
 const permutations=a=>a.length<2?[a]:a.flatMap((x,i)=>permutations([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]))
@@ -84,10 +85,9 @@ test('secret postbox code follows the lullaby along the railway',()=>{
 })
 
 test('tower bells spell the keeper’s name from the chart',()=>{
-  const letters='PAMSIC'
-  assert.equal(P.bellOrder.map(i=>letters[i]).join(''),'MICA')
-  assert.match(game,/chart:\['Bell-ringer’s chart'/)
-  for(const [i,l] of [...letters].entries())assert.ok(game.includes('<b>'+['☀','✦','●','▲','◆','■'][i]+'</b> '+l),'chart lists '+l)
+  assert.equal(P.bellOrder.map(i=>P.bellLetters[i]).join(''),'MICA')
+  assert.equal(new Set(P.bellFaces).size,P.bellLetters.length,'every bell has its own face and letter')
+  for(const f of P.bellFaces)assert.ok(shapes[f],'there is a shape for '+f)
 })
 
 test('drawers open one per row',()=>{

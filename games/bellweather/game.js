@@ -3,8 +3,8 @@ import * as T from './three.js'
 import {software} from './software.js'
 import {ambience} from './ambience.js'
 import {J,FIRST,modules} from './chapters.js'
-import {titled} from './props.js'
-import {switches,routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder,timetable,lostTime} from './puzzles.js'
+import {titled,symbol,glyph} from './props.js'
+import {bellFaces,bellLetters,switches,routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder,timetable,lostTime} from './puzzles.js'
 const $=s=>document.querySelector(s),canvas=$('#world'),pi=Math.PI,sin=Math.sin,cos=Math.cos
 let seed=9234
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -99,7 +99,7 @@ for(let x of [-1.23,1.23])box(shelf,wood,x,1.72,0,.14,3.4,.84)
 for(let y of [.19,.99,1.79,2.59,3.39]){box(shelf,wood,0,y,0,2.62,.13,.89);box(shelf,oak,0,y+.06,0,2.67,.055,.92)}
 for(let j of [0,1,3])for(let i=0;i<10;i++)book(shelf,-1+i*.22,.28+j*.8,.09,Math.floor(rand()*5),.195,.41+rand()*.25)
 let books=[]
-for(let i=0;i<4;i++){let b=book(shelf,-.82+i*.54,1.88,.11,i,.4,.58);b.name='book'+i;books.push(b);art(b,0,.29,.218,.26,.26,c=>{fill(c,'#172945');label(c,['✦','●','▲','◆'][i],50,54,69,'#ffe5ab')})}
+for(let i=0;i<4;i++){let b=book(shelf,-.82+i*.54,1.88,.11,i,.4,.58);b.name='book'+i;books.push(b);art(b,0,.29,.218,.26,.26,c=>{fill(c,'#172945');symbol(c,['star','circle','up','diamond'][i],50,50,58,'#ffe5ab')})}
 pot(shelf,-.73,3.48,0,.41)
 let globe=group(shelf,.46,3.53,0)
 cyl(globe,gold,0,.04,0,.26,.08);ball(globe,0x339995,0,.43,0,.37)
@@ -131,13 +131,13 @@ art(clock,0,0,.36,1.11,1.11,c=>{fill(c,'#ffebc0');for(let i=1;i<=12;i++)label(c,
 let hand=group(clock,0,0,.39)
 box(hand,navy,0,.155,0,.059,.34,.04);box(clock,dark,0,.2,.38,.025,.41,.02);disk(clock,gold,0,0,.44,.065)
 let coin=group(clock,0,-.94,.36,0,'coin')
-disk(coin,gold,0,0,0,.27);art(coin,0,0,.03,.47,.47,c=>{fill(c,'#ffd378');label(c,'☀',50,52,76)},false,true)
+disk(coin,gold,0,0,0,.27);art(coin,0,0,.03,.47,.47,c=>{fill(c,'#ffd378');symbol(c,'sun',50,50,74,'#38291e')},false,true)
 const rug=group(scene,.15,.049,.16)
 cyl(rug,navy,0,0,0,2.37,.025,2.37,96)
 art(rug,0,.015,0,4.7,4.7,c=>{
 fill(c,'#264864');for(let [r,col] of [[49,'#eeb768'],[48,'#294361'],[45,'#eeb768'],[44,'#325b79'],[38,'#efbb73'],[37.6,'#244564'],[34,'#527892'],[33.5,'#244564']])dot(c,50,50,r,col)
 c.translate(50,50)
-for(let i=0;i<48;i++){c.rotate(pi/24);label(c,i%2?'·':'✦',0,41,5,'#ffcc7d');line(c,'#ffdd91',.28,0,46,0,48)
+for(let i=0;i<48;i++){c.rotate(pi/24);i%2?symbol(c,'circle',0,41,.8,'#ffcc7d'):symbol(c,'star',0,41,4.6,'#ffcc7d');line(c,'#ffdd91',.28,0,46,0,48)
  if(i%6===0){c.fillStyle='#d8a75e';c.beginPath();c.moveTo(-5,0);c.lineTo(0,32);c.lineTo(5,0);c.fill();c.fillStyle='#ffe0a4';c.beginPath();c.moveTo(0,0);c.lineTo(0,32);c.lineTo(5,0);c.fill()}}
 dot(c,0,0,9,'#223953');dot(c,0,0,6,'#e7a858')},true,true)
 const chair=group(scene,2.39,0,-.27,-.76,'chair')
@@ -518,7 +518,7 @@ const clues={
  atlas:['Painted peaks','Two mountains, one shadow. Grandpa used to say you could see the day before yesterday from the ridge.'],
  letters:['Returned letters','Seven copies of the same postcard. Each has a different stamp and exactly the same crease.'],
  reels:['Projector service sheet','The three columns follow the three rows of the desk from top to bottom. The open drawer in each row picks which roller comes first. Left means upper, right means lower. Finish each pair before crossing. The arrow on the hub points to the starting height.'],
- bird:['Mica • Postal finch','“Pip? Funny. My route book says I made you a delivery every Thursday for six years. How come I don’t remember your face?”<br><br>“Your grandpa put the post combination on the back of the house. Drag the garden round.”'],
+ bird:['Mica, the postal finch','“Pip? Funny. My route book says I made you a delivery every Thursday for six years. How come I don’t remember your face?”<br><br>“Your grandpa put the post combination on the back of the house. Drag the garden round.”'],
  rear:['Weathered tiles','Four tiles circle a little brass dial. A tiny house number has been scratched away.<div class="score9">2 4 1 3</div>'],
  address:['17 Wren Lane','The first digit tells the postman which tile to start on, counting from the left. An odd last digit sends him left, an even one right. The tiles loop like a clock.'],
  window:['The tower','Every other rooftop has a weather vane. The tower has a great brass ear. Grandpa said it listened for names.'],
@@ -530,7 +530,7 @@ const clues={
  clock:['The hall clock','The minute hand is sewn to the dial with a strand of red thread. A tag reads “Workshop release inside the attic projector.”'],
  lectern:['The register','A great book chained to the lectern. Every name in Bellweather is written in it, and every one is crossed out but yours.<br><br>A brass tag hangs from the chain. <i>“The book opens only for its keeper. The keeper carries every name in town, door to door, every Thursday.”</i>'],
  timetable:['Evening local timetable','A pencilled card tucked behind the dial.<div class="ticket9"><span><b>Departs Start</b><br>'+timetable.start[0]+':'+String(timetable.start[1]).padStart(2,'0')+'</span><span><b>Between stops</b><br>'+timetable.gap+' minutes</span><span><b>The bridge</b><br>'+timetable.bridge+' minutes past the Pier</span></div><i>“Set the tower to the minute we lost, and pull the chain.”</i>'],
- chart:['Bell-ringer’s chart','Each bell sounds a letter. Ring a name from left to right.<div class="ticket9"><span><b>☀</b> P</span><span><b>✦</b> A</span><span><b>●</b> M</span><span><b>▲</b> S</span><span><b>◆</b> I</span><span><b>■</b> C</span></div>'],
+ chart:['Bell-ringer’s chart','Each bell sounds a letter. Ring a name from left to right.<div class="ticket9">'+bellFaces.map((f,i)=>'<span>'+glyph(f)+' '+bellLetters[i]+'</span>').join('')+'</div>'],
  ledger:['Grandpa’s ledger','The last entry is in invisible ink. Align the standing mirror to uncover the order of the drawers.'],
  ...J.clues,...J.stories
 }
@@ -568,7 +568,7 @@ const tips={
  drawers:['Read the illuminated ledger and examine the stamped railway map.','Follow the numbered stops backwards. Find Mill, Pier and Hill in that order.','Sun, star, moon. Pull upper right, then middle left, then lower right.'],
  film:['Check the attic crates. The desk doubles as a threading guide.','Read the drawer sides from top to bottom. Right starts a column low. Left starts high.','Point the left arrow down. Thread lower left, upper left, upper middle, lower middle, lower right, upper right. Press PLAY.'],
  dial:['Read the timetable behind the dial, then your railway ticket in the journal.','The Pier is the fifth stop. Count from Start to the Pier, then add the minutes to the bridge.','Set '+lostTime[0]+':'+String(lostTime[1]).padStart(2,'0')+'. Turn the hour knob '+lostTime[0]+' times and the minute knob '+lostTime[1]/5+' time'+(lostTime[1]/5===1?'':'s')+', then pull the chain.'],
- register:['Read the register on the lectern, then the chart on the wall.','The keeper delivers the post every Thursday. You met them in the garden.','Mica. Ring ● ◆ ■ ✦, the second, fifth, sixth and third bells from the left.'],
+ register:['Read the register on the lectern, then the chart on the wall.','The keeper delivers the post every Thursday. You met them in the garden.','Mica. Ring the circle, the diamond, the square and the star.'],
  final:['Compare the numbered film with the railway map.','At dusk light Well, Hill, Pier and Mill. At dawn replace Well with Barn. Use the lower rows to correct the row above.','From reset at dusk press top left, top middle, middle left, middle right and both bottom corners. From reset at dawn press all three roofs in each outer column.'],
  ...J.tips
 }
@@ -621,7 +621,7 @@ function enterSecret(key){
  }
  syncPhysical();dirty=true;save()
 }
-function finish(){panel('The missing day','“Pip, that morning the storm took the bridge with your train still on it. I turned the tower back one day. You made it home. But the town has been waking up on that same morning ever since.”',[['Listen closer',()=>panel('The second voice','My own voice comes through the static. “Grandpa, let them have tomorrow. Take me out of the clock’s register. As long as one person remembers me, I can find my way back.”',[['Turn the cylinder',()=>panel('Chapter I complete','A fresh postcard slides out of the model post office. It’s in my handwriting.<br><br><i>Dear Pip, this is the seventh time you’ve come home. This time, ask Mica who keeps sending the letters.</i><br><br>The post office lights up across the clouds.',[[state.delivered?'Read the secret reply':'Read the seventh delivery',secretLetter],['Climb the clock tower',()=>{closeBoard();travel(8)}],['Keep exploring',closeBoard],['Replay recording',finish]])]])]])}
+function finish(){panel('The missing day','“Pip, that evening the storm took the bridge with your train still on it. I turned the tower back one day. You made it home. But the town has been waking up on that same morning ever since.”',[['Listen closer',()=>panel('The second voice','My own voice comes through the static. “Grandpa, let them have tomorrow. Take me out of the clock’s register. As long as one person remembers me, I can find my way back.”',[['Turn the cylinder',()=>panel('Chapter I complete','A fresh postcard slides out of the model post office. It’s in my handwriting.<br><br><i>Dear Pip, this is the seventh time you’ve come home. This time, ask Mica who keeps sending the letters.</i><br><br>The post office lights up across the clouds.',[[state.delivered?'Read the secret reply':'Read the seventh delivery',secretLetter],['Climb the clock tower',()=>{closeBoard();travel(8)}],['Keep exploring',closeBoard],['Replay recording',finish]])]])]])}
 const actions={dial:'Set the clock',register:'Ring the bells',mail:'Try the catches',photos:'Arrange photos',pipes:'Turn the pipes',train:'Run the train',light:'Align mirrors',drawers:'Check drawers',music:'Play the keys',film:'Repair projector',final:'Light the town',bird:'Talk to Mica',...J.actions}
 const targets={
  mail:[mail,0,1.68,0,.46,.23,2.8],bird:[bird,0,.76,0,.56,.19,2.6],rear:[house,0,2,-1.72,pi,.12,3.4],
@@ -1696,7 +1696,7 @@ setInterval(()=>{
 
 // ── Chapter II prologue · the clock tower ──────────────────────────
 // Six bells along the far wall, a chained register and a bell-ringer's chart.
-const tower=zones[8],symbols=['☀','✦','●','▲','◆','■']
+const tower=zones[8]
 for(let i=0;i<5;i++)box(tower,i%2?0x6f4a3a:0x5d3d31,0,.075,i*1.6-3.2,8.3,.02,1.56)
 const bells=group(tower,-3.05,0,.2,pi/2,'register'),belfry=[]
 box(bells,wood,0,3.55,0,6.7,.24,.34)
@@ -1708,11 +1708,11 @@ for(let i=0;i<6;i++){
  const body=group(g,0,-.22,0)
  cyl(body,gold,0,-.34,0,.17,.62,.4,20);cyl(body,0xc98b3a,0,-.66,0,.41,.07,.43,20)
  ball(body,dark,0,-.72,0,.07)
- art(g,0,-1.42,.2,.44,.44,c=>{fill(c,'#193b46');label(c,symbols[i],50,54,58,'#ffdf92')},false,true)
+ art(g,0,-1.42,.2,.44,.44,c=>{fill(c,'#193b46');symbol(c,bellFaces[i],50,50,48,'#ffdf92')},false,true)
  belfry.push(body)
 }
 // The keeper's name appears beneath the bells as it is rung.
-const ringFaces=['',...symbols].map(t=>new T.MeshBasicMaterial({map:paint(c=>{fill(c,'#102837');if(t)label(c,t,50,54,60,'#ffe29c');else{c.fillStyle='#45606a';c.fillRect(30,66,40,6)}})}))
+const ringFaces=['',...bellFaces].map(t=>new T.MeshBasicMaterial({map:paint(c=>{fill(c,'#102837');if(t)symbol(c,t,50,50,48,'#ffe29c');else{c.fillStyle='#45606a';c.fillRect(30,66,40,6)}})}))
 const rung=group(bells,0,.95,.19)
 box(rung,gold,0,0,-.02,2.5,.62,.05)
 const rungSlots=Array.from({length:4},(_,i)=>{const m=mesh(rung,new T.PlaneGeometry(.5,.5),ringFaces[0],(i-1.5)*.58,0,.012);m.material=ringFaces[0];return m})
@@ -1725,7 +1725,7 @@ rod(lectern,gold,[.5,1.2,.1],[.75,.55,.2],.015)
 const chart=group(tower,-2.55,2.45,-3.83,0,'chart')
 box(chart,gold,0,0,0,1.5,1.2,.06)
 art(chart,0,0,.04,1.4,1.1,c=>{fill(c,'#f4e6c6');label(c,'BELLS',50,12,9,'#8a5a31')
- symbols.forEach((t,i)=>{const x=20+(i%3)*30,y=38+Math.floor(i/3)*34;label(c,t,x-6,y,15,'#193b46');label(c,'PAMSIC'[i],x+8,y,13,'#a2402c')})})
+ bellFaces.forEach((f,i)=>{const x=20+(i%3)*30,y=38+Math.floor(i/3)*34;symbol(c,f,x-6,y,12,'#193b46');label(c,bellLetters[i],x+8,y,13,'#a2402c')})})
 // The tower clock from inside: a dial, two brass knobs and a pull chain.
 const dial=group(tower,-.25,0,-3.78,0,'dial')
 disk(dial,dark,0,2.75,0,1.02,.12);disk(dial,gold,0,2.75,.07,.95,.05)
@@ -1775,7 +1775,7 @@ function paintTower(ease,now){
  if(D.dial&&!reduce){pendulum.rotation.z=.22*sin(now*.0032);dirty=true}
 }
 function clockEnd(){
- panel('The evening local','The pendulum catches. Somewhere below, gears that have waited seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>From the garden comes a whistle. The evening local is crossing the bridge, on time.<br><br>A carriage door opens. Footsteps on the platform. A voice you have not heard since you were small.<br><br><i>“Pip? You kept my clock running.”</i>',[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard],['Read it again',clockEnd]])
+ panel('The evening local','The pendulum catches. Gears that have not moved in seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>From the garden comes a whistle. The evening local is crossing the bridge, on time.<br><br>A carriage door opens and someone steps down. You have not heard his voice since you were small.<br><br><i>“Pip? You kept my clock running.”</i>',[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard],['Read it again',clockEnd]])
 }
 function prologueEnd(){
  panel('The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip. Returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa.</i><br><br>Below you, every clock in town stops at once. The tower falls silent.',[['Look around',closeBoard],['Read it again',prologueEnd]])
@@ -1845,7 +1845,7 @@ function toTheBridge(){
  play(2600,()=>{},()=>{go(12);bridgeStart()})
 }
 function bridgeStart(){
- panel(titled('Chapter III','Tomorrow'),'The rails stop at the water. Rain, a broken bridge, and an engine turned the wrong way with nothing written on her side.<br><br>The driver climbs down. He is exactly as tall as you remember, which is wrong, because you have grown.<br><br><i>“Pip,” he says. “I’ve been trying to get you home on this train for seven years. I never once thought to ask you to help.”</i>',[['Step down']])
+ panel(titled('Chapter III','Tomorrow'),'The rails stop at the water. It is raining, the bridge is down, and the engine faces the wrong way with nothing written on her side.<br><br>The driver climbs down. He is exactly as tall as you remember, which is wrong, because you have grown.<br><br><i>“Pip,” he says. “I’ve been trying to get you home on this train for seven years. I never once thought to ask you to help.”</i>',[['Step down']])
 }
 function crossing(){
  go(12);whistle()

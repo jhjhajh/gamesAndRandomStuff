@@ -1,6 +1,19 @@
 // A panel heading with a line above it: the chapter, the room or the page number.
 export const titled=(over,title)=>'<span class="over">'+over+'</span> '+title
 
+// Symbols are drawn as shapes in a 24 by 24 box. As text, some phones would show
+// them as coloured emoji. `symbol` paints one on a canvas, `glyph` puts one in a panel.
+export const shapes={
+ sun:'M12 0.6L14.5 5.9L20.1 3.9L18.1 9.5L23.4 12L18.1 14.5L20.1 20.1L14.5 18.1L12 23.4L9.5 18.1L3.9 20.1L5.9 14.5L0.6 12L5.9 9.5L3.9 3.9L9.5 5.9Z',
+ star:'M12 0Q13.2 10.8 24 12Q13.2 13.2 12 24Q10.8 13.2 0 12Q10.8 10.8 12 0Z',
+ circle:'M12 2.5a9.5 9.5 0 1 0 .01 0Z',up:'M12 3L22.5 21H1.5Z',down:'M12 21L1.5 3H22.5Z',
+ diamond:'M12 1L22 12L12 23L2 12Z',square:'M3 3H21V21H3Z',dash:'M0 7H24V17H0Z'
+}
+export function symbol(c,name,x,y,size,color){
+ c.save();c.translate(x-size/2,y-size/2);c.scale(size/24,size/24);c.fillStyle=color;c.fill(new Path2D(shapes[name]));c.restore()
+}
+export const glyph=name=>'<svg class="glyph" viewBox="0 0 24 24" role="img" aria-label="'+name+'"><path d="'+shapes[name]+'"/></svg>'
+
 // Things more than one chapter builds: people, plates, boards, lamps and letter
 // wheels. `kit` holds the drawing helpers from game.js.
 export function props(kit){

@@ -17,6 +17,7 @@ export const framesShown=[2,3,5,7]
 const exposure=route=>route.map((_,i)=>Number(framesShown.includes(route.indexOf(i)+1)))
 export const goalWindows=exposure(routeOrder)
 export const dawnWindows=exposure(routeOrder.slice().reverse())
+export const bellFaces=['sun','star','circle','up','diamond','square'],bellLetters='PAMSIC'
 export const bellOrder=[2,4,5,1]             // M I C A on the tower bells
 // The evening local's timetable. The tower clock must show the moment it
 // reached the bridge, just past the Pier, which is the fifth stop of the route.

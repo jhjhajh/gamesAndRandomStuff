@@ -258,6 +258,7 @@ dialog button{
 .ticket9 span{padding:7px 4px;border-radius:6px;background:var(--paper-2)}
 .ticket9 b{color:var(--brass-ink)}
 .ticket9 em{font-size:12.5px;font-style:normal;color:var(--ink-2)}
+.glyph{width:.95em;height:.95em;vertical-align:-.08em;fill:currentColor;stroke:none}
 .score9,.rose9{font:600 22px/1.3 var(--serif);letter-spacing:.12em;margin:12px 0;text-align:center}
 
 /* ── Small screens ───────────────────────────────────── */

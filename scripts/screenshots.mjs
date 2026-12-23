@@ -18,7 +18,7 @@ async function open(options,room,before){
   const state={room,done,notes:{},pieces:{},items:room<FIRST?['Reel','Bulb','Belt','Prism','Winder']:[],started:true,turned:true,physical:true,v8:true,linked:true,
     fitted:{Winder:true,Prism:true,Reel:true,Bulb:true,Belt:true},wound:1,valves:[0,0],dusk:room>=FIRST,seen:Object.fromEntries(J.rooms.map((_,i)=>[i+FIRST,true]))}
   const page=await browser.newPage({...options,reducedMotion:'reduce'})
-  page.on('pageerror',e=>console.error(room,e.message))
+  page.on('pageerror',e=>{console.error('Room '+room+': '+e.message);process.exit(1)})
   await page.route('https://games.invalid/**',r=>r.fulfill({contentType:'text/html',body:html}))
   await page.addInitScript(s=>{window.__BW_TEST__=true;localStorage.setItem('bellweather-1',s);localStorage.setItem('quiet','yes')},JSON.stringify(state))
   await page.goto('https://games.invalid/bellweather.html')
@@ -27,7 +27,7 @@ async function open(options,room,before){
   return {page,idle}
 }
 const hush=page=>page.evaluate(()=>{const m=document.querySelector('#message');if(m)m.hidden=true})
-for(const [size,options] of Object.entries(sizes))for(const id of wanted){
+async function picture(size,options,id){
   if(id.startsWith('room:')){
     const room=Number(id.slice(5)),ahead=J.rooms.slice(room-FIRST+1).find(r=>r.needs)?.needs
     const {page,idle}=await open(options,room,order.slice(0,ahead?order.indexOf(ahead):order.length))
@@ -35,7 +35,7 @@ for(const [size,options] of Object.entries(sizes))for(const id of wanted){
       await hush(page);await page.screenshot({path:`screenshots/${size}-room${room}-${turn}.png`})
       await page.keyboard.press('ArrowRight');await page.waitForTimeout(150);await idle()
     }
-    await page.close();continue
+    await page.close();return
   }
   const {page,idle}=await open(options,at[id],order.slice(0,order.indexOf(id)))
   await page.getByRole('button',{name:spots[id],exact:true}).click();await idle()
@@ -43,4 +43,7 @@ for(const [size,options] of Object.entries(sizes))for(const id of wanted){
   await hush(page);await page.screenshot({path:`screenshots/${size}-${id}.png`})
   await page.close()
 }
+// Three at a time keeps a laptop busy without swamping it.
+const jobs=Object.entries(sizes).flatMap(([size,options])=>wanted.map(id=>[size,options,id]))
+await Promise.all([0,1,2].map(async()=>{for(let job;job=jobs.shift();)await picture(...job)}))
 await browser.close()
