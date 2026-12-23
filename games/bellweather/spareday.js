@@ -721,8 +721,8 @@ export function build(k){
   if(S>0&&S<4)s.again()
   for(const [name,{g,before,after}] of Object.entries(guests)){
    const wilf=name==='Wilf',u=wilf?walk:1,from=wilf?PEG:before,[x,z,a]=D.calendar?from.map((v,i)=>v+(after[i]-v)*u):before,sat=D.calendar&&u===1
-   // By the next time you come here, Mica has gone back to the postbox.
-   g.visible=!shut&&(name!=='Mica'||!was.calendar||!!look)
+   // By the next time you come here, Mica has gone back to the postbox. Wilf steps aside for whoever reads the notice.
+   g.visible=!shut&&(name!=='Mica'||!was.calendar||!!look)&&(!wilf||focus!=='bill'||!!D.calendar)
    g.position.set(x,(sat?{Otto:.42,Mica:.2}[name]??-.1:.03+.14*Math.abs(sin(u*12)))+since(g.name),z)
    // Whoever is on their feet turns to Pip. Pip comes up to everybody from the side that is nearest.
    const X=feet[0]-x,Z=feet[1]-2-z,to=Math.atan2(X,Z);for(const id of ['sq'+name,...name==='Nils'?['oneplug']:[]])targets[id][4]=to
