@@ -296,7 +296,8 @@ test('the page about Thursday leaves the day and the handle in sight',async({pag
   await g.press('Town calendar');await expect(g.title).toHaveText('The town calendar');await g.idle()
   await g.beside('calendar',-.12,1.42,.1);await g.beside('calendar',.78,1.18,.2)
   // However it is shut, the calendar's own paper is there afterwards.
-  if(phone)await g.press('Look at the leaf');else await page.keyboard.press('Escape')
+  if(phone)await g.press('Look at the leaf')
+  else{await page.waitForFunction(()=>!document.querySelector('[data-new]'));await page.keyboard.press('Escape')}
   await g.idle();await expect(g.panel).toBeHidden();await expect(g.note).toContainText('Turn each window')
   expect((await g.where()).view).toBe('calendar')
 })

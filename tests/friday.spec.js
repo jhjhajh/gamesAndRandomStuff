@@ -14,7 +14,7 @@ function chapter(page,info){
   const walk=async room=>{await g.press(room);await expect(heading).toHaveText(room)}
   // Shut a story page. The room only hears of it on the next frame, and then it moves back to the middle.
   const shut=async button=>{
-    await (button?g.press(button):page.keyboard.press('Escape'))
+    await g.press(button)
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await g.idle()
   }
   const says=async(name,words)=>{await g.press(name);await expect(g.status()).toContainText(words);await expect(page.locator('dialog')).toBeHidden()}
@@ -106,10 +106,11 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   for(const id of ids)expect((await g.save()).done[id],id).toBe(true)
   expect(await mended()).toEqual({'landing window':1,smoke:4,bread:1,key:1})
   await says('Wilf','Take one for the walk')
-  // The letter can be read again, and left halfway. The key is back on its hook either way.
+  // The letter can be read again. The key is in the envelope until it has been, and then back on its hook.
   await g.press('Oven');await expect(g.note.locator('.why')).toContainText('across the way out')
   await g.press('Read it again');await story('Yes, I am ill');expect((await mended()).key).toBeUndefined()
-  await shut();expect((await mended()).key).toBe(1)
+  for(const button of ['Continue','Continue','Continue','Stay a while'])await shut(button)
+  expect((await mended()).key).toBe(1)
   await g.press('Back')
   await walk('Post office');await says('Mica','I have the door')
   expect(await mended()).toEqual({'stamp drawer':1,'Mica at the door':1})

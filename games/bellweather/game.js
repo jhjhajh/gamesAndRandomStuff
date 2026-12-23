@@ -451,7 +451,13 @@ function settleIn(box){
 }
 // A story counts as told once its last page is put away. Until then `state.telling` brings it back after a reload.
 const told=()=>{if(state.telling){state.telling='';save()}}
-dlg.addEventListener('close',()=>{lay();if(!dlg.open&&dlg.className==='tale')told()})
+dlg.addEventListener('close',()=>{lay();if(!dlg.open&&!show&&dlg.className==='tale')told()})
+// On a story page, Escape (or Back on a phone) does what the last button does. Closing the page would lose the ones after it.
+dlg.addEventListener('cancel',e=>{
+ if(dlg.className!=='tale')return
+ e.preventDefault()
+ if(!e.cancelable||!('new' in dlg.dataset))dlg.querySelector('.choices').lastChild.click()
+})
 function reset(){over=true;storage.removeItem('bellweather-1');location.reload()}
 const ray=new T.Raycaster()
 // The name a player would be pointing at: a puzzle part inside a puzzle, otherwise the object.
@@ -1013,7 +1019,7 @@ const recording=[
 const replay=()=>tell(recording.map(([title,words,button],i)=>[title,words,i?'Stop the cylinder':button]))
 function finish(){tell([...recording,
  ['Chapter I complete','A fresh postcard slides out of the model post office. It’s in my handwriting.<br><br><i>Dear Pip, this is the seventh time you’ve come home. This time, ask Mica who keeps sending the letters.</i><br><br>The post office lights up across the clouds.']
-],null,[['Climb the clock tower',()=>{closeBoard();travel(8)}],[state.delivered?'Read the secret reply':'Read the seventh delivery',secretLetter],['Keep exploring',closeBoard],['Replay recording',finish]])}
+],null,[['Climb the clock tower',()=>{closeBoard();travel(8)}],[state.delivered?'Read the secret reply':'Read the seventh delivery',secretLetter],['Keep exploring',closeBoard]])}
 const targets={
  mail:[mail,0,1.68,0,.46,.23,2.8],bird:[bird,0,.76,0,.56,.19,2.6],rear:[house,0,2,-1.72,pi,.12,3.4],
  address:[house,0,2.55,1.75,.08,.12,3.4],photos:[photos,0,0,0,1.47,.11,6.6],
@@ -1630,7 +1636,7 @@ function turned(){if(!state.turned){state.turned=true;save()}document.body?.clas
 function rotate(i){if(view)return closeBoard();turned();if(focus){focus.yaw=targets[focus.id][4]+i*.56;dirty=true;return}cameraMoving();const [home,q]=quarter();angle=home+(i>0?Math.floor(q+.3)+1:Math.ceil(q-.3)-1)*pi/2;dirty=true;tone(180,.21)}
 document.querySelectorAll('.turn').forEach((b,i)=>b.onclick=()=>rotate(i?1:-1))
 // A key held down counts once.
-window.addEventListener('keydown',e=>{if(e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation()}},true)
+window.addEventListener('keydown',e=>{if(e.repeat&&/^(Enter| |Escape)$/.test(e.key)){e.preventDefault();e.stopPropagation()}},true)
 window.addEventListener('keydown',e=>{if(dlg.open)return
  // Shift, the volume keys and the browser's own shortcuts are not meant for the game.
  if(e.ctrlKey||e.metaKey||e.altKey||e.key.length>1&&!/^(Enter|Escape|Arrow)/.test(e.key))return
@@ -2470,8 +2476,8 @@ function paintTower(ease,now){
  if(D.dial){pendulum.rotation.z=.22*sin(now*.0032);stir(now)}
  else pendulum.rotation.z=pressView==='dial'?swung(pressTime,pressed===2?.34:.1,.0042,900):0
 }
-function clockEnd(){tell([['The evening local','The pendulum catches. Gears that have not moved in seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>A whistle, from behind the house. The evening local has come in on time with every lamp lit.<br><br>Someone leans out of the cab and calls. You have not heard that voice since you were small.<br><br><i>“Pip? You kept my clock running.”</i>',null,{look:'cab'}]],null,[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard],['Read it again',clockEnd]])}
-function registerEnd(){tell([['The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip. Returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa.</i><br><br>Below you, every clock in town stops at once. The tower falls silent.',null,{look:'lectern'}]],null,[['Look around',closeBoard],['Read it again',registerEnd]])}
+function clockEnd(){tell([['The evening local','The pendulum catches. Gears that have not moved in seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>A whistle, from behind the house. The evening local has come in on time with every lamp lit.<br><br>Someone leans out of the cab and calls. You have not heard that voice since you were small.<br><br><i>“Pip? You kept my clock running.”</i>',null,{look:'cab'}]],null,[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard]])}
+function registerEnd(){tell([['The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip. Returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa.</i><br><br>Below you, every clock in town stops at once. The tower falls silent.',null,{look:'lectern'}]],null,[['Look around',closeBoard]])}
 
 // ── Chapters II and III ────────────────────────────────────────────
 // Where the train stands behind the garden, or null when it is somewhere else.
@@ -2563,7 +2569,7 @@ function endName(){
   ['Wren','He reads the plate twice, the way you read a postcard.<br><br><i>“Wren,” he says. “That’s me, isn’t it? It’s on the front of the house.”</i><br><br>The clock forgets every name it hears spoken. In seven years, nobody had thought to write his down.','Sit with him',{look:'address'}],
   ['The day he kept','<i>“I turned the tower back one day so your train would never reach the water. It worked. But a day has to come from somewhere, and I took the next one.<br><br>It was the day you were meant to say goodbye to me. I thought I was sparing you that. I was only keeping you there.”</i><br><br>The rain has stopped. The train is slowing down.','Say goodbye',{look:'cab'}],
   ['Tomorrow','You say it. It takes a long time, and then it is said.<br><br>In the morning there is no postcard. Mica does not come up the path. You worry for a moment, and then you work it out and start to laugh.<br><br>The post only comes on Thursdays. It is Friday.'+(lastPage()&&'<br><br>'+lastPage())+'<br><br><small>End of part one. You found '+pages(stories.slice(0,partOne))+' of '+partOne+' story pages'+(state.delivered?' and the secret delivery':'')+'.'+(state.hints?'':' You never asked for a hint.')+'</small>',null,{look:'mail'}]
- ],null,[['Go and find Mica',()=>{closeBoard();travel(13)}],['Stay a while',closeBoard],['Read it again',endName]])
+ ],null,[['Go and find Mica',()=>{closeBoard();travel(13)}],['Stay a while',closeBoard]])
 }
 
 // The room each story is told in, and how. A chapter's own stories are told where the puzzle is.

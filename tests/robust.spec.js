@@ -71,6 +71,25 @@ test('the game goes on when the browser has no room to save',async({page,baseURL
   await expect(page.getByRole('dialog')).toContainText('Keep this tab open')
 })
 
+// Escape does what the last button of a page does. Putting a page away early would take the rest of the story with it.
+for(const [id,room,pages] of [['final',7,3],['calendar',18,5]])
+  test('Escape turns the pages of a story and drops none of them: '+id,async({page,baseURL},info)=>{
+    test.skip(info.project.name!=='laptop','phones have no Escape')
+    const g=driver(page,info),dlg=page.getByRole('dialog'),read=[]
+    await seed(page,{room,done:upTo(id),dusk:id!=='final',pieces:{thursday:true},seen:{[room]:true},items:['Reel']})
+    await page.goto(baseURL);await g.idle()
+    await solve(g,id);await expect(dlg).toBeVisible({timeout:30000})
+    while(await dlg.isVisible()){
+      read.push(await dlg.innerText())
+      await page.waitForFunction(()=>!document.querySelector('[data-new]'))
+      // A key that is held down turns one page.
+      await page.keyboard.down('Escape');await page.keyboard.down('Escape');await page.keyboard.up('Escape')
+      await g.idle()
+    }
+    expect(new Set(read).size).toBe(pages);expect(read).toHaveLength(pages)
+    expect((await stored(page)).telling).toBe('')
+  })
+
 for(const [id,room,words] of [['register',8,'The Register'],['dial',0,'The evening local'],['levers',12,'Tomorrow'],['stamps',13,'Next stop, the Mill']])
   test('a story cut short by a reload is told again: '+id,async({page,baseURL},info)=>{
     test.skip(info.project.name!=='laptop','what is saved does not depend on the screen')
