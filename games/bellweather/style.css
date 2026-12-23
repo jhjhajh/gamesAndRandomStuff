@@ -100,6 +100,10 @@ header{position:fixed;top:var(--edge);left:var(--side);max-width:min(380px,calc(
 h1{font-size:clamp(24px,2.4vw,34px);line-height:1.1;color:var(--ink);text-shadow:0 1px 0 rgba(255,255,255,.5)}
 body:is(.dusk,.storm,.evening,.night) header h1,body:is(.dusk,.storm,.evening,.night) #brand{color:#fff7ea;text-shadow:0 1px 8px rgba(30,30,60,.4)}
 
+/* When the train stands behind the garden, a little haze keeps the far rails off the title. */
+.line header::before{content:"";position:absolute;z-index:-1;inset:-100px -70px -34px -120px;background:radial-gradient(closest-side,#475271 45%,transparent)}
+.line.morning header::before{background:radial-gradient(closest-side,#acd4e6 45%,transparent)}
+
 #tracker{
  pointer-events:auto;margin-top:12px;display:flex;align-items:center;gap:12px;
  padding:9px 16px 9px 12px;border-radius:var(--r);text-align:left;max-width:100%;
@@ -124,12 +128,24 @@ nav button{width:44px;height:44px}
 
 /* ── Bottom: turn the world, carry things ────────────── */
 footer{position:fixed;left:50%;bottom:var(--foot);translate:-50% 0;display:flex;align-items:center;gap:10px}
-.turn{width:48px;height:48px}
+.turn{position:relative;width:48px;height:48px}
+/* This room still has a wall you have not looked at. */
+.turn:last-of-type::after{content:'';position:absolute;top:1px;right:1px;width:11px;height:11px;border:2px solid var(--paper);border-radius:50%;background:var(--brass);opacity:0;transition:opacity .3s}
+.unseen .turn:last-of-type::after{opacity:1}
 #bag{display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:var(--glass);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #inventory,.slot{position:relative;width:44px;height:44px;box-shadow:none;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
 .slot{background:var(--paper-2);color:var(--ink)}
 .slot:empty{display:none}
 .slot .tool{width:28px;height:28px}
+/* The part this puzzle is waiting for. */
+.slot.wanted{background:var(--brass);color:#fff;animation:beckon 2s ease-in-out infinite}
+@media(min-width:900px) and (min-height:561px){
+ .slot:not(:empty){display:inline-flex;align-items:center;gap:6px;width:auto;padding:0 15px 0 9px;font-size:14px;font-weight:600}
+ .slot:not(:empty)::after{content:attr(title)}
+}
+/* A thing on its way into the bag, or being carried out of it. */
+#gift{position:fixed;left:-38px;top:-38px;z-index:5;width:76px;height:76px;display:grid;place-items:center;border-radius:50%;background:var(--paper);box-shadow:0 0 0 5px rgba(255,212,119,.55),var(--shadow);pointer-events:none}
+#gift .tool{width:46px;height:46px;stroke-width:2}
 .focused .turn{display:none}
 
 /* The paper beside whatever is being looked at. The scene stays live around it. */
@@ -154,11 +170,19 @@ footer{position:fixed;left:50%;bottom:var(--foot);translate:-50% 0;display:flex;
 #note .fact10{padding:10px 0;font-size:14.5px}
 #note .words>:last-child{margin-bottom:0;padding-bottom:0}
 #note button{padding:8px 0 0;font-weight:600;font-size:14px;color:var(--brass-ink);background:none;box-shadow:none;border-radius:4px;-webkit-backdrop-filter:none;backdrop-filter:none}
+#note button+button{margin-left:20px}
 #note .fold{display:flex;width:100%;align-items:center;justify-content:space-between;padding:0;font:inherit;letter-spacing:inherit;color:inherit;text-align:left}
 #note .fold:after{content:"";flex:none;width:8px;height:8px;margin:0 4px 0 12px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
 #note .fold[aria-expanded=true]:after{transform:translateY(2px) rotate(-135deg)}
 #note:has(.fold[aria-expanded=false]){padding-block:13px}
 #note:has(.fold[aria-expanded=false]) h2{margin:0}
+
+/* Hints, one step at a time. */
+.help{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:9px}
+.help b{display:block;font-size:13px;font-weight:600;color:var(--brass-ink)}
+.instruction+.help{padding-top:12px;border-top:1px solid var(--line)}
+.ways+.fact10{margin-top:14px;border-top:1px solid var(--line)}
+#note .why{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:14.5px;color:var(--ink-2)}
 
 /* Status toast */
 #message{
@@ -246,6 +270,12 @@ dialog button{
 }
 @media(hover:hover){dialog button:hover{background:var(--paper-2)}}
 
+/* Story is told beside the place it happens in, or under it on a tall screen. */
+dialog.tale{margin:auto max(4vw,var(--side-r)) auto auto;width:clamp(300px,35vw,430px);max-height:calc(100dvh - 24px)}
+@media(max-aspect-ratio:11/10){dialog.tale{margin:auto auto calc(var(--foot) + 6px);width:min(600px,calc(100vw - 28px));max-height:min(68dvh,560px)}}
+dialog.tale::backdrop{background:none}
+body:has(dialog.tale[open]) :is(nav,header,footer,.bar,#note,#message,#tracker,#destinations){visibility:hidden}
+
 /* What to do next: one clear choice, the rest quieter below it. */
 .choices{display:grid;gap:4px;margin-top:20px}
 .choices button:first-child{background:var(--ink);color:var(--paper)}
@@ -291,6 +321,13 @@ dialog button{
 .ticket9 b{color:var(--brass-ink)}
 .ticket9 em{font-size:12.5px;font-style:normal;color:var(--ink-2)}
 .glyph{width:.95em;height:.95em;vertical-align:-.08em;fill:currentColor;stroke:none}
+/* The railway, drawn as it lies on the living room table. */
+.line9{display:block;width:100%;max-width:340px;height:auto;margin:2px auto 0;stroke-width:4}
+.line9 path{stroke:var(--brass);stroke-linejoin:round}
+.line9 .s{fill:var(--brass);stroke:none}
+.line9 circle{fill:var(--ink);stroke:none}
+.line9 text{fill:var(--ink);stroke:var(--paper);stroke-width:5;paint-order:stroke;font:500 13px var(--sans);text-anchor:middle}
+.line9 .n{fill:var(--paper);stroke:none;font-weight:600;font-size:14px}
 .score9,.rose9{font:600 22px/1.3 var(--serif);letter-spacing:.12em;margin:12px 0;text-align:center}
 
 /* ── Small screens ───────────────────────────────────── */
@@ -311,7 +348,8 @@ dialog button{
 /* On a tall screen the paper lies along the bottom, above the bag. */
 @media(max-aspect-ratio:11/10) and (min-height:561px){
  #note{top:auto;right:var(--side-r);left:var(--side);bottom:var(--foot);width:auto;max-width:560px;margin:0 auto;max-height:42dvh;padding:15px 18px 14px}
- body:has(#bag:not([hidden])) #note{bottom:calc(var(--foot) + 60px)}
+ body:is(:has(#bag:not([hidden])),.asking) #note{bottom:calc(var(--foot) + 60px)}
+ .asking #tracker{visibility:hidden}
 }
 @media(max-width:400px){
  #back{width:40px;padding:0;justify-content:center;font-size:0}
@@ -325,6 +363,7 @@ dialog button{
  nav button,.turn,#inventory,.slot{width:38px;height:38px}
  #message{font-size:13px;padding:7px 14px}
  #note{top:calc(var(--edge) + 46px);max-height:calc(100dvh - var(--edge) - var(--foot) - 48px);padding:14px 16px 12px}
+ dialog.tale{padding:18px 20px 12px}
 }
 
 @media(prefers-reduced-motion:reduce){

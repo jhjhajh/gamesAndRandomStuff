@@ -3,7 +3,7 @@ import * as T from './three.js'
 import {software} from './software.js'
 import {ambience} from './ambience.js'
 import {J,FIRST,modules} from './chapters.js'
-import {titled,symbol,glyph,props} from './props.js'
+import {titled,symbol,glyph,shapes,props} from './props.js'
 import {furnish} from './rooms.js'
 import {drawMap} from './map.js'
 import {bellFaces,bellLetters,switches,routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder,timetable,lostTime} from './puzzles.js'
@@ -116,19 +116,53 @@ for(let i=0;i<11;i++)ball(globe,0xb5c273,.335*cos(i*2.4),.41+.14*sin(i),.335*sin
 const frame=group(left,2.59,2.55,.09,0,'frame')
 box(frame,gold,0,0,0,1.33,1.87,.14)
 art(frame,0,0,.08,1.2,1.73,c=>{fill(c,'#f8da9e');c.fillStyle='#183553';c.fillRect(5,4,90,92);for(let i=0;i<56;i++)dot(c,7+rand()*86,5+rand()*88,rand(),'white');dot(c,50,46,29,'#ed8553');c.beginPath();c.ellipse(50,46,44,7,-.36,0,pi*2);c.strokeStyle='#ffe097';c.lineWidth=3;c.stroke();label(c,'SATURN',50,84,10,'#ffe097')})
-const door=group(right,1.72,0,.2,0,'door')
-for(let [r,z,c] of [[1.17,0,navy],[1.06,.05,gold],[.99,.1,dark],[.92,.15,teal]]){
- disk(door,c,0,2.55,z,r,.09);box(door,c,0,1.29,z,r*2,2.58,.09)
+// A door is a frame, a leaf on a hinge, and the light of the next room behind it. `hang` puts
+// the leaf up and returns a group to build it in, measured from the middle of the doorway.
+const doors=[]
+let spillLight
+function glowing(way,w,h,arch,depth){
+ const wall=new T.MeshBasicMaterial({color:dark}),ground=new T.MeshBasicMaterial({color:dark})
+ box(way,dark,0,h/2,0,w,h,.02).material=wall;box(way,dark,0,h*.085,.003,w,h*.17,.02).material=ground
+ if(arch)disk(way,dark,0,h,0,w/2,.02).material=wall
+ let spill
+ if(depth){
+  spillLight??=paint(c=>{const g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,'rgba(255,214,130,.95)');g.addColorStop(1,'rgba(255,190,96,0)');c.fillStyle=g;c.beginPath();c.moveTo(24,0);c.lineTo(76,0);c.lineTo(100,100);c.lineTo(0,100);c.fill()})
+  spill=new T.Mesh(new T.PlaneGeometry(w*1.9,depth),new T.MeshBasicMaterial({map:spillLight,transparent:true,depthWrite:false}))
+  spill.rotation.x=-pi/2;spill.position.set(0,.055,depth/2+.02);way.add(spill)
+ }
+ return {way,wall,ground,spill}
 }
-for(let i=-4;i<=4;i++)box(door,0x116961,i*.19,1.51,.204,.023,2.97,.018)
-for(let y of [.34,2.58])box(door,0x125355,0,y,.22,1.84,.13,.08)
-for(let x of [-.82,.82])box(door,0x125355,x,1.44,.22,.12,2.27,.08)
-disk(door,gold,0,2.94,.23,.295);disk(door,navy,0,2.94,.26,.227)
-for(let i=-2;i<=2;i++)ball(door,light,i*.079,2.95+.06*sin(i*2),.3,.028)
-box(door,gold,.61,1.36,.3,.2,.57,.07);ball(door,light,.61,1.38,.42,.117)
-disk(door,gold,0,1.75,.28,.45);disk(door,navy,0,1.75,.32,.37)
-for(let i=0;i<12;i++){let a=i*pi/6;box(door,light,.55*sin(a),1.75+.55*cos(a),.28,.04,.13,.04).rotation.z=-a}
-const clock=group(right,-.36,2.71,.31,0,'clock')
+function hang(frame,id,side,z,w,h,{arch,y=0,depth=1.7}={}){
+ const way=group(frame,0,y,z-.04),leaf=group(frame,side*w/2,0,z);leaf.userData.own=true
+ doors.push({id,leaf,turn:side*1.25,...glowing(way,w,h,arch,depth)})
+ return group(leaf,-side*w/2,0,-z)
+}
+// A chapter hands over its own leaves, `{leaf,to,turn}`, and the light is made to fit. `bare` is a gate with nothing behind it.
+function fitDoor(d){
+ const {leaf}=d,back=leaf.matrixWorld.clone().invert(),box=new T.Box3,m=new T.Matrix4
+ leaf.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();box.union(o.geometry.boundingBox.clone().applyMatrix4(m.multiplyMatrices(back,o.matrixWorld)))}})
+ const {min,max}=box,hinge=group(leaf.parent,...leaf.position.toArray(),leaf.rotation.y)
+ d.rest=leaf.rotation.y;d.way=group(hinge,(min.x+max.x)/2,min.y,d.turn*(min.x+max.x)<0?min.z-.02:max.z+.02)
+ if(!d.bare)Object.assign(d,glowing(d.way,max.x-min.x,(max.y-min.y)-(d.arch?(max.x-min.x)/2:0),d.arch,d.depth??1.2))
+ doors.push(d)
+}
+const door=group(right,1.72,0,.2,0,'door')
+for(let [r,z,c] of [[1.17,0,navy],[1.06,.05,gold]]){disk(door,c,0,2.55,z,r,.09);box(door,c,0,1.29,z,r*2,2.58,.09)}
+const oakleaf=hang(door,'door',-1,.15,1.94,2.55,{arch:true})
+disk(oakleaf,teal,0,2.55,.15,.95,.09);box(oakleaf,teal,0,1.29,.15,1.9,2.58,.09)
+for(let i=-4;i<=4;i++)box(oakleaf,0x116961,i*.19,1.51,.204,.023,2.97,.018)
+for(let y of [.34,2.58])box(oakleaf,0x125355,0,y,.22,1.84,.13,.08)
+for(let x of [-.82,.82])box(oakleaf,0x125355,x,1.44,.22,.12,2.27,.08)
+disk(oakleaf,gold,0,2.94,.23,.295);disk(oakleaf,navy,0,2.94,.26,.227)
+for(let i=-2;i<=2;i++)ball(oakleaf,light,i*.079,2.95+.06*sin(i*2),.3,.028)
+box(oakleaf,gold,.61,1.36,.3,.2,.57,.07);ball(oakleaf,light,.61,1.38,.42,.117)
+disk(oakleaf,gold,0,1.75,.28,.45);disk(oakleaf,navy,0,1.75,.32,.37)
+for(let i=0;i<12;i++){let a=i*pi/6;box(oakleaf,light,.55*sin(a),1.75+.55*cos(a),.28,.04,.13,.04).rotation.z=-a}
+// The wall clock is a door as well, once its catch is off.
+const clock=(()=>{
+ const hole=group(right,-.36,2.71,.02);hang(hole,'clock',-1,.09,.84,1.86,{y:-1.32,depth:0})
+ return group(doors.at(-1).leaf,.42,0,.2,0,'clock')
+})()
 box(clock,dark,0,-.64,0,.79,1.43,.36);box(clock,oak,0,-1.32,0,.95,.13,.49)
 box(clock,navy,0,-.88,.19,.56,.72,.03)
 let pend=group(clock,0,-.35,.25)
@@ -189,7 +223,7 @@ function cameraMoving(value=true){
 let lastInput=performance.now()
 for(const type of ['pointerdown','keydown','wheel'])window.addEventListener(type,()=>{lastInput=performance.now()},{capture:true,passive:true})
 // What is left of the screen for the thing itself: below the buttons, above the bag, beside the aside.
-const aside=$('#note')
+const aside=$('#note'),dlg=$('dialog'),overlay=()=>!aside.hidden?aside:dlg.open&&dlg.className?dlg:null
 function lay(){
  const phone=w<721&&h>560,low=h<560
  clear={l:0,r:w,t:low?54:phone?62:66,b:h-(low?58:phone?74:88)}
@@ -198,13 +232,14 @@ function lay(){
   const {right,top}=$('#arrival').getBoundingClientRect()
   clear=w>h*1.1?{l:right,r:w,t:0,b:h}:{l:0,r:w,t:0,b:top}
  }
- if(!aside.hidden){
+ const page=overlay()
+ if(page){
   // Along the bottom, the paper takes what the puzzle leaves over.
   aside.style.maxHeight=''
-  const flat=aside.offsetWidth>w*.55
-  if(flat&&view){const [size,wide]=bounds(),foot=h-aside.offsetTop-aside.offsetHeight;aside.style.maxHeight=Math.max(h*.24,h-clear.t-foot-Math.min(size*w/wide,h*.62)-14)+'px'}
-  if(flat)clear.b=Math.min(clear.b,aside.offsetTop-6)
-  else clear.r=aside.offsetLeft-6
+  const flat=page.offsetLeft<w*.35
+  if(flat&&view&&page===aside){const [size,wide]=bounds(),foot=h-aside.offsetTop-aside.offsetHeight;aside.style.maxHeight=Math.max(h*.24,h-clear.t-foot-Math.min(size*w/wide,h*.62)-14)+'px'}
+  if(flat)clear.b=Math.min(clear.b,page.offsetTop-6)
+  else clear.r=page.offsetLeft-6
  }
  const style=document.documentElement.style
  style.setProperty('--mid',(clear.l+clear.r)/2+'px');style.setProperty('--low',h-clear.b+(aside.hidden?0:8)+'px')
@@ -219,6 +254,7 @@ function frameLoop(now=performance.now()){
  ambientTime=now
  breeze(now)
  const dt=now-lastFrame;lastFrame=now
+ if(leaving&&now-leaving.at>stride){const {to}=leaving;leaving=null;go(to);if(state.room===to){az=angle-.38;swing=now+1100}}
  const blend=reduce?1:1-Math.exp(-Math.min(220,Math.max(12,dt))/59)
  dirty=false
  if(show){
@@ -230,33 +266,41 @@ function frameLoop(now=performance.now()){
  function ease(a,b){if(Math.abs(a-b)<.001)return b;dirty=true;return a+(b-a)*blend}
  const mechanism=machine()
  let target=mechanism?mechanism[0].localToWorld(new V(...mechanism.slice(1,4))):focus?focus.at:new V(0,outside()?1.95:portrait()?1.6:1.91,0)
+ if(leaving){dirty=true;if(leaving.door)target.lerp(leaving.door.way.getWorldPosition(new V),.4)}
  let dest=mechanism?mechanism[4]:focus?focus.yaw:angle
  const ride=arrival?Math.min(1,(now-depart)/6200)**2*(3-2*Math.min(1,(now-depart)/6200)):1
  if(arrival){dest=.2+.34*ride;pitch=.16+.35*ride}
- az=ease(az,az+Math.atan2(sin(dest-az),cos(dest-az)))
+ // A room turns a little as you come in, which shows that it can be turned.
+ const turning=Math.atan2(sin(dest-az),cos(dest-az));if(now<swing&&!drag){az+=turning*blend*.32;dirty=true}else az=ease(az,az+turning)
  const tilt=mechanism?mechanism[5]:focus?focus.tilt:portrait()&&!outside()?.7:.51
  if(!arrival)pitch=ease(pitch,tilt)
  const [size,wide]=bounds()
  // A whole room keeps its place in the middle until a paper is laid beside it.
- const room=!focus&&!view&&aside.hidden&&!arrival,tall=h-pad-(w<721&&h>560?135:46),middle=h/2-(w<721&&h>560?0:pad*.37)
+ const room=!focus&&!view&&!overlay()&&!arrival,tall=h-pad-(w<721&&h>560?135:46),middle=h/2-(w<721&&h>560?0:pad*.37)
  const {l,t:top,r,b}=room?{l:0,r:w,t:middle-tall/2,b:middle+tall/2}:clear
- const extent=Math.max(size*h/Math.max(120,b-top),wide*h/(r-l)),want={x:(w/2-(l+r)/2)/h,y:((top+b)/2-h/2)/h}
+ const extent=Math.max(size*h/Math.max(120,b-top),wide*h/(r-l))*(leaving?.84:1),want={x:(w/2-(l+r)/2)/h,y:((top+b)/2-h/2)/h}
  // The ride starts a little way off and draws in, so the house is never cut off.
  span=arrival?extent*(1.2-.13*ride):ease(span,extent/(view?1:zoom))
  shiftX=arrival?want.x:ease(shiftX,want.x);shiftY=arrival?want.y:ease(shiftY,want.y)
  center.lerp(target,blend);if(center.distanceTo(target)>.001)dirty=true
- cameraMoving(!arrival&&((view==='music'&&Math.abs(lid.rotation.x-(state.wound&&!state.lidClosed?-2.02:0))>.01)||Math.abs(Math.sin((dest-az)/2))>.002||Math.abs(pitch-tilt)>.003||center.distanceTo(target)>.006||Math.abs(span-extent/(view?1:zoom))>.01||Math.abs(shiftX-want.x)>.003||Math.abs(shiftY-want.y)>.003))
+ cameraMoving(!!leaving||!arrival&&now>swing&&((view==='music'&&Math.abs(lid.rotation.x-(state.wound&&!state.lidClosed?-2.02:0))>.01)||Math.abs(Math.sin((dest-az)/2))>.002||Math.abs(pitch-tilt)>.003||center.distanceTo(target)>.006||Math.abs(span-extent/(view?1:zoom))>.01||Math.abs(shiftX-want.x)>.003||Math.abs(shiftY-want.y)>.003))
  let dir=new V(sin(az)*cos(pitch),sin(pitch),cos(az)*cos(pitch))
  cam.position.copy(center).addScaledVector(dir,23);cam.lookAt(center)
  cam.translateX(shiftX*span);cam.translateY(shiftY*span)
  cam.top=span/2;cam.bottom=-cam.top;cam.right=span*w/h/2;cam.left=-cam.right;cam.updateProjectionMatrix()
+ // A dot stays on the turn buttons until every wall of the room has been looked at.
+ if(!arrival&&!focus&&!view&&!travelling){
+  const sides=state.sides??={},all=(sides[state.room]||0)|(sin(az)>0?1:2)|(cos(az)>0?4:8)
+  if(all!==sides[state.room]){sides[state.room]=all;save()}
+  document.body.classList.toggle('unseen',all!==15)
+ }
  const walls=!open()
  left.visible=walls&&sin(az)>-.02;right.visible=walls&&cos(az)>-.02
  gate.visible=state.room===1;south.visible=walls&&cos(az)<.02&&focus?.id!=='photos'&&focus?.id!=='register';east.visible=walls&&sin(az)<.02
  if(state.room===4)mirror.visible=focus?.id!=='drawers'
  bed.visible=focus?.id!=='music'
  hall.visible=state.room===1&&focus?.id!=='photos'
- paintParts(ease,now);paintTower(ease,now);paintJourney(ease,now);shake(now);carry(ease)
+ paintParts(ease,now);paintTower(ease,now);paintJourney(ease,now);paintDoors(ease,now);paintPal(ease,now);shake(now);carry(ease)
  // Once the day is mended the wall clock keeps the player's own time.
  {const d=new Date;hand.rotation.z=ease(hand.rotation.z,D.name?-(d.getHours()%12+d.getMinutes()/60)*pi/6:D.final?-3:0);if(D.name)minHand.rotation.z=-d.getMinutes()*pi/30}
  duskSky.visible=!!state.dusk&&!D.name
@@ -269,14 +313,15 @@ function frameLoop(now=performance.now()){
  if(movingCamera&&dt>20&&dt<150)slowFrames++
  const low=movingCamera&&(!gpu||slowFrames>3)
  if(low!==fast)resolution(low)
- renderer.render(scene,cam);settle();pins();if(speaker)placeSpeech()
+ const still=emote(now)
+ renderer.render(scene,cam);still();settle();pins();if(speaker)placeSpeech()
  if(cursorKey)placeCursor()
 }
 // The open puzzle, and what has to fit on the screen: height then width, in the world's own units.
 const machine=()=>view==='music'&&!state.wound?[chest,0,.56,.35,.63,.24,2.5]:activeMachine[view]
 function bounds(){
  const m=machine(),room=outside()?11.6:10.96
- return m?[m[6],m[7]||m[6]*1.08]:focus?[focus.width,focus.width*1.08]:[room,Math.max(portrait()?11.9:12.85,girth())]
+ return m?[m[6],m[7]||m[6]*1.08]:focus?[focus.width,focus.width*1.08]:[room,Math.max(portrait()?12.1:12.85,girth())]
 }
 // How wide this place is from any side: twice the way from its middle to its farthest corner.
 const girths=[]
@@ -294,7 +339,7 @@ function girth(){
 }
 // Phones held upright look down a little more, so a room fills the tall screen.
 const portrait=()=>w<721&&h>w*1.25
-const msg=$('#message'),dlg=$('dialog'),back=$('#back'),header=$('header')
+const msg=$('#message'),back=$('#back'),header=$('header')
 let timer,audio,muted=storage.getItem('quiet')==='yes'
 // A few words at the foot of the screen, or over the head of `speaker` when someone says them.
 let speaker=null
@@ -349,8 +394,8 @@ function play(time,draw,done){
 function chime(){[392,493.88,587.33,784].forEach((n,i)=>tone(n,.85,i*.11))}
 // A sheet of paper: words, then a contents list, then what to do next.
 // A button is [name, action]. A list row is [name, action, note on the right].
-function panel(title,body,buttons,rows=[]){
- dlg.innerHTML='<h2>'+title+'</h2>'+(body?'<div class="words">'+body+'</div>':'')
+function panel(title,body,buttons,rows=[],kind=''){
+ dlg.className=kind;dlg.innerHTML='<h2>'+title+'</h2>'+(body?'<div class="words">'+body+'</div>':'')
  const fill=(kind,items)=>{
   const at=document.createElement('div');at.className=kind
   for(const [name,fn,note] of items){
@@ -361,8 +406,9 @@ function panel(title,body,buttons,rows=[]){
  }
  if(rows.length)fill('list',rows)
  fill('choices',buttons).firstChild.autofocus=true
- dlg.showModal();dlg.scrollTop=0
+ dlg.showModal();dlg.scrollTop=0;lay()
 }
+dlg.addEventListener('close',lay)
 function reset(){storage.removeItem('bellweather-1');location.reload()}
 const ray=new T.Raycaster()
 // The name a player would be pointing at: a puzzle part inside a puzzle, otherwise the object.
@@ -446,7 +492,8 @@ function pointed(x,y,touch){
  const id=identify(x,y),fits=k=>view?partKey.test(k):acts(k)
  // Someone standing beside an open puzzle can still be spoken to.
  if(fits(id)||view&&id&&speaks(id))return id
- for(const r of touch?[11,22]:[7])for(let i=0;i<8;i++){const k=identify(x+r*cos(i*pi/4),y+r*sin(i*pi/4));if(fits(k))return k}
+ // A finger is wide, but a thing it lands on squarely gives way only to a part right beside it.
+ for(const r of !touch?[7]:acts(id)?[11]:[11,22])for(let i=0;i<8;i++){const k=identify(x+r*cos(i*pi/4),y+r*sin(i*pi/4));if(fits(k))return k}
  return acts(id)?id:''
 }
 let pickable=[];let drag=null
@@ -560,7 +607,7 @@ function carry(ease){
  }
 }
 const settle=()=>{for(const g of adrift)if(g.off){g.item.position.sub(g.off);g.off=null}}
-canvas.onpointerleave=()=>hover.hidden=true
+canvas.onpointerleave=()=>{hover.hidden=true;if(hot){hot=null;dirty=true}}
 // A tap can raise a paper under the finger. Without this, the click a touch screen sends next would press it.
 canvas.addEventListener('touchend',e=>e.preventDefault())
 canvas.onpointerdown=e=>{
@@ -578,6 +625,7 @@ canvas.onpointermove=e=>{
  if(drag.m&&!arrival){if(focus){let base=focus.id==='film'&&D.film?pi/2:targets[focus.id][4];focus.yaw=Math.max(base-.67,Math.min(base+.67,drag.a-dx*2/w))}else{angle=drag.a-dx*5/w;if(Math.abs(dx)>w/8)turned()}dirty=true;canvas.style.cursor='grabbing'}}
  else{
  const id=pointed(e.clientX,e.clientY),room=id?leads(id):undefined,mine=id&&(view||focus)&&own(id)
+ const door=e.pointerType==='touch'||room===undefined?null:doorway10(room)||null;if(door!==hot){hot=door;dirty=true}
  canvas.style.cursor=id&&!(view&&mine&&!partKey.test(id))?'pointer':view?'default':'grab'
  const part=id==='lid'?(state.lidClosed?'Open the lid':'Close the lid'):view==='film'?({tile6:'Play film',tile7:'Turn reel',Bulb:'Bulb',Belt:'Belt',Reel:'Reel'})[id]:null
  const name=part||(mine?'':room!==undefined?rooms[room]+(locked(room)?', locked':''):targetNames[id])||''
@@ -604,6 +652,7 @@ function sign(p,id,x,y,z,s,w=1.65,a=0,h=.58){
  art(g,0,0,.057,w-.07,h-.07,c=>{fill(c,'#163e50');caption(c,s,'#ffe3ab')})
  return g
 }
+const homeLights=[]
 function cottage(p,x,y,z,s,id){
  let g=group(p,x,y,z),front=group(g,0,0,0,0,id);g.scale.setScalar(s)
  box(g,0xffcf8a,0,1.61,0,4,3.2,3.2)
@@ -615,10 +664,14 @@ function cottage(p,x,y,z,s,id){
  let f=group(g,0,0,0,side)
  let d=side%pi?2.02:1.62
  box(f,navy,j*1.13,1.85,d,.85,1.39,.12)
- for(let a of [-1,1])for(let b of [-1,1])box(f,light,j*1.13+a*.194,1.85+b*.31,d+.075,.33,.55,.05)
+ // Every window is plain glass until one more thing in the house works again.
+ const lit=homeLights[Math.round(side/pi*4)+(j>0)]=group(f);lit.userData={own:true,mend:'window'}
+ for(let a of [-1,1])for(let b of [-1,1]){const at=[j*1.13+a*.194,1.85+b*.31];box(f,0x7fa3b3,...at,d+.07,.33,.55,.05);box(lit,light,...at,d+.08,.33,.55,.05)}
  box(f,wood,j*1.13,1.1,d,.99,.12,.34)
  }}
- box(front,teal,0,1.02,1.67,1.14,2,.17);ball(front,gold,.38,1,1.8,.08)
+ const leaf=hang(front,id,-1,1.67,1.14,2.02,{depth:1.5})
+ box(leaf,teal,0,1.02,1.67,1.14,2,.13);ball(leaf,gold,.38,1,1.8,.08)
+ for(const y of [.62,1.5])box(leaf,0x116961,0,y,1.74,.78,.62,.03)
  box(g,wood,.99,4,-.7,.58,1.92,.64);box(g,dark,.99,5,-.7,.71,.18,.76)
  disk(g,navy,0,3.65,1.61,.38);disk(g,light,0,3.65,1.65,.29)
  return g
@@ -651,6 +704,9 @@ for(let i=0;i<4;i++){
  art(g,0,0,.032,.23,.36,c=>{fill(c,'#223945');label(c,i+1,50,44,104,'#ffdc8a')})
  catches.push(disk(g,navy,0,-.132,.04,.03,.01));ringer.push(g.children[0])
 }
+// The flag goes up once the box has given up its key.
+const flag=group(mail,.64,1.5,-.1);flag.userData.own=true
+box(flag,gold,0,.36,0,.05,.78,.06);box(flag,light,0,.6,.16,.04,.28,.32);disk(flag,gold,0,0,0,.08,.07).rotation.set(0,0,pi/2)
 let bird=group(garden,-2.32,.34,2.75,.48,'bird')
 ball(bird,teal,0,.52,0,.46,.5,.43);ball(bird,navy,0,1,.04,.47)
 for(let j of [-1,1]){ball(bird,cream,j*.19,1,.42,.135);ball(bird,navy,j*.19,1,.53,.058);ball(bird,gold,j*.19,0,0,.13,.08,.2)}
@@ -667,17 +723,30 @@ for(let i=0;i<4;i++){
  const print=art(g,0,0,.09,1.2,1.52,c=>{fill(c,['#f5a878','#86b991','#8ecadc','#c3a8ce'][i]);dot(c,65,25,16,'#fff0b2');dot(c,18,105,55,'#31786b');dot(c,81,109,48,'#275269');label(c,['KITE','EGG','NEST','WING'][i],50,78,18,'white')})
  frames.push({print,mat:print.material,pin:disk(g,navy,0,.63,.11,.07)})
 }
+// A brass lamp over each picture, lit once they hang in the right order.
+const showLights=[]
+for(let i=0;i<4;i++){
+ const g=group(photos,(i-1.5)*1.43,.95,.16);rod(g,gold,[-.34,0,.06],[.34,0,.06],.045);rod(g,gold,[0,0,-.1],[0,0,.06],.022)
+ const m=new T.Mesh(new T.PlaneGeometry(1.32,1.75),new T.MeshBasicMaterial({map:spillLight,transparent:true,opacity:.55,depthWrite:false}));m.position.set(0,-.88,.02);m.raycast=()=>{};m.userData.mend='picture light';g.add(m);showLights.push(m)
+}
 const stairs=group(hall,0,0,0,0,'up')
 for(let i=0;i<6;i++)box(stairs,oak,-2.96,.21+i*.185,1.98-i*.61,1.8,.4+i*.37,.64)
-sign(stairs,'up',-2.96,2.56,-1.15,'UPSTAIRS',1.8,pi/2)
+for(let i=0;i<6;i++){
+ const y=.41+i*.37,z=2.3-i*.61
+ box(stairs,0xb8463b,-2.96,y+.008,z-.31,1.06,.03,.64);box(stairs,0x9c382f,-2.96,y-.19,z+.012,1.06,.38,.03)
+ if(i)box(stairs,gold,-2.96,y-.35,z+.035,1.24,.035,.035)
+}
+sign(stairs,'up',-2.02,.66,-.36,'UPSTAIRS',1.42,pi/2,.42)
 let train=table(living,'train',-.46,.48,3.65,2.36)
 let sink=group(kitchen,-.2,0,.1,.51,'pipes')
 box(sink,teal,0,.77,0,3.62,1.42,1.76);box(sink,cream,0,1.54,0,3.82,.16,1.97)
 box(sink,blue,0,1.64,0,2,.07,1.23)
 rod(sink,gold,[0,1.62,-.76],[0,2.48,-.76],.086);rod(sink,gold,[0,2.48,-.76],[0,2.48,.06],.09)
+const water=group(sink);water.userData={own:true,mend:'water'};box(water,0x7fd4f2,0,1.665,0,1.94,.05,1.17);cyl(water,0xa9e6fa,0,2.05,.06,.045,.76,.06,10)
 let stove=group(kitchen,-3,0,0,pi/2,'recipe')
 box(stove,cream,0,.82,0,2.5,1.6,1.4);box(stove,navy,0,.78,.72,1.88,.97,.07)
 for(let i of [-1,1]){cyl(stove,navy,i*.62,1.68,0,.47,.11);cyl(stove,i<0?oak:teal,i*.62,2,0,.4,.59);cyl(stove,gold,i*.62,2.32,0,.44,.06)}
+const steam=Array.from({length:6},(_,i)=>{const g=group(stove,i%2?.62:-.62,2.5,0);ball(g,0xf6f1e6,0,0,0,.15).castShadow=false;g.userData={own:true,mend:'steam'};return g})
 let bed=group(bedroom,-1.85,0,-.5,0,'quilt')
 box(bed,wood,0,.52,0,2.76,.98,4.51);cushion(bed,cream,0,1.1,0,2.78,.5,4.5)
 for(let i=0;i<5;i++)cushion(bed,colors[i%3],0,1.38,1.83-i*.66,2.82,.21,.7)
@@ -734,6 +803,7 @@ const clues={
  timetable:['Evening local timetable','A pencilled card tucked behind the dial.<div class="ticket9"><span><b>Departs Start</b><br>'+timetable.start[0]+':'+String(timetable.start[1]).padStart(2,'0')+'</span><span><b>Between stops</b><br>'+timetable.gap+' minutes</span><span><b>The bridge</b><br>'+timetable.bridge+' minutes past the Pier</span></div><i>“Set the tower to the minute we lost, and pull the chain.”</i>'],
  chart:['Bell-ringer’s chart','Each bell sounds a letter. Ring a name from left to right.<div class="ticket9">'+bellFaces.map((f,i)=>'<span>'+glyph(f)+' '+bellLetters[i]+'</span>').join('')+'</div>'],
  ledger:['Grandpa’s ledger','The last entry is in invisible ink. Align the standing mirror to uncover the order of the drawers.'],
+ pal:['Mica',()=>unfinished(state.room)?remarks[goal()]:'“We are done in here. Somewhere there is a door with the light on.”'],
  ...J.clues,...J.stories
 }
 // Story pages solve nothing and are worth finding anyway.
@@ -751,8 +821,23 @@ const games={
  film:['Attic projector','Orient the left reel and thread the rollers. Check the service sheet on the crates.','1 2 3 4','0000',null,'The film flickers. Grandpa pulls a lever beneath the hall clock. “The houses stand where the stations stood. At dusk, count from Start. At dawn, count from Home along the return route. Light only the four numbered stops in each frame. Count the departure as one.”'],
  dial:['Tower clock','Set the hands to the minute the day was lost, then pull the chain.',null,null,null,'The pendulum catches and the tower starts to tick.'],
  register:['Tower bells','Ring the keeper’s name. The chart on the wall gives each bell its letter.',null,bellOrder.join(''),null,'The book falls open at a page that was not there before.'],
- final:['Bellweather','Match the two journeys in the film. Each roof toggles itself and adjacent roofs, never diagonals.',null,null,null,'The last train whistles. A cylinder begins to play.'],
+ final:['Bellweather','Light the four stops the film shows, first at dusk, then at dawn. A roof switches itself and the ones beside it, never diagonals.',null,null,null,'The last train whistles. A cylinder begins to play.'],
  ...J.games
+}
+// Said once a puzzle is done, beside what it gave: how the clues lead to the answer.
+const whys={
+ mail:'The 1 in 17 starts at the first tile. The 7 is odd, so read to the left: 2, 3, 1, 4.',
+ photos:'The box opened with a 2, so Wing hangs second. Egg and Kite go either side of it, and Nest comes last.',
+ pipes:'Feathers without string is the Wing, picture 2. The finch’s home is the Nest, picture 4.',
+ music:'2, then the postal code 2 3 1 4, then 4. Played backwards: '+melody.map(n=>n+1).join(' ')+'.',
+ train:'The lullaby makes Hill third and Pine fourth. The Pier is halfway, fifth of nine.',
+ light:'The lower ray calls at Start, Well, Hill, Pine and Pier, like the train.',
+ drawers:'Going home the train meets Mill, Pier and Hill. Their stamps are sun, star and moon.',
+ film:'The open drawers go right, left, right. So the film starts low, high, low.',
+ final:'Dusk counts from Start: Well, Hill, Pier, Mill. Dawn counts from Home: Barn, Mill, Pier, Hill.',
+ register:'Mica brings the post every Thursday. The chart turns the name into circle, diamond, square and star.',
+ dial:'6:20, four stops of ten minutes to the Pier, and five more to the bridge.',
+ ...J.whys
 }
 const needs={music:['Winder'],light:['Prism'],film:['Reel','Bulb','Belt']}
 // Keep discoveries in older saves consistent with the revised mechanisms.
@@ -760,18 +845,20 @@ for(const id of Object.keys(N)){
  if(clues[id])N[id]=clues[id]
  if(games[id]&&D[id])N[id]=[games[id][0],games[id][5]]
 }
+// Two clues and the answer. Where to find each piece of evidence is the step before these.
 const tips={
- mail:['Read both sides of the house.','Start at the first tile. Step left and wrap around to the far end.','Press '+delivery.map(n=>n+1).join(', ')+'.'],
- photos:['Look in the living room armchair.','The first catch fixes Wing in frame two. Only one pair of frames two places apart remains.','Egg, Wing, Kite, Nest. Tap two frames to swap.'],
- pipes:['The recipe refers to pictures in the hall.','Flight means Wing. Home means Nest. Their frame numbers set the valves.','Most of the pipe is sound. Turn the joints the water has not reached until it snakes down column one, up two, down three, up four and down five. Set left to 2 and right to 4.'],
- music:['The stove recipe describes a six-note tune.','Put the four postbox digits between the inlet and outlet numbers. Reverse all six.','Wind the box and play '+melody.map(n=>n+1).join(', ')+'.'],
- train:['Find the ticket under the pillow.','The lullaby places Hill third and Pine fourth. The Pier is fifth.','Go down twice, right, up twice, right, down twice.'],
- light:['Compare the mirror with the railway in your clue book.','Split at Start. Send one ray straight across. The lower ray follows the first five stops before turning east.','From reset tap each facet in reading order 2, 1, 0 / 2, 2, 0 / 2, 0, 0 times.'],
- drawers:['Read the illuminated ledger and examine the stamped railway map.','Follow the numbered stops backwards. Find Mill, Pier and Hill in that order.','Sun, star, moon. Pull upper right, then middle left, then lower right.'],
- film:['Check the attic crates. The desk doubles as a threading guide.','Read the drawer sides from top to bottom. Right starts a column low. Left starts high.','Point the left arrow down. Thread lower left, upper left, upper middle, lower middle, lower right, upper right. Press PLAY.'],
- dial:['Read the timetable behind the dial, then the railway map in your clue book.','The Pier is the fifth stop. Count from Start to the Pier, then add the minutes to the bridge.','Set '+lostTime[0]+':'+String(lostTime[1]).padStart(2,'0')+'. Turn the hour knob '+lostTime[0]+' times and the minute knob '+lostTime[1]/5+' time'+(lostTime[1]/5===1?'':'s')+', then pull the chain.'],
+ mail:['The tiles behind the house give the digits. The house number says how to read them.','Start at the first tile. Step left and wrap around to the far end.','Press '+delivery.map(n=>n+1).join(', ')+'.'],
+ photos:['Which number opened the postbox first? That is Wing’s place on the wall.','Wing is second. Egg and Kite are two places apart, so only one pair of frames is left for them.','Egg, Wing, Kite, Nest. Tap two frames to swap.'],
+ pipes:['Both riddles on the recipe card are pictures in the hall. What counts is their place in the row.','Feathers without string is the Wing. The finch’s home is the Nest. Their places set the two dials.','Most of the pipe is sound. Turn the joints the water has not reached until it snakes down column one, up two, down three, up four and down five. Set left to 2 and right to 4.'],
+ music:['The tune is the postal code with one whistle before it and one after. The whistles are the two dials on the sink.','Put the four postbox digits between the inlet and outlet numbers. The lid says to play them backwards.','Wind the box and play '+melody.map(n=>n+1).join(', ')+'.'],
+ train:['Every note of the lullaby is a number. The ticket uses two of them as stop numbers.','The lullaby makes Hill the third stop and Pine the fourth. The Pier is fifth.','Go down twice, right, up twice, right, down twice.'],
+ light:['Each facet is a station, laid out like the railway. Compare them with the line.','Split at Start. Send one ray straight across. The lower ray follows the first five stops before turning east.','From reset tap each facet in reading order 2, 1, 0 / 2, 2, 0 / 2, 0, 0 times.'],
+ drawers:['The ledger wants the stamped stations in the order a train meets them on the way home.','Follow the line backwards from the last stop: Mill, Pier, then Hill. Each has a stamp, and so does each drawer.','Sun, star, moon. Pull upper right, then middle left, then lower right.'],
+ film:['The drawers you opened in the study are the guide. Look at which side each one is on.','Read the drawer sides from top to bottom. Right starts a column low. Left starts high.','Point the left arrow down. Thread lower left, upper left, upper middle, lower middle, lower right, upper right. Press PLAY.'],
+ dial:['Read the timetable beside the dial, then count the stops on the line.','The Pier is the fifth stop. Count from Start to the Pier, then add the minutes to the bridge.','Set '+lostTime[0]+':'+String(lostTime[1]).padStart(2,'0')+'. Turn the hour knob '+lostTime[0]+' times and the minute knob '+lostTime[1]/5+' time'+(lostTime[1]/5===1?'':'s')+', then pull the chain.'],
  register:['Read the register on the lectern, then the chart on the wall.','The keeper delivers the post every Thursday. You met them in the garden.','Mica. Ring the circle, the diamond, the square and the star.'],
- final:['Compare the numbered film with the railway map.','At dusk light Well, Hill, Pier and Mill. At dawn replace Well with Barn. Use the lower rows to correct the row above.','From reset at dusk press top left, top middle, middle left, middle right and both bottom corners. From reset at dawn press all three roofs in each outer column.'],
+ final:['The film gives four numbers. Each roof shows its own.','At dusk light Well, Hill, Pier and Mill. At dawn replace Well with Barn. Use the lower rows to correct the row above.','From reset at dusk press top left, top middle, middle left, middle right and both bottom corners. From reset at dawn press all three roofs in each outer column.'],
+ secret:['The music box tells you which journeys matter. Look at the spaces between stops.','Number the eight moves starting at 1. For each note, find that move and turn its compass direction into a postbox key.',[...secretCode].map(n=>['West','North','East','South'][n]).join(', ')+'. Press '+[...secretCode].map(n=>+n+1).join(', ')+'.'],
  ...J.tips
 }
 const chapterOne=['mail','photos','pipes','music','train','light','drawers','film','final']
@@ -787,10 +874,10 @@ const goal=()=>D.dial?J.ids.find(k=>!D[k])||J.ids.at(-1):D.final?(D.register?'di
 const locations={mail:0,photos:1,pipes:3,music:5,train:2,light:4,drawers:4,film:6,final:7,register:8,dial:8,...J.locations}
 // The paper beside whatever is being looked at. Links are quiet buttons under the words.
 function sheet(title,body='',links=[]){
- aside.hidden=!title
+ aside.hidden=!title;document.body.classList.remove('asking')
  if(title){
   aside.innerHTML='<h2>'+title+'</h2><div class="words">'+body+'</div>'
-  for(const [name,fn] of links){const b=document.createElement('button');b.textContent=name;b.onclick=fn;aside.append(b)}
+  for(const [name,fn] of links){const b=document.createElement('button');b.textContent=name;b.onclick=fn;(aside.querySelector('.ways')||aside).append(b)}
   aside.scrollTop=0
  }
  lay()
@@ -820,23 +907,22 @@ function speak(id){
 // An open puzzle keeps its instruction and every clue found for it at hand.
 function bench(){
  const id=view,[found,missing]=[true,false].map(k=>(links[id]||[]).filter(i=>!!(D[i]||N[i])===k)),open=!state.folded
- sheet('<button class="fold" aria-expanded="'+open+'">'+games[id][0]+'</button>',!open?'':'<div class="instruction">'+games[id][1]+'</div>'+found.map(evidence).join('')
-  +(missing.length?'<div class="missing10">'+(missing.length>1?missing.length+' clues':'One clue')+' still to find.</div>':''))
+ sheet('<button class="fold" aria-expanded="'+open+'">'+games[id][0]+'</button>',!open?'':'<div class="instruction">'+games[id][1]+'</div>'+helpList(id)+found.map(evidence).join('')
+  +(missing.length?'<div class="missing10">'+(missing.length>1?missing.length+' clues':'One clue')+' still to find.</div>':''),open&&state.help?.[id]?helpMore(id):[])
  aside.querySelector('.fold').onclick=fold
 }
 function fold(){state.folded=!state.folded;save();bench()}
-function intro(){panel('A Letter for Nobody','<i>Dear Pip,<br>I’ve left the front door unlocked. Come home before the last train leaves. And whatever happens, don’t let them take down the clock.<br><br>Grandpa</i><br><br>Grandpa died seven years ago. This postcard was stamped this morning.',[['Explore the garden',()=>{state.started=true;save();closeBoard();if(!state.turned)document.body?.classList?.add('coach');say('Drag to look around the house. Tap anything to see it up close.',6500)} ]])}
+function intro(){panel('A Letter for Nobody','<i>Dear Pip,<br>I’ve left the front door unlocked. Come home before the last train leaves. And whatever happens, don’t let them take down the clock.<br><br>Grandpa</i><br><br>Grandpa died seven years ago. This postcard was stamped this morning.',[['Explore the garden',()=>{state.started=true;save();closeBoard();if(!state.turned)document.body?.classList?.add('coach');say('Drag to look around the house. Tap anything to see it up close.',6500)} ]],[],'tale')}
 // The hidden compartment uses the original catches without rewriting the house code.
 state.delivery??=[]
 function postInput(){return D.final?state.delivery:(state.pieces.mail||[])}
 function secretActive(){return D.final&&view==='mail'&&!state.delivered}
 function secretReply(){
- panel('The eighth postcard','<i>Pip, I remember every Thursday. I had to pretend I didn’t know you. The clock forgets everyone it hears named aloud.</i><br><br>Behind the stamp is a tiny blue feather. Mica has been writing with my pen.<br><br><b>Secret found: the keeper of names.</b>',[['Keep exploring',closeBoard]])
+ panel('The eighth postcard','<i>Pip, I remember every Thursday. I had to pretend I didn’t know you. The clock forgets everyone it hears named aloud.</i><br><br>Behind the stamp is a tiny blue feather. Mica has been writing with my pen.<br><br><b>Secret found: the keeper of names.</b>',[['Keep exploring',closeBoard]],[],'tale')
 }
 function secretLetter(){
  if(state.delivered)return secretReply()
- const tune=melody,route=routeOrder
- const ticket='<div class="ticket9">'+trainNames.map((name,i)=>'<span><b>'+(route.indexOf(i)+1)+'</b> '+name+'</span>').join('')+'</div>'
+ const tune=melody,ticket=lineMap()
  const text='<i>“Pip, the postbox has a second lock. Let each note choose a journey between two stops. Send me the way the engine moved.”</i><div class="score9">'+tune.map(n=>n+1).join(' ')+'</div>'+ticket+'<small>Postal compass</small><div class="rose9">↑ 2<br>1 ← &nbsp; + &nbsp; → 3<br>↓ 4</div>'
  panel('The seventh delivery',text,[[view==='mail'?'Continue':'Try the postbox',()=>{
   if(view==='mail')return
@@ -855,7 +941,11 @@ function enterSecret(key){
  }
  syncPhysical();dirty=true;save()
 }
-function finish(){panel('The missing day','“Pip, that evening the storm took the bridge with your train still on it. I turned the tower back one day. You made it home. But the town has been waking up on that same morning ever since.”',[['Listen closer',()=>panel('The second voice','My own voice comes through the static. “Grandpa, let them have tomorrow. Take me out of the clock’s register. As long as one person remembers me, I can find my way back.”',[['Turn the cylinder',()=>panel('Chapter I complete','A fresh postcard slides out of the model post office. It’s in my handwriting.<br><br><i>Dear Pip, this is the seventh time you’ve come home. This time, ask Mica who keeps sending the letters.</i><br><br>The post office lights up across the clouds.',[[state.delivered?'Read the secret reply':'Read the seventh delivery',secretLetter],['Climb the clock tower',()=>{closeBoard();travel(8)}],['Keep exploring',closeBoard],['Replay recording',finish]])]])]])}
+function finish(){tell([
+ ['The missing day','“Pip, that evening the storm took the bridge with your train still on it. I turned the tower back one day. You made it home. But the town has been waking up on that same morning ever since.”','Listen closer'],
+ ['The second voice','My own voice comes through the static. “Grandpa, let them have tomorrow. Take me out of the clock’s register. As long as one person remembers me, I can find my way back.”','Turn the cylinder'],
+ ['Chapter I complete','A fresh postcard slides out of the model post office. It’s in my handwriting.<br><br><i>Dear Pip, this is the seventh time you’ve come home. This time, ask Mica who keeps sending the letters.</i><br><br>The post office lights up across the clouds.']
+],null,[[state.delivered?'Read the secret reply':'Read the seventh delivery',secretLetter],['Climb the clock tower',()=>{closeBoard();travel(8)}],['Keep exploring',closeBoard],['Replay recording',finish]])}
 const targets={
  mail:[mail,0,1.68,0,.46,.23,2.8],bird:[bird,0,.76,0,.56,.19,2.6],rear:[house,0,2,-1.72,pi,.12,3.4],
  address:[house,0,2.55,1.75,.08,.12,3.4],photos:[photos,0,0,0,1.47,.11,6.6],
@@ -889,24 +979,60 @@ function nextStep(){
 const stepKey=()=>D.mail&&!D.enter?'enter':aim(),guided=()=>state.nudge===stepKey()&&!finished()
 let stuckFor=0
 function progressed(){stuckFor=0;document.body.classList.remove('stuck')}
-function nudge(){
- state.nudge=stepKey();state.hints=(state.hints||0)+1;progressed();save();closeBoard()
- const [title,room]=nextStep()
- say(title+'. '+rooms[room]+'.',5000)
+// A hint comes one step at a time, on the card beside the puzzle: what to do, where, a clue, another, the answer.
+const helpNames=['To do','Where','Clue','Clue','Answer'],helpAsks=['','Where is that?','Give me a clue','Another clue','Show the answer']
+const helpWith=()=>D.final&&view==='mail'?'secret':view&&!D[view]?view:focus&&games[focus.id]&&!D[focus.id]&&!focus.id.startsWith('mail')?focus.id:stepKey()==='enter'?'enter':goal()
+function helpSteps(id){
+ if(id==='enter')return ['Get into the house.','You have the key. Tap the front door.']
+ const [title,room]=nextStep(),what=objectiveText[id]||'Answer the seventh delivery'
+ return [what+'.',(title===what?'':title+' first. ')+(room===state.room?'It is in this room, under the brass pin.':rooms[room]+'.'),...tips[id]]
 }
+// Inside the puzzle, what and where are already clear.
+const helpFrom=id=>id===view||id==='secret'?2:0
+function helpList(id){
+ const from=helpFrom(id),shown=helpSteps(id).slice(from,state.help?.[id]||0)
+ return shown.length?'<ol class="help">'+shown.map((t,i)=>'<li><b>'+helpNames[from+i]+'</b> '+t+'</li>').join('')+'</ol><div class="ways"></div>':''
+}
+function helpMore(id){
+ const all=helpSteps(id),n=Math.max(helpFrom(id),state.help?.[id]||0)
+ return n<all.length?[[helpAsks[n]||'Give me a hint',()=>ask(id)]]:[]
+}
+function ask(id,upTo){
+ const all=helpSteps(id);state.help??={}
+ state.help[id]=Math.min(all.length,upTo||Math.max(helpFrom(id),state.help[id]||0)+1)
+ if(state.help[id]>1){state.hints=(state.hints||0)+1;if(id!=='secret')state.nudge=stepKey()}
+ progressed();save();updateProgress();showHelp(id)
+}
+function showHelp(id){
+ if(id===view){state.folded=false;return bench()}
+ sheet(games[id]?.[0]||(id==='enter'?'Front door':'The seventh delivery'),helpList(id),[...helpMore(id),['Close',()=>sheet('')]]);document.body.classList.toggle('asking',!view&&!focus)
+}
+function nudge(){closeBoard();const id=helpWith();ask(id,Math.max(2,state.help?.[id]||0))}
 function updateProgress(){
  const {name:part,list}=chapter(),count=list.filter(k=>D[k]).length,[title,i]=nextStep(),help=guided()
  tracker.innerHTML='<span class="pips" aria-hidden="true">'+list.map(k=>'<i'+(D[k]?' class="on"':'')+'></i>').join('')+'</span><span class="next"><strong>'+(help?title:quest())+'</strong>'+(help?'<small>'+rooms[i]+'</small>':'')+'</span>'
+ $('#brand').textContent=finished()?'Epilogue':part
  // Each place has its own sky once the town has its days back.
  const place=info()?.sky,sky=(typeof place==='function'?place(D):place)||(D.name?'morning':state.room===12?'storm':state.dusk?'dusk':'')
  for(const name of ['morning','storm','dusk','low','evening','spare','night'])document.body.classList.toggle(name,sky===name)
- document.body.classList.toggle('marks',!!state.marks)
+ document.body.classList.toggle('marks',!!state.marks);document.body.classList.toggle('line',!state.room&&!!(D.name||D.dial&&!D.ticket))
  tracker.title='Progress';tracker.setAttribute('aria-label',part+', '+count+' of '+list.length+' done. '+(help?title+'. '+rooms[i]:quest()))
 }
 function prize(id){
  const item=games[id][4]
- if(item)return [item,kit[item][1]]
+ if(item)return [item,kit[item][0]]
  return {register:['The register is open'],dial:['The clock is going'],light:['Illuminated ledger','It says something about the desk drawers'],film:['The workshop is open','Go through the wall clock in the hall'],final:['Grandpa’s recording'],...J.prizes}[id]
+}
+// What was hidden comes up out of the thing you mended, waits to be looked at, then drops into the bag.
+const gift=$('#gift'),along=(x,y,s,o=1)=>({transform:'translate('+Math.round(x)+'px,'+Math.round(y)+'px) scale('+s+')',opacity:o})
+function award(item,from){
+ const slot=slots[carrying().indexOf(item)],pulse=()=>slot?.animate?.([{transform:'scale(1.3)',background:'#be8234'},{transform:'scale(1)'}],750)
+ if(reduce||!from||!gift.animate||!slot)return pulse()
+ const to=slot.getBoundingClientRect(),x=Math.max(70,Math.min(w-70,from[0])),y=Math.max(150,Math.min(h-190,from[1])),time=1900
+ gift.innerHTML=icon(item);gift.hidden=false
+ slot.animate([{opacity:0},{opacity:0}],time-60)
+ gift.animate([{...along(x,y+16,.2,0),easing:'cubic-bezier(.2,1.5,.4,1)'},{...along(x,y-44,1.2),offset:.2},{...along(x,y-50,1.2),offset:.68,easing:'cubic-bezier(.6,0,.9,.5)'},along(to.x+to.width/2,to.y+to.height/2,.5)],time)
+  .onfinish=()=>{gift.hidden=true;pulse();tone(784,.12,0,.05)}
 }
 function reward(id){
  const [title,where]=prize(id),item=games[id][4]
@@ -942,7 +1068,9 @@ function updateMode(){
 const ready=id=>games[id]&&!D[id]&&(id!=='drawers'||D.light)&&(id!=='dial'||D.register)&&!(needs[id]||[]).some(k=>!held(k))
 // One tap does the whole thing: move in, then open the puzzle or read the clue.
 function approach(id){
+ if(id==='music'&&D.music)lullaby()
  here()?.touch?.(id)
+ if(id!=='pal'&&targets[id])glance={at:targets[id][0].getWorldPosition(new V),until:performance.now()+2400}
  if(speaks(id))return speak(id)
  if(id==='bird'&&!state.started)return intro()
  focusOn(id)
@@ -960,13 +1088,13 @@ function focusOn(id){
 // What the paper says about something that is not a puzzle ready to be worked.
 function read(id){
  if(!games[id])return id in clues&&write(id,...clues[id])
- if(D[id])return sheet(games[id][0],(id==='light'||id==='film'?'':games[id][5]+'<br>')+evidence(id),id==='final'?[['Hear the recording again',finish]]:J.scenes[id]||id==='name'?[['Read it again',()=>id==='name'?endName():tell(J.scenes[id])]]:[])
+ if(D[id])return sheet(games[id][0],(id==='light'||id==='film'?'':games[id][5]+'<br>')+evidence(id)+(whys[id]?'<p class="why">'+whys[id]+'</p>':''),id==='final'?[['Hear the recording again',finish]]:J.scenes[id]||id==='name'?[['Read it again',()=>id==='name'?endName():tell(J.scenes[id])]]:[])
  if(id==='drawers')return write('ledger',...clues.ledger)
  if(id==='dial')return sheet(games[id][0],'The hands are locked fast. The register comes first.')
  const missing=needs[id].filter(k=>!held(k)).map(k=>'the '+k.toLowerCase())
  sheet(games[id][0],'Something is missing. It needs '+(missing.length>1?missing.slice(0,-1).join(', ')+' and '+missing.at(-1):missing[0])+'.')
 }
-function closeBoard(){view='';focus=null;dirty=true;zoom=1;moving.length=0;say('');updateMode()}
+function closeBoard(){view='';focus=null;dirty=true;zoom=1;moving.length=0;if(!msg.classList.contains('reward'))say('');updateMode()}
 $('#undo').onclick=resetMechanism;back.onclick=closeBoard
 function setZoom(value){
  // Zooming out of a close-up leaves it.
@@ -998,9 +1126,8 @@ function go(i){
  for(const wall of [right,south,east])wall.children[0].material=left.children[0].material
  markDoors()
  $('h1').textContent=rooms[i]
- $('#brand').textContent=place?place.part:finished()?'Epilogue':D.name?chapter().name:i===8?'Prologue':'Chapter I'
  sounds.room(i)
- bag();save();if(i){if(entering)say('The key turns, and the door swings open.',2400);else if(i===1&&!D.photos)say('Tap a doorway to go through it. Turn the room to find more.',3200)}
+ bag();save();if(i){if(entering)say('The key turns, and the door swings open.');else if(i===1&&!D.photos)say('Tap a door to go through. The bright ones still need you.',4200)}
  // The first visit opens with a few words. They stay unread until the last page is closed.
  if(place?.arrive&&!state.seen?.[i])tell(place.arrive,()=>{state.seen={...state.seen,[i]:true};save()})
 }
@@ -1015,17 +1142,19 @@ const kit={
 }
 const useful={...J.useful,timetable:'Tower clock',lectern:'Tower bells',chart:'Tower bells',address:'Postbox',rear:'Postbox',recipe:'Music box',quilt:'Model railway',chair:'Family album',light:'Desk drawers',ledger:'Standing mirror',reels:'Projector',clock:'Workshop',film:'Workshop',bird:'Postbox'}
 const foundAt={...J.foundAt,timetable:8,lectern:8,chart:8,address:0,rear:0,recipe:3,quilt:5,chair:2,light:4,ledger:4,reels:6,clock:1,film:6,bird:0}
+const solves={...J.solves,timetable:'dial',lectern:'register',chart:'register',address:'mail',bird:'mail',rear:'mail',quilt:'train',recipe:'music',ledger:'light',chair:'photos',light:'drawers',reels:'film',clock:'film',film:'final'}
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 48 48" class="tool">'+kit[k][2]+'</svg>'
 const picture=id=>'<svg aria-hidden="true" viewBox="0 0 48 48"><path d="'+motifs[id]+'"/></svg>'
 const held=k=>state.items.includes(k)
 const acquired=()=>Object.keys(kit).filter(k=>D[kit[k][1]])
 function detail(k){
  const [use,source]=kit[k]
- panel(titled(held(k)?'In your bag':'Used',k),icon(k)+use+'. You found it in the '+rooms[locations[source]].toLowerCase()+'.',[['Close'],['All tools',inventory]])
+ panel(titled(held(k)&&!fitted[k]?'In your bag':'Used',k),icon(k)+use+'. You found it in the '+rooms[locations[source]].toLowerCase()+'.',[['Close'],['All tools',inventory]])
 }
 function inventory(){
- const row=k=>[k,()=>detail(k),held(k)?kit[k][0]:'Used']
- panel('Your tools',state.items.length?'Tap an empty socket and the right part goes in.':'Your bag is empty.',[['Close']],[...state.items,...acquired().filter(k=>!held(k))].map(row))
+ const row=k=>[k,()=>detail(k),held(k)&&!fitted[k]?kit[k][0]:'Used']
+ const mine=carrying()
+ panel('Your tools',mine.length?'Tap an empty socket and the right part goes in, or drag it there.':'Your bag is empty.',[['Close']],[...mine,...acquired().filter(k=>!mine.includes(k))].map(row))
 }
 function sketch(id){
  const drawings={
@@ -1043,12 +1172,18 @@ const links={
  music:['mail','pipes','recipe'],train:['music','quilt'],light:['train'],
  drawers:['light','train'],film:['drawers','reels'],final:['film','train'],register:['lectern','chart'],dial:['timetable','train'],...J.links
 }
+// The line as it runs: every stop in its place, numbered in the order the train meets them.
+const line9={2:'Sun',4:'Star',6:'Moon'},moon9='M15 1A11.5 11.5 0 1 0 23 15A9.5 9.5 0 0 1 15 1Z'
+function lineMap(){
+ const at=i=>[44+i%3*96,22+(i/3|0)*56]
+ return '<svg class="line9" viewBox="0 0 280 170" role="img" aria-label="'+routeOrder.map((i,n)=>n+1+' '+trainNames[i]+(line9[i]?', '+line9[i].toLowerCase()+' stamp':'')).join('. ')+'"><path d="M'+routeOrder.map(i=>at(i).join(' ')).join('L')+'"/>'
+  +trainNames.map((name,i)=>{const [x,y]=at(i);return '<circle cx="'+x+'" cy="'+y+'" r="13"/><text class="n" x="'+x+'" y="'+(y+5)+'">'+(routeOrder.indexOf(i)+1)+'</text><text x="'+x+'" y="'+(y+28)+'">'+name+'</text>'+(line9[i]?'<path class="s" transform="translate('+(x+14)+' '+(y-23)+') scale(.8)" d="'+({2:shapes.sun,4:shapes.star,6:moon9})[i]+'"/>':'')}).join('')+'</svg>'
+}
 function evidence(id){
  const names=['Kite','Egg','Nest','Wing']
- const stamps={2:'Sun',4:'Star',6:'Moon'}
  const strip=a=>'<div class="marks10">'+a.map(n=>'<b>'+n+'</b>').join('')+'</div>'
  let content
- if(id==='train')content='<div class="ticket9">'+trainNames.map((n,i)=>'<span><b>'+(routeOrder.indexOf(i)+1)+'</b> '+n+(stamps[i]?'<br><em>'+stamps[i]+'</em>':'')+'</span>').join('')+'</div>'
+ if(id==='train')content=lineMap()
  else if(id==='mail')content=strip(delivery.map(n=>n+1))
  else if(id==='photos')content=strip(album.map(n=>names[n]))
  else if(id==='pipes')content=strip(['In '+pressure[0],'Out '+pressure[1]])
@@ -1056,15 +1191,14 @@ function evidence(id){
  else if(id==='drawers')content='<div class="draw10">'+Array.from({length:6},(_,i)=>'<span class="'+(drawersOpen.includes(i)?'open10':'')+'"></span>').join('')+'</div>'
  else if(id==='film')content=strip(framesShown)+games.film[5]
  else content=(D[id]?J.evidence(id):'')+(N[id]?.[1]||games[id][5])
- return '<section class="fact10"><small>'+ (games[id]?.[0]||N[id][0])+'</small>'+content+'</section>'
+ return '<section class="fact10"><small>'+ (games[id]?.[0]||N[id][0])+'</small><div>'+content+'</div></section>'
 }
 // Inside a puzzle the clue book button folds and unfolds the paper beside it.
 function localNotes(){return view&&!D[view]?fold():notes()}
 function notes(){
- const match={...J.solves,timetable:'dial',lectern:'register',chart:'register',address:'mail',bird:'mail',rear:'mail',quilt:'train',recipe:'music',ledger:'light',chair:'photos',light:'drawers',reels:'film',clock:'film',film:'final'}
  const all=Object.keys(N).filter(id=>useful[id]).reverse()
- const ids=all.filter(id=>!D[match[id]])
- const old=all.filter(id=>D[match[id]])
+ const ids=all.filter(id=>!D[solves[id]])
+ const old=all.filter(id=>D[solves[id]])
  const row=id=>[N[id][0],()=>readNote(id),rooms[foundAt[id]]]
  const archive=()=>panel('Solved clues','',[['Clue book',notes]],old.map(row))
  panel('Clue book',ids.length?'':'No new clues.',[['Close']],[
@@ -1081,14 +1215,16 @@ function readNote(id){
  if(id==='film')return panel(title,evidence('film'),[['Continue'],['All clues',notes]])
  panel(titled(rooms[foundAt[id]],title),sketch(id)+body,[['Continue'],['All clues',notes]])
 }
+const carrying=()=>state.items.filter(k=>!fitted[k])
 function bag(){
  updateProgress()
  slots.forEach((b,i)=>{
- const k=state.items[i];b.disabled=!k;b.title=k||'Empty slot'
+ const k=carrying()[i];b.disabled=!k;b.title=k||'Empty slot'
  b.innerHTML=k?icon(k):'';b.setAttribute('aria-label',k||'Empty slot')
- b.onclick=k?()=>view&&(needs[view]||[]).includes(k)&&!fitted[k]?operate(k):detail(k):null
+ b.classList.toggle('wanted',wants(view,k))
+ b.onclick=k?()=>performance.now()-carriedAt<90?0:wants(view,k)?operate(k):detail(k):null
  })
- $('#bag').hidden=!state.items.length;$('#inventory').setAttribute('aria-label','Tools carried: '+state.items.length)
+ const n=carrying().length;$('#bag').hidden=!n;$('#inventory').setAttribute('aria-label','Tools carried: '+n)
 }
 $('#inventory').onclick=inventory
 $('#notes').onclick=localNotes
@@ -1102,14 +1238,36 @@ $('#menu').onclick=()=>panel(titled(chapter().name+', '+chapter().title,'The Tow
  ['Watch the arrival again',()=>{go(0);arrival=true;viaduct.position.set(0,1.2,6.2);depart=performance.now();document.body.classList.toggle('arriving',true);lay()}],
  ['Start again',()=>panel('Start again?','This clears everything you have found, in every chapter.',[['Keep my progress'],['Start again',reset]])]
 ])
+// The lamp opens the hints at the step reached so far, and a second press goes one further. The answer has its own button.
 $('#hint').onclick=()=>{
  if(finished()&&!view&&!focus)return theEnd()
- if(D.final&&view==='mail')return state.delivered?secretReply():panel('The seventh delivery','The music box tells you which journeys matter. Look at the spaces between stops.',[['Keep looking'],['More guidance',()=>panel('Directions','Number the eight moves starting at 1. For each note, find that move and turn its compass direction into a postbox key.',[['Try it'],['Show solution',()=>panel('Secret code',[...secretCode].map(n=>['West','North','East','South'][n]).join(', ')+'. Press '+[...secretCode].map(n=>+n+1).join(', ')+'.',[['Close']])]])]])
- let id=view||(focus&&games[focus.id]&&!D[focus.id]?focus.id:goal()),[a,b,c]=tips[id]
- progressed()
- panel(titled(rooms[locations[id]],games[id][0]),a,[['Keep looking'],...(view||guided()?[]:[['Mark it in the room',nudge]]),['More guidance',()=>{state.hints=(state.hints||0)+1;save();panel('Guidance',b,[['Try it'],['Show solution',()=>panel('Solution',c,[['Close']])]])}]])
+ if(D.final&&view==='mail'&&state.delivered)return secretReply()
+ const id=helpWith(),n=Math.max(helpFrom(id),state.help?.[id]||0),open=!aside.hidden&&!!aside.querySelector('.help')
+ n<=helpFrom(id)||open&&n<4&&n<helpSteps(id).length?ask(id):showHelp(id)
 }
 const slots=Array.from({length:4},()=>{let b=document.createElement('button');b.className='slot';$('#bag').append(b);return b})
+// A part can be carried out of the bag and dropped where it goes.
+let carried=null,carriedAt=0
+const wants=(id,k)=>!!id&&(needs[id]||[]).includes(k)&&!D[id]&&!fitted[k]
+slots.forEach((b,i)=>{
+ b.onpointerdown=e=>{const k=carrying()[i];if(k&&!dlg.open){carried={k,x:e.clientX,y:e.clientY};b.setPointerCapture(e.pointerId)}}
+ b.onpointermove=e=>{
+  if(!carried||!carried.moved&&Math.hypot(e.clientX-carried.x,e.clientY-carried.y)<9)return
+  if(!carried.moved){carried.moved=true;gift.innerHTML=icon(carried.k);gift.hidden=false}
+  gift.style.transform='translate('+e.clientX+'px,'+(e.clientY-(e.pointerType==='touch'?44:0))+'px)'
+ }
+ b.onpointercancel=()=>{carried=null;gift.hidden=true}
+ b.onpointerup=e=>{
+  const c=carried;carried=null;if(!c?.moved)return
+  gift.hidden=true;gift.style.transform='';carriedAt=performance.now()
+  const x=e.clientX,y=e.clientY-(e.pointerType==='touch'?44:0);if(e.target.ownerDocument.elementFromPoint(x,y)!==canvas)return
+  const id=pointed(x,y,true),at=view||id&&real(id)
+  if(c.k==='House key')return outside()&&!view&&id&&leads(id)===1?travel(1):say('It fits the front door.')
+  if(!wants(at,c.k))return say(kit[c.k][0]+'.')
+  if(!view)approach(at)
+  if(view===at)operate(c.k)
+ }
+})
 const pieces=state.pieces
 const fitted=state.fitted??={}
 if(D.final)pieces.final=dawnWindows.slice()
@@ -1156,7 +1314,7 @@ function syncPhysical(){
  undo.disabled=!!view&&(['mail','music','register'].includes(view)&&!entry?.length)
 }
 function filmReady(){return state.flipped&&pieces.film?.join('')===weave.join('')}
-function reject(message){if(gliding)return;tone(124,.16);say(message,2600);void msg.offsetWidth;msg.classList.add('wrong');if(!muted&&window.navigator?.userActivation?.isActive)window.navigator.vibrate?.([12,40,12])}
+function reject(message){if(gliding)return;feel(false);tone(124,.16);say(message,2600);void msg.offsetWidth;msg.classList.add('wrong');if(!muted&&window.navigator?.userActivation?.isActive)window.navigator.vibrate?.([12,40,12])}
 // A ring where the finger landed, so every tap is seen to arrive.
 function ripple(x,y,found){if(!reduce)$('#ripple').animate?.([.35,found?1.25:.8].map((s,i)=>({opacity:i?0:found?.95:.5,transform:'translate('+x+'px,'+y+'px) scale('+s+')'})),{duration:found?420:300,easing:'ease-out'})}
 function clickFeedback(x,y){
@@ -1197,7 +1355,7 @@ function operate(key){
   if(id==='pipes'&&i>=15)state.valves[i-15]=(state.valves[i-15]+1)%5
   else a[i]++
   const t=trace(id,a);ok=t.ok
-  if(id==='light'&&!t.follows&&t.ends.length===2)say('Both receivers are lit. Check the lower beam against the route.')
+  if(id==='light'&&!ok)say(!t.follows&&t.ends.length===2?'Both receivers are lit. Check the lower ray against the line.':(t.split?'Lower ray: Start, '+t.low.map(k=>trainNames[k]).join(', '):'Ray: '+t.path.map(k=>trainNames[k]).join(', '))+'.',2600)
   if(id==='pipes'&&ok&&state.valves.join('')!==pressure.join('')){ok=false;say('The water runs. Check the pressure against the recipe.')}
   if(id==='pipes'&&!t.ok&&t.lines.at(-1)===1&&t.path.at(-1)===14)say('The water took a short cut. Use every joint.',1600)
  }else if(id==='train'){
@@ -1226,6 +1384,7 @@ function operate(key){
  }else if(id==='drawers'){
   const k=a.indexOf(i);if(k>=0)a.splice(k,1);else a.push(i)
   ok=a.join('')===drawersOpen.join('')
+  if(k<0&&!ok)say(['Moon. Hill, stop 3.','Sun. Mill, stop 7.','Star. Pier, stop 5.'][[0,1,2,1,2,0][i]],2200)
   if(!ok&&a.length>=3){
    dirty=true;save();clearTimeout(slam)
    slam=setTimeout(()=>{a.length=0;tone(92,.2);dirty=true;save()},420)
@@ -1244,13 +1403,18 @@ function operate(key){
 }
 let slam=0
 function solved(id){
- D[id]=true;progressed();markDoors()
+ D[id]=true;progressed();markDoors();feel(true)
  let [title,,,,item,body]=games[id]
  state.items=state.items.filter(k=>!needs[id]?.includes(k))
  if(item)state.items.push(item)
- N[id]=[({light:'Illuminated ledger',film:'Dusk and dawn film'})[id]||title,body];bag();save();id==='final'?0:chime()
+ N[id]=[({light:'Illuminated ledger',film:'Dusk and dawn film'})[id]||title,body];
+ // A scene speaks for itself. Anything else says at once what it gave, while the thing is still in front of you.
+ const at=machine(),told=!!J.scenes[id]||['final','register','dial','levers','name'].includes(id)
+ if(view===id)updateMode();else bag()
+ save();id==='final'?0:id==='music'?lullaby():chime()
+ if(!told){reward(id);if(item)award(item,at&&onScreen(at))}
  setTimeout(()=>{
-  if(view===id&&id!=='final')closeBoard()
+  if(view===id&&id!=='final'){closeBoard();feel(true)}
   if(id==='final'){if(dlg.open)dlg.close();return townWakes()}
   if(id==='register'){if(dlg.open)dlg.close();prologueEnd();return}
   if(id==='dial'){if(dlg.open)dlg.close();return trainArrives()}
@@ -1261,12 +1425,10 @@ function solved(id){
    const film=here()?.film?.(id),next=()=>{updateProgress();tell(J.scenes[id],room=>{if(room)go(room)})}
    return film?play(film.time,film.draw,next):next()
   }
-  reward(id)
-  if(item){
-   slots[state.items.indexOf(item)]?.animate?.([{transform:'scale(1.25)',background:'#be8234'},{transform:'scale(1)'}],750)
-  }
- },480)
+ },reduce?480:1300)
 }
+// The six notes, as the box plays them.
+function lullaby(){melody.forEach((n,i)=>tone([262,294,330,392,440][n]*2,.9,i*.32))}
 function tap(id){
  if(show){show.skip=true;dirty=true;return}
  if(arrival)return arrive()
@@ -1287,6 +1449,52 @@ const noises={
  wood:[[196,.09],[131,.08,.03]],glass:[[1568,.3,0,.03],[2093,.22,.05,.02]],metal:[[784,.5,0,.05],[1175,.35,.01,.03]],cloth:[[110,.13,0,.05]],
  plates:[[1760,.14,0,.025],[1976,.12,.06,.025],[1661,.16,.13,.025]],toy:[[523,.12,0,.05],[784,.18,.1,.05]],fire:[[92,.1,0,.05],[165,.05,.09,.04],[78,.1,.17,.05]],
  hum:[[98,.5,0,.05],[147,.5,0,.03]],weight:[[147,1.1,0,.06],[220,.8,0,.03]],horn:[[147,.7,0,.05],[220,.7,.02,.04],[294,.5,.05,.02]],cogs:[0,1,2,3].map(i=>[330-i*18,.05,i*.09,.05]),leaf:[[349,.05,0,.02],[415,.05,.05,.02],[370,.05,.1,.02]]
+}
+// Everyone in the room hops when something works and shakes their head when it does not.
+const people=[]
+let mood=null
+function feel(glad){if(!reduce){mood={glad,at:performance.now()};dirty=true}}
+function emote(now){
+ const t=mood?(now-mood.at)/(mood.glad?950:620):1
+ if(t>=1){mood=null;return ()=>{}}
+ dirty=true
+ const {glad}=mood,moved=people.filter(shows).map((g,i)=>{
+  const k=Math.max(0,Math.min(1,t*1.35-i%4*.09)),up=glad?.26*Math.abs(sin(k*pi*2))*(1-k):0,turn=glad?0:.36*sin(k*pi*5)*(1-k)
+  g.position.y+=up;g.rotation.y+=turn;return [g,up,turn]
+ })
+ return ()=>{for(const [g,up,turn] of moved){g.position.y-=up;g.rotation.y-=turn}}
+}
+// Mica comes along. They sit out of the way, look at whatever you touch and have a word to say about it.
+const pal=group(),perch=[,[-2.96,1.2,.76],[2.79,1.87,-.69],[.79,1.66,-1.2],[-1.5,.12,3.1],[2.6,.12,1.7],[2.68,1.33,1.55],[2.7,.1,2.6],[2.5,.12,2.4],[-2.86,.87,1.54],[2.75,.12,1.2],[-2.6,.1,2.7],[-.35,.17,3.3]]
+let glance=null,landed=0
+function paintPal(ease,now){
+ const at=perch[state.room];pal.visible=!!at&&!D.name&&view!=='seats'
+ if(!pal.visible)return
+ if(pal.parent!==zones[state.room]){zones[state.room].add(pal);landed=now;pal.rotation.y=az}
+ const t=reduce?1:Math.min(1,(now-landed)/520),want=glance&&now<glance.until?Math.atan2(glance.at.x-at[0],glance.at.z-at[2]):az
+ if(t<1||glance)dirty=true
+ if(glance&&now>=glance.until)glance=null
+ pal.position.set(at[0],at[1]+1.2*(1-t)**2,at[2])
+ pal.rotation.y=ease(pal.rotation.y,pal.rotation.y+Math.atan2(sin(want-pal.rotation.y),cos(want-pal.rotation.y)))
+}
+const remarks={
+ photos:'“Somebody muddled those pictures. It was not me. I do envelopes.”',
+ pipes:'“The sink has been dry since Thursday.”',
+ music:'“That box used to sing at seven. Then it stopped. Then it was seven again.”',
+ train:'“The little train goes where the ticket says. The big one did too.”',
+ light:'“I don’t look in mirrors. There is always a bird in there.”',
+ drawers:'“Six drawers. He only ever opened three of them.”',
+ film:'“It is a machine for watching Thursday again. I don’t need one.”',
+ final:'“That is our town. I am not on it. I checked.”',
+ register:'“I know everybody in that book. I bring them their letters.”',
+ dial:'“It stopped once. Then everything else did.”',
+ ticket:'“I have never been on a train. I have been over one.”',
+ seats:'“Five seats. Four people and a satchel. I counted.”',
+ lamp:'“Somebody out there is saying something. They keep saying it.”',
+ levers:'“I would not pull anything I had not read first.”',
+ weights:'“I weigh nothing. You can leave me out of it.”',
+ rings:'“It turns. I sat on it. Now I’m facing the wrong way.”',
+ name:'“Everybody on this train had a letter from me. He never got one. There was no name on it.”'
 }
 let shaken=[],shookAt=0
 function loose(x,y){
@@ -1324,7 +1532,7 @@ window.addEventListener('keydown',e=>{if(dlg.open)return;if(arrival)return arriv
  if(show){show.skip=true;dirty=true;return}
  if(view&&/^Arrow/.test(e.key)){e.preventDefault();return moveCursor(...{ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key])}
  if(view&&cursorKey&&(e.key==='Enter'||e.key===' ')&&document.activeElement===document.body){e.preventDefault();const p=screenPoint(cursorKey);if(p)clickFeedback(p.x,p.y);tap(cursorKey);return}
-if(e.key==='Escape')closeBoard();if(e.key==='+'||e.key==='=')setZoom(zoom*1.2);if(e.key==='-')setZoom(zoom/1.2);if(e.key==='ArrowRight')rotate(1);if(e.key==='ArrowLeft')rotate(-1);if(e.key==='j')localNotes();if(e.key==='i')inventory();if(e.key==='l')toggleTags();if(e.key==='m')map()})
+if(e.key==='Escape'){sheet('');closeBoard()}if(e.key==='+'||e.key==='=')setZoom(zoom*1.2);if(e.key==='-')setZoom(zoom/1.2);if(e.key==='ArrowRight')rotate(1);if(e.key==='ArrowLeft')rotate(-1);if(e.key==='j')localNotes();if(e.key==='i')inventory();if(e.key==='l')toggleTags();if(e.key==='m')map()})
 // Four cutaway walls. Only the far pair is shown from any camera angle.
 const south=group(scene,0,0,4,pi),east=group(scene,4,0,0,-pi/2)
 const exits=[[],[2,3,4],[1,3,4],[1,2,5],[1,7,2],[1,6,3],[5,1,4],[4,1,6],[7,7,7],...J.rooms.map(r=>r.exits||[])]
@@ -1338,13 +1546,18 @@ function pin(parent,point,number,face){
  $('#destinations').append(el)
  labels.push({parent,point:new V(...point),number,face,el})
 }
+// Where the player is walking to. The door swings open and the camera leans in, then the next room comes up.
+let leaving=null,swing=0
+const stride=380
 function travel(i){
- if(!Number.isInteger(i)||i===state.room)return
- if(i===7&&!D.film)return say('Locked. The projector in the attic opens it.')
- if(i===8&&!D.final)return say('The tower is sealed until the town remembers.')
- if(locked(i))return say(info(i).locked||'You cannot get there yet.')
+ if(!Number.isInteger(i)||i===state.room||leaving)return
+ const door=doorway10(i)
+ const no=i>0&&!D.enter&&!D.mail?'Locked, and the key is not under the mat.':i===7&&!D.film?'Locked. The projector in the attic opens it.':i===8&&!D.final?'The tower is sealed until the town remembers.':locked(i)?info(i).locked||'You cannot get there yet.':''
+ if(no){if(door)door.tried=performance.now();dirty=true;tone(104,.08,0,.06);tone(98,.09,.1,.05);return say(no)}
  tone(262,.24);tone(392,.28,.09)
- go(i)
+ if(reduce)return go(i)
+ leaving={to:i,at:performance.now(),door};dirty=true
+ canvas.animate?.([{opacity:1},{opacity:1,offset:.42},{opacity:0,offset:.6},{opacity:1}],stride/.6)
 }
 const motifs={
  address:'M4 23L24 5L44 23M9 21V43H39V21M13 28L18 25V38M23 26H34L27 38',
@@ -1375,9 +1588,9 @@ const motifs={
  Tide:'M4 18Q10 10 17 18T31 18T45 18M4 29Q10 21 17 29T31 29T45 29',
  Low:'M12 34H36',Middle:'M12 34H36M12 23H36',High:'M12 34H36M12 23H36M12 12H36'
 }
-motifs.Hour=motifs.clock;motifs.Wren=motifs.bird
+motifs.Hour=motifs.clock;motifs.Wren=motifs.pal=motifs.bird
 
-const targetNames={dial:'Tower clock',timetable:'Timetable',register:'Tower bells',lectern:'Register',chart:'Bell chart',bird:'Mica',rear:'Roof tiles',home:'Front door',mail:'Postbox',photos:'Family album',chair:'Armchair',recipe:'Stove',train:'Railway',pipes:'Sink',music:'Music box',quilt:'Pillow',light:'Mirror',drawers:'Desk',film:'Projector',final:'Model town',reels:'Film crates',clock:'Wall clock',shelf:'Bookshelf',frame:'Picture',window:'Window',atlas:'Painting',letters:'Letters',address:'House sign',ledger:'Ledger',desk:'Desk',chest:'Music box',up:'Stairs'}
+const targetNames={pal:'Mica',dial:'Tower clock',timetable:'Timetable',register:'Tower bells',lectern:'Register',chart:'Bell chart',bird:'Mica',rear:'Roof tiles',home:'Front door',mail:'Postbox',photos:'Family album',chair:'Armchair',recipe:'Stove',train:'Railway',pipes:'Sink',music:'Music box',quilt:'Pillow',light:'Mirror',drawers:'Desk',film:'Projector',final:'Model town',reels:'Film crates',clock:'Wall clock',shelf:'Bookshelf',frame:'Picture',window:'Window',atlas:'Painting',letters:'Letters',address:'House sign',ledger:'Ledger',desk:'Desk',chest:'Music box',up:'Stairs'}
 const hover=$('#hover')
 function toggleTags(){state.marks=!state.marks;save();updateProgress();dirty=true;say(state.marks?'Everything you can tap is marked.':'Marks hidden.',1500)}
 const points=[
@@ -1452,13 +1665,14 @@ for(let [wall,index] of [[south,1],[east,2]]){
  for(let y of [.14,1.16,4.31])box(wall,y===1.16?oak:navy,0,y,.08,8.41,.16,.26)
  for(let x of [-4,4])box(wall,navy,x,2.22,0,.32,4.5,.4)
  for(let x=-3.7;x<4;x+=.56)box(wall,0x294762,x,2.14,.02,.019,4.19,.02)
- const passage=group(wall,1.59,0,.24,0,'exit'+index)
- for(let [r,z,col] of [[1.16,0,dark],[1.05,.055,gold],[.97,.11,index===1?0x963f35:0x226561]]){
- disk(passage,col,0,2.47,z,r,.065);box(passage,col,0,1.24,z,2*r,2.49,.069)}
- for(let x of [-.74,.74])box(passage,wood,x,1.41,.16,.08,2.56,.09)
- for(let y of [.26,1.22,2.6])box(passage,wood,0,y,.16,1.54,.085,.096)
- disk(passage,gold,0,2,.18,.41);disk(passage,navy,0,2,.22,.35)
- ball(passage,gold,.56,1.49,.27,.1)
+ const passage=group(wall,1.59,0,.24,0,'exit'+index),side=index===1?-1:1,col=index===1?0x963f35:0x226561
+ for(let [r,z,col] of [[1.16,0,dark],[1.05,.055,gold]]){disk(passage,col,0,2.47,z,r,.065);box(passage,col,0,1.24,z,2*r,2.49,.069)}
+ const leaf=hang(passage,'exit'+index,side,.14,1.94,2.47,{arch:true})
+ disk(leaf,col,0,2.47,.14,.96,.065);box(leaf,col,0,1.24,.14,1.92,2.49,.069)
+ for(let x of [-.74,.74])box(leaf,wood,x,1.41,.18,.08,2.56,.09)
+ for(let y of [.26,1.22,2.6])box(leaf,wood,0,y,.18,1.54,.085,.096)
+ disk(leaf,gold,0,2,.2,.41);disk(leaf,navy,0,2,.24,.35)
+ ball(leaf,gold,-side*.56,1.49,.29,.1)
  pin(passage,[0,3.7,0],index,wall);passages.push(passage)
 }
 // The near walls are the half of a room you find by turning it, so every room furnishes its own.
@@ -1468,10 +1682,11 @@ const hung=[],wallsOf=i=>hung[i]??=[left,right,south,east].map(w=>group(w))
 const gate=group(south,-.02,0,.29,0,'gardenGate')
 gate.position.x=-1.82
 box(gate,wood,0,1.59,0,2.21,3.18,.18)
-box(gate,teal,0,1.54,.12,1.97,3.08,.09)
-disk(gate,gold,0,2.15,.22,.49)
-disk(gate,navy,0,2.15,.26,.4)
-ball(gate,gold,.68,1.34,.27,.115)
+{const leaf=hang(gate,'gardenGate',-1,.16,1.97,3.08)
+box(leaf,teal,0,1.54,.16,1.94,3.06,.09)
+disk(leaf,gold,0,2.15,.23,.49);disk(leaf,0x9fd0e0,0,2.15,.27,.4)
+box(leaf,gold,0,2.15,.3,.05,.8,.03);box(leaf,gold,0,2.15,.3,.8,.05,.03)
+box(leaf,0x125355,0,.8,.22,1.3,.9,.04);ball(leaf,gold,.68,1.34,.27,.115)}
 pin(gate,[0,3.24,.1],-1,south)
 // One railway carriage, lit from inside.
 function carriageCar(p,x,j){
@@ -1563,15 +1778,22 @@ for(let j=0;j<6;j++){
  ball(stairs,gold,x,y+.76,z,.073)
 }
 rod(stairs,oak,[-2.05,1.16,1.98],[-2.05,3.01,-1.07],.076)
+// A lantern at the top burns while there is something to find up there.
+cyl(stairs,navy,-2.05,3.1,-1.07,.13,.06);cyl(stairs,navy,-2.05,3.45,-1.07,.03,.12,.17,8)
+{const wall=new T.MeshBasicMaterial({color:light}),way=group(stairs);cyl(way,light,-2.05,3.26,-1.07,.11,.27,.11,10).material=wall;doors.push({id:'up',way,wall})}
 // The signpost by the path. Each arm goes up when there is somewhere new to go.
 const ways=[],posts=[]
-props({T,group,box,cyl,ball,art,paint,fill,label,caption,line,mesh,parts,c:tints,rooms,ways,posts}).fingerpost(garden,2.55,.22,1.25,[9],[13])
+props({T,group,box,cyl,ball,art,paint,fill,label,caption,line,mesh,parts,c:tints,rooms,ways,posts,people}).fingerpost(garden,2.55,.22,1.25,[9],[13])
 const {atlas,letters}=furnish({group,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,zones,walls:zone=>wallsOf(zones.indexOf(zone)),c:tints})
 targets.atlas=[atlas,0,0,0,.15,.08,2.9];targets.letters=[letters,0,0,0,-1.42,.1,2.4]
 for(const [o,id,y] of [[atlas,'atlas',.85],[letters,'letters',.95]])points.push(mark(o,id,0,y,0))
 const worldGroup=group()
 for(let obj of [...scene.children])if(obj!==board&&obj!==worldGroup&&!obj.isLight)worldGroup.add(obj)
-batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,...passages,...hung.flat(),floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot,cornerPot],[sidePot,cornerPot,...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,...[left,right,south,east].map(w=>w.children[0])])
+batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,...passages,...hung.flat(),floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot,cornerPot],[sidePot,cornerPot,...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,...[left,right,south,east].map(w=>w.children[0]),...doors.map(d=>d.way)])
+{const own=bird.children.at(-1),body=new T.Mesh(own.geometry,own.material);body.castShadow=true;body.raycast=()=>{};pal.add(body);pal.name='pal';pal.scale.setScalar(.6);box(pal,teal,0,.76,0,.95,1.6,.95).layers.set(1)}
+// Once the secret letter is answered, Mica wears the blue feather that was behind the stamp.
+const feathers=[bird,pal].map(p=>{const g=group(p,.3,1.42,-.05);g.rotation.z=-.5;ball(g,0x58b7e8,0,.2,0,.055,.24,.09);g.userData={own:true,mend:'feather'};return g})
+targets.pal=[pal,0,.7,0,0,.2,2.6];points.push(mark(pal,'pal',0,1.75,0));people.push(bird,pal)
 // Every inside door carries a picture of what is behind it, or a padlock while it is shut.
 const doorArt={
  0:'M24 43V25M24 32L16 23M24 29L32 21M15 33Q1 27 10 16Q9 8 21 9Q31 2 37 15Q49 32 30 33',
@@ -1582,8 +1804,45 @@ const doorArt={
  10:'M9 28V10Q24 3 39 10V30Q39 36 33 36H15Q9 36 9 28ZM11 21H37M24 9V21M16 29h1M31 29h1M16 36L10 42M32 36L38 42',
  15:'M24 13V42M24 13a4.5 4.5 0 1 0-.01 0M14 21H34M6 28Q9 42 24 42Q39 42 42 28',lock:'M12 22H36V42H12ZM17 22V15a7 7 0 0 1 14 0V22M24 29v6'
 },doorPaint={}
-const emblems=[[door,1.75,.345],...passages.map(p=>[p,2,.27])].map(([p,y,z])=>mesh(p,new T.CircleGeometry(.335,48),navy,0,y,z))
+const leafOf=id=>doors.find(d=>d.id===id).leaf.children[0]
+const emblems=[['door',1.75,.345],['exit1',2,.29],['exit2',2,.29]].map(([id,y,z])=>mesh(leafOf(id),new T.CircleGeometry(.335,48),navy,0,y,z))
+// An enamel plate over each door has the name of the next room.
+const plates=[[right,1.72,3.99,.25],...passages.map(p=>[p.parent,1.59,3.95,.25]),[gate,0,3.45,.1]].map(([p,x,y,z])=>{const g=group(p,x,y,z);box(g,gold,0,0,0,2.24,.48,.05);return mesh(g,new T.PlaneGeometry(2.15,.4),cream,0,0,.03)}),plateArt={}
+// The rooms that still have something to do or read, and which way to walk for each of them.
+const unfinished=i=>Object.keys(locations).some(id=>locations[id]===i&&!D[id]&&(id!=='dial'||D.register))||Object.keys(foundAt).some(id=>foundAt[id]===i&&!N[id]&&solves[id]&&!D[solves[id]])
+// The front door is the one lock that opens with a key and not with a puzzle's name.
+const barred=n=>locked(n)||n===1&&!D.mail
+const nextRooms=i=>[...exits[i],...(i===1?[0,5,...(D.film?[7]:[])]:i===0?[1]:i===7&&D.final?[8]:[]),...labels.filter(l=>l.gate?.from===i&&offered(l.gate)).map(l=>l.gate.to)].filter(n=>!barred(n))
+let bright=new Set
+function wayfind(){
+ bright=new Set;const seen=new Set([state.room]);let edge=nextRooms(state.room).map(n=>[n,n])
+ while(edge.length)edge=edge.flatMap(([n,first])=>{if(seen.has(n))return [];seen.add(n);if(unfinished(n))bright.add(first);return nextRooms(n).map(m=>[m,first])})
+}
+// Doors stand ajar with the next room's light behind them, open further under the pointer, and stay shut while locked.
+let hot=null
+const doorTo=d=>d.to??leads(d.id),inSight=d=>shows(d.id==='clock'?clock:d.way.parent),doorway10=to=>doors.find(d=>doorTo(d)===to&&inSight(d)),shut=(d,to=doorTo(d))=>to===undefined||locked(to)||d.id==='home'&&!D.enter||!offered({to,when:d.when})
+function paintDoors(ease,now){
+ for(const d of doors){
+  const {leaf,way,wall,ground,spill}=d,here=inSight(d)
+  if(d.id==='clock')way.visible=here&&!shut(d)
+  if(!here)continue
+  const to=doorTo(d),closed=shut(d,to),on=!closed&&bright.has(to),want=leaving?.door===d?.95:closed?0:hot===d?.5:.27
+  if(leaf){
+   d.open=d.seen===state.room?ease(d.open,want):want;d.seen=state.room
+   const t=(now-(d.tried||-1e9))/420,rattle=t<1&&!reduce?.035*sin(t*26)*(1-t):0;if(rattle)dirty=true
+   leaf.rotation.y=(d.rest||0)+d.turn*d.open+rattle
+  }
+  const air=to===0||info(to)?.open&&!info(to).cosy
+  wall?.color.setHex(closed&&leaving?.door!==d?0x33241f:air?(on?0xcfeaf2:0x86a9b4):on?0xffdc8f:0x8a5a3c);ground?.color.setHex(closed&&leaving?.door!==d?0x261a17:air?(on?0x9cc47e:0x668a62):on?0xe59a4c:0x5f3a29)
+  if(spill){spill.visible=!closed;spill.material.opacity=(on?.62:.16)*Math.min(1,d.open*2.6)}
+ }
+}
 function markDoors(){
+ wayfind()
+ plates.forEach((m,n)=>{
+  const to=n>2?0:exits[state.room][n];m.parent.visible=to!==undefined&&!(passages[n-1]&&!passages[n-1].visible)
+  if(to!==undefined)m.material=plateArt[to]??=new T.MeshBasicMaterial({map:paint(c=>{fill(c,'#fbf1da');caption(c,rooms[to].replace('Front garden','Garden').toUpperCase(),'#1f3b4d',74)},2.15/.4)})
+ })
  emblems.forEach((m,n)=>{
   const to=exits[state.room][n],key=locked(to)?'lock':to;m.visible=!!doorArt[key];if(!m.visible)return
   m.material=doorPaint[key]??=new T.MeshBasicMaterial({map:paint(c=>{fill(c,'#193b46');c.translate(17,16);c.scale(1.38,1.38);c.strokeStyle='#ffdf92';c.lineWidth=3.4;c.lineCap=c.lineJoin='round';c.stroke(new Path2D(doorArt[key]))})})
@@ -1711,8 +1970,8 @@ const optical=group(mirror,0,2,.145,0,'light')
 disk(optical,navy,0,0,0,.81)
 for(let i=0;i<9;i++){
  let g=parts(optical,'light',i,(i%3-1)*.41,(1-(i/3|0))*.41,.05)
- disk(g,blue,0,0,0,.191)
- const vane=box(g,cream,0,0,.038,.346,.05,.066)
+ disk(g,blue,0,0,0,.165);nameplate(g,trainNames[i],0,-.206,.012,.29,.082)
+ const vane=box(g,cream,0,0,.038,.3,.05,.066)
  const pin=disk(g,gold,0,0,.086,.046)
  const beam=group(g,0,0,.09);box(beam,light,0,.103,0,.022,.216,.013)
  const incoming=group(g,0,0,.09);box(incoming,light,0,.103,0,.022,.216,.013)
@@ -1771,15 +2030,18 @@ art(playLever,0,0,.056,.33,.26,c=>{
  fill(c,'#ffbf54');c.fillStyle='#153444';c.beginPath();c.moveTo(32,12);c.lineTo(83,50);c.lineTo(32,88);c.fill()
 })
 art(switcher,0,-.268,.105,.445,.191,c=>{fill(c,'#193b46');caption(c,'PLAY','#ffe7a6')})
+// Each roof shows which stop it stands for: counted from Start at dusk and from Home at dawn.
+const stopNumbers=Array.from({length:9},(_,n)=>new T.MeshBasicMaterial({map:paint(c=>{fill(c,'#193b46');label(c,n+1,50,55,82,'#ffdf92')})}))
 const phasePlate=[0,1].map(i=>nameplate(town,i?'DAWN':'DUSK',0,.08,1.48,1.1,.29,true))
 for(let i=0;i<9;i++){
  const g=parts(town,'final',i,(i%3-1)*1.23,0,((i/3|0)-1)*.99)
  const color=i===4?teal:wood
- box(g,cream,0,.24,0,.72,.48,.64)
+ box(g,cream,0,.195,0,.72,.39,.64)
  let roof=cyl(g,color,0,.64,0,0,.66,.65,4);roof.rotation.y=pi/4
  const lantern=ball(g,gold,0,.915,0,.164)
  const pane=box(g,gold,0,.23,.33,.31,.28,.05)
- townLights.push({g,lantern,pane})
+ const stop=mesh(g,new T.PlaneGeometry(.27,.27),gold,0,.565,.296);stop.rotation.x=-.61;stop.castShadow=false
+ townLights.push({g,lantern,pane,stop})
 }
 const activeMachine={
  mail:[mail,0,1.65,.5,.33,.04,1.9],
@@ -1804,6 +2066,9 @@ function paintParts(ease,now){
  if(down)dirty=true
  for(const [k,g] of Object.entries(sockets)){
   g.visible=!fitted[k]
+  const want=g.visible&&held(k),beat=want&&view&&!reduce&&shows(g)
+  g.children[0].material=mats.get(want?light:gold);g.scale.setScalar(beat?1+.08*sin(now*.006):1)
+  if(beat)dirty=true
  }
  if(!state.room)catches.forEach((m,i)=>{
   const lit=view==='mail'&&down&&pressed===i
@@ -1811,7 +2076,18 @@ function paintParts(ease,now){
   m.material=mats.get(lit?light:navy)
   ringer[i].material=mats.get(lit?0x58ceff:gold)
  })
+ if(!state.room){
+  homeLights.forEach((g,i)=>g.visible=!!D[chapterOne[i+1]])
+  flag.rotation.x=ease(flag.rotation.x,D.mail?0:-1.75)
+ }
+ for(const g of feathers)g.visible=!!state.delivered
+ if(state.room===1)for(const m of showLights)m.visible=!!D.photos
  if(state.room===3){
+ water.visible=!!D.pipes
+ steam.forEach((g,i)=>{
+  const t=reduce?.2+i*.13:(now*.00042+i/6)%1
+  g.visible=!!D.pipes;g.position.set((i%2?.62:-.62)+.12*sin(t*5+i*2),2.42+t*1.15,0);g.scale.setScalar(.35+1.1*sin(Math.min(1,t*1.15)*pi))
+ })
  gauges.forEach((faces,i)=>faces.forEach((m,n)=>m.visible=n===state.valves[i]))
  const a=pieces.pipes||fresh('pipes'),t=trace('pipes',a)
  leaves.forEach((g,i)=>g.rotation.y=ease(g.rotation.y,(view==='pipes'||D.pipes)?(i?1:-1)*1.95:0))
@@ -1822,6 +2098,8 @@ function paintParts(ease,now){
  }
  if(state.room===5){
  lid.rotation.x=ease(lid.rotation.x,state.wound&&!state.lidClosed?-2.02:0)
+ dancer.visible=!!D.music&&!state.lidClosed;dancer.position.y=ease(dancer.position.y,dancer.visible?.9:.4)
+ if(!reduce)dancer.rotation.y=now*.0012
  keys.forEach((g,i)=>{
   const lit=down&&pressed===i
   g.position.y=ease(g.position.y,lit?.83:.88)
@@ -1831,8 +2109,15 @@ function paintParts(ease,now){
  if(state.room===2){
  let a=pieces.train||[0]
  railStops.forEach(({g,stop},i)=>stop.material=mats.get(a.includes(i)?0x58ceff:gold))
- const target=railStops[a.at(-1)].g.position
- engine.position.x=ease(engine.position.x,target.x);engine.position.z=ease(engine.position.z,target.z-.19);engine.position.y=.12
+ // The engine faces the way it is going. Once the route is right it keeps running it, there and back.
+ let [from,to,along]=[a.at(-2)??a[0],a.at(-1),1]
+ if(D.train&&!reduce){
+  const n=routeOrder.length-1,t=now*.0008%(2*n),s=t<n?t:2*n-t,k=Math.min(n-1,Math.floor(s));[from,to]=t<n?[routeOrder[k],routeOrder[k+1]]:[routeOrder[k+1],routeOrder[k]];along=t<n?s-k:1-s+k
+  if(focus)dirty=true
+ }
+ const p=railStops[from].g.position,q=railStops[to].g.position,x=p.x+(q.x-p.x)*along,z=p.z+(q.z-p.z)*along-.27
+ engine.position.set(D.train?x:ease(engine.position.x,x),.12,D.train?z:ease(engine.position.z,z))
+ if(from!==to){const want=Math.atan2(p.z-q.z,q.x-p.x);engine.rotation.y=ease(engine.rotation.y,engine.rotation.y+Math.atan2(sin(want-engine.rotation.y),cos(want-engine.rotation.y)))}
  }
  if(state.room===4){
  const a=pieces.light||fresh('light'),t=trace('light',a)
@@ -1874,7 +2159,8 @@ function paintParts(ease,now){
  if(state.room===7){
  phasePlate.forEach((m,i)=>m.visible=i===Number(state.dusk))
  const a=pieces.final||fresh('final')
- townLights.forEach(({g,lantern,pane},i)=>{
+ townLights.forEach(({g,lantern,pane,stop},i)=>{
+ const n=routeOrder.indexOf(i);stop.material=stopNumbers[state.dusk?8-n:n]
  const lit=lightWave===null?a[i]:routeOrder.indexOf(i)<=lightWave
  lantern.material=pane.material=mats.get(lit?light:navy)
  g.position.y=ease(g.position.y,down&&pressed===i?-.12:0)
@@ -1902,6 +2188,10 @@ for(let s of [-1,1]){
  for(let i=0;i<4;i++)box(curtain,i%2?0x9d4930:0xb95738,i*.096*s,-1.36,.066*(i%2),.14,2.75,.08)
  box(curtain,gold,.15*s,-1.9,.13,.44,.1,.06);drapes.push(curtain)
 }
+// A brass and enamel finch comes up on a spring once the tune has been played.
+const dancer=group(chest,0,.9,-.4);dancer.userData.mend='finch'
+cyl(dancer,gold,0,.08,0,.022,.24);ball(dancer,teal,0,.29,0,.12,.14,.12);ball(dancer,navy,0,.45,.01,.12);ball(dancer,oak,0,.43,.13,.03,.03,.06);cyl(dancer,gold,0,.55,0,.1,.03)
+for(const j of [-1,1]){ball(dancer,gold,j*.13,.3,0,.03,.1,.07);ball(dancer,cream,j*.05,.46,.11,.026)}
 const winding=group(chest,0,.44,.6,0,'part/music/tile5')
 for(let j of [-1,1])mesh(winding,new T.TorusGeometry(.094,.023,6,16),gold,j*.107,0,0)
 disk(winding,gold,0,0,0,.037,.12)
@@ -2001,9 +2291,10 @@ art(card,0,0,.012,.56,.42,c=>{fill(c,'#fbf1d8');label(c,'EVENING LOCAL',50,16,10
 ball(card,0xa2402c,0,.2,.02,.03)
 // A keeper's hatch in the panelling. It leads behind the dial, and stays shut until Chapter VI.
 const hatch=group(wallsOf(8)[1],-2.95,.64,.22,0,'to17')
-box(hatch,gold,0,0,0,1.04,1.04,.08);box(hatch,teal,0,0,.03,.92,.92,.08);disk(hatch,gold,0,0,.08,.27)
-for(let i=0;i<8;i++){const t=group(hatch,.29*sin(i*pi/4),.29*cos(i*pi/4),.08);t.rotation.z=-i*pi/4;box(t,gold,0,0,0,.1,.11,.04)}
-disk(hatch,navy,0,0,.11,.1);for(const y of [-.3,.3])box(hatch,gold,-.44,y,.09,.12,.16,.04)
+box(hatch,gold,0,0,0,1.04,1.04,.08)
+{const leaf=hang(hatch,'to17',-1,.07,.92,.92,{y:-.46,depth:0});box(leaf,teal,0,0,.08,.92,.92,.06);disk(leaf,gold,0,0,.12,.27)
+for(let i=0;i<8;i++){const t=group(leaf,.29*sin(i*pi/4),.29*cos(i*pi/4),.12);t.rotation.z=-i*pi/4;box(t,gold,0,0,0,.1,.11,.04)}
+disk(leaf,navy,0,0,.15,.1);for(const y of [-.3,.3])box(leaf,gold,-.44,y,.12,.12,.16,.04)}
 targets.dial=[dial,0,2.2,0,.02,.06,3.4]
 targets.timetable=[card,0,0,0,.02,.04,1.2]
 activeMachine.dial=[dial,0,2.15,.1,.02,.05,3.1]
@@ -2033,18 +2324,14 @@ function paintTower(ease,now){
  chain.position.y=ease(chain.position.y,2.3-(pressView==='dial'&&pressed===2&&age<420?.18:0))
  if(D.dial&&!reduce){pendulum.rotation.z=.22*sin(now*.0032);dirty=true}
 }
-function clockEnd(){
- panel('The evening local','The pendulum catches. Gears that have not moved in seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>From the garden comes a whistle. The evening local is crossing the bridge, on time.<br><br>A carriage door opens and someone steps down. You have not heard his voice since you were small.<br><br><i>“Pip? You kept my clock running.”</i>',[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard],['Read it again',clockEnd]])
-}
-function prologueEnd(){
- panel('The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip. Returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa.</i><br><br>Below you, every clock in town stops at once. The tower falls silent.',[['Look around',closeBoard],['Read it again',prologueEnd]])
-}
+function clockEnd(){tell([['The evening local','The pendulum catches. Gears that have not moved in seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>From the garden comes a whistle. The evening local is crossing the bridge, on time.<br><br>A carriage door opens and someone steps down. You have not heard his voice since you were small.<br><br><i>“Pip? You kept my clock running.”</i>']],null,[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard],['Read it again',clockEnd]])}
+function prologueEnd(){tell([['The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip. Returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa.</i><br><br>Below you, every clock in town stops at once. The tower falls silent.']],null,[['Look around',closeBoard],['Read it again',prologueEnd]])}
 
 // ── Chapters II and III ────────────────────────────────────────────
 // Where the train stands behind the garden, or null when it is somewhere else.
 let trainHere=D.name||D.dial&&!D.ticket?5.4:null,lightWave=null
 const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
-const tools={rooms,ways,posts,T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriageCar,cliff,c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
+const tools={rooms,ways,posts,people,doors:[],T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriageCar,cliff,c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
 Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
 // A chapter's scenery is built the first time someone walks into it.
 const built=[],here=()=>built[info()?.module]
@@ -2057,6 +2344,7 @@ function raise(n){
   points.push(mark(o,id,x,y,z))
  }
  for(const gate of m.gates)doorway(gate)
+ scene.updateMatrixWorld();for(const d of tools.doors.splice(0))fitDoor(d)
 }
 function doorway(gate){pin(gate.parent,gate.point,0,null);labels.at(-1).gate=gate}
 doorway({parent:garden,point:[2.55,3.3,1.25],from:0,to:9});doorway({parent:garden,point:[2.55,2.5,1.25],from:0,to:13});doorway({parent:hatch,point:[0,.56,.1],from:8,to:17})
@@ -2072,10 +2360,10 @@ function operateJourney(id,i,a){
  if(result)return solved(id)
  const note=machine.progress?.(id,a);if(note)say(note,2200)
 }
-// Pages of story, one panel each: [title, words, button, room to walk to].
-function tell([[title,body,button,room],...rest],done){
+// Pages of story over the place they happen in: [title, words, button, room to walk to]. `ways` are the buttons on the last page.
+function tell([[title,body,button,room],...rest],done,ways){
  if(dlg.open)dlg.close()
- panel(title,typeof body==='function'?body({D,state,pages:pages(),total:stories.length}):body,[[button||'Continue',()=>rest.length?tell(rest,done):done?.(room)]])
+ panel(title,typeof body==='function'?body({D,state,pages:pages(),total:stories.length}):body,!rest.length&&ways||[[button||'Continue',()=>rest.length?tell(rest,done,ways):done?.(room)]],[],'tale')
 }
 const theEnd=()=>tell(J.scenes[J.ids.at(-1)])
 function townMap(){
@@ -2101,16 +2389,18 @@ function toTheBridge(){
  play(2600,()=>{},()=>{go(12);bridgeStart()})
 }
 function bridgeStart(){
- panel(titled('Chapter III','Tomorrow'),'The rails stop at the water. It is raining, the bridge is down, and the engine faces the wrong way with nothing written on her side.<br><br>The driver climbs down. He is exactly as tall as you remember, which is wrong, because you have grown.<br><br><i>“Pip,” he says. “I’ve been trying to get you home on this train for seven years. I never once thought to ask you to help.”</i>',[['Step down']])
+ tell([[titled('Chapter III','Tomorrow'),'The rails stop at the water. It is raining, the bridge is down, and the engine faces the wrong way with nothing written on her side.<br><br>The driver climbs down. He is exactly as tall as you remember, which is wrong, because you have grown.<br><br><i>“Pip,” he says. “I’ve been trying to get you home on this train for seven years. I never once thought to ask you to help.”</i>','Step down']])
 }
 function crossing(){
  go(12);whistle()
  play(5200,t=>{here().setCross(t*t*1.15);const sky=document.body.classList;sky.toggle('morning',t>.45);sky.toggle('storm',t<=.45)},()=>{here().setCross(0);go(0);trainHere=rollIn(0);play(4200,t=>{trainHere=rollIn(t)},endName)})
 }
 function endName(){
- panel('Wren','He reads the plate twice, the way you read a postcard.<br><br><i>“Wren,” he says. “That’s me, isn’t it? It’s on the front of the house.”</i><br><br>The clock forgets every name it hears spoken. In seven years, nobody had thought to write his down.',[['Sit with him',()=>
-  panel('The day he kept','<i>“I turned the tower back one day so your train would never reach the water. It worked. But a day has to come from somewhere, and I took the next one.<br><br>It was the day you were meant to say goodbye to me. I thought I was sparing you that. I was only keeping you there.”</i><br><br>The rain has stopped. The train is slowing down.',[['Say goodbye',()=>
-   panel('Tomorrow','You say it. It takes a long time, and then it is said.<br><br>In the morning there is no postcard. Mica does not come up the path. You worry for a moment, and then you work it out and start to laugh.<br><br>The post only comes on Thursdays. It is Friday.'+(pages(stories.slice(0,partOne))===partOne?'<br><br>You put the eight pages in order on the kitchen table. On the back of the last one, in your own handwriting: <i>Dear Pip, you can stop writing now.</i>':'')+'<br><br><small>End of part one. You found '+pages(stories.slice(0,partOne))+' of '+partOne+' story pages'+(state.delivered?' and the secret delivery':'')+'.'+(state.hints?'':' You never asked for a hint.')+'</small>',[['Go and find Mica',()=>{closeBoard();travel(13)}],['Stay a while',closeBoard],['Read it again',endName]])]])]])
+ tell([
+  ['Wren','He reads the plate twice, the way you read a postcard.<br><br><i>“Wren,” he says. “That’s me, isn’t it? It’s on the front of the house.”</i><br><br>The clock forgets every name it hears spoken. In seven years, nobody had thought to write his down.','Sit with him'],
+  ['The day he kept','<i>“I turned the tower back one day so your train would never reach the water. It worked. But a day has to come from somewhere, and I took the next one.<br><br>It was the day you were meant to say goodbye to me. I thought I was sparing you that. I was only keeping you there.”</i><br><br>The rain has stopped. The train is slowing down.','Say goodbye'],
+  ['Tomorrow','You say it. It takes a long time, and then it is said.<br><br>In the morning there is no postcard. Mica does not come up the path. You worry for a moment, and then you work it out and start to laugh.<br><br>The post only comes on Thursdays. It is Friday.'+(pages(stories.slice(0,partOne))===partOne?'<br><br>You put the eight pages in order on the kitchen table. On the back of the last one, in your own handwriting: <i>Dear Pip, you can stop writing now.</i>':'')+'<br><br><small>End of part one. You found '+pages(stories.slice(0,partOne))+' of '+partOne+' story pages'+(state.delivered?' and the secret delivery':'')+'.'+(state.hints?'':' You never asked for a hint.')+'</small>']
+ ],null,[['Go and find Mica',()=>{closeBoard();travel(13)}],['Stay a while',closeBoard],['Read it again',endName]])
 }
 
 // Test hook. Playwright sets window.__BW_TEST__ before load to drive the game
@@ -2132,6 +2422,9 @@ if(window.__BW_TEST__)window.bellweather={
  // The scene's outline on screen: [left, top, right, bottom].
  frame:()=>{const p=new V,box=new T.Box3,f=[1e9,1e9,-1e9,-1e9];for(const m of pickable){if(within(m,viaduct))continue;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();box.copy(m.geometry.boundingBox);for(let i=0;i<8;i++){p.set(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z).applyMatrix4(m.matrixWorld).project(cam);const x=(1+p.x)*w/2,y=(1-p.y)*h/2;f[0]=Math.min(f[0],x);f[1]=Math.min(f[1],y);f[2]=Math.max(f[2],x);f[3]=Math.max(f[3],y)}}return f.map(Math.round)},
  pokes:(x,y)=>{const o=loose(x,y);return o&&o.userData.poke.sound+o.id},shaking:()=>shaken.length,
+ // What the repairs have changed for good, as it can be seen in the room right now.
+ mended:()=>{const out={};scene.traverse(o=>{const k=o.userData.mend;if(k&&shows(o))out[k]=(out[k]||0)+1});return out},
+ unseen:()=>document.body.classList.contains('unseen'),
  knows:name=>Object.values(targetNames).includes(name.replace(/, (locked|done)$/,''))||rooms.includes(name.replace(/, locked$/,'')),
  // Where each room leads once the given puzzles are solved: by what stands in it, and by its labels.
  roads:done=>{
@@ -2139,25 +2432,27 @@ if(window.__BW_TEST__)window.bellweather={
   Object.assign(D,done);state.seen=Object.fromEntries(rooms.map((_,i)=>[i,true]))
   const shell=[left,right,south,east,...hung.flat()],there=o=>!o||shell.includes(o)||o.visible&&there(o.parent)
   return rooms.map((_,i)=>{
-   if(locked(i))return null
+   if(barred(i))return null
    go(i);gate.visible=i===1
    const stands=new Set,says=new Set(labels.filter(l=>l.gate?.from===i&&offered(l.gate)).map(l=>l.gate.to))
    for(const root of [zones[i],left,right,south,east,...hung[i]||[]])root.traverse(o=>{
     if(!o.name||!there(o))return
     const to=leads(o.name)
-    if(to!==undefined&&!locked(to))stands.add(to)
+    if(to!==undefined&&!barred(to))stands.add(to)
    })
-   return {stands:[...stands],says:[...says].filter(n=>!locked(n))}
+   return {stands:[...stands],says:[...says].filter(n=>!barred(n)),lit:[...bright]}
   })
  },
- // Everything a tap could land on right now, with a point that reaches it.
- reach:()=>{
-  const found=new Map,p=new V
+ // Everything a tap could land on right now, with a point that reaches it, clear of its neighbours if there is one.
+ reach:touch=>{
+  const found=new Map,clean=new Set,p=new V
   for(const m of pickable){
    if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
    m.geometry.boundingBox.getCenter(p).applyMatrix4(m.matrixWorld).project(cam)
    const x=(1+p.x)*w/2,y=(1-p.y)*h/2;if(x<1||y<1||x>w-1||y>h-1||document.elementFromPoint(x,y)!==canvas)continue
-   const key=identify(x,y);if(key&&!found.has(key))found.set(key,{key,x,y,is:real(key),acts:acts(key),leads:leads(key),own:!!(view||focus)&&own(key)})
+   const key=identify(x,y);if(!key||clean.has(key))continue
+   const good=pointed(x,y,touch)===key;if(good)clean.add(key)
+   if(good||!found.has(key))found.set(key,{key,x,y,is:real(key),acts:acts(key),says:speaks(key),leads:leads(key),own:!!(view||focus)&&own(key)})
   }
   return [...found.values()]
  }

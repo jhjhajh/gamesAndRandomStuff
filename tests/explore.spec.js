@@ -44,7 +44,7 @@ test('nothing is marked until the player asks',async({page,baseURL},info)=>{
   await g.press('Menu');await g.press(/Show what you can tap/)
   expect(await showing(page)).toBe(0)
   // A hint marks one thing and leaves the rest alone.
-  await g.press('Hint');await g.press('Mark it in the room')
+  await g.press('Hint');await g.press('Where is that?')
   expect(await showing(page)).toBe(1)
 })
 
@@ -62,11 +62,13 @@ for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['t
       const tried=new Set
       // From each close-up pick something else in sight that has not been tried.
       for(let n=0;n<14;n++){
-        const from=await g.where(),all=await page.evaluate(()=>window.bellweather.reach()),next=all.find(p=>p.acts&&!p.own&&p.leads===undefined&&!tried.has(p.key))
+        const from=await g.where(),all=await page.evaluate(t=>window.bellweather.reach(t),!!g.mobile),next=all.find(p=>p.acts&&!p.own&&p.leads===undefined&&!tried.has(p.key))
         if(!next)break
         tried.add(next.key);await g.at(next.x,next.y);await g.idle()
         const now=await g.where()
-        expect(now.focus,'room '+room+': '+next.key+' from '+(from.focus||'the room')).toBe(next.is)
+        // Someone with a word to say is heard from where you are. Anything else brings you close.
+        if(next.says)await expect(page.locator('#message.speech'),next.key+' answers').toBeVisible()
+        expect(now.focus,'room '+room+': '+next.key+' from '+(from.focus||'the room')).toBe(next.says?from.focus:next.is)
         looks++
       }
       if((await g.where()).focus)await g.press('Back')
@@ -92,6 +94,9 @@ test('every place a puzzle needs can be walked to at every stage',async({page,ba
     for(const room of everywhere){
       const there=reach(room)
       for(const need of new Set([facts.places[goal],...facts.clues[goal]||[]]))expect(there.has(need),goal+': room '+need+' from room '+room).toBe(true)
+      // Someone who only ever walks through the bright doors gets there too.
+      const lit=new Set([room]);for(const r of lit)for(const to of roads[r].lit)lit.add(to)
+      expect(lit.has(facts.places[goal]),goal+': bright doors from room '+room).toBe(true)
     }
   }
 })

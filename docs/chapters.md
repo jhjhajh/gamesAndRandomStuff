@@ -11,11 +11,13 @@ A chapter is one file in `games/bellweather/` plus a rules file. `chapters.js` l
 
 ## Exports of `<chapter>.js`
 
-Tables keyed by id: `clues` `[title, html]`, `stories` `[title, html]`, `games` `[title, instruction, null, null, null, text kept in the clue book once solved]`, `tips` `[where to look, how to think, the answer]`, `links` (clue ids shown beside a puzzle), `related` (puzzle to its main clue), `objectives`, `quests` (short line for the tracker), `lookFor`, `locations` (puzzle to room number), `foundAt` (clue to room number), `useful` (clue to the name of its puzzle), `solves` (clue to puzzle id), `prizes` `[what happened, where next]`, `names` (label for every object), `motifs` (48×48 SVG path for every object), `scenes`, `fresh` (puzzle id to a function returning the starting array).
+Tables keyed by id: `clues` `[title, html]`, `stories` `[title, html]`, `games` `[title, instruction, null, null, null, text kept in the clue book once solved]`, `tips` `[how to read the evidence, how to think, the answer]` (where to find the evidence is a hint of its own, made from `related` and `lookFor`), `whys` (one line, shown once a puzzle is solved: how the clues lead to the answer), `links` (clue ids shown beside a puzzle), `related` (puzzle to its main clue), `objectives`, `quests` (short line for the tracker), `lookFor`, `locations` (puzzle to room number), `foundAt` (clue to room number), `useful` (clue to the name of its puzzle), `solves` (clue to puzzle id), `prizes` `[what happened, where next]`, `names` (label for every object), `motifs` (48×48 SVG path for every object), `scenes`, `fresh` (puzzle id to a function returning the starting array).
 
 The words of a clue can be a function of the solved map, `mica:['Mica',D=>D.stamps?'…':'…']`, and are asked for once per tap. An id in neither `useful` nor `stories` is only talk: its words appear as a speech bubble over the object and the camera stays put. To have a line spoken and kept as a clue too, list its id in `said`.
 
 Words follow the rules in `docs/story.md`. Join things with a full stop or a new row, never with a dot or a dash. A heading can carry its chapter or place on a line above: `titled('Chapter IV','Friday’s Post')` from `props.js`.
+
+Story panels stand beside the scene on a wide screen and under it on a tall one, and the scene stays in view. Keep each page short enough to read there: about sixty words.
 
 Panels have a few ready-made blocks: `<div class="marks10"><b>3</b><b>1</b></div>` for a row of answers, `<div class="ticket9"><span><b>P</b> Pier</span>…</div>` for a three-column key, `<div class="table"><div class="row"><span>Left</span><small>Right</small></div>…</div>` for a list with notes. Anything drawn can be an inline SVG.
 
@@ -26,6 +28,7 @@ Lists: `ids` (puzzles in order), `rooms`, `chapters` `[{name,title,list}]`, `sai
 - `angle` starting turn in radians. `shown` and `needs` are puzzle ids: when a doorway label appears, and when it opens. `locked` is said when it does not.
 - `sky` one of `morning low evening spare night`, or a function of the solved map. `bed` `[filter, Hz, Q, level]` for the background sound.
 - `arrive` panels for the first visit, in the same form as a scene.
+- `cosy` true for an open room that is warm inside, such as the carriage. The light behind its door is lamplight instead of sky.
 
 **scenes** `{puzzleId: [[title, html or function, button, room], ...]}` shown when solved and again on review. A function gets `{D, state, pages, total}`. A room number on the last panel walks there.
 
@@ -75,11 +78,22 @@ Things are moved, turned and traced where they are. A puzzle must play with taps
 - `steps` and `roll` can be functions of the part when parts differ. A puzzle with no entry still works: a drag that starts on a part is a tap on it.
 - The piece itself must be a group that `paint` places. The game lifts it while it is held and lets it glide to wherever `paint` wants it afterwards.
 
+## Giving something back
+
+A tap that changes nothing in the room feels like a form. Whatever the player does, the scene answers.
+
+- **A repair leaves a mark for good.** Draw it in `paint` from `D[id]`, so it is there on every later visit: a lamp that turns green, water that runs, a shutter that is up. Give the group `userData.mend='name'` and a test can see it with `window.bellweather.mended()`.
+- **People react.** Anyone made with `person()` or `friend()` from `props.js` hops when something is solved and shakes their head at a wrong answer. For any other living thing, give its group `userData.own=true` and push it onto `k.people`. Move it only in `paint`; the game adds the hop on top.
+- **A move says what it did.** `progress(id, a)` returns a few words after each move when the picture alone is not enough: which stops a ray passes, how the scale leans. Say what happened, not whether it was right.
+- **Mica comes along** in the first thirteen rooms and has a line for each puzzle (`remarks` in `game.js`). Later chapters place their own Mica.
+
 ## Finding things and getting about
 
 Nothing is marked on screen until the player asks for it, so the scene has to do the telling.
 
 - **Every way out needs something to tap.** Name a group `'to'+room` and a tap on it walks there: a door, a boat, a hatch, an arm on a signpost. Outdoors, `fingerpost(parent, x, y, z, [room, turn, side], …)` from `props.js` puts up a post with an arm for each room. An arm stays down until its room's `shown` puzzle is solved.
+- **Doors are real.** Push `{leaf, to, turn}` to `k.doors` for a door you have built: `leaf` is a group with its origin on the hinge, and `turn` is how far it swings, in radians, with the sign for the direction. The game puts the light of the next room behind it, holds it ajar, opens it wider under the pointer, swings it as you walk through and keeps it shut while the way is locked. Also: `when(D)` if the way opens later, `bare:true` for a gate with nothing behind it, `arch:true` for a round top, `depth` for how far the light falls on the floor.
+- **A bright door leads somewhere unfinished.** The game works that out from `locations`, `foundAt` and `solves`. A dim one leads only to rooms that are done. Following bright doors always reaches the next puzzle, and `tests/explore.spec.js` proves it.
 - A way that opens or moves with the story: set `userData.own=true` on its group and push `{arm:group, to, when:D=>…}` to `k.ways`. The carriage gates in `journey.js` do this.
 - No walk may be one way. From any room the player can reach, they can reach the next puzzle and its clues. `tests/explore.spec.js` proves it at every stage.
 - Solid things stop a tap. Nothing can be tapped through furniture, so keep clues in the open from at least one side.
