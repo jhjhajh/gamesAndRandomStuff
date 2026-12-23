@@ -14,7 +14,7 @@ export const rooms=[
   arrive:[
    [titled('Chapter VI','The Spare Day'),'On Saturday night the tower strikes twelve, thinks about it, and strikes again. In the morning it is not Sunday.<br><br>Edda says she expected that. Nils has lost his key and found it again. Rosa comes up the stairs last, with her letter open in her hand.','Ask what it says'],
    ['The woman who is usually right','<i>“There is one day left in the tower. I never used it. I was afraid of what I would use it for. It takes four keys, and I have given them to the four people I would trust with it. One of you will say no. Listen to that one.”</i>','Read on',{look:'rosa'}],
-   ['About Ines','<i>“I never asked you about Ines. I knew what you would say, and then I would have had to do it. W.”</i><br><br><i>“I was going to say no,”</i> says Rosa. <i>“Now I’ll have to think about it. Typical.”</i>','Look for the day',{look:'rosa'}]
+   ['About Ines','<i>“I never asked you about Ines. I knew what you would say, and then I would have had to do it. W.”</i><br><br>“I was going to say no,” says Rosa. “Now I’ll have to think about it. Typical.”','Look for the day',{look:'rosa'}]
   ]},
  {name:'The square',part:'Chapter VI',open:true,angle:.6,shown:'keys',needs:'keys',locked:'The stairs go down to the square. You have only just come up.',sky:D=>D.lanterns?'night':'spare',bed:['lowpass',520,.4,.03]}
 ]
@@ -127,10 +127,10 @@ for(const [id,[name,art,...stages]] of Object.entries({
 // The calendar has something to say the first time it is touched, and it says it best in the dark.
 export const waits={calendar:[['lanterns'],'It still says Thursday. There is a handle.<br><br>“Lamps first,” says Nils. “We’d be eating in the dark.”']}
 export const scenes={
- keys:[['The spare day','Inside is one leaf from a tear-off calendar. Nothing is printed on it.<br><br>Nobody says anything. He would be in the kitchen. The kettle would be on.<br><br><i>“Well,”</i> says Wilf, after a while. <i>“I’ve made far too much bread.”</i>','Go down to the square',{to:SQUARE,stay:'Stay a minute',look:'leaf'}]],
+ keys:[['The spare day','Inside is one leaf from a tear-off calendar. Nothing is printed on it.<br><br>Nobody says anything. He would be in the kitchen. The kettle would be on.<br><br>“Well,” says Wilf, after a while. “I’ve made far too much bread.”','Go down to the square',{to:SQUARE,stay:'Stay a minute',look:'leaf'}]],
  calendar:[
   ['Supper','All three windows are blank. Wilf hangs his coat on the handle and goes back for the rest of the bread.<br><br>He says Grandpa owed him for about nine hundred loaves. Edda says three hundred and sixty-five. Nils shows Otto a knot.','Sit down',{look:'supper'}],
-  ['The empty chair','Otto asks who the empty chair is for.<br><br><i>“Wren,”</i> says Rosa. <i>“I’m still cross with him.”</i> She puts a plate down in front of it.','Look at the clock',{look:'chair'}],
+  ['The empty chair','Otto asks who the empty chair is for.<br><br>“Wren,” says Rosa. “I’m still cross with him.” She puts a plate down in front of it.','Look at the clock',{look:'chair'}],
   ['Five past seven','At five past seven nothing happens. Everyone stops talking to listen to it.<br><br>Then somebody asks for the butter.','Pass the butter',{look:'minute'}],
   ['The post','The next day is Sunday, and the one after that is Monday, and nobody remarks on it.<br><br>On Thursday there is a card on the mat. It is not in Grandpa’s writing, and it is not in yours.','Turn it over',{look:'post'}],
   ['<div style="position:relative;padding:18px 20px;transform:rotate(-1.5deg);background:#fffdf4;border:7px solid;border-image:repeating-linear-gradient(135deg,#b94024 0 9px,#f8ecd0 0 18px,#315677 0 27px,#f8ecd0 0 36px) 7;box-shadow:0 4px 14px #0003;font-style:italic"><svg viewBox="0 0 24 24" style="position:absolute;right:14px;top:14px;width:46px;height:54px;padding:6px;background:#168883;outline:3px dotted #fffdf4;fill:#fffdf4;stroke:none"><path d="'+signShapes.acorn[0]+'"/></svg>Lunch is at one.<br>Bring the bird.<br><br>Rosa</div>',

@@ -2478,7 +2478,7 @@ function paintTower(ease,now){
  if(D.dial){pendulum.rotation.z=.22*sin(now*.0032);stir(now)}
  else pendulum.rotation.z=pressView==='dial'?swung(pressTime,pressed===2?.34:.1,.0042,900):0
 }
-function clockEnd(){tell([['The evening local','The pendulum catches. Gears that have not moved in seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>A whistle, from behind the house. The evening local has come in on time with every lamp lit.<br><br>Someone leans out of the cab and calls. You have not heard that voice since you were small.<br><br><i>“Pip? You kept my clock running.”</i>',null,{look:'cab'}]],null,[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard]])}
+function clockEnd(){tell([['The evening local','The pendulum catches. Gears that have not moved in seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>A whistle, from behind the house. The evening local has come in on time with every lamp lit.<br><br>Someone leans out of the cab and calls. You have not heard that voice since you were small.<br><br>“Pip? You kept my clock running.”',null,{look:'cab'}]],null,[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard]])}
 function registerEnd(){tell([['The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip. Returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa.</i><br><br>Below you, every clock in town stops at once. The tower falls silent.',null,{look:'lectern'}]],null,[['Look around',closeBoard]])}
 
 // ── Chapters II and III ────────────────────────────────────────────
@@ -2562,7 +2562,7 @@ function toTheBridge(){
  play(2700,t=>clear(t>.42),()=>{go(10);whistle();play(2600,()=>{},()=>{go(12);bridgeStart()})},true)
 }
 function bridgeStart(){
- tell([[titled('Chapter III','Tomorrow'),'The rails stop at the water. It is raining, the bridge is down, and the engine faces the wrong way with nothing written on her side.<br><br>The driver climbs down. He is exactly as tall as you remember, which is wrong, because you have grown.<br><br><i>“Pip,” he says. “I’ve been trying to get you home on this train for seven years. I never once thought to ask you to help.”</i>','Step down',{look:'driver'}]])
+ tell([[titled('Chapter III','Tomorrow'),'The rails stop at the water. It is raining, the bridge is down, and the engine faces the wrong way with nothing written on her side.<br><br>The driver climbs down. He is exactly as tall as you remember, which is wrong, because you have grown.<br><br>“Pip,” he says. “I’ve been trying to get you home on this train for seven years. I never once thought to ask you to help.”','Step down',{look:'driver'}]])
 }
 function crossing(){
  go(12);whistle()
@@ -2570,8 +2570,8 @@ function crossing(){
 }
 function endName(){
  tell([
-  ['Wren','He reads the plate twice, the way you read a postcard.<br><br><i>“Wren,” he says. “That’s me, isn’t it? It’s on the front of the house.”</i><br><br>The clock forgets every name it hears spoken. In seven years, nobody had thought to write his down.','Sit with him',{look:'address'}],
-  ['The day he kept','<i>“I turned the tower back one day so your train would never reach the water. It worked. But a day has to come from somewhere, and I took the next one.<br><br>It was the day you were meant to say goodbye to me. I thought I was sparing you that. I was only keeping you there.”</i><br><br>The rain has stopped. The train is slowing down.','Say goodbye',{look:'cab'}],
+  ['Wren','He reads the plate twice, the way you read a postcard.<br><br>“Wren,” he says. “That’s me, isn’t it? It’s on the front of the house.”<br><br>The clock forgets every name it hears spoken. In seven years, nobody had thought to write his down.','Sit with him',{look:'address'}],
+  ['The day he kept','“I turned the tower back one day so your train would never reach the water. It worked. But a day has to come from somewhere, and I took the next one.<br><br>It was the day you were meant to say goodbye to me. I thought I was sparing you that. I was only keeping you there.”<br><br>The rain has stopped. The train is slowing down.','Say goodbye',{look:'cab'}],
   ['Tomorrow','You say it. It takes a long time, and then it is said.<br><br>In the morning there is no postcard. Mica does not come up the path. You worry for a moment, and then you work it out and start to laugh.<br><br>The post only comes on Thursdays. It is Friday.'+(lastPage()&&'<br><br>'+lastPage())+'<br><br><small>End of part one. You found '+pages(stories.slice(0,partOne))+' of '+partOne+' story pages'+(state.delivered?' and the secret delivery':'')+'.'+(state.hints?'':' You never asked for a hint.')+'</small>',null,{look:'mail'}]
  ],null,[['Go and find Mica',()=>{closeBoard();travel(13)}],['Stay a while',closeBoard]])
 }

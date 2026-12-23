@@ -9,7 +9,7 @@ export const POST=13,MILL=14,HARBOUR=15
 export const ids=['sorting','stamps','gears','oven']
 export const rooms=[
  {name:'Post office',part:'Chapter IV',angle:.75,props:['floor'],wall:0xdb8d7c,exits:[0],shown:'name',needs:'name',sky:'morning',bed:['lowpass',320,.5,.02],arrive:[
-  [titled('Chapter IV','Friday’s Post'),'Mica is not late. Mica has never had a Friday before and does not know what one is for.<br><br>You find them at the post office, behind a door that only opens halfway. Seven years of letters are leaning on the other side.<br><br><i>“Everyone was crossed out except you,” says Mica. “I can’t deliver to nobody. So I kept them dry.”</i>','Squeeze inside']]},
+  [titled('Chapter IV','Friday’s Post'),'Mica is not late. Mica has never had a Friday before and does not know what one is for.<br><br>You find them at the post office, behind a door that only opens halfway. Seven years of letters are leaning on the other side.<br><br>“Everyone was crossed out except you,” says Mica. “I can’t deliver to nobody. So I kept them dry.”','Squeeze inside']]},
  {name:'The mill',part:'Chapter IV',open:true,angle:.5,shown:'stamps',needs:'stamps',locked:'The letters have no stamps on them yet.',sky:'morning',bed:['lowpass',620,.4,.034],arrive:[
   [titled('The mill','Wilf overslept'),'Wilf slept in his own bed for the first time in seven years and overslept. The dough did not. He left it to prove on a Thursday. It has gone up the stairs, out of the landing window and down over the oven.<br><br>The oven door is behind it. Only the mill is strong enough to move it, and the mill has been taken to bits for cleaning.','Look at the bits','gears']]}
 ]
@@ -80,14 +80,14 @@ export const motifs={
 }
 // The four letters after the story file, and what people say when they get them.
 export const scenes={
- sorting:[['Thursdays only','Mica looks at the four letters, each in its own hole.<br><br><i>“I do Thursdays,” they say. “This is a Friday. You do it. They’ll need stamps.”</i>','Open the stamp drawer',{to:'stamps',look:'mica'}]],
+ sorting:[['Thursdays only','Mica looks at the four letters, each in its own hole.<br><br>“I do Thursdays,” they say. “This is a Friday. You do it. They’ll need stamps.”','Open the stamp drawer',{to:'stamps',look:'mica'}]],
  stamps:[['Next stop, the Mill','Mica holds the door with one foot. You are the post now. The first letter is for the Mill.','To the mill',{to:MILL,look:'sideDoor'}]],
- gears:[['Out of tins','The stone turns and the dough winds round it like wool. Wilf cuts it into loaves until he runs out of tins, and puts every one of them in the oven.<br><br><i>“That was a mistake,” he says.</i>','Look in the oven',{to:'oven',look:'baking'}]],
+ gears:[['Out of tins','The stone turns and the dough winds round it like wool. Wilf cuts it into loaves until he runs out of tins, and puts every one of them in the oven.<br><br>“That was a mistake,” he says.','Look in the oven',{to:'oven',look:'baking'}]],
  oven:[
   ['The man who snores','Wilf wipes his hands and reads it standing up.<br><br><i>“You never once asked me a question before breakfast, so I will answer one. Yes, I am ill. I have known since Monday. I asked you all onto Thursday’s train so you would be here by Friday and could say whatever it is people say.”</i>','Continue',{look:'letter'}],
   ['The man who snores','<i>“There is a key in this envelope. Keep it where you would keep a key. W.”</i><br><br>He puts it in the flour bin. He thinks again and puts it on a hook.','Continue',{look:'hook'}],
-  ['Rosa','Rosa is at the gate with her coat still on. She looks at the envelope and does not take it.<br><br><i>“My Ines was coming on the Friday boat,” she says. “She was twenty. It has been seven years out there. You know that, Pip, you grew up in it. Does he mention it?”</i>','Continue',{look:'gate'}],
-  [titled('End of Chapter IV','Rosa'),'You say you haven’t read it.<br><br><i>“No. Well. I’m usually right, and I would have liked to be asked.”</i><br><br>She goes home. You put her letter back in the bag. The next one is for the one with the boat.','To the harbour',{to:HARBOUR,stay:'Stay a while',look:'gate'}]
+  ['Rosa','Rosa is at the gate with her coat still on. She looks at the envelope and does not take it.<br><br>“My Ines was coming on the Friday boat,” she says. “She was twenty. It has been seven years out there. You know that, Pip, you grew up in it. Does he mention it?”','Continue',{look:'gate'}],
+  [titled('End of Chapter IV','Rosa'),'You say you haven’t read it.<br><br>“No. Well. I’m usually right, and I would have liked to be asked.”<br><br>She goes home. You put her letter back in the bag. The next one is for the one with the boat.','To the harbour',{to:HARBOUR,stay:'Stay a while',look:'gate'}]
  ]
 }
 

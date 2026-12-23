@@ -60,7 +60,7 @@ Signs, on keyholes and anywhere else a friend needs a mark: Wilf a loaf, Rosa an
 - Short, plain sentences. The joke and the sad thing sit next to each other and neither is explained.
 - Concrete objects carry the feeling: a key, a plate, a mitten, a knot.
 - No em dashes. No "not just X but Y". No lists of three for rhythm. No whispering, no echoes, no hearts, no magic explained at length.
-- Letters are in italics inside curly quotes and signed W.
+- Letters are in italics inside curly quotes and signed W. Speech is plain, inside curly quotes.
 - Nobody says what the theme is.
 - British spelling. Clock times as five past seven or 19:05.
 
