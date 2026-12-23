@@ -101,6 +101,18 @@ test('every place a puzzle needs can be walked to at every stage',async({page,ba
   }
 })
 
+test('a label never takes a tap meant for what is beside it',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='phone','a mouse has no near misses')
+  const g=driver(page,info)
+  await seed(page,{room:1,done:{mail:true,enter:true}})
+  await page.goto(baseURL);await g.idle()
+  await g.open('Family album');await g.press('Hint');await g.press('Back')
+  await expect(page.locator('.destination').filter({hasText:'Living room'})).toBeVisible()
+  await g.press('Wall clock')
+  await expect(page.locator('h1')).toHaveText('Entrance hall')
+  await expect(g.note).toContainText('The hall clock')
+})
+
 test('zooming out leaves a close-up and a puzzle',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='laptop','the wheel belongs to a mouse')
   const g=driver(page,info)

@@ -110,6 +110,23 @@ test('a solved puzzle says how it worked',async({page,baseURL},info)=>{
   const g=await begin(page,baseURL,info,{room:1,done:after('photos')})
   await g.press('Family album')
   await expect(g.note.locator('.why')).toContainText('Wing hangs second')
+  // Its name and its words are there once each.
+  const lines=(await g.note.innerText()).split('\n').map(l=>l.trim()).filter(Boolean)
+  expect(new Set(lines).size).toBe(lines.length)
+})
+
+test('the tower bells ring the name again when they are touched',async({page,baseURL},info)=>{
+  await page.addInitScript(()=>{
+    const {start}=OscillatorNode.prototype;window.notes=0
+    OscillatorNode.prototype.start=function(...args){window.notes++;return start.apply(this,args)}
+  })
+  const g=await begin(page,baseURL,info,{room:8,done:after('register')})
+  await g.button('Enable sound').click()
+  const was=await page.evaluate(()=>window.notes)
+  await g.press('Tower bells')
+  // Four bells, three notes each.
+  await expect.poll(async()=>await page.evaluate(()=>window.notes)-was).toBeGreaterThanOrEqual(12)
+  await expect(g.note.locator('.why')).toBeVisible()
 })
 
 test('the turn button marks a room with a side not seen yet',async({page,baseURL},info)=>{

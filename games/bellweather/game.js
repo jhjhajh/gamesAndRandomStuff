@@ -771,7 +771,7 @@ if(!state.v8){
  for(const id of Object.keys(state.pieces))if(!D[id])delete state.pieces[id]
  state.v8=true
 }
-state.valves??=D.pipes?[2,3]:[0,0]
+state.valves??=D.pipes?pressure.slice():[0,0]
 state.flipped??=!!D.film
 state.dusk??=false
 // Carry completed milestones forward. Rebuild their physical evidence for the new route.
@@ -1048,7 +1048,7 @@ tracker.onclick=()=>{
   +(done.length<list.length?row('Still to do',list.length-done.length):'')
   +row('Story pages',pages()+' of '+pageSet().length)
   +chapters.slice(0,chapters.indexOf(chapter())).map(c=>row(c.name+', '+c.title,'Finished')).join('')+'</div>',
-  [['Return'],...(finished()?[['Read the ending again',theEnd]]:now?[]:[['Show me where to look',nudge]]),...(D.final?[['Hear Grandpa’s recording again',finish]]:[])])
+  [['Close'],...(finished()?[['Read the ending again',theEnd]]:now?[]:[['Show me where to look',nudge]]),...(D.final?[['Hear Grandpa’s recording again',finish]]:[])])
 }
 function updateMode(){
  cameraMoving()
@@ -1069,6 +1069,7 @@ const ready=id=>games[id]&&!D[id]&&(id!=='drawers'||D.light)&&(id!=='dial'||D.re
 // One tap does the whole thing: move in, then open the puzzle or read the clue.
 function approach(id){
  if(id==='music'&&D.music)lullaby()
+ if(id==='register'&&D.register)peal()
  here()?.touch?.(id)
  if(id!=='pal'&&targets[id])glance={at:targets[id][0].getWorldPosition(new V),until:performance.now()+2400}
  if(speaks(id))return speak(id)
@@ -1088,7 +1089,7 @@ function focusOn(id){
 // What the paper says about something that is not a puzzle ready to be worked.
 function read(id){
  if(!games[id])return id in clues&&write(id,...clues[id])
- if(D[id])return sheet(games[id][0],(id==='light'||id==='film'?'':games[id][5]+'<br>')+evidence(id)+(whys[id]?'<p class="why">'+whys[id]+'</p>':''),id==='final'?[['Hear the recording again',finish]]:J.scenes[id]||id==='name'?[['Read it again',()=>id==='name'?endName():tell(J.scenes[id])]]:[])
+ if(D[id])return sheet(games[id][0],'<p>'+outcome(id)+'</p>'+proof(id)+(whys[id]?'<p class="why">'+whys[id]+'</p>':''),id==='final'?[['Hear the recording again',finish]]:J.scenes[id]||id==='name'?[['Read it again',()=>id==='name'?endName():tell(J.scenes[id])]]:[])
  if(id==='drawers')return write('ledger',...clues.ledger)
  if(id==='dial')return sheet(games[id][0],'The hands are locked fast. The register comes first.')
  const missing=needs[id].filter(k=>!held(k)).map(k=>'the '+k.toLowerCase())
@@ -1179,20 +1180,17 @@ function lineMap(){
  return '<svg class="line9" viewBox="0 0 280 170" role="img" aria-label="'+routeOrder.map((i,n)=>n+1+' '+trainNames[i]+(line9[i]?', '+line9[i].toLowerCase()+' stamp':'')).join('. ')+'"><path d="M'+routeOrder.map(i=>at(i).join(' ')).join('L')+'"/>'
   +trainNames.map((name,i)=>{const [x,y]=at(i);return '<circle cx="'+x+'" cy="'+y+'" r="13"/><text class="n" x="'+x+'" y="'+(y+5)+'">'+(routeOrder.indexOf(i)+1)+'</text><text x="'+x+'" y="'+(y+28)+'">'+name+'</text>'+(line9[i]?'<path class="s" transform="translate('+(x+14)+' '+(y-23)+') scale(.8)" d="'+({2:shapes.sun,4:shapes.star,6:moon9})[i]+'"/>':'')}).join('')+'</svg>'
 }
-function evidence(id){
- const names=['Kite','Egg','Nest','Wing']
- const strip=a=>'<div class="marks10">'+a.map(n=>'<b>'+n+'</b>').join('')+'</div>'
- let content
- if(id==='train')content=lineMap()
- else if(id==='mail')content=strip(delivery.map(n=>n+1))
- else if(id==='photos')content=strip(album.map(n=>names[n]))
- else if(id==='pipes')content=strip(['In '+pressure[0],'Out '+pressure[1]])
- else if(id==='music')content=strip(melody.map(n=>n+1))
- else if(id==='drawers')content='<div class="draw10">'+Array.from({length:6},(_,i)=>'<span class="'+(drawersOpen.includes(i)?'open10':'')+'"></span>').join('')+'</div>'
- else if(id==='film')content=strip(framesShown)+games.film[5]
- else content=(D[id]?J.evidence(id):'')+(N[id]?.[1]||games[id][5])
- return '<section class="fact10"><small>'+ (games[id]?.[0]||N[id][0])+'</small><div>'+content+'</div></section>'
+// What a puzzle settled on, drawn, and the words that go with it.
+function proof(id){
+ const names=['Kite','Egg','Nest','Wing'],strip=a=>'<div class="marks10">'+a.map(n=>'<b>'+n+'</b>').join('')+'</div>'
+ return id==='train'?lineMap():id==='mail'?strip(delivery.map(n=>n+1)):id==='photos'?strip(album.map(n=>names[n])):id==='pipes'?strip(['In '+pressure[0],'Out '+pressure[1]])
+  :id==='music'?strip(melody.map(n=>n+1)):id==='drawers'?'<div class="draw10">'+Array.from({length:6},(_,i)=>'<span class="'+(drawersOpen.includes(i)?'open10':'')+'"></span>').join('')+'</div>'
+  :id==='film'?strip(framesShown):D[id]?J.evidence(id):''
 }
+const outcome=id=>id!=='film'&&N[id]?.[1]||games[id][5]
+// In a list of clues the drawing is enough where there is one from the house.
+const drawnOnly=['train','mail','photos','pipes','music','drawers']
+const evidence=id=>'<section class="fact10"><small>'+(games[id]?.[0]||N[id][0])+'</small><div>'+proof(id)+(drawnOnly.includes(id)?'':outcome(id))+'</div></section>'
 // Inside a puzzle the clue book button folds and unfolds the paper beside it.
 function localNotes(){return view&&!D[view]?fold():notes()}
 function notes(){
@@ -1212,7 +1210,7 @@ function storyPages(){
 }
 function readNote(id){
  const [title,body]=N[id]
- if(id==='film')return panel(title,evidence('film'),[['Continue'],['All clues',notes]])
+ if(id==='film')return panel(title,'<p>'+outcome(id)+'</p>'+proof(id),[['Continue'],['All clues',notes]])
  panel(titled(rooms[foundAt[id]],title),sketch(id)+body,[['Continue'],['All clues',notes]])
 }
 const carrying=()=>state.items.filter(k=>!fitted[k])
@@ -1345,7 +1343,7 @@ function operate(key){
   state.flipped=!state.flipped;dirty=true;save();tone(340)
   return say(state.flipped?'The print is upside down.':'The print is the right way up.',1200)
  }
- if(id==='register')bell(i)
+ if(id==='register')strike(i)
  else tone(id==='music'?[262,294,330,392,440][i]:310+i*19,id==='music'?.64:.1)
  if(id==='photos'){
   if(pick<0)pick=i
@@ -1525,6 +1523,14 @@ let misses=0
 function missed(){tone(150,.05,0,.03);if(++misses%4===0)say('Drag to look around. Tap anything you want to see up close.',3600)}
 canvas.onpointercancel=()=>{fingers.clear();drag=null;if(grip){grip.over=-1;grip.how={...grip.how,places:null};drop()}dirty=true}
 canvas.onpointerup=e=>{fingers.delete(e.pointerId);let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);drag=null;dirty=true;drop();if(click){let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');if(!k&&!view&&!show&&!arrival&&poke(e.clientX,e.clientY)){ripple(e.clientX,e.clientY,true);return}ripple(e.clientX,e.clientY,!!k);if(k)clickFeedback(e.clientX,e.clientY);tap(k)}}
+// A phone gives a finger's near miss to the closest button. Beside a label, what lies under the finger is what was meant.
+let stray=false
+$('#destinations').addEventListener('pointerdown',e=>{
+ const r=e.target.closest('button')?.getBoundingClientRect(),{clientX:x,clientY:y}=e
+ stray=!!r&&e.pointerType==='touch'&&(x<r.left||x>r.right||y<r.top||y>r.bottom)&&!!pointed(x,y,true)
+ if(stray)canvas.onpointerdown(e)
+})
+$('#destinations').addEventListener('click',e=>{if(stray&&e.detail){stray=false;e.stopPropagation()}},true)
 function turned(){if(!state.turned){state.turned=true;save()}document.body?.classList?.remove('coach')}
 function rotate(i){if(view)return closeBoard();turned();if(focus){focus.yaw=targets[focus.id][4]+i*.56;dirty=true;return}cameraMoving();angle+=i*pi/2;dirty=true;tone(180,.21)}
 document.querySelectorAll('.turn').forEach((b,i)=>b.onclick=()=>rotate(i?1:-1))
@@ -2311,18 +2317,26 @@ motifs.chart='M7 7h34v34H7ZM14 16h6m6 0h8M14 25h6m6 0h8M14 34h6m6 0h8'
 motifs.dial=motifs.clock
 motifs.timetable='M10 6h28v36H10ZM16 14h16M16 22h16M16 30h10'
 function bell(i){[523.25,587.33,659.25,783.99,880,1046.5][i]&&[1,2.76,5.4].forEach((m,k)=>tone([523.25,587.33,659.25,783.99,880,1046.5][i]*m,1.6/(k+1),0,.05/(k+1)))}
+const struck=Array(6).fill(-Infinity)
+function strike(i){struck[i]=performance.now();bell(i);dirty=true}
+// Once the bells have learnt a name they ring it whenever they are touched.
+function peal(){bellOrder.forEach((b,i)=>setTimeout(()=>{if(state.room!==8)return;strike(b);if(i===3)feel(true)},i*360))}
 function paintTower(ease,now){
  if(state.room!==8)return
  lectern.visible=!['register','dial','timetable'].includes(focus?.id);sidePot.visible=focus?.id!=='register'
  const age=now-pressTime,a=pieces.register||[]
- belfry.forEach((g,i)=>{g.rotation.x=ease(g.rotation.x,pressView==='register'&&pressed===i&&age<420?.38:0)})
+ // Something hung up and pushed: it swings and slowly comes to rest.
+ const swung=(at,size,rate,fade)=>{const t=now-at;if(t>fade*5)return 0;dirty=true;return size*Math.exp(-t/fade)*sin(t*rate)}
+ belfry.forEach((g,i)=>{if(reduce){const up=now-struck[i]<420;if(up)dirty=true;g.rotation.x=ease(g.rotation.x,up?.38:0)}else g.rotation.z=swung(struck[i],.55,.0095,640)})
  rungSlots.forEach((m,i)=>m.material=ringFaces[D.register?bellOrder[i]+1:(a[i]??-1)+1])
  const t=pieces.dial||[0,0],h=D.dial?lostTime[0]:t[0],m=D.dial?lostTime[1]/5:t[1]
  hourHand.rotation.z=ease(hourHand.rotation.z,-(h+m/12)*pi/6)
  minuteHand.rotation.z=ease(minuteHand.rotation.z,-m*pi/6)
  knobs.forEach((g,i)=>g.rotation.z=ease(g.rotation.z,-(i?m:h)*pi/6))
  chain.position.y=ease(chain.position.y,2.3-(pressView==='dial'&&pressed===2&&age<420?.18:0))
- if(D.dial&&!reduce){pendulum.rotation.z=.22*sin(now*.0032);dirty=true}
+ if(reduce)return
+ if(D.dial){pendulum.rotation.z=.22*sin(now*.0032);dirty=true}
+ else pendulum.rotation.z=pressView==='dial'?swung(pressTime,pressed===2?.34:.1,.0042,900):0
 }
 function clockEnd(){tell([['The evening local','The pendulum catches. Gears that have not moved in seven years take up the strain, and every clock in Bellweather ticks forward one minute.<br><br>From the garden comes a whistle. The evening local is crossing the bridge, on time.<br><br>A carriage door opens and someone steps down. You have not heard his voice since you were small.<br><br><i>“Pip? You kept my clock running.”</i>']],null,[['Go to the station',()=>{closeBoard();travel(9)}],['Look around',closeBoard],['Read it again',clockEnd]])}
 function prologueEnd(){tell([['The Register','The book opens at a page that was not there before. Every name in Bellweather is crossed out in Grandpa’s hand. One line is fresh, the ink still wet.<br><br><i>Pip. Returned this morning.</i><br><br>Under it, in handwriting you don’t know, a second line starts to write itself.<br><br><i>Grandpa.</i><br><br>Below you, every clock in town stops at once. The tower falls silent.']],null,[['Look around',closeBoard],['Read it again',prologueEnd]])}

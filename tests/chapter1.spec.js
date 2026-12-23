@@ -96,7 +96,7 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
 
   await press('Menu');await press('Chapter progress')
   await expect(page.locator('.row',{hasText:'A Letter for Nobody'})).toContainText('Finished')
-  await press('Return');await press('Menu');await press('Start again')
+  await press('Close');await press('Menu');await press('Start again')
   // Starting over reloads the page, so don't wait on the old scene.
   await g.click(button('Start again'))
   await expect(button('Explore the garden')).toBeVisible()
