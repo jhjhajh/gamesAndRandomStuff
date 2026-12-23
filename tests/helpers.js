@@ -21,6 +21,8 @@ export const test=base.extend({
         if(box)new MutationObserver(look).observe(box,{attributes:true,childList:true,characterData:true,subtree:true})
       })
     })
+    // The game is drawn in software here. Few dots are enough where nobody compares pictures, and three times as fast.
+    if(info.project.name!=='visual')await page.addInitScript(()=>{window.__BW_DOTS__=90000})
     // A machine that draws slowly can take longer over one tap than a message stays up. Here they stay longer.
     if(info.project.name!=='visual')await page.addInitScript(()=>{const later=window.setTimeout.bind(window);window.setTimeout=(f,ms,...a)=>later(f,ms>=1000?ms*4:ms,...a)})
     await use(page)
@@ -51,14 +53,17 @@ export function driver(page,info){
   const click=target=>mobile?target.tap():target.click()
   const at=(x,y)=>mobile?page.touchscreen.tap(x,y):page.mouse.click(x,y)
   const idle=()=>expect.poll(()=>page.evaluate(()=>window.bellweather?.idle()),{message:'scene settles',timeout:45000*patience}).toBe(true)
-  // Tap something in the scene by its name, turning the room until it comes into view.
+  // Tap something in the scene by its name, turning the room until it comes into view. Out of doors nothing turns:
+  // Pip goes up to the thing and the camera looks at it, from another side each time.
   const look=async name=>{
-    for(let turn=0;turn<5;turn++){
+    for(let turn=0;turn<7;turn++){
       const p=await page.evaluate(n=>window.bellweather.find(n),name)
       if(p){await at(p.x,p.y);await idle();return}
       // Out of sight from a close-up: step back first, then walk round the room.
       // A solved puzzle steps back by itself, so the button may be gone by the time it is pressed.
       const near=await where();if(near.view||near.focus){await button('Back')[mobile?'tap':'click']({timeout:3000}).catch(()=>{});await idle();continue}
+      if(near.wild){if(!await page.evaluate(([n,a])=>window.bellweather.face(n,a),[name,[.6,-.6,0,1.3,-1.3,2.4,3.1][turn]]))break;await idle();continue}
+      if(turn>4)break
       await click(button('Rotate right'));await idle()
     }
     throw new Error(name+' cannot be tapped from any side')
@@ -67,6 +72,8 @@ export function driver(page,info){
   const press=async name=>{
     const scene=typeof name==='string'&&await page.evaluate(n=>!document.querySelector('dialog').open&&window.bellweather.knows(n),name)
     if(scene)return look(name)
+    // Out of doors there are no buttons for turning. The same keys swing the camera.
+    if(/^Rotate/.test(name)&&(await where()).wild){for(let i=0;i<2;i++)await page.keyboard.press(name==='Rotate left'?'q':'e');return idle()}
     await click(button(name));await idle()
   }
   const note=page.locator('#note')

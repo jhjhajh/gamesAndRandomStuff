@@ -60,24 +60,25 @@ export class Floor{
  }
  // The way to within `near` of a point: a list of corners, or null. Lanes are easier walking than grass.
  route(a,b,y,near=.3,ease=()=>1){
-  const {nx,cell}=this,start=this.at(...a),mid=k=>[this.x+(k%nx+.5)*cell,this.z+(floor(k/nx)+.5)*cell],cost=new Map([[start,0]]),from=new Map,tall=new Map([[start,y]]),done=new Set,heap=[]
+  const {nx,cell}=this,n=nx*this.nz,start=this.at(...a),mid=k=>[this.x+(k%nx+.5)*cell,this.z+(floor(k/nx)+.5)*cell],{cost,from,tall,done}=this.maze??={cost:new Float32Array(n),from:new Int32Array(n),tall:new Float32Array(n),done:new Uint8Array(n)},heap=[]
+  cost.fill(Infinity);done.fill(0);cost[start]=0;from[start]=-1;tall[start]=y
   const push=(k,f)=>{let i=heap.push([f,k])-1;while(i){const p=(i-1)>>1;if(heap[p][0]<=f)break;[heap[i],heap[p]]=[heap[p],heap[i]];i=p}}
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;for(let i=0;;){let s=i;for(const c of [2*i+1,2*i+2])if(c<heap.length&&heap[c][0]<heap[s][0])s=c;if(s===i)break;[heap[i],heap[s]]=[heap[s],heap[i]];i=s}}return top[1]}
   push(start,0);let best=start,least=Infinity
-  while(heap.length&&done.size<90000){
-   const k=pop();if(done.has(k))continue;done.add(k)
+  while(heap.length){
+   const k=pop();if(done[k])continue;done[k]=1
    const p=mid(k),left=hypot(p[0]-b[0],p[1]-b[1]);if(left<least){least=left;best=k}
    if(left<=near)break
    for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){
     if(!u&&!v)continue
-    const q=[p[0]+u*cell,p[1]+v*cell],n=this.at(...q);if(n<0||done.has(n))continue
-    const h=this.stand(q[0],q[1],tall.get(k));if(h===null)continue
-    if(u&&v&&(this.stand(q[0],p[1],tall.get(k))===null||this.stand(p[0],q[1],tall.get(k))===null))continue
-    const c=cost.get(k)+hypot(u,v)*cell*ease(q[0],q[1]);if(c<(cost.get(n)??Infinity)){cost.set(n,c);from.set(n,k);tall.set(n,h);push(n,c+hypot(q[0]-b[0],q[1]-b[1]))}
+    const q=[p[0]+u*cell,p[1]+v*cell],n=this.at(...q);if(n<0||done[n])continue
+    const h=this.stand(q[0],q[1],tall[k]);if(h===null)continue
+    if(u&&v&&(this.stand(q[0],p[1],tall[k])===null||this.stand(p[0],q[1],tall[k])===null))continue
+    const c=cost[k]+hypot(u,v)*cell*ease(q[0],q[1]);if(c<cost[n]-1e-4){cost[n]=c;from[n]=k;tall[n]=h;push(n,c+hypot(q[0]-b[0],q[1]-b[1]))}
    }
   }
   // Cut the corners that do not need turning.
-  const path=[];for(let k=best;k!==undefined;k=from.get(k))path.unshift([...mid(k),tall.get(k)])
+  const path=[];for(let k=best;k>=0;k=from[k])path.push([...mid(k),tall[k]]);path.reverse()
   const out=[];let i=0
   while(i<path.length-1){let j=min(path.length-1,i+40);while(j>i+1&&this.straight(path[i],path[j],path[i][2])===null)j--;out.push(path[j]);i=j}
   return {path:out,left:least}
