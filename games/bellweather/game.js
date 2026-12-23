@@ -338,7 +338,8 @@ function redraw(now){
   if(world.tick(now,Math.min(.12,dt/1000),pip.at,cam.position,moved||dirty,mechanism||eye?center:pip.at))dirty=true
   // Leaves and branches in front of what is being looked at let it show through.
   const k=canvas.width/w,near=mechanism||eye,[x,y]=near?[(clear.l+clear.r)/2,(clear.t+clear.b)/2]:onto(pip.head.clone())
-  veiled=near?away*.62:0
+  // What hangs right in front of the camera cannot be made out, so a tap goes past it.
+  veiled=near?away*.62:walk?pip.near*.35:0
   world.common.hole=arrival?[0,0,0,0]:[x*k,canvas.height-y*k,near?veiled:pip.near-.9+.55*pip.tight,(near?Math.hypot(w,h)*2:h*(.21+pip.tight*1.4))*k]
  }else{
   const key=[state.room,view,focus?.id,left.visible,right.visible,!!D.music,pal.visible&&Math.min(1,(now-landed)/520),pip.at.toArray().map(v=>v.toFixed(2)),pip.figure.visible].join('/')
@@ -543,10 +544,12 @@ function things(){
  return list
 }
 // What lies along a line of sight, nearest first. Houses and hills out in the town hide what is behind them.
+// What is drawn see-through, so that Pip stays in view, lets a tap through as well.
 function ahead(x,y){
  ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},cam)
- const hits=ray.intersectObjects(things(),false).filter(o=>o.distance>veiled);if(!hits.length||!wild(state.room))return hits
- const far=veiled+world.clear(ray.from.clone().addScaledVector(ray.way,veiled),ray.way,hits.at(-1).distance-veiled);return hits.filter(o=>o.distance<far+1.2)
+ const [a,b,deep,wide]=world.common.hole||[],k=canvas.width/w,start=Math.max(veiled,Math.hypot(x*k-a,canvas.height-y*k-b)<wide*.87?deep:0)
+ const hits=ray.intersectObjects(things(),false).filter(o=>o.distance>start);if(!hits.length||!wild(state.room))return hits
+ const far=start+world.clear(ray.from.clone().addScaledVector(ray.way,start),ray.way,hits.at(-1).distance-start);return hits.filter(o=>o.distance<far+1.2)
 }
 function identify(x,y,past){
  ray.layers.enable(1)
@@ -1249,7 +1252,8 @@ canvas.onwheel=e=>{
 const fingers=new Map()
 let pinch=0,pinchValue=1
 function distance(){const [a,b]=[...fingers.values()];return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
-function go(i){
+// `cut` is a jump in the middle of a story. Nobody walked there, so nobody comes in by a door.
+function go(i,cut){
  const from=state.room,entering=i>0&&!D.enter;if(entering){if(!D.mail)return say('Locked, and the key is not under the mat.');D.enter=true;state.items=state.items.filter(x=>x!=='House key');tone(520,.05);tone(330,.09,.09)}
  if(i===7&&!D.film)return say('The attic projector hides the release.')
  const place=info(i);if(place)raise(place.module)
@@ -1265,7 +1269,7 @@ function go(i){
  if(D.dial){const at=wild(i)?i===12&&!D.name?'bridge':'start':i!==11?'':D.levers&&!D.name?'bridge':from===10||!D.levers?'barn':'';if(at)state.berth=at}
  document.body.classList.toggle('wild',wild(i));evening.park(berth());updateSky(i!==from||!wild(from));$('h1').textContent=rooms[i]
  for(const wall of [left,right,south,east])wall.visible=!wild(i)
- gate.visible=i===1;arrived(from);markDoors()
+ gate.visible=i===1;arrived(cut&&wild(i)?-1:from);markDoors()
  sounds.room(i)
  bag();save();if(i){if(entering){say('The key turns, and the door swings open.');if(!state.turned)document.body.classList.add('coach')}else if(i===1&&!D.photos)say('Walk through a door, or tap it. The bright ones still need you.',4200)}
  welcome(i)
@@ -1672,7 +1676,7 @@ function loose(x,y,o=sight(x,y)){
 function poke(x,y){
  const o=loose(x,y);if(!o)return false
  const hit=wild(state.room)&&!focus&&contact(x,y),at=hit&&ray.from.clone().addScaledVector(ray.way,hit.distance)
- if(!at||at.distanceTo(pip.at)<4.5||!pip.walk(at.x,at.z,()=>{pip.face(at.x,at.z);knock(o)},1.1,world.pull))knock(o)
+ if(!at||at.distanceTo(pip.at)<(o.userData.poke.close||4.5)||!pip.walk(at.x,at.z,()=>{pip.face(at.x,at.z);knock(o)},1.1,world.pull))knock(o)
  return true
 }
 function knock(o){
@@ -2139,7 +2143,7 @@ function roam(now,moved){
  if(!moved)return
  const {x,z}=pip.at
  if(wild(state.room)){
-  district(x,z);unbolt(x,z)
+  district(x,z);if(!state.bolt&&z<wicket.z&&Math.hypot(x-wicket.x,z-wicket.z)<1.5)say(unbolt(),4600)
   if(now-noted>1500){noted=now;remember();save()}
  }
  const {yaw,pace:v}=pip;if(v<.4){return}
@@ -2556,14 +2560,10 @@ const evening=local({...make,batch},world.land);world.wilds.add(evening.root);ev
 evening.leaf.updateWorldMatrix(true,true);fitDoor({leaf:evening.leaf,to:10,turn:-1.3,depth:.7})
 // The gate on the western footbridge has its bolt on the far side.
 fronts.push(...world.town.pets)
-const {wicket}=world.town;can(wicket.g,'wood',.012,(D,s)=>s.bolt?'It swings both ways now.':'It is bolted from the other side.');fronts.push(wicket.g)
+const {wicket}=world.town;can(wicket.g,'wood',.012,(D,s)=>s.bolt?'It swings both ways now.':pip.at.z<wicket.z?unbolt():'It is bolted from the other side.').userData.poke.close=1.7;fronts.push(wicket.g)
 world.floor.solid([[wicket.x-.9,wicket.z],[wicket.x+.9,wicket.z]],wicket.y-.5,wicket.y+1.2,()=>!state.bolt,true)
 function paintWicket(ease){wicket.leaf.rotation.y=ease(wicket.leaf.rotation.y,state.bolt?1.75:0);wicket.bolt.position.x=ease(wicket.bolt.position.x,state.bolt?.95:1.2)}
-function unbolt(x,z){
- if(state.bolt||Math.hypot(x-wicket.x,z-wicket.z)>1.5)return
- if(z>wicket.z)return
- state.bolt=true;tone(196,.07,0,.06);tone(147,.12,.12,.06);say('You slide the bolt back. Now you can walk all the way round.',4600);dirty=true;save()
-}
+function unbolt(){state.bolt=true;tone(196,.07,0,.06);tone(147,.12,.12,.06);dirty=true;save();return 'You slide the bolt back. Now you can walk all the way round.'}
 // The engine that got her name back leads the way from then on, with Grandpa's place in her cab.
 function couple({engine}){world.wilds.add(engine);evening.lead=engine;engine.add(cabby);cabby.position.set(-1.12,.82,.6);if(evening.berth)evening.put(evening.s)}
 // Grandpa drives it. Once the tower is going he leans out of the cab and waves, until you have said goodbye.
@@ -2790,7 +2790,7 @@ function operateJourney(id,i,a){
 // `ways` are the buttons on the last page, when the chapter does not name them.
 function tell([[title,body,button,way],...rest],done=lead,ways){
  const {to,stay,look,film}=Object(way)===way?way:{to:way}
- const on=()=>{if(to)go(to);filmed(film,()=>tell(rest,done,ways))}
+ const on=()=>{if(to)go(to,true);filmed(film,()=>tell(rest,done,ways))}
  if(dlg.open)dlg.close()
  const last=(ways||[[button||'Continue',()=>done?.(to)],...(stay&&done?[[stay,()=>done()]]:[])]).map(([name,fn])=>[name,()=>{told();fn()}])
  panel(title,typeof body==='function'?body({D,state,pages:pages(),total:stories.length}):body,rest.length?[[button||'Continue',on]]:last,[],'tale')

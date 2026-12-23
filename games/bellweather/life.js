@@ -59,7 +59,7 @@ export function life(k,land,{form,strew,open,trunks,taken,decks,flues,built,shap
  const clear=(x,z)=>{for(let r=0;r<7;r+=.6)for(let a=0;a<6.2;a+=.8){const X=x+r*cos(a),Z=z+r*sin(a);if(open(X,Z,1))return [X,Z]}}
  places.forEach(([x,z,before,after],i)=>{
   const at=clear(x,z);if(!at)return
-  const g=can(group(scene,at[0],ground(...at),at[1],i*2.3+.6),'baa',.05,after?D=>D.name?after:before:before),m=new T.Mesh(sheep,wool);m.castShadow=true;m.layers.enable(1);g.add(m);g.scale.setScalar(.92+.13*sin(i*2.1))
+  const g=can(group(scene,at[0],ground(...at),at[1],i*2.3+.6),'baa',.05,after?D=>D.name?after:before:before),m=new T.Mesh(sheep,wool);m.castShadow=true;g.add(m);g.scale.setScalar(.92+.13*sin(i*2.1))
   trunks.push([...at,.5]);taken.push([...at,1.2]);pets.push(g)
  })
 
