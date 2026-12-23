@@ -9,7 +9,7 @@ export const ids=['ticket','seats','lamp','levers','weights','rings','name']
 // See chapters.js for what each field means.
 export const rooms=[
  {name:'Station',part:'Chapter II',open:true,angle:.5,shown:'dial',needs:'dial',bed:['lowpass',420,.4,.026]},
- {name:'Carriage',part:'Chapter II',open:true,angle:.42,needs:'ticket',locked:'The carriage door is locked. You need a punched ticket.',bed:['lowpass',170,.8,.050]},
+ {name:'Carriage',cosy:true,part:'Chapter II',open:true,angle:.42,needs:'ticket',locked:'The carriage door is locked. You need a punched ticket.',bed:['lowpass',170,.8,.050]},
  {name:'Signal box',part:'Chapter II',angle:.75,props:['floor','win'],wall:0x7a3f37,exits:[CARRIAGE],needs:'lamp',locked:'Nothing out there but dark, and a light that keeps blinking.',bed:['bandpass',380,.9,.024]},
  {name:'The bridge',part:'Chapter III',open:true,angle:.5,needs:'levers',bed:['lowpass',640,.5,.058]}
 ]
@@ -48,13 +48,23 @@ export const games={
  name:['The nameplate','Give the engine back its name.',null,null,null,'The letters catch the light.']
 }
 export const tips={
- ticket:['The notice on the platform says where the train calls. The railway map in your clue book shows the stamps.','The stamped stations are the sun, the star and the moon. Add the first and last stops.','Punch '+ticketHoles.map(i=>trainNames[i]).join(', ')+'.'],
- seats:['The conductor’s clipboard hangs at the end of the carriage.','Rosa, Edda and Nils sit in a row in that order. Try the row in each place and see where it leaves Wilf and the child.','From seat one: '+passengers.join(', ')+'.'],
+ ticket:['The notice on the platform says where the train calls. The line shows which stations carry a stamp.','The stamped stations are the sun, the star and the moon. Add the first and last stops.','Punch '+ticketHoles.map(i=>trainNames[i]).join(', ')+'.'],
+ seats:['The child has seat five. The other four have to share what is left.','Rosa, Edda and Nils sit in a row in that order. Try the row in each place and see where it leaves Wilf and the child.','From seat one: '+passengers.join(', ')+'.'],
  lamp:['Watch one full message. The flashes are written down for you. The code card is on the wall.','A long gap separates letters. The second letter is two short flashes and the third is one.','The word is '+signalWord+'.'],
  levers:['Your ticket shows which places the train will stop.','Hill, Pier and Mill end pulled. Barn has to be pulled for a while to free Pier, then put back.','Pull or return, in order: Hill, Well, Hill, Barn, Pier, Barn, Hill, Mill, Well.'],
  weights:['Read the chalk on the scale. The number on each case is its weight.','The span and the cases weigh forty-two together, so each side must come to twenty-one.','Hang Wilf’s and Nils’s cases with the span. Put Rosa’s, Edda’s and the child’s on the far tray.'],
  rings:['Work from the outside in.','The outer ring moves the middle one, and the middle moves the inner. The inner ring moves alone, so finish with it.','From reset: outer twice, middle once, inner three times.'],
  name:['Talk to the driver, then look at who sat where.','Read the first letters of the passengers from seat one to seat four. You have seen the word before, on the front of the house.','His name is '+keeperName[0]+keeperName.slice(1).toLowerCase()+'.']
+}
+// How the clues lead to each answer, said once it is solved.
+export const whys={
+ ticket:'The train starts at Start, calls at the three stamped stops and ends at Home.',
+ seats:'Rosa, Edda and Nils sit in a row. Seats 2, 3 and 4 are the only place for it that keeps Wilf away from the child.',
+ lamp:'Short long long short, short short, short, short long short.',
+ levers:'The train stops at Hill, Pier and Mill. Barn had to be pulled for a while to free Pier.',
+ weights:'Nine and thirty-three make forty-two, so each side comes to twenty-one.',
+ rings:'The outer ring moves the middle one, and the middle moves the inner. Working inwards undoes nothing.',
+ name:'Wilf, Rosa, Edda, Nils. The name was on the front of the house.'
 }
 export const links={ticket:['notice','train'],seats:['seating'],lamp:['codecard','flashes'],levers:['signalplan','ticket'],weights:['tally'],rings:[],name:['grandpa','seats']}
 export const related={ticket:'notice',seats:'seating',lamp:'codecard',levers:'signalplan',weights:'tally',name:'grandpa'}
@@ -105,7 +115,10 @@ export function build(k){
  box(station,0x6d6a72,0,.1,-3,8.4,.2,1.9)
  for(let i=-9;i<=9;i++)box(station,C.wood,i*.45,.22,-3,.2,.07,1.6)
  for(const z of [-.5,.5])box(station,C.navy,0,.3,-3+z,8.4,.08,.1)
- const waiting=group(station,0,.25,-3);car(waiting,.1,0).name='to'+CARRIAGE
+ const waiting=group(station,0,.25,-3,0,'to'+CARRIAGE);car(waiting,.1,0)
+ {const at=group(waiting,.56,.52,.8);box(at,C.navy,0,.78,-.03,1.04,1.64,.1);box(at,C.gold,0,1.62,.02,1.1,.07,.14);box(at,C.navy,0,-.12,.16,1.1,.1,.4)
+  const leaf=keep(group(at,-.44,0,.06));box(leaf,C.teal,.44,.76,0,.88,1.5,.05);box(leaf,C.light,.44,1.08,.03,.56,.6,.02);box(leaf,C.gold,.44,.76,.03,.6,.04,.03);ball(leaf,C.gold,.76,.62,.06,.045)
+  k.doors.push({leaf,to:CARRIAGE,turn:-1.3,depth:.9})}
  for(const x of [-3.5,3.5])lampPost(station,x,-1.1)
  const sign=group(station,-2.3,.32,-1.35);for(const x of [-.95,.95])box(sign,C.wood,x,.85,0,.1,1.7,.1)
  box(sign,C.gold,0,1.55,0,2.24,.56,.09);plate(sign,'WREN LANE',0,1.55,.05,2.14,.47)
@@ -148,9 +161,10 @@ export function build(k){
  const before=D=>!D.levers,after=D=>!!D.levers
  for(const [side,to,when] of [[1,STATION],[-1,BOX,before],[-1,BRIDGE,after]]){
   const end=group(carriage,side*4.32,0,-.62,-side*pi/2,'to'+to);if(when){end.userData.own=true;k.ways.push({arm:end,to,when})}
-  box(end,C.navy,0,.66,0,1.5,1.2,.07);box(end,C.gold,0,1.3,0,1.66,.07,.14)
   for(const x of [-.79,.79]){box(end,C.wood,x,.78,0,.09,1.5,.12);ball(end,C.gold,x,1.56,0,.07)}
-  for(const face of [0,pi])plate(group(end,0,.92,0,face),k.rooms[to].toUpperCase(),0,0,.045,1.34,.32)
+  const leaf=keep(group(end,-.74,0,0));box(leaf,C.navy,.74,.66,0,1.46,1.2,.07);box(leaf,C.gold,.74,1.3,0,1.5,.07,.12)
+  for(const face of [0,pi])plate(group(leaf,.74,.92,0,face),k.rooms[to].toUpperCase(),0,0,.045,1.34,.32)
+  k.doors.push({leaf,to,when,turn:-1.1,bare:true})
  }
  fingerpost(station,-3.25,.33,2.55,[0,.75,-1]);fingerpost(bridge,-3.2,.12,-.35,[BOX,.75,-1])
  const bench5=group(carriage,0,0,-2.1,0,'seats'),seatParts=[],riders=[]
@@ -182,7 +196,7 @@ export function build(k){
   const arm=group(g,0,.05,0);rod(arm,C.steel,[0,0,0],[0,1.25,0],.045);const grip=cyl(arm,C.red,0,1.32,0,.075,.34,.075,12);keep(arm)
   plate(g,trainNames[stop].toUpperCase(),0,.47,.68,.66,.2)
   art(g,0,.22,.68,.66,.26,c=>{fill(c,'#e5a145');const l=leverLocks[i];l.forEach(([j,v],n)=>{const x=50+(n-(l.length-1)/2)*46;label(c,j+1,x-9,54,70,'#1c3650');symbol(c,v?'down':'up',x+9,51,44,'#1c3650')})})
-  plate(g,String(i+1),0,.02,.69,.2,.13);const free=disk(g,C.navy,.0,.66,.68,.05,.03)
+  plate(g,String(i+1),0,-.145,.765,.36,.23);const free=disk(g,C.navy,.0,.66,.68,.05,.03)
   hits.push([g,0,.75,.3,.66,1.6,.7]);keep(g)
   return {arm,free,grip}
  })
@@ -206,6 +220,7 @@ export function build(k){
   for(let i=1;i<panes;i++)box(p,C.wood,x-w/2+i*w/panes,2.62,.18,.09,2.06,.06)
   box(p,C.wood,x,2.62,.18,w,.08,.06)
  }
+ const allClear=disk(boxS,0x4fdc86,1.35,2.41,.165,.13,.02);allClear.castShadow=false;allClear.userData.mend='signal';keep(allClear)
  outlook(boxS,-.1,6.6,5,[[16,86,'#ffd884'],[21,89,'#ffd884'],[25,85,'#ffd884'],[72,60,'#e8563a']]);outlook(boxE,1.45,3.9,3,[[58,58,'#6fd08c'],[30,90,'#ffd884']])
  box(boxE,C.oak,-2.55,2.5,.3,1.6,.08,.44);for(let i=0;i<3;i++){const x=-3.05+i*.5;box(boxE,C.navy,x,2.73,.32,.26,.36,.26);disk(boxE,[C.red,0x4fae72,C.light][i],x,2.73,.46,.09,.03);cyl(boxE,C.navy,x,2.98,.32,.02,.14,.15,4)}
  for(let i=0;i<2;i++){const x=-2.9+i*.62;rod(boxE,C.oak,[x,1.3,.32],[x+.06,2.36,.28],.025);box(boxE,[C.red,0x4fae72][i],x+.24,2.08,.3,.4,.42,.02)}
@@ -268,7 +283,7 @@ export function build(k){
   rings:[table,0,0,0,.02,1.3,3.9],weights:[scale,0,1.35,0,.02,.1,4.6],tally:[chalk,0,.85,0,-.4,.1,2],buoy:[belt,0,.1,0,.7,.1,2],grandpa:[driver,0,.8,0,.3,.1,2.6],name:[engine,.1,.95,.5,.02,.08,3.6]
  }
  const machines={
-  ticket:[machine,0,.74,.38,.12,.2,1.86],seats:[bench5,0,1.05,.6,0,.05,5,8.5],lamp:[repeater,0,1.45,.3,.35,.03,1.95],levers:[frame,0,.95,.5,.35,.12,3.9],
+  ticket:[machine,0,.74,.38,.12,.2,1.86],seats:[bench5,0,1.05,.6,0,.05,5,8.5],lamp:[repeater,0,1.45,.3,.35,.03,1.95],levers:[frame,0,1.22,.5,.35,.12,4.6,4.2],
   weights:[scale,0,1.3,0,0,.06,4.2],rings:[table,0,.1,0,0,1.42,3.3],name:[nameplate,0,0,.05,0,.03,1.55]
  }
  const gates=[
@@ -315,6 +330,7 @@ export function build(k){
   },
   paint(ease,now,s){
    const {room,D,view:open,focus,pieces,pick,az}=s,P=id=>D[id]?solved[id]:pieces[id]||freshPieces(id)
+   allClear.visible=!!D.levers
    if(room===STATION){const a=P('ticket');holes.forEach((m,i)=>m.material=mat(a[i]?C.light:C.navy))}
    if(room===CARRIAGE){
     far.visible=bench5.visible=Math.cos(az)>-.02;near.visible=!far.visible

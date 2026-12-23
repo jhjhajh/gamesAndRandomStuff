@@ -24,7 +24,7 @@ export function props(kit){
  const board=(p,x,y,z,w,h,f)=>{box(p,C.wood,x,y,z,w+.14,h+.14,.08);return art(p,x,y,z+.05,w,h,f)}
  const written=(c,title,n=6)=>{fill(c,'#f6e9cb');label(c,title,50,14,11,'#8a5a31');for(let j=0;j<n;j++)line(c,'#6b5544',1.5,12,28+j*11,88-(j*17)%26,28+j*11)}
  function person(p,x,y,z,coat,hat,s=1){
-  const g=group(p,x,y,z);g.scale.setScalar(s)
+  const g=group(p,x,y,z);g.scale.setScalar(s);g.userData.own=true;kit.people?.push(g)
   cyl(g,coat,0,.42,0,.2,.84,.36,14);ball(g,0xe9b48c,0,1.02,0,.21,.23,.21)
   for(const j of [-1,1]){ball(g,C.navy,j*.075,1.05,.195,.024);ball(g,coat,j*.29,.5,.06,.1,.27,.12)}
   if(hat!==null){cyl(g,hat,0,1.17,0,.27,.04);cyl(g,hat,0,1.25,0,.17,.16,.2,14)}
