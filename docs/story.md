@@ -209,11 +209,11 @@ The lamp works. The brass frame in front of it was knocked crooked. Three brass 
 >
 > She writes something down. *"He took Friday. The tower keeps a spare, and it wasn't Friday. So it's still up there."*
 
-**Then, "The Friday boat"** (a short scene: the light goes round, a wren the size of a church crosses the water, a lit boat comes in):
+**Then, "The Friday boat"** (*Turn the light* walks down to the harbour, and a short scene plays there: the light goes round, a wren the size of a church crosses the water, a lit boat comes in):
 
 > A horn, close by. The Friday boat comes in on a Saturday with every lamp lit.
 >
-> Ines comes down the plank with one suitcase and a small boy asleep on her shoulder.
+> Ines comes up the plank with one suitcase and a small boy asleep on her shoulder.
 >
 > *"You're late," says Rosa.*
 >
@@ -223,11 +223,15 @@ The lamp works. The brass frame in front of it was knocked crooked. Three brass 
 >
 > *"Otto," he says.*
 
-(Next panel.)
+**"End of Chapter V", "Rosa's letter":**
 
 > Later Rosa holds out her hand to you without looking round. *"Go on, then."*
 >
-> Her letter is at the bottom of the bag.
+> Her letter is at the bottom of the bag. She puts it in her coat, unopened, and buttons the pocket.
+
+(On the quay after that she says: *"The letter can wait. I did."* She opens it in Chapter VI.)
+
+By the next time the player comes by, Rosa, Nils and Edda have gone up the tower. Ines and Otto stay on the quay until the four keys are turned, and then they are in the square.
 
 **Story pages:** `wreck` in the harbour, a buffer stop off the old bridge with a plate on the beam: *Due for inspection, Friday.* `almanac` margins in the dome (use the id `margins`), Edda's list of what the sky did without her: two eclipses and a comet. The comet is back in seventy-six years. She has put it in the diary.
 

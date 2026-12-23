@@ -215,6 +215,14 @@ test('words: no name here is taken by another chapter',()=>{
     assert.deepEqual(Object.keys(S[table]||{}).filter(id=>id in (other[table]||{})),[],table)
 })
 
+test('words: nobody says the same thing twice running, at any stage',()=>{
+  const stages=[{},{buoys:true},{buoys:true,ropes:true},{buoys:true,ropes:true,stars:true},{buoys:true,ropes:true,stars:true,shadow:true}]
+  for(const who of ['nilsPier','eddaLight','rosaQuay','inesQuay','ottoQuay'])for(const D of stages){
+    const [a,b]=[0,1].map(()=>S.clues[who][1](D));assert.notEqual(a,b,who)
+    for(const line of [a,b])assert.match(line,/^“.+”$/,who)
+  }
+})
+
 test('words: the reasons given for the answers are true',()=>{
   // One stake is in a corner, with a rock in every open square it touches.
   const [corner,...others]=[0,4,20,24].filter(i=>i in R.stakes),near=R.around(corner).filter(i=>open.includes(i))

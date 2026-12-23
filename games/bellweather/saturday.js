@@ -1,14 +1,17 @@
 // Chapter V, Low Water: the harbour at the Pier and Edda's light on the Hill.
 // Words first, then the scenery, then how the machines move. The answers and
 // rules are in saturday-rules.js.
-import {props,titled} from './props.js'
+import {props,titled,talker} from './props.js'
 import {stakes,rocks,around,count,buoys,mark,channelOk,rings,ropes,untangle,swap,crossings,slack,stars,lines,firstStar,arrows,finchLine,drawn,trace,refusal,chartOk,brass,brassStart,shaft,carried,turnBrass,shadow,shadowOk,fresh} from './saturday-rules.js'
 
 export {fresh}
-export const HARBOUR=15,DOME=16
+export const HARBOUR=15,DOME=16,CLOCKWORKS=17
 export const ids=['buoys','ropes','stars','shadow']
 // Small sounds, about once a second: gulls, a horn out in the fog until she is in, and the lamp's clockwork.
 let beat=0,done={}
+// Everybody has a line for each tap. `gone` is true once Rosa, Nils and Edda have left for the tower.
+let gone=false
+const nilsSays=talker(),eddaSays=talker(),rosaSays=talker(),inesSays=talker(),ottoSays=talker()
 const gulls=tone=>{
  if(++beat%11===3)for(const k of [0,1,2])if(k<2||beat%2){tone(1240,.09,k*.34,.01);tone(1060,.17,k*.34+.08,.012)}
  if(beat%17===9){if(done.shadow){tone(1568,.3,0,.007);tone(1865,.25,.3,.005)}else{tone(139,1.8,0,.03);tone(175,1.8,0,.02)}}
@@ -20,9 +23,9 @@ const clockwork=tone=>{
 }
 export const rooms=[
  {name:'The harbour',part:'Chapter V',open:true,angle:.5,shown:'oven',needs:'oven',locked:'Not yet. The bread comes first.',sky:D=>D.shadow?'evening':'low',bed:['lowpass',520,.5,.05],tick:gulls,
-  arrive:[[titled('Chapter V','Low Water'),'Saturday. The tide has gone out further than anyone remembers. Nils has found three of his own anchors.<br><br>He is standing beside a boat that is lying on its side.'],['Low Water','“The Friday boat’s still out there,” he says. “She got as far as our fog yesterday and stopped. The channel has moved, so she can’t come in. I can’t go and fetch her, because of those.”<br><br>He means his ropes.','Go down to the sand']]},
+  arrive:[[titled('Chapter V','Low Water'),'Saturday. The tide has gone out further than anyone remembers. Nils has found three of his own anchors.<br><br>He is standing beside a boat that is lying on its side.','Continue',{look:'berth'}],['Low Water','“The Friday boat’s still out there,” he says. “She got as far as our fog yesterday and stopped. The channel has moved, so she can’t come in. I can’t go and fetch her, because of those.”<br><br>He means his ropes.','Go down to the sand',{look:'fogbound'}]]},
  {name:'The light',part:'Chapter V',angle:.75,props:['floor'],wall:0xc99287,exits:[HARBOUR],shown:'ropes',needs:'ropes',locked:'Nobody climbs the Hill until the boat is afloat.',sky:'evening',bed:['lowpass',240,.6,.03],tick:clockwork,
-  arrive:[[titled('On the Hill','The light'),'“Three hundred and sixty-five weeks,” says Edda. “One whole year, made entirely of Thursdays. I have been over it twice. Sit down. Don’t touch that.”','Sit down']]}
+  arrive:[[titled('On the Hill','The light'),'“Three hundred and sixty-five weeks,” says Edda. “One whole year, made entirely of Thursdays. I have been over it twice. Sit down. Don’t touch that.”','Sit down',{look:'counting'}]]}
 ]
 export const chapters=[{name:'Chapter V',title:'Low Water',list:ids}]
 export const quests={buoys:'Open the channel',ropes:'Free Nils’s boat',stars:'Find north for Edda',shadow:'Light the harbour'}
@@ -48,12 +51,17 @@ export const clues={
   +'I put a stake in wherever I found clear water. The number on it is how many rocks lie in the squares touching it, corners included.<br><br>Please don’t guess. I had another boat once.”')],
  almanac:['The almanac',page('The Finch has a page to itself. <i>One line, never lifted, never drawn twice. The brightest star rises first. Where there is an arrow, follow it.</i><br><br>Edda has pencilled underneath. <i>There are twenty ways to do it. Any of them will do.</i>')],
  lights:['Harbour lights',page(wren+'Boats know each harbour by the picture in its light.<br><br><b>The Pier.</b> A wren, tail up, looking to the right.')],
- // People. What they say follows the day.
- nilsPier:['Nils',D=>D.shadow?'“I tied her up myself. Please don’t look at the knots.”':D.ropes?'“She floats! I’d go out for the Friday boat now, but I can’t see the end of this one.”':D.buoys?'“I tied every one of those myself. I was very thorough.”':'“Three anchors! I thought I’d lost them. It turns out I’d only lost the sea.”'],
- eddaLight:['Edda',D=>D.shadow?'“Two passengers and one suitcase. That is the first new line in my book for a year.”':D.stars?'“The brass was straight on the Wednesday. Then there was a storm, three hundred and sixty-five times.”':'“Eleven stars and sixteen lines. The sky kept going without me, so the old chart is no use.”'],
- rosaQuay:['Rosa','“One suitcase for two people. Does that look like enough socks to you?”'],
- inesQuay:['Ines','“Seven years, and the first thing she did was button my coat.”'],
- ottoQuay:['Otto','“Is that your crab?”'],
+ // People. What they say follows the day, a line for each tap.
+ nilsPier:['Nils',D=>D.shadow?nilsSays('“I tied her up myself. Please don’t look at the knots.”','“Otto wants to know what the rocks are for. I said I’d find out.”')
+  :D.ropes?nilsSays('“She floats! I’d go out for the Friday boat now, but I can’t see the end of this one.”','“I shouted into the fog this morning and something shouted back. It was a cow.”')
+  :D.buoys?nilsSays('“I tied every one of those myself. I was very thorough.”','“I tied her up every evening. Nobody told me it was always the same evening.”')
+  :nilsSays('“Three anchors! I thought I’d lost them. It turns out I’d only lost the sea.”','“One of those rocks is named after me. I found it with my other boat.”')],
+ eddaLight:['Edda',D=>D.stars?eddaSays('“The brass was straight on the Wednesday. Then there was a storm, three hundred and sixty-five times.”','“Nils has steered by this light for thirty years. He thinks it is a duck.”')
+  :eddaSays('“Eleven stars and sixteen lines. The sky kept going without me, so the old chart is no use.”','“It is ninety-one steps from the harbour. You stopped twice.”')],
+ rosaQuay:['Rosa',()=>rosaSays('“The letter can wait. I did.”','“One suitcase for two people. Does that look like enough socks to you?”')],
+ inesQuay:['Ines',()=>gone?inesSays('“Mum’s gone up the tower. She took her reading glasses.”','“Otto is counting the boats. There are two. It is taking a while.”')
+  :inesSays('“Seven years, and the first thing she did was button my coat.”','“I came every Friday. After the first year they stopped asking for my ticket.”')],
+ ottoQuay:['Otto',()=>gone?ottoSays('“Where does the fog go when it goes?”','“Can the crab come to lunch?”'):ottoSays('“Is that your crab?”','“Has Granny got a cold?”')],
  strokes:['Tally','The chalk counts the crossings.']
 }
 export const stories={
@@ -107,14 +115,15 @@ export const motifs={
  ...Object.fromEntries(['nilsPier','eddaLight','rosaQuay','inesQuay','ottoQuay'].map(k=>[k,'M24 7a7 7 0 1 0 .1 0M11 42q0-20 13-20t13 20Z']))
 }
 export const scenes={
- ropes:[['The one with the boat','<i>“Every Thursday I left your rope ready on the quay, in case the clock let go. I never got the knots right. I am sorry about the rope. There is a key in here. You will lose it, so tie it to something. W.”</i>'],['The one with the boat','Nils laughs. Then he walks up to the bridge to look at the lifebelt. “Those knots are terrible,” he says when he comes back. “He must have done them in the dark.”<br><br>He looks at the fog. “She’ll want a light,” he says. “That’s Edda.”']],
+ ropes:[['The one with the boat','<i>“Every Thursday I left your rope ready on the quay, in case the clock let go. I never got the knots right. I am sorry about the rope. There is a key in here. You will lose it, so tie it to something. W.”</i>','Continue',{look:'afloat'}],
+  ['The one with the boat','Nils laughs. Then he walks up to the bridge to look at the lifebelt. “Those knots are terrible,” he says when he comes back. “He must have done them in the dark.”<br><br>He looks at the fog. “She’ll want a light,” he says. “That’s Edda.”','Go up to the light',{to:DOME,stay:'Stay a while',look:'afloat'}]],
  shadow:[
-  ['The one who counts things','<i>“You will have the number by now. I would be glad if you did not tell Rosa. There is one more day than there should be. You will work out where I put it. The key is part of the answer. W.”</i>'],
-  ['The one who counts things','“Rosa told me,” says Edda. “Yesterday, on the stairs.”<br><br>She writes something down. “He took Friday. The tower keeps a spare, and it wasn’t Friday. So it’s still up there.”','Turn the light'],
-  ['The Friday boat','A horn, close by. The Friday boat comes in on a Saturday with every lamp lit.<br><br>Ines comes down the plank with one suitcase and a small boy asleep on her shoulder.'],
-  ['The Friday boat','“You’re late,” says Rosa.<br><br>“I came every Friday,” says Ines. “There was only ever fog.” She has a proper look at her mother. “You’re exactly the same.”'],
-  ['The Friday boat','The boy wakes up and wants to know who everybody is. Rosa tells him, out loud, every name. Then she has to ask him his.<br><br>“Otto,” he says.'],
-  ['Rosa’s letter','Later Rosa holds out her hand to you without looking round. “Go on, then.”<br><br>Her letter is at the bottom of the bag.','Go down to the harbour',HARBOUR]
+  ['The one who counts things','<i>“You will have the number by now. I would be glad if you did not tell Rosa. There is one more day than there should be. You will work out where I put it. The key is part of the answer. W.”</i>','Continue',{look:'counting'}],
+  ['The one who counts things','“Rosa told me,” says Edda. “Yesterday, on the stairs.”<br><br>She writes something down. “He took Friday. The tower keeps a spare, and it wasn’t Friday. So it’s still up there.”','Turn the light',{to:HARBOUR,look:'counting'}],
+  ['The Friday boat','A horn, close by. The Friday boat comes in on a Saturday with every lamp lit.<br><br>Ines comes up the plank with one suitcase and a small boy asleep on her shoulder.','Continue',{look:'landing'}],
+  ['The Friday boat','“You’re late,” says Rosa.<br><br>“I came every Friday,” says Ines. “There was only ever fog.” She has a proper look at her mother. “You’re exactly the same.”','Continue',{look:'late'}],
+  ['The Friday boat','The boy wakes up and wants to know who everybody is. Rosa tells him, out loud, every name. Then she has to ask him his.<br><br>“Otto,” he says.','Continue',{look:'awake'}],
+  [titled('End of Chapter V','Rosa’s letter'),'Later Rosa holds out her hand to you without looking round. “Go on, then.”<br><br>Her letter is at the bottom of the bag. She puts it in her coat, unopened, and buttons the pocket.','Climb the tower',{to:CLOCKWORKS,stay:'Stay a while',look:'pocket'}]
  ]
 }
 // The stakes are under water once the boat floats, so the channel keeps a picture. The rest can be seen where they are.
@@ -307,14 +316,16 @@ export function build(k){
  box(deck,C.light,.735,1.86,0,.03,.22,.5)
  cyl(top,C.red,-.42,1.93,0,.2,1.3,.22,16);cyl(top,C.cream,-.42,2.32,0,.212,.16,.214,16);cyl(top,C.navy,-.42,2.6,0,.2,.14,.2,16)
  rod(top,C.oak,[1.1,1.0,0],[1.1,3.0,0],.04);box(top,C.navy,1.1,3.12,0,.2,.05,.2);box(top,C.light,1.1,3.0,0,.15,.2,.15)
- const string=(p,a,b,n,sag)=>each(n+1,i=>{const u=i/n;ball(p,C.light,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u-sag*4*u*(1-u),0,.055)})
- string(deck,[1.86,1.35],[1.1,2.95],6,.12);string(deck,[1.1,2.95],[-.42,2.72],7,.22);string(deck,[-.42,2.72],[-1.8,1.35],7,.15)
- // Everyone who came down to meet her.
- const met=mended(keep(group(quay)),'passengers'),rosa=keep(friend(quay,'Rosa',-.92,0,.12));rosa.rotation.y=.5;rosa.name='rosaQuay'
- const ines=person(met,.16,0,.08,0xd9a12b,null,.92);ines.rotation.y=-.35;ines.name='inesQuay';ball(ines,0x5b3a28,0,1.08,-.05,.23,.21,.2);ball(ines,0x5b3a28,0,.98,-.2,.1,.14,.09)
- box(met,C.wood,.46,.18,.34,.36,.32,.16);box(met,C.gold,.46,.36,.34,.12,.04,.05)
- const otto=person(met,-.38,0,.34,0x3c6e8f,null,.62);otto.rotation.y=-.2;otto.name='ottoQuay';cyl(otto,C.red,0,1.13,.02,.31,.05,.31,16);cyl(otto,C.red,0,1.24,0,.2,.2,.25,14)
- box(met,plank,-.72,-.3,.86,.4,.05,.8).rotation.x=.62
+ // Lamps on a wire, from the bow to the mast to the funnel to the stern.
+ ;[[1.86,1.35],[1.1,2.95],[-.42,2.72],[-1.8,1.35]].reduce(([x,y],to)=>{tube(deck,C.navy,each(8,i=>{const u=i/7,at=[x+(to[0]-x)*u,y+(to[1]-y)*u-.7*u*(1-u),0];ball(deck,C.light,...at,.055);return at}),.012);return to})
+ // The plank up to the quay, everyone who came down to meet her, and Ines with Otto and all they have brought.
+ const met=mended(keep(group(quay)),'passengers'),rosa=keep(friend(quay,'Rosa',-.92,0,.12));rosa.name='rosaQuay'
+ const gangway=keep(group(quay,-.28,-.34,1.2));gangway.rotation.x=.76;box(gangway,plank,0,0,0,.42,.05,1.1);each(5,i=>box(gangway,C.oak,0,.04,i*.2-.4,.42,.03,.04))
+ // Her coat has a pocket with a button. The letter goes in on the last page.
+ const pocket=keep(group(rosa,.2,.5,.19,.82));box(pocket,C.cream,.02,.03,.03,.15,.12,.02).rotation.z=-.12;box(pocket,0x8f2f1b,0,-.02,.045,.2,.13,.02);ball(pocket,C.gold,0,-.01,.06,.022)
+ const ines=person(met,0,0,0,0xd9a12b,null,.92);ines.name='inesQuay';ball(ines,0x5b3a28,0,1.08,-.05,.23,.21,.2);ball(ines,0x5b3a28,0,.98,-.2,.1,.14,.09)
+ box(ines,C.wood,.38,.2,.12,.16,.34,.4);box(ines,C.gold,.38,.39,.12,.05,.04,.12)
+ const otto=person(met,0,0,0,0x3c6e8f,null,.62);otto.name='ottoQuay';cyl(otto,C.red,0,1.13,.02,.31,.05,.31,16);cyl(otto,C.red,0,1.24,0,.2,.2,.25,14)
 
  // Fog, lying on the sea past the edge. It takes no light, so it is as pale underneath as it is on top.
  const puff=new T.SphereGeometry(1,28,10),mist=[0xfbf9f1,0xf1f3ed,0xe3ebe8].map(basic)
@@ -446,8 +457,8 @@ export function build(k){
  const scope=keep(can(group(west,2.2,0,1.75,-pi/4),'metal',.03,'You were told not to touch that.'));for(const j of [0,1,2]){const q=j*pi*2/3+pi/3;rod(scope,C.wood,[.08*sin(q),1.42,.08*cos(q)],[.62*sin(q),.02,.62*cos(q)],.045)}cyl(scope,C.gold,0,1.42,0,.13,.16,.17,14);cyl(scope,C.gold,0,.62,0,.3,.03,.3,18)
  const barrel=keep(group(scope,0,1.6,0));{const g=group(barrel);g.rotation.x=-pi/2;for(const [col,y,r,h,b] of [[C.navy,.35,.19,1.5,.16],[C.gold,1.08,.215,.12,.215],[C.gold,-.36,.17,.1,.17],[C.gold,.32,.195,.1,.19],[C.wood,-.58,.1,.4,.1],[C.gold,-.8,.12,.08,.08]])cyl(g,col,0,y,0,r,h,b,18);cyl(g,C.gold,.24,.05,0,.04,.7,.04,10)}
  // Edda's desk, with the book of harbour lights on it.
- const bureau=can(group(west,-2.95,0,.62),'wood',.006,'Edda’s desk. Everything on it is square to the edge.');box(bureau,C.oak,0,.76,0,1.66,.09,.86);for(const j of [-1,1]){box(bureau,C.wood,j*.58,.36,0,.42,.72,.72);each(3,i=>{box(bureau,C.oak,j*.58,.14+i*.23,.37,.34,.18,.03);ball(bureau,C.gold,j*.58,.14+i*.23,.4,.028)})}
- box(bureau,C.wood,-.12,.92,-.13,.9,.24,.05);{const g=can(group(bureau,.66,.8,-.24),'metal',.07,'Edda moves it back to where it was.');cyl(g,C.gold,0,.03,0,.14,.05,.16,14);rod(g,C.gold,[0,.03,0],[0,.52,0],.025);const h=cyl(g,0x7c5a94,0,.55,.02,.13,.2,.26,16);h.scale.z=.8;cyl(g,C.light,0,.44,.02,.2,.03,.2,14)}
+ const bureau=can(group(west,-2.95,0,.62),'wood',.006,()=>gone?'The first new line in her book for a year. Two passengers, one suitcase.':'Edda’s desk. Everything on it is square to the edge.');box(bureau,C.oak,0,.76,0,1.66,.09,.86);for(const j of [-1,1]){box(bureau,C.wood,j*.58,.36,0,.42,.72,.72);each(3,i=>{box(bureau,C.oak,j*.58,.14+i*.23,.37,.34,.18,.03);ball(bureau,C.gold,j*.58,.14+i*.23,.4,.028)})}
+ box(bureau,C.wood,-.12,.92,-.13,.9,.24,.05);{const g=can(group(bureau,.66,.8,-.24),'metal',.07,()=>(gone?'You move':'Edda moves')+' it back to where it was.');cyl(g,C.gold,0,.03,0,.14,.05,.16,14);rod(g,C.gold,[0,.03,0],[0,.52,0],.025);const h=cyl(g,0x7c5a94,0,.55,.02,.13,.2,.26,16);h.scale.z=.8;cyl(g,C.light,0,.44,.02,.2,.03,.2,14)}
  cyl(bureau,C.navy,-.73,.88,-.28,.07,.14,.09,12);rod(bureau,0xf4efe2,[-.73,.9,-.28],[-.62,1.24,-.34],.014)
  const lights=group(bureau,-.12,1.0,.1,.1,'lights');lights.rotation.order='YXZ';lights.rotation.x=.5;box(lights,C.wood,0,-.07,.03,1,.05,.72);box(lights,C.wood,0,-.02,.38,1,.1,.04);hits.push([lights,0,.12,0,1.3,.8,1]);open2(lights,c=>{fill(c,'#fbf0d6');rows4(c,5,34);label(c,'The Pier',50,18,15,'#8a4f2b')},c=>{fill(c,'#fbf0d6');dot(c,50,46,33,'#ffe29a');c.fillStyle='#2c3350';for(const k of [0,1,2]){c.beginPath();for(const [x,y] of shadow(k,0))c.lineTo(50+(x-49)*.56,46+(y-53)*.56);c.fill()}rows4(c,1,88)},1.36)
  // One year on one sheet. Every day of it was a Thursday, and every day is crossed through.
@@ -474,35 +485,39 @@ export function build(k){
  const sky=keep(group(globe,0,1.08,0));ball(sky,0x2f4a78,0,0,0,.46);each(12,i=>{const a=i*2.4,b=(i%5-2)*.42,v=[cos(b)*sin(a),sin(b),cos(b)*cos(a)];star4(sky,C.light,v.map(n=>n*.462),.06,sky.localToWorld(new V(...v).multiplyScalar(9)))})
  for(const [i,n] of [100,200,300,365].entries()){const g=can(group(dome,3.42,.035,1.1+i*.73),'cloth',.03,'A notebook for every Thursday. This pile stops at number '+n+'.'),h=i<3?6:4;each(h,j=>{box(g,cloth[(i*2+(j>>1))%6],0,.06+j*.12,0,.62,.105,.48);box(g,C.cream,.012,.06+j*.12,0,.62,.07,.45)});const t=group(g,0,h*.12,0,-pi/2);box(t,C.wood,0,.03,0,.3,.05,.12);const f=group(t,0,.17,0);f.rotation.x=-.2;for(const q of [0,pi]){const m=plate(f,String(n),0,0,q?-.012:.012,.4,.22,false,'#6a2f2a','#fbf0d6');m.rotation.y=q}}
  const edda=keep(friend(dome,'Edda',-1.95,.03,2.45));edda.rotation.y=.95;edda.name='eddaLight'
- {const g=can(group(dome,-.25,.03,2.65,-2.2),'cloth',.03,'A good chair for looking up.');box(g,0x2f7f78,0,.32,0,.86,.26,.8);box(g,0x3a918a,0,.49,.05,.6,.12,.66);box(g,0x2f7f78,0,.78,-.35,.86,.8,.18).rotation.x=-.12;for(const j of [-1,1]){box(g,0x276d67,j*.4,.52,.02,.18,.34,.8);disk(g,C.gold,j*.4,.58,.43,.07,.03);for(const q of [-1,1])cyl(g,C.wood,j*.34,.1,q*.3,.05,.2,.04,8)}ball(g,C.gold,0,.62,-.2,.24,.17,.1)}
+ {const g=can(group(dome,-.25,.03,2.65,-2.2),'cloth',.03,()=>gone?'Edda has gone up the tower. The chair is still warm.':'A good chair for looking up.');box(g,0x2f7f78,0,.32,0,.86,.26,.8);box(g,0x3a918a,0,.49,.05,.6,.12,.66);box(g,0x2f7f78,0,.78,-.35,.86,.8,.18).rotation.x=-.12;for(const j of [-1,1]){box(g,0x276d67,j*.4,.52,.02,.18,.34,.8);disk(g,C.gold,j*.4,.58,.43,.07,.03);for(const q of [-1,1])cyl(g,C.wood,j*.34,.1,q*.3,.05,.2,.04,8)}ball(g,C.gold,0,.62,-.2,.24,.17,.1)}
  {const g=can(group(dome,-2.55,.03,-3.2),'wood',.06,'Old charts of the harbour. The channel has moved since.');cyl(g,0xb5793f,0,.26,0,.3,.52,.23,12);cyl(g,C.wood,0,.5,0,.32,.06,.32,12);for(const [x,z,l,c] of [[-.12,.05,.55,C.cream],[.1,.1,.42,0xecd9ae],[.02,-.13,.66,C.cream],[.14,-.06,.5,0xecd9ae]]){const r=group(g,x,.42,z);r.rotation.set(z*1.4,0,-x*1.4);cyl(r,c,0,l/2,0,.065,l,.065,10);cyl(r,C.red,0,l*.62,0,.07,.04,.07,10)}}
 
  k.batch(T,[harbour,dome,west,north,south,east,...moving.filter(g=>g.isGroup)],moving)
  for(const [g,...at] of hits)box(g,C.gold,...at).layers.set(1)
  for(const g of shells)g.traverse(o=>{o.castShadow=false})
 
- const spots=[[channel,'buoys',X0-2.5*CELL,.9,Z0-2.5*CELL],[slip,'ropes',0,.9,0],[crate,'soundings',0,1,0],[wreck,'wreck',0,1,0],[chart,'stars',0,1.5,0],[stand,'almanac',0,1.5,0],[rig,'shadow',FROM[0],2.6,0],[lights,'lights',0,.5,0],[diary,'margins',0,.5,0],[nils,'nilsPier',0,1.75,0],[edda,'eddaLight',0,1.7,0],[rosa,'rosaQuay',0,1.75,0],[ines,'inesQuay',0,1.6,0],[otto,'ottoQuay',0,1.1,0]]
- const targets={strokes:[strokes,0,0,1.37,.2,.8,3],buoys:[channel,X0-2.5*CELL,.1,Z0-2.5*CELL,pi/2-.35,.7,5],ropes:[slip,0,.1,0,.2,.8,4.4],soundings:[crate,0,.5,0,.3,.7,1.9],wreck:[wreck,0,.42,0,.42,.42,2.6],stars:[chart,0,0,0,.1,.1,3],almanac:[stand,0,1,0,.25,.62,1.7],shadow:[rig,-1.4,1.7,0,1.05,.5,5.6],lights:[lights,0,0,0,1.35,.72,1.5],margins:[diary,0,0,0,-1.35,.72,1.5],nilsPier:[nils,0,.9,0,.4,.3,3],eddaLight:[edda,0,.9,0,.4,.3,3],rosaQuay:[rosa,0,.9,0,.4,.3,3],inesQuay:[ines,0,.8,0,.4,.3,3],ottoQuay:[otto,0,.6,0,.4,.3,3]}
+ const spots=[[channel,'buoys',X0-2.5*CELL,.9,Z0-2.5*CELL],[slip,'ropes',0,.9,0],[crate,'soundings',0,1,0],[wreck,'wreck',0,1,0],[chart,'stars',0,1.5,0],[stand,'almanac',0,1.5,0],[rig,'shadow',FROM[0],2.6,0],[lights,'lights',0,.5,0],[diary,'margins',0,.5,0]]
+ const targets={strokes:[strokes,0,0,1.37,.2,.8,3],buoys:[channel,X0-2.5*CELL,.1,Z0-2.5*CELL,pi/2-.35,.7,5],ropes:[slip,0,.1,0,.2,.8,4.4],soundings:[crate,0,.5,0,.3,.7,1.9],wreck:[wreck,0,.42,0,.42,.42,2.6],stars:[chart,0,0,0,.1,.1,3],almanac:[stand,0,1,0,.25,.62,1.7],shadow:[rig,-1.4,1.7,0,1.05,.5,5.6],lights:[lights,0,0,0,1.35,.72,1.5],margins:[diary,0,0,0,-1.35,.72,1.5]}
+ const people={nilsPier:nils,eddaLight:edda,rosaQuay:rosa,inesQuay:ines,ottoQuay:otto},facing={}
+ for(const id in people){spots.push([people[id],id,0,1.7,0]);targets[id]=[people[id],0,.9,0,.4,.3,3]}
  const machines={buoys:[channel,X0-2.5*CELL+.22,.1,Z0-2.5*CELL,pi/2,.98,4.05,4.1],ropes:[slip,0,.1,.06,0,1.2,3.5,3.75],stars:[chart,0,0,.1,0,.05,2.95,2.8],shadow:[rig,-2.3,1.98,0,1.17,.58,5.3,4.25]}
+ // What the camera looks at while a page is open. The numbers are the same as for `targets`.
+ const looks={
+  berth:[harbour,1.35,.55,-.1,.42,.3,4.2],fogbound:[harbour,-1.4,.55,.2,1.2,.34,7.4],afloat:[harbour,1.7,.9,-1.1,.2,.26,3.4],
+  landing:[harbour,-1.6,1.05,-2.4,.5,.3,4.2],late:[quay,-.4,.7,.12,.5,.24,2.3],awake:[quay,-.4,.62,.2,.5,.24,2.2],pocket:[quay,-.92,.62,.12,.5,.22,1.8],
+  counting:[edda,0,.85,0,.55,.2,2.4]
+ }
  const gates=[{parent:quay,point:[-2.2,3.05,-.3],from:HARBOUR,to:13},{parent:quay,point:[3.52,2.95,-.5],from:HARBOUR,to:DOME}]
 
  // ── In motion ──────────────────────────────────────────────────────
  // `film` names the short scene that is running and `reel` says how far it has got.
  const dialog=document.querySelector('dialog'),tidy=fresh.ropes();for(let i=0;i<untangle.length;i+=2)swap(tidy,untangle[i],untangle[i+1])
- let look=-1,last=-1,film='',reel=0,sway=0,abroad=false,api,again=()=>{},taken=-1,came=-1,lifted=0,az=0,fright=0,soon=0,hand=null,lens
+ let look=-1,last=-1,film='',reel=0,sway=0,api,taken=-1,came=-1,lifted=0,az=0,fright=0,hand=null,lens,owed=false,visit,kept=false,creaked=false
  // Everyone turns to face whoever speaks to them, the shorter way round.
- const people={nilsPier:nils,eddaLight:edda,rosaQuay:rosa,inesQuay:ines,ottoQuay:otto},facing={}
- const turn=(ease,id,rest)=>{const g=people[id],a=(facing[id]??rest)-g.rotation.y;g.rotation.y=ease(g.rotation.y,g.rotation.y+Math.atan2(sin(a),cos(a)))}
- const jolts=stars.map(()=>0),spin=brassStart.slice(),still=new Set
+ const turn=(ease,id,rest,posed)=>{const g=people[id],a=(posed??facing[id]??rest)-g.rotation.y;g.rotation.y=ease(g.rotation.y,g.rotation.y+Math.atan2(sin(a),cos(a)))}
+ const jolts=stars.map(()=>0),spin=brassStart.slice()
  lineOf[0].onBeforeRender=eye.onBeforeRender=(r,_,c)=>{gl=r;lens=c}
  // Slower than the engine's own easing, for things with some weight. Settles at once with reduced motion.
  const heavy=(ease,a,b,share)=>{const n=ease(a,b);return n===b?b:a+(n-a)*share}
- // Without the film, the harbour comes into view when Wilf's letter is put away. `soon` is how many pages of it are left.
- dialog?.addEventListener('close',()=>{if(soon&&!--soon)abroad=true;if(abroad)again()})
  // `taken` is the square a buoy is being dragged from. A new touch or key starts clean.
- for(const type of ['pointerdown','keydown'])addEventListener(type,()=>{taken=-1},true)
- // Where the finger is while it is down, and whether it has moved.
- addEventListener('pointerdown',e=>{hand={x:e.clientX,y:e.clientY}},true)
+ // `hand` is where the finger is while it is down, and whether it has moved.
+ for(const type of ['pointerdown','keydown'])addEventListener(type,e=>{taken=-1;if(e.pointerType)hand={x:e.clientX,y:e.clientY}},true)
  addEventListener('pointermove',e=>{if(hand)hand={x:e.clientX,y:e.clientY,far:hand.far||hypot(e.clientX-hand.x,e.clientY-hand.y)>4}},true)
  for(const type of ['pointerup','pointercancel'])addEventListener(type,()=>{hand=null},true)
 
@@ -534,13 +549,22 @@ export function build(k){
   lineOf.forEach((m,i)=>{const bad=tangled.has(i);m.material=mat(bad?C.red:0xe6c48e);m.userData.calm=ease(m.userData.calm,bad?0:1)})
   chalk.forEach((m,i)=>{m.visible=i<cross.length});strokes.visible=!!cross.length
   // Nothing stands over the channel while it is being marked out.
-  boat.visible=wreck.visible=s.focus!=='buoys';nils.visible=boat.visible;moored.visible=boat.visible&&free===1
+  boat.visible=wreck.visible=s.focus!=='buoys';nils.visible=boat.visible&&!gone;moored.visible=boat.visible&&free===1
   // Startled, the crab jumps twice and turns right round.
   const u=fright&&ease(0,1)<1?min(1,(now-fright)/950):1;if(u===1)fright=0
   crab.position.set(-2.08+.2*sin(sway*.35),.08+.5*Math.abs(sin(2*pi*u))*(1-.5*u),3.3);crab.rotation.y=.12*sin(sway*6)+2*pi*u
   // The light goes round, the fog lets go, and the Friday boat comes in.
   const sail=smooth(.42,.95,home),lift=smooth(.66,.97,home)
-  rosa.visible=home>0;turn(ease,'rosaQuay',.5);turn(ease,'inesQuay',-.35);turn(ease,'ottoQuay',-.2);ferry.position.set(-5.15+3.4*sail,-.95+(LEVEL[2]+.35)*smooth(0,.4,sail)+(home===1?.01*sin(sway*.9):0),-1.94);deck.visible=home>.42;met.visible=home===1
+  ferry.position.set(-5.15+3.4*sail,-.95+(LEVEL[2]+.35)*smooth(0,.4,sail)+(home===1?.01*sin(sway*.9):0),-1.94);deck.visible=home>.42;deck.scale.y=.3+.7*smooth(.42,.56,home)
+  // Rosa waits on the quay. Ines comes up the plank with Otto asleep on her shoulder, and he is put down when he wakes.
+  const {look:page}=s,asleep=page==='landing'||page==='late',glide=met.visible?ease:(a,b)=>b,put=(g,...to)=>g.position.set(...to.map((v,i)=>glide(g.position.getComponent(i),v)))
+  rosa.visible=home>0&&!gone;gangway.visible=home===1;met.visible=home===1&&!s.was.keys;pocket.visible=kept||=page==='pocket'
+  if(met.visible){
+   put(ines,...page==='landing'?[-.28,0,.5]:[.12,0,.1]);turn(ease,'inesQuay',-.35,{landing:-.6,late:-.75,awake:-.5}[page])
+   const a=ines.rotation.y;put(otto,...asleep?[ines.position.x+.2*cos(a),.36,ines.position.z-.2*sin(a)]:[-.38,0,.36]);otto.rotation.z=glide(otto.rotation.z,asleep?.35:0)
+   turn(glide,'ottoQuay',-.2,asleep?a+pi:page==='awake'?-.3:undefined)
+  }
+  turn(ease,'rosaQuay',.5,{landing:1,late:1.3,awake:.9,pocket:-1}[page])
   // The two banks nearest the quay swell and hide her until she is inside the harbour. While the light goes round they
   // are drawn after it, or it would burn a hole in them. The rest of the time they are solid, so they can be poked.
   for(const m of mist)m.transparent=film==='shadow'
@@ -556,7 +580,7 @@ export function build(k){
  function paintDome(ease,s){
   const {D,pieces,view,focus}=s
   // Things that would stand between the player and the chart.
-  turn(ease,'eddaLight',.95);rig.visible=scope.visible=focus!=='stars';hung.visible=!focus;edda.visible=rig.visible;if(focus==='stars')west.parent.visible=false
+  turn(ease,'eddaLight',.95);rig.visible=scope.visible=focus!=='stars';hung.visible=!focus;edda.visible=rig.visible&&!gone;if(focus==='stars')west.parent.visible=false
   for(const [g,next] of seams)g.visible=!next.parent.visible
   const path=D.stars?finchLine:pieces.stars||[],used=drawn(path)
   threads.forEach((m,n)=>{
@@ -587,7 +611,7 @@ export function build(k){
  }
 
  return {
-  spots,targets,machines,gates,
+  spots,targets,looks,machines,gates,
   drags:{
    // A buoy goes from the plank to a square, from square to square, or back to the plank.
    buoys:{carry:(i,a)=>{taken=a[i]===1?i:-1;return i>24?buoy[i-25]:taken<0?null:buoy[floatsAt.indexOf(i)]}},
@@ -636,27 +660,31 @@ export function build(k){
   ambient(t){sway=t},
   film(id){
    if(id==='ropes')return {time:3600,draw(t){
-    if(t<1&&!still.has('creak')){still.add('creak');api?.tone(98,.9,.1);api?.tone(74,1.1,.5);api?.tone(523,.5,2.5);api?.tone(659,.7,2.65)}
-    reel=t;if(t===1){film='';still.delete('creak')}
+    if(t<1&&!creaked){creaked=true;for(const [f,d,at] of [[98,.9,.1],[74,1.1,.5],[523,.5,2.5],[659,.7,2.65]])api.tone(f,d,at)}
+    reel=t;if(t===1){film='';creaked=false}
    }}
    if(id!=='shadow')return
-   // Wilf's letter comes first, two pages of it, then the film, then everything that happens on the quay.
-   const letter=scenes.shadow.slice(0,2);let step=0
+   // The letter comes first, two pages of it. Its last button walks down to the harbour, and there the light goes round,
+   // the boat comes in and the rest is told. The engine reads out whatever `scenes` holds when the film is over, so the
+   // pages that are not wanted yet step aside for a moment.
+   const pages=scenes.shadow,all=pages.slice(),only=(...part)=>{pages.splice(0,9,...all.slice(...part));queueMicrotask(()=>pages.splice(0,9,...all))};let told=0,on=false
    return {time:8600,draw(t){
-    if(t<1&&!step){step=1;api.tell(letter)}
-    if(t<1&&step===1){if(dialog.open){this.start=performance.now();reel=0;return}step=2;abroad=true;for(const [f,d,at] of [[262,1.6,.3],[330,1.6,.9],[392,2,1.5],[139,1.5,5.2],[175,1.5,5.2],[139,2,7],[175,2,7]])api.tone(f,d,at,.05)}
+    if(t<1&&!on){
+     if(dialog.open||!harbour.visible){if(!dialog.open)api.tell(all.slice(told++&&1,2));this.start=performance.now();reel=0;return}
+     on=true;for(const [f,d,at] of [[262,1.6,.3],[330,1.6,.9],[392,2,1.5],[139,1.5,5.2],[175,1.5,5.2],[139,2,7],[175,2,7]])api.tone(f,d,at,.05)
+    }
     reel=max(0,t);if(t<1)return
-    film='';abroad=step>0;soon=step?0:letter.length
-    if(step){scenes.shadow.splice(0,letter.length);queueMicrotask(()=>scenes.shadow.unshift(...letter))}
+    // With reduced motion there has been no film, and we are still up on the Hill with the letter to read.
+    film='';owed=!harbour.visible;owed?only(0,2):only(2)
    }}
   },
   paint(ease,now,s){
-   again=s.again;done=s.D;az=s.az;
-   // After the film the harbour stays in view behind the words, until the last page is closed.
-   if(s.room===HARBOUR||abroad&&!film&&!dialog.open)abroad=false
-   const away=s.room===DOME&&abroad
-   harbour.visible=s.room===HARBOUR||away;harbour.rotation.y=away?s.az-rooms[0].angle:0
-   if(s.room===DOME){dome.visible=k.floor.visible=!away;if(away)for(const g of [west,north,south,east])g.parent.visible=false}
+   done=s.D;az=s.az
+   // Rosa, Nils and Edda go up the tower when nobody is looking: not while the player is still here from the end of the
+   // chapter, nor while a page about them is being read again.
+   if(owed||film==='shadow'||['counting','afloat'].includes(s.look))visit=s.was
+   gone=!!s.was.shadow&&s.was!==visit
+   if(owed&&harbour.visible&&!dialog.open){owed=false;queueMicrotask(()=>api.tell(scenes.shadow.slice(2)))}
    if(harbour.visible)paintHarbour(ease,now,s)
    if(dome.visible)paintDome(ease,s)
   }
