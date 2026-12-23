@@ -224,7 +224,7 @@ export function build(k){
  each(18,i=>{const five=i%5===4,m=keep(box(strokes,0xf4efe2,-1.15+(i/5|0)*.62+(five?.17:i%5*.11),.006,1.36,five?.5:.035,.012,five?.035:.26));if(five)m.rotation.y=.5;chalk.push(m)})
 
  // Nils's boat, lying on the sand until the ropes come clear.
- const boat=loose(group(harbour,-2.9,0,.35,.4)),heel=keep(can(group(boat),'wood',.012,D=>D.ropes?'She is upright, and pulling at her rope.':'She is lying on her side until somebody sees to the ropes.')),LEAN=-1.02
+ const boat=loose(group(harbour,-2.9,0,.35,.4)),heel=keep(can(group(boat),'wood',.012,D=>D.ropes?'She is upright, and pulling at her rope.':D.oven?'She is lying on her side until somebody sees to the ropes.':'Nils’s boat. Nobody is aboard.')),LEAN=-1.02
  const rib=hull(heel,3.8,1.5,1.05,[C.red,C.red,C.cream,0x2f7f78,C.oak,C.oak,plank])
  box(heel,C.cream,.3,1.28,0,1.05,.62,.86);box(heel,C.oak,.3,1.62,0,1.2,.08,1.02)
  for(const s of [-1,1]){disk(heel,C.gold,.12,1.34,s*.44,.15,.04);disk(heel,C.navy,.12,1.34,s*.45,.1,.05);box(heel,C.navy,.56,1.36,s*.44,.3,.22,.03)}
@@ -272,8 +272,8 @@ export function build(k){
 
  // What the sea forgot: pools that catch the sky, three anchors, and the buffer stop off the old bridge, more or less upright.
  const relics=group(harbour);relics.userData.own=true
- for(const [x,z,r,d,a] of [[-5.4,2.5,.7,.32,.3],[-3.1,3.3,.5,.22,-.3],[-7.4,3.1,.42,.2,1.1],[-1.9,-1.9,.45,.2,.2]])for(const [col,w,y] of [[0x9a8260,1.14,0],[0xa9cdd2,1,.008]]){const p=mesh(relics,new T.CylinderGeometry(1,1,.02,18),col,x,SAND+y,z);p.scale.set(r*w,1,d*w);p.rotation.y=a}
- for(const at of [[relics,-2.1,SAND-.1,3.9,.85,.3,.55],[relics,-7.9,SAND-.05,.9,.95,.3,-.24],[quay,2.05,.02,-.8,.55,-.4,.12]])can(anchor(...at),'metal',.05,'One of Nils’s. He had given up looking for it.')
+ const pools=group(relics);pools.userData.own=true;for(const [x,z,r,d,a] of [[-5.4,2.5,.7,.32,.3],[-3.1,3.3,.5,.22,-.3],[-7.4,3.1,.42,.2,1.1],[-1.9,-1.9,.45,.2,.2]])for(const [col,w,y] of [[0x9a8260,1.14,0],[0xa9cdd2,1,.008]]){const p=mesh(pools,new T.CylinderGeometry(1,1,.02,18),col,x,SAND+y,z);p.scale.set(r*w,1,d*w);p.rotation.y=a}
+ for(const at of [[relics,-2.1,SAND-.1,3.9,.85,.3,.55],[relics,-7.9,SAND-.05,.9,.95,.3,-.24],[relics,2.05,1.12,-4.6,.55,-.4,.12]])can(anchor(...at),'metal',.05,'One of Nils’s. He had given up looking for it.')
  const nils=loose(friend(harbour,'Nils',-.75,SAND,-.95));nils.name='nilsPier'
  const wreck=group(relics,-9.6,-.4,-2.2,pi-.5,'wreck');wreck.rotation.z=-.05;hits.push([wreck,0,.5,0,1.9,1.1,1])
  for(const j of [-1,1]){box(wreck,0x6f4231,j*.56,.27,-.06,.2,1.3,.2);box(wreck,0x8a553c,j*.56,.16,-.42,.15,1,.15).rotation.x=.7;box(wreck,C.steel,j*.56,.07,.12,.07,.07,.7);disk(wreck,C.steel,j*.62,.62,.16,.09,.14);disk(wreck,C.navy,j*.62,.62,.24,.19,.05);box(wreck,C.cream,j*.86,.62,.08,.09,.41,.15)}
@@ -309,7 +309,7 @@ export function build(k){
  thick.look={name:'fog',lib:'uniform vec3 skyLow;uniform vec2 tide;',bend:'tint=position;lean=1./(grow.xyz*length(model[0].xyz));at.xy+=.09*sin(time*vec2(.31,.47)+spot.x*3.);',
   skin:'{vec3 d=normalize(near*lean);float b=dot(tint,d),h=b*b-dot(tint,tint)+1.;if(h<0.)discard;base=vec4(mix(skyLow,vec3(1.),.45),opacity*(1.-exp(-2.6*h*h))*smoothstep(-.05,.6,at.y-tide.x)*smoothstep(.5,4.,length(near)));}'}
  puff.setAttribute('spot',new T.Float32BufferAttribute(lumps.flatMap(([x,y,z])=>[x,y,z,0]),4));puff.setAttribute('grow',new T.Float32BufferAttribute(lumps.flatMap(v=>[...v.slice(3),1]),4));puff.boundingSphere={center:new V(3,0,1),radius:8}
- const fog=loose(can(group(harbour,6.4,0,-1.2),'cloth',.02,'It smells of salt and coal smoke.')),bank=new T.Mesh(puff,thick);fog.add(bank);bank.raycast=()=>{};hits.push([fog,2.6,.5,.6,6,1.4,5])
+ const fog=loose(can(group(harbour,6.4,0,-1.2),'cloth',.02,'It smells of salt and coal smoke.')),bank=new T.Mesh(puff,thick);fog.add(bank);bank.raycast=()=>{}
 
  // What the light from the Hill does to the water: a bright round, and a wren the size of a church.
  const flat=(p,geo,col,opacity)=>{const m=keep(mesh(p,geo,C.light,0,0,0));m.material=new T.MeshBasicMaterial({color:col,transparent:true,opacity,depthWrite:false,side:T.DoubleSide});m.castShadow=false;m.raycast=()=>{};return m}
@@ -491,6 +491,8 @@ float r=spot.x+q.x;at=model[3].xyz+vec3(u.x*r+u.y*q.z,spot.y+q.y+abs(q.x)*(f*.7+
  {const {floor}=world,wet=()=>world.common.feet[2]<world.tide-.2;for(let x=10;x<23;x++)for(let z=-53;z<-42;z++){const y=world.ground(x+.5,z+.5);if(y>-.5&&y<.1)floor.solid([[x,z],[x+1,z],[x+1,z+1],[x,z+1]],-3,y,wet,true)}}
  for(const [g] of away)g.parent.remove(g)
  for(const [g,...at] of hits)box(g,C.gold,...at).layers.set(1)
+ // Fog has nothing solid in it to poke, so an unseen block stands in for it.
+ {const m=box(fog,C.cream,2.6,.5,.6,6,1.4,5);m.layers.set(1);m.userData.baked=m.material}
  for(const g of shells)g.traverse(o=>{o.castShadow=false})
 
  const spots=[[channel,'buoys',X0+HALF,.9,Z0+HALF],[slip,'ropes',0,.9,0],[crate,'soundings',0,1,0],[wreck,'wreck',0,1,0],[chart,'stars',0,1.5,0],[stand,'almanac',0,1.5,0],[rig,'shadow',FROM[0],2.6,0],[lights,'lights',0,.5,0],[diary,'margins',0,.5,0]]
@@ -543,7 +545,7 @@ float r=spot.x+q.x;at=model[3].xyz+vec3(u.x*r+u.y*q.z,spot.y+q.y+abs(q.x)*(f*.7+
   // What Pip goes up to when the sand is under water is seen from the quay.
   if(tidal!==!!D.ropes){tidal=!!D.ropes;for(const id in shores)targets[id].splice(0,7,...shores[id][+tidal])}
   // The channel: buoys fly from the raft to their squares and back.
-  channel.position.y=sea();net.visible=raft.visible=!D.ropes
+  channel.position.y=sea();net.visible=raft.visible=pools.visible=!D.ropes
   squares.forEach((m,i)=>{m.visible=s.view==='buoys'&&look>=0&&around(look).includes(i)})
   const a=D.buoys?rocks.reduce((b,i)=>(b[i]=1,b),fresh.buoys()):pieces.buoys||fresh.buoys(),out=buoys(a)
   floatsAt.forEach((sq,n)=>{if(sq!==null&&a[sq]!==1)floatsAt[n]=null})
@@ -670,6 +672,8 @@ float r=spot.x+q.x;at=model[3].xyz+vec3(u.x*r+u.y*q.z,spot.y+q.y+abs(q.x)*(f*.7+
    const [time,...notes]={ropes:[3600,[98,.9,.1],[74,1.1,.5],[523,.5,2.5],[659,.7,2.65]],boat:[8600,[262,1.6,.3],[330,1.6,.9],[392,2,1.5],[139,1.5,5.2],[175,1.5,5.2],[139,2,7],[175,2,7]]}[id]||[]
    if(!time)return
    let quiet=true;film=id;reel=0
+   // The light is turned up on the Hill, and the next page is told down on the quay. That is where Pip is by then.
+   if(id==='boat'){k.pip.put(world.floor,20.9,-51.6,pi/2,1.3);k.pip.behind()}
    return {time,look:id==='boat'?'swept':'righted',draw(t){
     if(t<1&&quiet){quiet=false;for(const [f,d,at] of notes)tone(f,d,at,id==='boat'?.05:.085)}
     reel=t;if(t===1)film=''

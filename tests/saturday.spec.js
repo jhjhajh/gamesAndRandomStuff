@@ -31,10 +31,10 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await expect(page.locator('dialog')).toContainText('three of his own anchors');await turn('Continue')
   await turn('Go down to the sand')
   await g.capture('Harbour');await expect.poll(mended).toEqual({})
-  // The way up the Hill is there to see, and shut.
+  // The way up the Hill is there to walk, and the door at the end of it is shut.
   await g.press('The light, locked')
   await expect(g.status()).toContainText('until the boat is afloat')
-  await expect(page.locator('h1')).toHaveText('The harbour')
+  expect((await g.where()).room,'nobody gets in').toBe(HARBOUR)
   // Everybody has a second thing to say.
   await says('Nils','I’d only lost the sea');await says('Nils','named after me')
   await says('Tally','The chalk counts the crossings')
@@ -75,8 +75,9 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await expect(page.locator('dialog')).toContainText('He must have done them in the dark');await expect(g.button('Go up to the light')).toBeVisible();await turn('Stay a while')
   await expect(page.locator('h1')).toHaveText('The harbour')
   await expect.poll(mended).toEqual({'buoy lamp':7,'cabin light':1,'mooring rope':1});await why('Moorings','only one order')
-  // He has tied her to the bollard himself, and he is not proud of it.
-  if(info.project.name==='laptop'){await g.at(...await page.evaluate(()=>window.bellweather.point('buoys',2.6,1.28,-2.6)));await expect(g.status()).toContainText('mostly knot');await g.idle()}
+  // He has tied her to the bollard himself, and he is not proud of it. It can be seen from further along the quay.
+  await page.evaluate(()=>window.bellweather.stand(22.9,-51.6,-1,1.3));await g.idle()
+  await g.at(...await page.evaluate(()=>window.bellweather.point('buoys',-1.7,1.22,-2.87)));await expect(g.status()).toContainText('mostly knot');await g.idle()
   await g.read('Buffer stop','Due for inspection, Friday')
   await says('Nils','She floats')
   await g.capture('Afloat')
@@ -138,7 +139,9 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await says('Ines','gone up the tower');await says('Otto','the fog go')
   await g.press('The light');await expect(page.locator('h1')).toHaveText('The light')
   await expect.poll(mended).toEqual({'star chart':1,'open roof':1,'harbour light':1});await why('Harbour lamp','so they come first')
-  await g.press('The harbour');await expect(page.locator('h1')).toHaveText('The harbour')
+  // The door of the light opens onto the Hill. From there it is a walk down to the boats, or back to town.
+  await g.press('Town');await expect(page.locator('h1')).toHaveText('Bellweather')
+  await says('Otto','Can the crab come too');await expect(page.locator('h1')).toHaveText('The harbour')
   await g.press('Post office');await expect(page.locator('h1')).toHaveText('Post office')
 })
 
