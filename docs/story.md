@@ -190,9 +190,16 @@ Seven years of ropes. Seven rings around the slipway, ropes between them, everyt
 
 Edda's star chart has to be redrawn so she can find north and aim the light. Draw the constellation of the Finch in one line, using every faint line once and none twice. Tap the stars in order. Tapping the last star takes the last line back. Clue, the almanac: *One line, never lifted, never drawn twice. The brightest star rises first. Where there is an arrow, follow it.* The brightest is under the tail. Two of the lines carry a small arrow, so a lucky wander does not finish it. The figure looks like a small bird facing right. Any correct single line is accepted.
 
+A star that will not do says why:
+
+- *"The brightest one rises first," says Edda.*
+- *No line joins those two.*
+- *You have drawn that line. Once is enough.*
+- *The arrow points the other way.*
+
 ### 8. `shadow`, The light
 
-The lamp works. The brass frame in front of it was knocked crooked. Three brass pieces hang in front of the lamp and throw one shadow on the wall. Turn each piece, a step at a time, until the shadow is a wren. Boats know this harbour by its bird. The player should be able to see they are getting closer, and which part of the shadow they are turning, so tint it. Clue: the harbour's entry in the almanac, with its small drawing.
+The lamp works. The brass frame in front of it was knocked crooked. Three brass pieces hang in front of the lamp and throw one shadow on the wall. One shaft runs from the lamp through the legs, then the head, then the tail, so turning a piece turns the ones beyond it as well. Turn them, a step at a time, until the shadow is a wren. Boats know this harbour by its bird. Working outwards from the lamp always gets there: legs three steps, head two, tail five. The player should be able to see they are getting closer, and which parts of the shadow they are turning, so tint them. Clue: the harbour's entry in the almanac, with its small drawing.
 
 **After, "The one who counts things":**
 

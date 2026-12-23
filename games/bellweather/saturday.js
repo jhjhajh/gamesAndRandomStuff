@@ -2,7 +2,7 @@
 // Words first, then the scenery, then how the machines move. The answers and
 // rules are in saturday-rules.js.
 import {props,titled} from './props.js'
-import {stakes,rocks,around,count,buoys,mark,channelOk,rings,ropes,untangle,swap,crossings,stars,lines,firstStar,arrows,finchLine,drawn,trace,chartOk,brass,brassStart,shadow,shadowOk,fresh} from './saturday-rules.js'
+import {stakes,rocks,around,count,buoys,mark,channelOk,rings,ropes,untangle,swap,crossings,slack,stars,lines,firstStar,arrows,finchLine,drawn,trace,refusal,chartOk,brass,brassStart,shaft,carried,turnBrass,shadow,shadowOk,fresh} from './saturday-rules.js'
 
 export {fresh}
 export const HARBOUR=15,DOME=16
@@ -63,22 +63,22 @@ export const games={
  buoys:['The channel','Put a buoy over every rock. A second tap marks clear water.',null,null,null,'Seven rocks, seven buoys. The tide has turned.'],
  ropes:['The moorings','Swap the knots round until no rope crosses another.',null,null,null,'Ten ropes, and none of them crosses another. The boat sat up.'],
  stars:['The star chart','Draw the Finch in one line. Start at the brightest star.',null,null,null,'Edda checks the Finch against the sky and writes down where north is. “It was where I left it,” she says.'],
- shadow:['The light','Turn each brass piece until the shadow matches the picture in the book.',null,null,null,'A wren with its tail up. Every boat on the coast knows which harbour that is.']
+ shadow:['The light','Turn the brass until the shadow matches the picture in the book. All three pieces are on one shaft.',null,null,null,'A wren with its tail up. Every boat on the coast knows which harbour that is.']
 }
-const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1),nth=['One','Two','Three','Four','Five'],times=['','once','twice','three times','four times','five times','six times','seven times']
 // Letters for the stars in the order the known answer reaches them, for the last hint.
 const order=[...new Set(finchLine)],letter=i=>'ABCDEFGHIJK'[order.indexOf(i)]
+// The other last hints are written out, and the unit test holds them to the rules.
 export const tips={
- buoys:['Each number counts the rocks in the squares that touch its stake, corners included. There is never a rock under a stake.','Find a stake with exactly as many open squares touching it as its number. Every one of those has a rock. Then use what you know on the stake next to it.','Row one is the open sea, at the top. '+[0,1,2,3,4].map(r=>[r,rocks.filter(i=>Math.floor(i/5)===r).map(i=>i%5+1)]).filter(([,l])=>l.length).map(([r,l])=>'Row '+nth[r].toLowerCase()+', '+(l.length>1?'squares ':'square ')+list(l)+'.').join(' ')],
- ropes:['A red rope is crossing another one. Each chalk stroke on the slipway is one crossing still to undo.','A knot with only two ropes belongs between the two knots it is tied to. Start with those.','Press Reset. Count the rings clockwise from the top one. Swap '+[0,2,4,6].map(k=>untangle[k]+1+' and '+(untangle[k+1]+1)).join(', then ')+'.'],
+ buoys:['Each number counts the rocks in the squares that touch its stake, corners included. There is never a rock under a stake.','Find a stake with exactly as many open squares touching it as its number. Every one of those has a rock. Then use what you know on the stake next to it.','Row one is the open sea, at the top. Row one, squares 4 and 5. Row two, square 3. Row four, squares 1, 2 and 4. Row five, square 3.'],
+ ropes:['A red rope is crossing another one. Each chalk stroke on the slipway is one crossing still to undo.','A knot with only two ropes belongs between the two knots it is tied to. Start with those.','Press Reset. Count the rings clockwise from the top one. Swap 2 and 5, then 3 and 5, then 4 and 6, then 6 and 7.'],
  stars:['One line, never lifted, goes over every dotted line once and none of them twice. An arrow can only be followed the way it points.','Going through a star uses up two of its lines. So a star with an odd number of lines has to be an end, and there are only two of those.',finch(stars.map((_,i)=>letter(i)))+'Tap '+finchLine.map(letter).join(' ')+'.'],
- shadow:['The brass throws one shadow in three parts, a head, a tail and a pair of legs. The bird in the book shows which way each part should point.','The piece you turned last is tinted on the wall. Start with the one that has legs. A wren stands on them.','Press Reset. Turn the head '+times[8-brassStart[0]]+', the tail '+times[8-brassStart[1]]+' and the legs '+times[8-brassStart[2]]+'.']
+ shadow:['The brass throws one shadow in three parts, a head, a tail and a pair of legs. The bird in the book shows which way each part should point.','Whatever you turn takes the pieces past it round as well. Begin with the one nearest the lamp and work outwards.','Press Reset. Turn the legs three times, then the head twice, then the tail five times.']
 }
 export const whys={
  buoys:'The stake in the corner says 2 and touches two open squares, so both are rocks. Working up from there gives five. The last two are in the only squares that no stake touches.',
  ropes:'There is only one order round the rings with no crossings. It can start at any ring and run either way.',
  stars:'Only two stars have an odd number of lines. The Finch starts at one of them, so it has to end at the other.',
- shadow:'The wren in the book looks right, with its tail up and its feet down. Each piece of brass does its part one way round and no other.'
+ shadow:'The wren in the book looks right, with its tail up and its feet down. The legs carry the other two round with them, so they come first.'
 }
 export const links={buoys:['soundings'],ropes:[],stars:['almanac'],shadow:['lights']}
 export const related={buoys:'soundings',stars:'almanac',shadow:'lights'}
@@ -89,6 +89,8 @@ export const waits={
  shadow:[['stars'],'“North first,” says Edda.']
 }
 export const objectives={buoys:'Mark the rocks in the channel',ropes:'Untangle the moorings',stars:'Redraw the star chart',shadow:'Set the light'}
+// Why Edda will not have a star.
+const no={first:'“The brightest one rises first,” says Edda.',none:'No line joins those two.',drawn:'You have drawn that line. Once is enough.',arrow:'The arrow points the other way.'}
 export const lookFor={soundings:'Read Nils’s sounding notes',almanac:'Read the almanac',lights:'Look up the harbour light'}
 export const locations={buoys:HARBOUR,ropes:HARBOUR,stars:DOME,shadow:DOME}
 export const foundAt={soundings:HARBOUR,almanac:DOME,lights:DOME,wreck:HARBOUR,margins:DOME}
@@ -233,8 +235,11 @@ export function build(k){
  const lineOf=ropes.map(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array((SEG+1)*AROUND*3),3));g.setIndex(coil);const m=keep(mesh(slip,g,C.red,0,0,0));m.frustumCulled=false;m.raycast=()=>{};m.userData.calm=0;return m})
  const lay=(m,A,B,calm,i)=>{
   const now=[A.x,A.y,A.z,B.x,B.y,B.z,calm].join();if(m.userData.now===now)return;m.userData.now=now;reshade()
-  const p=m.geometry.attributes.position,dx=B.x-A.x,dz=B.z-A.z,l=hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,way=i%2?1:-1,pt=u=>{const s=sin(pi*u),w=way*(calm*.1*s+.035*sin(2*pi*u)*(1+calm)),near=(2*u-1)**6;return [A.x+dx*u+nx*w,(A.y+(B.y-A.y)*u+.13)*near+(1-near)*((.05+calm*0+(1-calm)*(.09+i*.013))+max(0,(A.y*(1-u)+B.y*u)-.02)*.6),A.z+dz*u+nz*w]}
-  for(let i=0;i<=SEG;i++){const [x,y,z]=pt(i/SEG);each(AROUND,j=>{const a=j/AROUND*2*pi;p.setXYZ(i*AROUND+j,x+nx*cos(a)*.047,y+sin(a)*.047,z+nz*cos(a)*.047)})}
+  const p=m.geometry.attributes.position,at=slack([A.x,A.z],[B.x,B.z],calm),l=hypot(B.x-A.x,B.z-A.z)||1,nx=(A.z-B.z)/l,nz=(B.x-A.x)/l
+  for(let j=0;j<=SEG;j++){
+   const u=j/SEG,[x,z]=at(u),near=(2*u-1)**6,y=(A.y+(B.y-A.y)*u+.13)*near+(1-near)*(.05+(1-calm)*(.09+i*.013)+max(0,A.y*(1-u)+B.y*u-.02)*.6)
+   each(AROUND,k=>{const a=k/AROUND*2*pi;p.setXYZ(j*AROUND+k,x+nx*cos(a)*.047,y+sin(a)*.047,z+nz*cos(a)*.047)})
+  }
   p.needsUpdate=true
  }
  // A knot that is being dragged is only in its place while the frame is drawn, so that is when the ropes are laid.
@@ -303,7 +308,7 @@ export function build(k){
  const sweep=keep(group(harbour));sweep.visible=false;const pool=group(sweep);pool.rotation.x=-pi/2
  flat(pool,new T.CircleGeometry(2.45,56),0xffe39c,.6)
  brass.forEach((_,i)=>{const o=new T.Shape(shadow(i,0).map(([x,y])=>new T.Vector2((49-x)*.042,(53-y)*.042))),m=flat(pool,new T.ShapeGeometry(o),0x1d3346,1);Object.assign(m.material,{transparent:false,depthWrite:true});m.position.z=.004+i*.002})
- const shaft=flat(sweep,new T.ConeGeometry(1,1,40,1,true).translate(0,-.5,0).rotateX(-pi/2),0xffd98a,.16);shaft.material.blending=T.AdditiveBlending
+ const ray=flat(sweep,new T.ConeGeometry(1,1,40,1,true).translate(0,-.5,0).rotateX(-pi/2),0xffd98a,.16);ray.material.blending=T.AdditiveBlending
 
  // ── Edda's dome ──
  // While this room is on show the engine's four square walls give way to a round vault.
@@ -371,7 +376,9 @@ export function build(k){
   mesh(turn,new T.ExtrudeGeometry(outline(k,AT[k]),{depth:.05,bevelEnabled:false}),metal[k],0,0,0);disk(turn,C.gold,0,0,.06,.055,.05);disk(turn,C.wood,0,0,.09,.025,.03);disk(g,C.steel,0,0,-.04,.09,.06)
   return turn
  })
- // The round of light on the wall, the shaft that carries it, and the shadow the three pieces throw together.
+ // The shaft goes from the lamp through the legs, the head and the tail, and turns whatever hangs further along it.
+ shaft.reduce((from,k)=>{const to=toward(AT[k],...brass[k].pivot);rod(rig,C.steel,from,to,.022);ball(rig,C.gold,...to,.06);return to},[FROM[0]-.7,1.05,0])
+ // The round of light on the wall, the rays that carry it, and the shadow the three pieces throw together.
  const beam=keep(group(west,0,0,0,0,'shadow'));art(beam,...onWall(49,53),.035,3.42,3.42,c=>{const g=c.createRadialGradient(50,50,8,50,50,50);g.addColorStop(0,'#fff6d6');g.addColorStop(.75,'#ffe9ae');g.addColorStop(.93,'#ffd98a');g.addColorStop(1,'#eab669');fill(c,g)},false,true)
  const basic=c=>new T.MeshBasicMaterial({color:c}),dark=basic(0x33263f),tints=tint.map(basic)
  const cast=brass.map(({pivot},n)=>{const g=parts(beam,'shadow',n+3,...onWall(...pivot),.05),m=keep(mesh(g,new T.ShapeGeometry(outline(n,1)),C.navy,0,0,n*.004));m.material=dark;m.castShadow=false;return m})
@@ -393,7 +400,7 @@ export function build(k){
   for(let i=0;i<40;i++)dot(c,50+(8+i*17%36)*cos(i*2.4),50+(8+i*17%36)*sin(i*2.4),.35,'rgba(255,240,200,.5)')
   chalk2(c,bright);c.translate(50,50);c.scale(K*u,K*u);c.translate(-51,-51.5);c.setLineDash([2.2,1.8])
   lines.forEach(([a,b],i)=>line(c,'rgba(255,236,190,.55)',.75,...stars[a],...stars[b]));c.setLineDash([])
-  for(const i of arrows){const [a,b]=lines[i].map(q=>stars[q]),d=Math.atan2(b[1]-a[1],b[0]-a[0]);c.save();c.translate(a[0]+(b[0]-a[0])*.52,a[1]+(b[1]-a[1])*.52);c.rotate(d);c.fillStyle='#ffb45a';c.beginPath();c.moveTo(5,0);c.lineTo(-4,-4.4);c.lineTo(-1.8,0);c.lineTo(-4,4.4);c.fill();c.restore()}
+  for(const i of arrows){const [[x,y],[X,Y]]=lines[i].map(q=>stars[q]);c.save();c.translate(x+(X-x)*.52,y+(Y-y)*.52);c.rotate(Math.atan2(Y-y,X-x));for(const q of [-1.1,1.1])line(c,'#efcf8c',.8,q-1.1,-1.9,q+.7,0,q-1.1,1.9);c.restore()}
  },false,true)
  slate(.105,false);const finished=mended(keep(slate(.108,true)),'star chart');finished.visible=false
  const studs=stars.map((_,i)=>{const g=parts(chart,'stars',i,...spot(i),.13),m=keep(group(g)),r=i===firstStar?.17:.1;disk(m,C.gold,0,0,0,r*.62,.03);star4(m,i===firstStar?0xfff6d8:C.light,[0,0,.02],r);if(i===firstStar)star4(m,C.light,[0,0,.015],r*.8).rotation.z=pi/4;hits.push([g,0,0,.02,.44,.44,.1]);return m})
@@ -496,7 +503,7 @@ export function build(k){
   for(const i in plates){const n=count(+i,out)-stakes[i],{post,rim}=plates[i];rim.material=mat(n>0?C.red:n?C.oak:0x2f9a93);post.rotation.z=ease(post.rotation.z,n>0?-.22:0);post.position.y=-.95*free;post.visible=free<1}
   reefs.forEach(r=>{const v=heavy(ease,r.scale.x,D.buoys?1:.001,.3);r.scale.setScalar(v);r.visible=v>.01})
   // The moorings.
-  const at=tied=D.ropes?tidy:pieces.ropes||fresh.ropes(),cross=crossings(at),tangled=new Set(cross.flat())
+  const mine=pieces.ropes||fresh.ropes(),at=tied=D.ropes&&crossings(mine).length?tidy:mine,cross=crossings(at),tangled=new Set(cross.flat())
   at.forEach((n,i)=>{const p=knots[n].position,[x,z]=rings[i],far=hypot(x-p.x,z-p.z);p.x=ease(p.x,x);p.z=ease(p.z,z);p.y=ease(p.y,s.view==='ropes'&&s.pick===i?.42:min(.5,far*.6))})
   lineOf.forEach((m,i)=>{const bad=tangled.has(i);m.material=mat(bad?C.red:0xe6c48e);m.userData.calm=ease(m.userData.calm,bad?0:1)})
   chalk.forEach((m,i)=>{m.visible=i<cross.length})
@@ -512,7 +519,7 @@ export function build(k){
    const near=s.focus==='buoys';g.position.set(-4.8-wide*(j?1.5:.9)-1.6*lift-(near?.75:0),near?-.5:0,-2.2+j*1.5-(j===1?.1*wide:0))})
   const round=film==='shadow'?(home-.03)/.59:D.shadow?sway%17/8:0
   sweep.visible=round>0&&round<1
-  if(sweep.visible){const u=round,x=3.4-8*u,z=.5-.75*sin(pi*u),y=tide.position.y+.03;pool.position.set(x,y,z);pool.scale.setScalar(smooth(0,.14,u)*(1-smooth(.88,1,u))+.001);shaft.position.set(7.5,7.4,-7.5);shaft.lookAt(harbour.localToWorld(new V(x,y,z)));shaft.scale.set(2.2*pool.scale.x,1.7*pool.scale.x,hypot(x-7.5,y-7.4,z+7.5))}
+  if(sweep.visible){const u=round,x=3.4-8*u,z=.5-.75*sin(pi*u),y=tide.position.y+.03;pool.position.set(x,y,z);pool.scale.setScalar(smooth(0,.14,u)*(1-smooth(.88,1,u))+.001);ray.position.set(7.5,7.4,-7.5);ray.lookAt(harbour.localToWorld(new V(x,y,z)));ray.scale.set(2.2*pool.scale.x,1.7*pool.scale.x,hypot(x-7.5,y-7.4,z+7.5))}
   if(film==='shadow')reshade()
  }
 
@@ -540,8 +547,8 @@ export function build(k){
   const a=D.shadow?[0,0,0]:pieces.shadow||fresh.shadow()
   a.forEach((v,n)=>{
    spin[n]=ease(spin[n],spin[n]+((v-spin[n])%8+12)%8-4)
-   const turn=-spin[n]*pi/4,mine=view==='shadow'&&last===n&&!D.shadow
-   plates3[n].rotation.z=cast[n].rotation.z=turn;plates3[n].position.z=ease(plates3[n].position.z,mine?.07:0)
+   const turn=-spin[n]*pi/4,mine=view==='shadow'&&last>=0&&carried(last).includes(n)&&!D.shadow
+   plates3[n].rotation.z=cast[n].rotation.z=turn;plates3[n].position.z=ease(plates3[n].position.z,mine&&last===n?.07:0)
    cast[n].material=mine?tints[n]:dark;cast[n].position.z=mine?.014:n*.004
    if(Math.abs(v-spin[n])%8>.01)reshade()
   })
@@ -589,11 +596,11 @@ export function build(k){
     film='ropes';reel=0;return true
    }
    if(id==='stars'){
-    const n=a.length;if(!trace(a,i)){jolts[i]=1;tone(140,.12);tone(132,.14,.05);return false}
+    const n=a.length;if(!trace(a,i)){jolts[i]=1;tone(140,.12);tone(132,.14,.05);return no[refusal(a,i)]}
     tone(a.length>n?220*2**([0,2,4,5,7,9,11,12,14,16,17,19,21,23,24,26,28][n]/12):185,.24)
     return chartOk(a)
    }
-   i%=3;a[i]=(a[i]+1)%8;last=i;tone(208,.07);tone([311,277,233][i],.16,.05)
+   i%=3;turnBrass(a,i);last=i;tone(208,.07);carried(i).forEach((k,n)=>tone([311,277,233][k],.16,.05+n*.06))
    if(!shadowOk(a))return false
    film='shadow';reel=0;return true
   },

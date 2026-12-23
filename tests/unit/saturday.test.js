@@ -78,6 +78,26 @@ test('moorings: one ring of knots comes clear, and it starts as tangled as it ca
   assert.equal(steps,4);assert.equal(R.solutions.ropes.length,8)
 })
 
+test('moorings: a clear rope is drawn clear of the others, in every answer and in twenty random tangles',()=>{
+  // Ropes that share a knot meet there, give or take a rounding error.
+  const across=(a,b,c,d)=>{const s=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return s(a,b,c)*s(a,b,d)<-1e-14&&s(c,d,a)*s(c,d,b)<-1e-14}
+  const answers=permutations([0,1,2,3,4,5,6]).filter(at=>!R.crossings(at).length)
+  let n=2026;const luck=k=>(n=n*16807%2147483647)%k // the same twenty every time
+  const random=Array.from({length:20},()=>{const at=[0,1,2,3,4,5,6];for(let i=6;i;i--)R.swap(at,i,luck(i+1));return at})
+  assert.equal(new Set([...answers,...random].map(String)).size,34)
+  for(const at of [...answers,...random]){
+    const cross=R.crossings(at),red=new Set(cross.flat()),seen=[]
+    const drawn=R.ropes.map((r,i)=>{const f=R.slack(...r.map(k=>R.rings[at.indexOf(k)]),red.has(i)?0:1);return Array.from({length:19},(_,k)=>f(k/18))})
+    drawn.forEach((a,i)=>drawn.forEach((b,j)=>{
+      if(j<=i)return
+      if(a.some((_,k)=>k&&b.some((_,m)=>m&&across(a[k-1],a[k],b[m-1],b[m]))))seen.push([i,j].join())
+      // Two finished ropes that are not tied to the same knot leave room for the rope itself, which is .094 thick.
+      if(!cross.length&&new Set([...R.ropes[i],...R.ropes[j]]).size===4)assert.ok(Math.min(...a.flatMap(p=>b.map(q=>Math.hypot(p[0]-q[0],p[1]-q[1]))))>.094,at.join()+' ropes '+[i,j])
+    }))
+    assert.deepEqual(seen.sort(),cross.map(r=>r.sort((x,y)=>x-y).join()).sort(),at.join())
+  }
+})
+
 test('chart: one line covers the Finch, and the arrows stop a lucky wander',()=>{
   const walk=(path,arrows)=>{
     if(path.length===R.lines.length+1)return [path]
@@ -111,6 +131,34 @@ test('chart: only the brightest starts, only a free line is drawn, and the last 
   for(const [a,b] of R.lines)for(const [c,d] of R.lines)assert.ok(!cross(...[a,b,c,d].map(i=>R.stars[i])),'no two lines cross')
 })
 
+test('chart: a star that is refused is refused for the reason given',()=>{
+  assert.deepEqual([[[],0],[[6],3],[[6,7,8,9,7],8],[[6,5],4]].map(([path,to])=>R.refusal(path,to)),['first','none','drawn','arrow'])
+  // Follow every way through the first nine stars and try every star at each step.
+  const count={first:0,none:0,drawn:0,arrow:0}
+  const walk=path=>R.stars.forEach((_,i)=>{
+    const next=path.slice();if(R.trace(next,i)){if(next.length>path.length&&next.length<9)walk(next);return}
+    const why=R.refusal(path,i),n=R.lines.findIndex(l=>l.includes(i)&&l.includes(path.at(-1)));count[why]++
+    assert.equal(why,!path.length?'first':n<0?'none':R.drawn(path).includes(n)?'drawn':'arrow')
+    if(why==='arrow')assert.ok(R.arrows.includes(n)&&R.lines[n][0]===i,'it does point the other way')
+  })
+  walk([]);assert.ok(Object.values(count).every(Boolean),JSON.stringify(count))
+})
+
+test('light: a piece turns the ones beyond it, so it can always be put right from the lamp outwards',()=>{
+  // Every way the brass can hang, 512 in all. No piece needs more than seven turns, and one that is right stays right.
+  for(let m=0;m<512;m++){
+    const a=[m>>6,m>>3&7,m&7]
+    R.shaft.forEach((i,k)=>{let n=0;while(a[i]){R.turnBrass(a,i);n++}assert.ok(n<8);R.shaft.slice(0,k).forEach(j=>assert.equal(a[j],0))})
+    assert.ok(R.shadowOk(a))
+  }
+  const after=taps=>{const a=R.brassStart.slice();R.shaft.forEach((i,k)=>{for(let n=0;n<taps[k];n++)R.turnBrass(a,i)});return a}
+  const answers=Array.from({length:512},(_,m)=>[m>>6,m>>3&7,m&7]).filter(t=>R.shadowOk(after(t)))
+  assert.deepEqual(answers,[R.brassTurns],'one number of turns for each piece, whatever the order')
+  // Somebody who does not notice, and puts them right one by one from the far end, undoes it again.
+  const a=R.brassStart.slice();for(const i of R.shaft.slice().reverse())while(a[i])R.turnBrass(a,i)
+  assert.ok(!R.shadowOk(a))
+})
+
 test('light: only one way to hang the brass throws a wren',()=>{
   // Rasterise every piece at every turn, then lay the three on top of each other.
   const n=120,inside=(p,x,y)=>{let odd=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [ax,ay]=p[i],[bx,by]=p[j];if(ay>y!==by>y&&x<(bx-ax)*(y-ay)/(by-ay)+ax)odd=!odd}return odd}
@@ -122,10 +170,13 @@ test('light: only one way to hang the brass throws a wren',()=>{
   assert.ok(Math.max(...near[0],...near[1],...near[2])<.95,'nothing else could be taken for it')
   const mean=near.map(l=>l.reduce((a,b)=>a+b)/l.length)
   assert.ok(mean[0]<mean[1]&&mean[1]<mean[2]&&mean[2]<mean[3],'each piece put right brings it closer')
+  // And it does so on the way the shaft asks for, from the brass as it hangs to begin with.
+  const a=R.brassStart.slice(),seen=[alike(a)];R.shaft.forEach((i,k)=>{for(let n=0;n<R.brassTurns[k];n++)R.turnBrass(a,i);seen.push(alike(a))})
+  assert.ok(seen.every((v,k)=>!k||v>seen[k-1]+.05),seen.map(v=>v.toFixed(2)).join())
 })
 
 test('known answers solve all four, and none starts solved',()=>{
-  const step={buoys:R.mark,stars:R.trace,shadow:(a,i)=>{a[i]=(a[i]+1)%8}},ok={buoys:R.channelOk,stars:R.chartOk,shadow:R.shadowOk}
+  const step={buoys:R.mark,stars:R.trace,shadow:R.turnBrass},ok={buoys:R.channelOk,stars:R.chartOk,shadow:R.shadowOk}
   for(const id in step){
     const a=R.fresh[id]();assert.ok(!ok[id](a),id)
     for(const i of R.solutions[id]){assert.ok(!ok[id](a),id+' is not solved early');step[id](a,i)}
@@ -146,6 +197,15 @@ test('words: every puzzle has its hints, a reason and a clue in the same room',(
   }
   const pages=[...S.rooms.flatMap(r=>r.arrive),...Object.values(S.scenes).flat()]
   for(const [title,text] of pages)assert(plain(text).trim().split(' ').length<=60,title+' is too long')
+})
+
+test('words: the last hints say what the rules say',()=>{
+  const and=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a.join()
+  const rows=['one','two','three','four','five'].map((n,r)=>[n,R.rocks.filter(i=>(i/5|0)===r).map(i=>i%5+1)]).filter(([,l])=>l.length)
+  assert(S.tips.buoys[2].endsWith(rows.map(([n,l])=>'Row '+n+', square'+(l.length>1?'s ':' ')+and(l)+'.').join(' ')))
+  assert(S.tips.ropes[2].endsWith('Swap '+[0,2,4,6].map(k=>R.untangle[k]+1+' and '+(R.untangle[k+1]+1)).join(', then ')+'.'))
+  const times=['','once','twice','three times','four times','five times','six times','seven times']
+  assert(S.tips.shadow[2].endsWith('Turn the '+R.shaft.map((i,k)=>['head ','tail ','legs '][i]+times[R.brassTurns[k]]).join(', then the ')+'.'))
 })
 
 test('words: the reasons given for the answers are true',()=>{

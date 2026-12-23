@@ -80,9 +80,12 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await start('Star chart','stars')
   await expect(g.note).toContainText('twenty ways')
   // Only the brightest star will do to begin with, and a line needs a line on the chart to follow.
-  await g.tiles(0);expect(await pieces(g,'stars')).toEqual([])
+  const refused=async(path,star,why)=>{await g.tiles(...path,star);expect(await pieces(g,'stars')).toEqual(path);await expect(g.status()).toContainText(why);await g.press('Reset')}
+  await refused([],0,'brightest one rises first')
+  await refused([6,7],0,'No line joins those two')
+  await refused([6,7,8,9,7],8,'Once is enough')
+  await refused([6,5],4,'points the other way')
   await g.tiles(6,7);expect(await pieces(g,'stars')).toEqual([6,7])
-  await g.tiles(0);expect(await pieces(g,'stars')).toEqual([6,7])
   await g.tiles(7);expect(await pieces(g,'stars')).toEqual([6])
   await g.press('Reset')
   await g.tiles(...S.stars);await solved(3,'North is found')
@@ -97,6 +100,10 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   // The shadow on the wall answers for the brass that throws it.
   await g.tiles(4);expect((await pieces(g,'shadow'))[1]).toBe((brassStart[1]+2)%8)
   expect((await g.save()).done.shadow).toBeUndefined()
+  await g.press('Reset')
+  // The legs carry the head and the tail round, and the head carries the tail.
+  await g.tiles(2);expect(await pieces(g,'shadow')).toEqual(brassStart.map(v=>(v+1)%8))
+  await g.tiles(0);expect(await pieces(g,'shadow')).toEqual([5,0,6])
   await g.press('Reset')
   await g.tiles(...S.shadow)
   await expect(title).toHaveText('The one who counts things');await turn('Continue')
@@ -114,7 +121,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   expect((await g.save()).done).toMatchObject({buoys:true,ropes:true,stars:true,shadow:true})
   await g.press('The light');await expect(page.locator('h1')).toHaveText('The light')
   await says('Edda','Two passengers and one suitcase')
-  expect(await mended()).toEqual({'star chart':1,'open roof':1,'harbour light':1});await why('Harbour lamp','one way round')
+  expect(await mended()).toEqual({'star chart':1,'open roof':1,'harbour light':1});await why('Harbour lamp','so they come first')
   await g.press('The harbour');await expect(page.locator('h1')).toHaveText('The harbour')
   await g.press('Post office');await expect(page.locator('h1')).toHaveText('Post office')
 })
@@ -167,8 +174,10 @@ test('the Finch can be drawn and the brass turned by hand',async({page,baseURL},
   await swing(4,-2);expect(await pieces(g,'shadow')).toEqual(brassStart)
   // Once right round goes through the answer for that piece and out again.
   await swing(4,8);expect(await pieces(g,'shadow')).toEqual(brassStart)
-  await swing(3,-3);await swing(4,2);expect(await pieces(g,'shadow')).toEqual([0,0,5])
-  await swing(5,3)
+  // The legs take the other two with them, and the head takes the tail.
+  await swing(5,3);expect(await pieces(g,'shadow')).toEqual([6,1,0])
+  await swing(3,2);expect(await pieces(g,'shadow')).toEqual([0,3,0])
+  await swing(4,-3)
   await expect(page.locator('dialog h2')).toHaveText('The one who counts things')
 })
 
