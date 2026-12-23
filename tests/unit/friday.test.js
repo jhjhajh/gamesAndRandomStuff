@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as R from '../../games/bellweather/friday-rules.js'
+import * as F from '../../games/bellweather/friday.js'
 import {trainNames,routeOrder} from '../../games/bellweather/puzzles.js'
 
 const permutations=a=>a.length<2?[a]:a.flatMap((x,i)=>permutations([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]))
@@ -130,6 +131,21 @@ test('the oven needs fifteen slides and every loaf has to move',()=>{
   assert.equal(new Set(cells).size,cells.length,'no two loaves share a square')
 })
 
+test('the last hint leads out of the oven from wherever the loaves are',()=>{
+  const start=R.fresh.oven(),seen=new Set([start.join()])
+  for(const key of seen){
+    const a=key.split(',').map(Number)
+    if(!R.ovenDone(a)){
+      // Follow the hint one slide at a time. Every slide it names has to be possible.
+      const b=a.slice();let n=0
+      while(!R.ovenDone(b)){const [i,to]=R.nextSlide(b);assert.ok(R.canSlide(b,i,to));b[i]=to;assert.ok(++n<=30,key)}
+      if(key===start.join())assert.equal(n,15)
+    }
+    R.loaves.forEach((_,i)=>R.placesFor(a,i).forEach(to=>{const b=a.slice();b[i]=to;seen.add(b.join())}))
+  }
+  assert.equal(seen.size,132)
+})
+
 test('a loaf goes where it is sent, and nowhere else',()=>{
   // From every position: the squares marked for a loaf are exactly the places it can slide to.
   const start=R.fresh.oven(),seen=new Set([start.join()])
@@ -142,4 +158,43 @@ test('a loaf goes where it is sent, and nowhere else',()=>{
     })
   }
   assert.equal(seen.size,132)
+})
+
+// ── Words ──
+const said=x=>typeof x==='function'?said(x({})):typeof x==='string'?[x]:Array.isArray(x)?x.flatMap(said):x&&typeof x==='object'?Object.values(x).flatMap(said):[]
+const spoken=()=>[F.rooms.map(r=>[r.name,r.part,r.locked,r.arrive]),F.chapters.map(c=>[c.name,c.title]),F.clues,F.stories,F.games,F.tips,F.actions,F.objectives,F.quests,F.lookFor,F.useful,F.prizes,F.names,F.scenes].flatMap(said)
+
+test('every puzzle has its words, and every hint has three steps',()=>{
+  for(const id of F.ids){
+    for(const table of ['games','tips','links','objectives','quests','locations','prizes','names','motifs','scenes','fresh'])assert.ok(F[table][id],table+' '+id)
+    assert.equal(F.tips[id].length,3,id)
+    for(const step of F.tips[id])assert.match(step,/^[A-Z].*\.$/s,id)
+  }
+  for(const id of [...Object.keys(F.clues),...Object.keys(F.stories)])for(const table of ['names','motifs'])assert.ok(F[table][id],table+' '+id)
+})
+
+test('the words are typeset like the rest of the game',()=>{
+  const all=spoken();assert.ok(all.length>100)
+  for(const s of all){
+    const plain=s.replace(/<[^>]+>/g,' ')
+    assert.doesNotMatch(plain,/[\u2013\u2014\u2026]/,'no dashes and no dots: '+s)
+    assert.doesNotMatch(plain,/['"]/,'curly quotes only: '+s)
+    assert.doesNotMatch(plain,/undefined|NaN|\bnull\b/,s)
+  }
+})
+
+test('the last hint of each puzzle is built from its answer',()=>{
+  R.homes.forEach((h,i)=>assert.ok(F.tips.sorting[2].includes(R.addressed[i].slice(4)+' in '+trainNames[h])))
+  const rows=F.tips.stamps[2].match(/row: [^.]+/g).map(r=>r.slice(5).split(/, | and /))
+  assert.deepEqual(rows.flat(),R.stampOwner.map(who=>trainNames[R.homes[who]]))
+  assert.deepEqual(F.tips.gears[2].match(/\d+/g).map(Number),R.gearAnswer.map(i=>R.gears[i]))
+  assert.match(F.tips.oven[2],/^Slide the /)
+  // Nothing before the last step gives an answer away.
+  for(const id of F.ids)assert.ok(!F.tips[id].slice(0,2).join(' ').includes(F.tips[id][2]))
+})
+
+test('the clues agree with the rules',()=>{
+  assert.match(F.clues.rates[1],/Three stamps to a letter/);assert.equal(R.PIECE,3)
+  assert.match(F.clues.chalk[1],/Sails quick, stone slow/)
+  assert.ok(R.gears[R.gearAnswer[0]]<R.gears[R.gearAnswer[5]]&&R.gears[R.gearOther[0]]>R.gears[R.gearOther[5]])
 })

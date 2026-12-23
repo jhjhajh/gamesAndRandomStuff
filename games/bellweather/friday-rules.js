@@ -79,6 +79,14 @@ export function canSlide(a,i,to){
  return true
 }
 export const placesFor=(a,i)=>[0,1,2,3].filter(to=>canSlide(a,i,to))
+// The first slide of a shortest way out, from any position, as [loaf, place].
+export function nextSlide(from){
+ const seen={[from]:1},line=[[from]]
+ for(const [a,first] of line){
+  if(ovenDone(a))return first
+  loaves.forEach((_,i)=>placesFor(a,i).forEach(to=>{const b=a.slice();b[i]=to;if(!seen[b]){seen[b]=1;line.push([b,first||[i,to]])}}))
+ }
+}
 // Squares are tiles 8 to 32 and the door is 33. A square means "come this far".
 export const SQUARE=loaves.length,DOOR=SQUARE+SIDE*SIDE
 export function slideTo(a,i,square){
@@ -134,9 +142,10 @@ const ovenTaps=()=>{
   a[i]=to;return only?[i]:[i,SQUARE+(across?r*SIDE+end:end*SIDE+c)]
  })
 }
-export const solutions={
+// Only the tests use these. The mark below lets the build leave them out of the page.
+export const solutions=/* @__PURE__ */(()=>({
  sorting:homes.flatMap((h,i)=>[i,HOLE+h]),
  stamps:stampOwner.flatMap((who,i)=>Array(who+1).fill(i)),
  gears:gearTaps(),
  oven:ovenTaps()
-}
+}))()
