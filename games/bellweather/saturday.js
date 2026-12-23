@@ -138,7 +138,7 @@ export function build(k){
  const {sin,cos,max,min,hypot,PI:pi}=Math,[harbour,dome]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g}
  const {plate,friend,lampPost,fingerpost}=props(k)
  // The engine draws shadows only when the view changes, so ask for new ones while something large moves.
- let gl;const reshade=()=>{if(gl?.shadowMap)gl.shadowMap.needsUpdate=true}
+ const {reshade}=k
  // What a repair leaves behind for good. Tests count these by name.
  const mended=(o,name)=>{o.userData.mend=name;return o}
  const V=T.Vector3,each=(n,f)=>Array.from({length:n},(_,i)=>f(i))
@@ -512,7 +512,7 @@ export function build(k){
  // Everyone turns to face whoever speaks to them, the shorter way round.
  const turn=(ease,id,rest,posed)=>{const g=people[id],a=(posed??facing[id]??rest)-g.rotation.y;g.rotation.y=ease(g.rotation.y,g.rotation.y+Math.atan2(sin(a),cos(a)))}
  const jolts=stars.map(()=>0),spin=brassStart.slice()
- lineOf[0].onBeforeRender=eye.onBeforeRender=(r,_,c)=>{gl=r;lens=c}
+ lineOf[0].onBeforeRender=eye.onBeforeRender=(r,_,c)=>{lens=c}
  // Slower than the engine's own easing, for things with some weight. Settles at once with reduced motion.
  const heavy=(ease,a,b,share)=>{const n=ease(a,b);return n===b?b:a+(n-a)*share}
  // `taken` is the square a buoy is being dragged from. A new touch or key starts clean.

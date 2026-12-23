@@ -6,44 +6,16 @@ import {J,FIRST,modules} from './chapters.js'
 import {titled,symbol,glyph,shapes,props,talker} from './props.js'
 import {furnish,can} from './rooms.js'
 import {drawMap} from './map.js'
+import {makers,tints,rand,fill,dot,line,label,caption} from './kit.js'
 import {bellFaces,bellLetters,switches,routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder,timetable,lostTime} from './puzzles.js'
 const $=s=>document.querySelector(s),canvas=$('#world'),pi=Math.PI,sin=Math.sin,cos=Math.cos
-let seed=9234
-function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const scene=new T.Scene,cam=new T.OrthographicCamera(-1,1,1,-1,.1,100),V=T.Vector3
 const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true})
-renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false
 const hemi=new T.HemisphereLight(0xfff6ef,0xb6caff,1.65),sun=new T.DirectionalLight(0xffe1ae,2.45)
-sun.position.set(-6,10,5);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8});sun.shadow.bias=-.00025;sun.shadow.normalBias=.012
+sun.way.set(-6,10,5).normalize()
 scene.add(hemi,sun)
-const navy=0x1c3650,blue=0x315677,wood=0x8c482b,oak=0xc57940,dark=0x502c22,gold=0xe5a145,light=0xffd884,cream=0xffedbe,teal=0x168883
-const tints={navy,blue,wood,oak,dark,gold,light,cream,teal,red:0xb94024,steel:0x9aa7ad,dim:0x5a4a2c}
-const mats=new Map,unit=new T.BoxGeometry
-const mat=c=>{if(!mats.has(c))mats.set(c,c.isTexture?new T.MeshBasicMaterial({map:c}):new T.MeshLambertMaterial({color:c,flatShading:true}));return mats.get(c)}
-function group(p=scene,x=0,y=0,z=0,angle=0,name=''){let g=new T.Group;p.add(g);g.position.set(x,y,z);g.rotation.y=angle;g.name=name;return g}
-function mesh(p,geo,c,x,y,z){
- let m=new T.Mesh(geo,mat(c));p.add(m);m.position.set(x,y,z);m.castShadow=m.receiveShadow=!c.isTexture;return m
-}
-function box(p,c,x,y,z,w,h,d){let m=mesh(p,unit,c,x,y,z);m.scale.set(w,h,d);return m}
-function cyl(p,c,x,y,z,r,h,b=r,n=32){return mesh(p,new T.CylinderGeometry(r,b,h,n),c,x,y,z)}
-function disk(p,c,x,y,z,r,h=.04){let m=cyl(p,c,x,y,z,r,h,r,32);m.rotation.x=pi/2;return m}
-function ball(p,c,x,y,z,a,b=a,d=a){let m=mesh(p,new T.SphereGeometry(1,a<.16?6:10,a<.16?4:7),c,x,y,z);m.scale.set(a,b,d);return m}
-function rod(p,c,a,b,r){let v=new V(...a),w=new V(...b),m=cyl(p,c,...v.clone().lerp(w,.5).toArray(),r,v.distanceTo(w),r,10);m.quaternion.setFromUnitVectors(new V(0,1,0),w.sub(v).normalize());return m}
-// `shape` is the finished picture's width over its height. Words and symbols read it to keep their proportions.
-function paint(f,shape=1){let el=document.createElement('canvas');el.width=el.height=384;let ctx=el.getContext('2d');ctx.scale(3.84,3.84);ctx.textAlign='center';ctx.textBaseline='middle';ctx.shape=shape;f(ctx);let t=new T.CanvasTexture(el);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
-function art(p,x,y,z,w,h,f,flat=false,round=false){let m=mesh(p,round?new T.CircleGeometry(w/2,96):new T.PlaneGeometry(w,h),paint(f,round?1:w/h),x,y,z);if(flat)m.rotation.x=-pi/2;return m}
-function fill(c,color){c.fillStyle=color;c.fillRect(0,0,100,100)}
-function dot(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,pi*2);c.fill()}
-function line(c,color,w,...xy){c.strokeStyle=color;c.lineWidth=w;c.beginPath();for(let i=0;i<xy.length;i+=2)c.lineTo(xy[i],xy[i+1]);c.stroke()}
-function label(c,s,x,y,n,color='#38291e'){
- c.save();c.translate(x,y);c.scale(Math.min(1,1/c.shape),Math.min(1,c.shape))
- c.fillStyle=color;c.font='600 '+n+'px Fraunces,Georgia,serif';c.fillText(s,0,0);c.restore()
-}
-// The one word on a sign, as large as fits.
-function caption(c,s,color,most=66){
- c.font='600 100px Fraunces,Georgia,serif'
- label(c,s,50,53,Math.min(most,88*Math.max(1,c.shape)/c.measureText(s).width*100),color)
-}
+const {group,mesh,box,cyl,disk,ball,rod,paint,art,mat,mats}=makers(T,scene)
+const {navy,blue,wood,oak,dark,gold,light,cream,teal}=tints
 let storage;try{storage=window.localStorage;storage.getItem('quiet')}catch{storage={getItem(){},setItem(){throw 0},removeItem(){}}}
 // `stored` is what this tab last loaded or saved. When something else is in its place, another tab has gone further, and that is never written over.
 let stored=storage.getItem('bellweather-1'),over=false,unsaved=false
@@ -221,9 +193,8 @@ let focus=null,gaze=null,zoom=1
 let was={}
 let view='' ,angle=.54,az=angle,pitch=.51,span=12,center=new V(0,1.58,0),dirty=true
 let w,h,pad,lastFrame=0,lastShadow='',fast=false,slowFrames=0,shiftX=0,shiftY=0,clear={l:0,t:0,r:1,b:1}
-const gpu=!!renderer.isWebGLRenderer
 function resolution(moving){
- const budget=gpu?(moving?980000:2150000):(moving?225000:940000)
+ const budget=moving?980000:2150000
  const ratio=Math.min(devicePixelRatio,2,Math.sqrt(budget/(w*h)))
  renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false)
  fast=moving
@@ -275,7 +246,7 @@ function frameLoop(now=performance.now()){
 }
 function redraw(now){
  // Ambient motion runs at a low frame rate and rests after 45 s without input, to spare batteries.
- if(!dirty&&!restless&&!arrival&&!show&&!(here()?.busy?.(view,D)&&now-ambientTime>45)&&(reduce||focus||dlg.open||now-ambientTime<(gpu?48:105)||now-lastInput>45000))return
+ if(!dirty&&!restless&&!arrival&&!show&&!(here()?.busy?.(view,D)&&now-ambientTime>45)&&(reduce||focus||dlg.open||now-ambientTime<48||now-lastInput>45000))return
  ambientTime=now
  breeze(now)
  const dt=now-lastFrame;lastFrame=now
@@ -339,13 +310,13 @@ function redraw(now){
  if(!arrival){viaduct.position.set(0,1.1,-7.4);if(trainHere!==null)local.position.x=trainHere}
  pickable=[];scene.traverseVisible(o=>{if(o.isMesh&&o.raycast===T.Mesh.prototype.raycast)pickable.push(o)})
  const shadowKey=[state.room,view,focus?.id,left.visible,right.visible,!!D.music,pal.visible&&Math.min(1,(now-landed)/520)].join('/')
- if(gpu&&lastShadow!==shadowKey){renderer.shadowMap.needsUpdate=true;lastShadow=shadowKey}
+ if(lastShadow!==shadowKey){sun.shades[0].stale=true;lastShadow=shadowKey}
  const movingCamera=!view&&(!!drag||Math.abs(Math.sin(az-angle))>.002)
  if(movingCamera&&dt>20&&dt<150)slowFrames++
- const low=movingCamera&&(!gpu||slowFrames>3)
+ const low=movingCamera&&slowFrames>3
  if(low!==fast)resolution(low)
  const still=emote(now)
- renderer.render(scene,cam);still();settle();pins();if(speaker)placeSpeech();stumbles=0
+ renderer.render(scene,cam);if(renderer.sharpen())dirty=true;still();settle();pins();if(speaker)placeSpeech();stumbles=0
  if(cursorKey)placeCursor()
 }
 // The open puzzle, and what has to fit on the screen: height then width, in the world's own units.
@@ -2515,7 +2486,7 @@ function registerEnd(){tell([['The Register','The book opens at a page that was 
 const halt=5.4
 let trainHere=D.name||D.dial&&!D.ticket?halt:null,lightWave=null
 const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
-const tools={can,rooms,ways,posts,people,lantern,doors:[],T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriageCar,cliff,c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
+const tools={reshade(){sun.shades[0].stale=true},can,rooms,ways,posts,people,lantern,doors:[],T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriageCar,cliff,c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
 Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
 // A chapter's scenery is built the first time someone walks into it.
 const built=[],here=()=>built[info()?.module]

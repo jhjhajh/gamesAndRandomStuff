@@ -229,8 +229,10 @@ const reach=({elements:e})=>sqrt(max(e[0]**2+e[1]**2+e[2]**2,e[4]**2+e[5]**2+e[6
 class Light extends Object3D{constructor(color,intensity=1){super();this.color=new Color(color);this.intensity=intensity}}
 export class HemisphereLight extends Light{constructor(sky,ground,n){super(sky,n);this.groundColor=new Color(ground)}}
 export class PointLight extends Light{constructor(c,n,distance=0,decay=2){super(c,n);this.distance=distance;this.decay=decay}}
+// The sun keeps two pictures of what it can see: a sharp one round `target`, and a wide one of everything, drawn once.
+// Each is `reach` units to every side of its middle, on a square of `size` dots.
 export class DirectionalLight extends Light{
- constructor(c,n){super(c,n);this.target=new Object3D;this.shadow={mapSize:new Vector2(512,512),camera:new OrthographicCamera(-5,5,5,-5,.5,500),bias:0,normalBias:0}}
+ constructor(c,n){super(c,n);this.way=new Vector3(0,1,0);this.shades=[{at:new Vector3,reach:8,size:1536,stale:true},{at:new Vector3,reach:0,size:2048,stale:true}]}
 }
 class Camera extends Object3D{
  projectionMatrix=new Matrix4;projectionMatrixInverse=new Matrix4;matrixWorldInverse=new Matrix4
@@ -241,6 +243,15 @@ export class OrthographicCamera extends Camera{
  updateProjectionMatrix(){
   const {left:l,right:r,top:t,bottom:b,near:n,far:f}=this,e=this.projectionMatrix.elements
   e[0]=2/(r-l);e[5]=2/(t-b);e[10]=-2/(f-n);e[12]=-(r+l)/(r-l);e[13]=-(t+b)/(t-b);e[14]=-(f+n)/(f-n);e[15]=1
+  this.projectionMatrixInverse.copy(this.projectionMatrix).invert()
+ }
+}
+// `shiftX` and `shiftY` slide the picture across the screen without turning the camera, in parts of its height.
+export class PerspectiveCamera extends Camera{
+ constructor(fov=45,aspect=1,near=.1,far=400){super();Object.assign(this,{fov,aspect,near,far,shiftX:0,shiftY:0});this.updateProjectionMatrix()}
+ updateProjectionMatrix(){
+  const {fov,aspect,near:n,far:f,shiftX,shiftY}=this,e=this.projectionMatrix.elements,k=1/Math.tan(fov*pi/360)
+  e.fill(0);e[0]=k/aspect;e[5]=k;e[8]=2*shiftX/aspect;e[9]=2*shiftY;e[10]=(f+n)/(n-f);e[11]=-1;e[14]=2*f*n/(n-f)
   this.projectionMatrixInverse.copy(this.projectionMatrix).invert()
  }
 }
@@ -434,7 +445,7 @@ export class TubeGeometry extends BufferGeometry{
 }
 
 // ── Surfaces ───────────────────────────────────────────────────────
-export const DoubleSide=2,AdditiveBlending=2,RepeatWrapping=1000,SRGBColorSpace='srgb',PCFSoftShadowMap=2
+export const DoubleSide=2,AdditiveBlending=2,RepeatWrapping=10497,SRGBColorSpace='srgb',PCFSoftShadowMap=2
 class Material{
  constructor({color,emissive,...rest}={}){
   Object.assign(this,{map:null,opacity:1,transparent:false,side:0,blending:1,depthTest:true,depthWrite:true,vertexColors:false,emissiveIntensity:1,size:1},rest)
@@ -447,45 +458,60 @@ MeshLambertMaterial.prototype.lit=true
 export class MeshBasicMaterial extends Material{}
 export class PointsMaterial extends Material{}
 PointsMaterial.prototype.isDots=true
+// Numbers rather than a picture: one height (or four small values) for every dot.
+export class DataTexture{
+ constructor(data,width,height,wrapS=0){Object.assign(this,{data,width,height,wrapS,version:1,anisotropy:1})}
+ set needsUpdate(on){if(on)this.version++}
+}
 export class CanvasTexture{
- constructor(image){this.image=image;this.version=1;this.anisotropy=1;this.wrapS=0;this.repeat=new Vector2(1,1);this.offset=new Vector2}
+ constructor(image){this.image=image;this.version=image?1:0;this.anisotropy=1;this.wrapS=0;this.repeat=new Vector2(1,1);this.offset=new Vector2}
  set needsUpdate(on){if(on)this.version++}
  dispose(){this.free?.()}
 }
 CanvasTexture.prototype.isTexture=true
 
+// These fill the whole space between their corners, so what they take up can be worked out from the outline alone.
+for(const C of [BoxGeometry,CylinderGeometry,SphereGeometry,PolyhedronGeometry])C.prototype.whole=true
+
 // ── Drawing ────────────────────────────────────────────────────────
 // One pair of shaders does everything. A material switches parts of them on, and may bring a few lines of its
-// own: `bend` moves a corner in the world, `skin` changes a colour before the light falls on it.
-const corner=(bend='')=>`
-layout(location=0)in vec3 position;layout(location=1)in vec2 uv;layout(location=2)in vec3 color;layout(location=3)in vec4 spot;layout(location=4)in vec4 grow;
+// own: `bend` moves a corner in the world, `skin` changes a colour before the light falls on it, and `lib` holds what they share.
+const corner=({lib='',bend=''})=>`
+layout(location=0)in vec3 position;layout(location=1)in vec2 uv;layout(location=2)in vec3 color;layout(location=3)in vec4 spot;layout(location=4)in vec4 grow;layout(location=5)in vec3 normal;
 uniform mat4 lens,model;uniform vec3 eye;uniform vec2 slide,tile;uniform float time,size;
-out vec3 near,tint;out vec2 st;
+out vec3 near,tint,lean;out vec2 st;
+${lib}
 void main(){
-vec3 p=position;tint=color;st=uv*tile+slide;
+vec3 p=position;tint=color;st=uv*tile+slide;lean=normal;
 #ifdef MANY
-p*=grow.xyz;p.xz=mat2(cos(spot.w),-sin(spot.w),sin(spot.w),cos(spot.w))*p.xz;p+=spot.xyz;
+float ca=cos(spot.w),sa=sin(spot.w);
+p*=grow.xyz;p.xz=vec2(ca*p.x+sa*p.z,ca*p.z-sa*p.x);p+=spot.xyz;
 #endif
 vec3 at=(model*vec4(p,1.)).xyz;
 ${bend}
 near=at-eye;gl_Position=lens*vec4(at,1.);
 #ifdef DOTS
-gl_PointSize=size;
+gl_PointSize=size/gl_Position.w;
 #endif
 }`
-const surface=(skin='')=>`
-in vec3 near,tint;in vec2 st;out vec4 result;
-uniform vec3 eye,ink,glow,above,below,sunWay,sunInk;uniform float opacity,time;uniform vec2 ease;uniform mat4 toShade;
-uniform vec4 lampAt[8],lampInk[8];uniform int lamps;
-uniform sampler2D map;uniform highp sampler2DShadow shade;
-float sunny(vec3 at){
-vec3 q=(toShade*vec4(at,1.)).xyz;q.z-=ease.x;
-if(any(greaterThan(abs(q-.5),vec3(.5))))return 1.;
-float s=0.;vec2 px=1./vec2(textureSize(shade,0));
+const surface=({lib='',skin=''})=>`
+in vec3 near,tint,lean;in vec2 st;out vec4 result;
+uniform vec3 eye,ink,glow,above,below,sunWay,sunInk;uniform float opacity,time,ease;uniform mat4 toShade,toWide;
+uniform vec4 lampAt[8],lampInk[8],mist,hole;uniform int lamps;
+uniform sampler2D map;uniform highp sampler2DShadow shade,wide;
+${lib}
+float sunny(vec3 at,vec3 n){
+vec3 q=(toShade*vec4(at+n*ease,1.)).xyz;vec2 e=abs(q.xy-.5);float edge=smoothstep(.44,.49,max(e.x,e.y)),s=0.;
+if(edge<1.&&q.z<1.){vec2 px=1./vec2(textureSize(shade,0));
 for(int i=0;i<9;i++)s+=texture(shade,q+vec3(vec2(i%3-1,i/3-1)*px,0.));
-return s/9.;}
+s/=9.;}else s=1.;
+#ifdef WIDE
+if(edge>0.){q=(toWide*vec4(at+n*ease*3.,1.)).xyz;s=mix(s,all(lessThan(abs(q-.5),vec3(.5)))?texture(wide,q):1.,edge);}
+#endif
+return s;}
 void main(){
-vec3 at=near+eye;vec4 base=vec4(ink,opacity);
+vec3 at=near+eye;vec4 base=vec4(ink,opacity);float dim=1.;
+if(hole.w>0.){vec2 h=(gl_FragCoord.xy-hole.xy)/hole.w;float d=dot(h,h);if(d<1.&&length(near)<hole.z&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>d*d)discard;}
 #ifdef MAP
 #ifdef DOTS
 base*=texture(map,gl_PointCoord);
@@ -496,45 +522,66 @@ base*=texture(map,st);
 #ifdef TINT
 base.rgb*=tint;
 #endif
+#ifdef SMOOTH
+vec3 n=normalize(lean);
+#else
 vec3 n=normalize(cross(dFdx(near),dFdy(near)));
+#endif
+vec3 extra=glow;
 ${skin}
 #ifdef LIT
 float up=max(dot(n,sunWay),0.);
-vec3 shine=mix(below,above,.5+.5*n.y);
-if(up>0.)shine+=sunInk*up*sunny(at+n*ease.y);
+vec3 shine=mix(below,above,.5+.5*n.y)*dim;
+if(up>0.)shine+=sunInk*up*sunny(at,n);
 for(int i=0;i<lamps;i++){vec3 d=lampAt[i].xyz-at;float l=length(d),f=1./max(pow(l,lampInk[i].w),.01),r=lampAt[i].w;
 if(r>0.){float k=clamp(1.-pow(l/r,4.),0.,1.);f*=k*k;}
 shine+=lampInk[i].rgb*f*max(dot(n,d/l),0.);}
-base.rgb=base.rgb*shine+glow;
+base.rgb=base.rgb*shine+extra;
+#endif
+#ifndef CLEAR
+if(mist.a>0.){float f=length(near)*mist.a;f=1.-exp(-f*f);
+#ifdef ADD
+base.a*=1.-f;
+#else
+base.rgb=mix(base.rgb,mist.rgb,f);
+#endif
+}
 #endif
 result=vec4(mix(pow(base.rgb,vec3(.41666))*1.055-.055,base.rgb*12.92,lessThanEqual(base.rgb,vec3(.0031308))),base.a);
 }`
-const slots={position:0,uv:1,color:2,spot:3,grow:4}
+const slots={position:0,uv:1,color:2,spot:3,grow:4,normal:5},units=['map','shade','wide']
 export class WebGLRenderer{
  constructor({canvas,...rest}){
   const gl=this.gl=canvas.getContext('webgl2',rest);if(!gl)throw Error('WebGL 2 is not available')
-  this.domElement=canvas;this.shadowMap={enabled:false,autoUpdate:true,needsUpdate:false};this.drawn=this.triangles=0
+  // `common` holds values, and `sheets` textures, that a material's own lines can use by name.
+  this.domElement=canvas;this.common={};this.sheets={};this.time=this.drawn=this.triangles=0
   // A phone may take the drawing away while the page is in the background. Everything is sent again when it comes back.
+  this.painted=[]
   canvas.addEventListener('webglcontextlost',e=>e.preventDefault());canvas.addEventListener('webglcontextrestored',()=>this.begin())
   this.begin()
  }
  begin(){
-  const {gl}=this;this.life=(this.life||0)+1;this.programs={};this.shade=null
-  this.sharp=gl.getExtension('EXT_texture_filter_anisotropic');this.shadowMap.needsUpdate=true
+  const {gl}=this;this.life=(this.life||0)+1;this.programs={};this.shades=[];this.fresh=true
+  this.sharp=gl.getExtension('EXT_texture_filter_anisotropic')
   gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0)
  }
  setSize(w,h){const c=this.domElement;if(c.width!==w)c.width=w;if(c.height!==h)c.height=h}
- program(material,many,tinted,depth){
-  const {gl}=this,{lit,map,isDots,bend,skin}=material,on=depth?[many&&'MANY']:[many&&'MANY',lit&&'LIT',map&&'MAP',tinted&&'TINT',isDots&&'DOTS'],key=on.join()+depth+(bend||'')+(depth?'':skin||'')
-  let p=this.programs[key]
+ program(m,g,depth){
+  const {gl}=this,on=[[g.attributes.spot,'MANY'],...depth?[]:[[m.lit,'LIT'],[m.map,'MAP'],[m.vertexColors&&g.attributes.color,'TINT'],[m.isDots,'DOTS'],[g.attributes.normal,'SMOOTH'],[this.wide,'WIDE'],[m.blending===AdditiveBlending,'ADD'],[m.look?.clear,'CLEAR']]].filter(v=>v[0]).map(v=>v[1])
+  const key=on.join()+depth+(m.look?.name||'');let p=this.programs[key]
   if(!p){
-   const head='#version 300 es\nprecision highp float;\n'+on.filter(Boolean).map(d=>'#define '+d+'\n').join(''),id=gl.createProgram()
-   for(const [type,text] of [[gl.VERTEX_SHADER,corner(bend)],[gl.FRAGMENT_SHADER,depth?'void main(){}':surface(skin)]]){const s=gl.createShader(type);gl.shaderSource(s,head+text);gl.compileShader(s);gl.attachShader(id,s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(s))}
+   const head='#version 300 es\nprecision highp float;\n'+on.map(d=>'#define '+d+'\n').join(''),id=gl.createProgram(),own=m.look||{}
+   for(const [type,text] of [[gl.VERTEX_SHADER,corner(own)],[gl.FRAGMENT_SHADER,depth?'void main(){}':surface(own)]]){const s=gl.createShader(type);gl.shaderSource(s,head+text);gl.compileShader(s);gl.attachShader(id,s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(s))}
    gl.linkProgram(id);p=this.programs[key]={id,at:{}}
    for(let i=gl.getProgramParameter(id,gl.ACTIVE_UNIFORMS);i--;){const {name}=gl.getActiveUniform(id,i);p.at[name]=gl.getUniformLocation(id,name)}
-   gl.useProgram(id);gl.uniform1i(p.at.shade,1)
+   gl.useProgram(id);[...units,...Object.keys(this.sheets)].forEach((name,i)=>p.at[name]&&gl.uniform1i(p.at[name],i))
   }
   return p
+ }
+ // What stays the same for every shape drawn with one program.
+ share(p,lens){
+  const {gl}=this,u=p.at;gl.useProgram(p.id);gl.uniformMatrix4fv(u.lens,false,lens.elements);gl.uniform1f(u.time,this.time)
+  for(const k in this.common)if(u[k]){const v=this.common[k];gl['uniform'+v.length+'fv'](u[k],v)}
  }
  // Send a shape to the graphics card once, and again only what has changed.
  load(g){
@@ -542,89 +589,109 @@ export class WebGLRenderer{
   if(d?.life!==this.life){
    d=g.gpu={life:this.life,vao:gl.createVertexArray(),sent:[]};gl.bindVertexArray(d.vao)
    for(const k in g.attributes){
-    const a=g.attributes[k],slot=slots[k],buffer=gl.createBuffer(),bytes=a.array.BYTES_PER_ELEMENT===1;if(slot===undefined)continue
+    const a=g.attributes[k],slot=slots[k],buffer=gl.createBuffer(),bytes=a.array.BYTES_PER_ELEMENT===1
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,a.array,gl.STATIC_DRAW);gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,a.itemSize,bytes?gl.UNSIGNED_BYTE:gl.FLOAT,bytes,0,0)
-    if(slot>2)gl.vertexAttribDivisor(slot,1);d.sent.push([a,buffer,a.version])
+    if(slot===3||slot===4)gl.vertexAttribDivisor(slot,1);d.sent.push([a,buffer,a.version])
    }
-   if(g.index){const b=d.index=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,g.index.array,gl.STATIC_DRAW)}
+   if(g.index){d.index=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,g.index.array,gl.STATIC_DRAW)}
    g.free=()=>{for(const [,b] of d.sent)gl.deleteBuffer(b);gl.deleteBuffer(d.index||null);gl.deleteVertexArray(d.vao);g.gpu=null}
    return
   }
   gl.bindVertexArray(d.vao)
   for(const s of d.sent)if(s[2]!==s[0].version){gl.bindBuffer(gl.ARRAY_BUFFER,s[1]);gl.bufferData(gl.ARRAY_BUFFER,s[0].array,gl.DYNAMIC_DRAW);s[2]=s[0].version}
  }
- bind(t){
-  const {gl}=this;let d=t.gpu;gl.activeTexture(gl.TEXTURE0)
+ bind(t,unit=0){
+  const {gl}=this,set=(k,v)=>gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+k],v);let d=t.gpu;gl.activeTexture(gl.TEXTURE0+unit)
   if(d?.life!==this.life){
    d=t.gpu={life:this.life,id:gl.createTexture(),version:0};t.free=()=>{gl.deleteTexture(d.id);t.gpu=null}
-   gl.bindTexture(gl.TEXTURE_2D,d.id);const wrap=t.wrapS||gl.CLAMP_TO_EDGE
-   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
-   if(this.sharp)gl.texParameterf(gl.TEXTURE_2D,this.sharp.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(t.anisotropy,gl.getParameter(this.sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+   gl.bindTexture(gl.TEXTURE_2D,d.id);const wrap=t.wrapS||gl.CLAMP_TO_EDGE,tall=t.data?.length===t.width*t.height
+   set('WRAP_S',wrap);set('WRAP_T',wrap);set('MAG_FILTER',gl.LINEAR);set('MIN_FILTER',tall?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR)
+   if(this.sharp&&t.anisotropy>1)gl.texParameterf(gl.TEXTURE_2D,this.sharp.TEXTURE_MAX_ANISOTROPY_EXT,min(t.anisotropy,gl.getParameter(this.sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
   }else gl.bindTexture(gl.TEXTURE_2D,d.id)
-  if(d.version!==t.version){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.SRGB8_ALPHA8,gl.RGBA,gl.UNSIGNED_BYTE,t.image);gl.generateMipmap(gl.TEXTURE_2D);d.version=t.version}
+  if(!t.data&&!t.image){t.draw(192);t.idle=0;this.painted.push(t)}
+  if(d.version===t.version)return
+  d.version=t.version;gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,!t.data)
+  if(!t.data)gl.texImage2D(gl.TEXTURE_2D,0,gl.SRGB8_ALPHA8,gl.RGBA,gl.UNSIGNED_BYTE,t.image)
+  else if(t.data.length===t.width*t.height){gl.texImage2D(gl.TEXTURE_2D,0,gl.R16F,t.width,t.height,0,gl.RED,gl.FLOAT,t.data);return}
+  else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,t.width,t.height,0,gl.RGBA,gl.UNSIGNED_BYTE,t.data)
+  gl.generateMipmap(gl.TEXTURE_2D)
  }
- // What the sun can see is drawn first, as distances only.
- dim(sun,things){
-  const {gl}=this,{shadow:s}=sun,{x:w,y:h}=s.mapSize,cam=s.camera
-  if(!this.shade){
-   this.shade={map:gl.createTexture(),frame:gl.createFramebuffer(),to:new Matrix4};gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.shade.map);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,w,h)
+ // Paint one sign again if it is now seen larger than it was painted, or put one away that is out of sight.
+ sharpen(){
+  let most,gain=1.15
+  for(const t of this.painted){const n=t.image.width,k=(t.want||0)/n;if(k>gain&&n<1536){gain=k;most=t}else if(!t.want&&n>384&&++t.idle>9){t.idle=0;t.draw(192)}t.want=0}
+  if(most){let n=most.image.width;while(n<1536&&n<gain*most.image.width/1.15)n*=2;most.idle=0;most.draw(n)}
+  return !!most
+ }
+ // What the sun can see is drawn first, as distances only. The picture moves in whole dots, so edges do not crawl.
+ dim(way,{at,reach,size},i,things){
+  const {gl}=this;let s=this.shades[i]
+  if(!s){
+   s=this.shades[i]={map:gl.createTexture(),frame:gl.createFramebuffer(),to:new Matrix4,cam:new OrthographicCamera(-1,1,1,-1,1,161)};gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,s.map);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,size,size)
    for(const [k,v] of [['MIN_FILTER','LINEAR'],['MAG_FILTER','LINEAR'],['WRAP_S','CLAMP_TO_EDGE'],['WRAP_T','CLAMP_TO_EDGE'],['COMPARE_MODE','COMPARE_REF_TO_TEXTURE'],['COMPARE_FUNC','LEQUAL']])gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+k],gl[v])
-   gl.bindFramebuffer(gl.FRAMEBUFFER,this.shade.frame);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,this.shade.map,0)
+   gl.bindFramebuffer(gl.FRAMEBUFFER,s.frame);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,s.map,0)
   }
-  sun.getWorldPosition(cam.position);cam.lookAt(sun.target.getWorldPosition(new Vector3));cam.updateProjectionMatrix();cam.updateMatrixWorld()
-  const lens=new Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),half=new Matrix4;half.elements=[.5,0,0,0,0,.5,0,0,0,0,.5,0,.5,.5,.5,1];this.shade.to.multiplyMatrices(half,lens)
-  gl.bindFramebuffer(gl.FRAMEBUFFER,this.shade.frame);gl.viewport(0,0,w,h);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)
+  const {cam}=s,dot=2*reach/size;cam.position.copy(at).addScaledVector(way,80);cam.lookAt(at)
+  tmpV.copy(at).applyMatrix4(tmpM.compose(zero,cam.quaternion,one).invert());cam.translateX(Math.round(tmpV.x/dot)*dot-tmpV.x);cam.translateY(Math.round(tmpV.y/dot)*dot-tmpV.y)
+  cam.left=cam.bottom=-reach;cam.right=cam.top=reach;cam.updateProjectionMatrix();cam.updateMatrixWorld()
+  const lens=new Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),half=new Matrix4;half.elements=[.5,0,0,0,0,.5,0,0,0,0,.5,0,.5,.5,.5,1];s.to.multiplyMatrices(half,lens)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,s.frame);gl.viewport(0,0,size,size);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,3)
   let last;const see=frustum(lens)
   for(const o of things){
-   if(!o.castShadow||o.frustumCulled&&!see(o))continue
-   const g=o.geometry,m=o.material,p=this.program(m,!!g.attributes.spot,false,true)
-   if(last!==p){gl.useProgram(p.id);gl.uniformMatrix4fv(p.at.lens,false,lens.elements);gl.uniform1f(p.at.time,this.time||0);last=p}
-   m.side?gl.disable(gl.CULL_FACE):gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.uniformMatrix4fv(p.at.model,false,o.matrixWorld.elements);this.load(g);this.run(g)
+   if(!o.castShadow||i&&o.userData.near||o.frustumCulled&&!see(o))continue
+   const g=o.geometry,m=o.material,p=this.program(m,g,true)
+   if(last!==p){this.share(p,lens);last=p}
+   m.side?gl.disable(gl.CULL_FACE):gl.enable(gl.CULL_FACE);gl.frontFace(spin(o.matrixWorld)<0?gl.CW:gl.CCW);gl.uniformMatrix4fv(p.at.model,false,o.matrixWorld.elements);this.load(g);this.run(g)
   }
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.cullFace(gl.BACK)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.POLYGON_OFFSET_FILL)
  }
  run(g,mode=4){
-  const {gl}=this,many=g.attributes.spot?.count,n=g.index?g.index.count:g.attributes.position.count,type=g.index?.array.BYTES_PER_ELEMENT>2?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT
-  if(g.index)many===undefined?gl.drawElements(mode,n,type,0):gl.drawElementsInstanced(mode,n,type,0,g.many??many)
-  else many===undefined?gl.drawArrays(mode,0,n):gl.drawArraysInstanced(mode,0,n,g.many??many)
-  this.drawn++;if(mode===4)this.triangles+=n/3*(g.many??many??1)
+  const {gl}=this,many=g.attributes.spot&&(g.many??g.attributes.spot.count),n=g.index?g.index.count:g.attributes.position.count,type=g.index?.array.BYTES_PER_ELEMENT>2?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT
+  if(g.index)many===undefined?gl.drawElements(mode,n,type,0):gl.drawElementsInstanced(mode,n,type,0,many)
+  else many===undefined?gl.drawArrays(mode,0,n):gl.drawArraysInstanced(mode,0,n,many)
+  this.drawn++;if(mode===4)this.triangles+=n/3*(many??1)
  }
  render(scene,cam){
   const {gl}=this;if(gl.isContextLost())return
   scene.updateMatrixWorld();if(!cam.parent)cam.updateMatrixWorld()
   scene.onBeforeRender(this,scene,cam);this.drawn=this.triangles=0
-  const lens=new Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),see=frustum(lens),solid=[],clear=[],all=[],lamps=[];let sun,sky
+  const {width,height}=this.domElement,lens=new Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),see=frustum(lens),eye=new Vector3().setFromMatrixPosition(cam.matrixWorld),solid=[],clear=[],all=[],lamps=[];let sun,sky
   scene.traverseVisible(o=>{
-   if(o.isLight)o.isHemisphereLight?sky=o:o.isDirectionalLight?sun=o:lamps.push(o)
-   else if(o.material&&o.layers.test(cam.layers)){all.push(o);if(!o.frustumCulled||see(o))(o.material.transparent?clear:solid).push(o)}
+   if(o.isLight)o.isHemisphereLight?sky=o:o.isDirectionalLight?sun=o:o.intensity&&lamps.push(o)
+   else if(o.material&&o.layers.test(cam.layers)){
+    all.push(o);if(o.frustumCulled&&!see(o))return
+    o.far=tmpV.setFromMatrixPosition(o.matrixWorld).distanceTo(eye);(o.material.transparent?clear:solid).push(o)
+   }
   })
-  if(this.shadowMap.enabled&&sun?.castShadow&&(this.shadowMap.autoUpdate||this.shadowMap.needsUpdate)){this.dim(sun,all);this.shadowMap.needsUpdate=false}
+  this.wide=!!sun?.shades[1].reach
+  sun?.shades.forEach((s,i)=>{if(s.reach&&(s.stale||this.fresh||!this.shades[i])){this.dim(sun.way,s,i,all);s.stale=false}});this.fresh=false
   // Light arrives as an amount of energy, and a matt surface sends back one part in pi of it.
-  const amount=(c,n)=>[c.r*n/pi,c.g*n/pi,c.b*n/pi],spots=new Float32Array(32),inks=new Float32Array(32),way=new Vector3
-  lamps.length=min(8,lamps.length);lamps.forEach((l,i)=>{const p=tmpV.setFromMatrixPosition(l.matrixWorld);spots.set([p.x,p.y,p.z,l.distance],i*4);inks.set([...amount(l.color,l.intensity),l.decay],i*4)})
-  if(sun)way.setFromMatrixPosition(sun.matrixWorld).sub(tmpV.setFromMatrixPosition(sun.target.matrixWorld)).normalize()
-  gl.viewport(0,0,this.domElement.width,this.domElement.height);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-  if(this.shade){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.shade.map)}
-  const far=o=>o.far=tmpV.setFromMatrixPosition(o.matrixWorld).applyMatrix4(lens).z
-  solid.sort((a,b)=>a.renderOrder-b.renderOrder);clear.forEach(far);clear.sort((a,b)=>a.renderOrder-b.renderOrder||b.far-a.far||a.id-b.id)
-  let last;const eye=tmpV.setFromMatrixPosition(cam.matrixWorld).clone(),begun=new Set
+  const amount=(c,n)=>[c.r*n/pi,c.g*n/pi,c.b*n/pi],spots=new Float32Array(32),inks=new Float32Array(32)
+  for(const l of lamps)l.far=tmpV.setFromMatrixPosition(l.matrixWorld).distanceTo(this.focus||eye)
+  if(lamps.length>8)lamps.sort((a,b)=>a.far-b.far).length=8
+  lamps.forEach((l,i)=>{const p=tmpV.setFromMatrixPosition(l.matrixWorld);spots.set([p.x,p.y,p.z,l.distance],i*4);inks.set([...amount(l.color,l.intensity),l.decay],i*4)})
+  gl.viewport(0,0,width,height);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  this.shades.forEach((s,i)=>{gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,s.map)});Object.values(this.sheets).forEach((t,i)=>this.bind(t,units.length+i))
+  solid.sort((a,b)=>a.renderOrder-b.renderOrder||a.far-b.far);clear.sort((a,b)=>a.renderOrder-b.renderOrder||b.far-a.far||a.id-b.id)
+  let last;const begun=new Set
   for(const o of [...solid,...clear]){
    const g=o.geometry,m=o.material;o.onBeforeRender?.(this,scene,cam,g,m)
-   const p=this.program(m,!!g.attributes.spot,m.vertexColors&&!!g.attributes.color,false),u=p.at
+   const p=this.program(m,g,false),u=p.at
    if(last!==p){gl.useProgram(p.id);last=p}
    if(!begun.has(p)){
-    begun.add(p);gl.uniformMatrix4fv(u.lens,false,lens.elements);gl.uniform3f(u.eye,eye.x,eye.y,eye.z);gl.uniform1f(u.time,this.time||0)
+    begun.add(p);this.share(p,lens);gl.uniform3f(u.eye,eye.x,eye.y,eye.z)
     if(u.above){
-     gl.uniform3fv(u.above,sky?amount(sky.color,sky.intensity):[0,0,0]);gl.uniform3fv(u.below,sky?amount(sky.groundColor,sky.intensity):[0,0,0]);gl.uniform3f(u.sunWay,way.x,way.y,way.z);gl.uniform3fv(u.sunInk,sun?amount(sun.color,sun.intensity):[0,0,0])
+     const {way}=sun;gl.uniform3fv(u.above,amount(sky.color,sky.intensity));gl.uniform3fv(u.below,amount(sky.groundColor,sky.intensity));gl.uniform3f(u.sunWay,way.x,way.y,way.z);gl.uniform3fv(u.sunInk,amount(sun.color,sun.intensity))
      gl.uniform1i(u.lamps,lamps.length);if(lamps.length){gl.uniform4fv(u['lampAt[0]'],spots);gl.uniform4fv(u['lampInk[0]'],inks)}
-     if(this.shade){gl.uniformMatrix4fv(u.toShade,false,this.shade.to.elements);gl.uniform2f(u.ease,-sun.shadow.bias,sun.shadow.normalBias)}
+     gl.uniform1f(u.ease,2.2*sun.shades[0].reach/sun.shades[0].size);gl.uniformMatrix4fv(u.toShade,false,this.shades[0].to.elements);if(u.toWide)gl.uniformMatrix4fv(u.toWide,false,this.shades[1].to.elements)
     }
    }
    gl.uniformMatrix4fv(u.model,false,o.matrixWorld.elements);gl.uniform3f(u.ink,m.color.r,m.color.g,m.color.b);gl.uniform1f(u.opacity,m.transparent?m.opacity:1)
    if(u.glow){const e=m.emissive,k=m.emissiveIntensity;gl.uniform3f(u.glow,e?e.r*k:0,e?e.g*k:0,e?e.b*k:0)}
    if(u.slide){const t=m.map;gl.uniform2f(u.slide,t?t.offset.x:0,t?t.offset.y:0);gl.uniform2f(u.tile,t?t.repeat.x:1,t?t.repeat.y:1)}
-   if(u.size)gl.uniform1f(u.size,m.size)
-   if(m.map)this.bind(m.map)
+   // A dot's size is given in units of the world.
+   if(u.size)gl.uniform1f(u.size,m.size*height*cam.projectionMatrix.elements[5]/2)
+   if(m.map){this.bind(m.map);if(m.map.draw){const t=m.map,{x,y,z}=tmpV.copy(ballOf(g).center).applyMatrix4(o.matrixWorld),e=lens.elements;t.want=max(t.want||0,1.3*ballOf(g).radius*reach(o.matrixWorld)*height*cam.projectionMatrix.elements[5]/2/max(.1,e[3]*x+e[7]*y+e[11]*z+e[15]))}}
    m.side?gl.disable(gl.CULL_FACE):gl.enable(gl.CULL_FACE);m.depthTest?gl.enable(gl.DEPTH_TEST):gl.disable(gl.DEPTH_TEST);gl.depthMask(m.depthWrite)
    if(m.transparent){gl.enable(gl.BLEND);m.blending===AdditiveBlending?gl.blendFunc(gl.SRC_ALPHA,gl.ONE):gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}else gl.disable(gl.BLEND)
    gl.frontFace(spin(o.matrixWorld)<0?gl.CW:gl.CCW);this.load(g);this.run(g,o.isPoints?0:4)
@@ -632,7 +699,6 @@ export class WebGLRenderer{
   gl.frontFace(gl.CCW);gl.bindVertexArray(null);scene.onAfterRender(this,scene,cam)
  }
 }
-WebGLRenderer.prototype.isWebGLRenderer=true
 const spin=({elements:e})=>e[0]*(e[5]*e[10]-e[6]*e[9])-e[4]*(e[1]*e[10]-e[2]*e[9])+e[8]*(e[1]*e[6]-e[2]*e[5])
 // Tells whether a thing can be in the picture at all.
 function frustum({elements:e}){

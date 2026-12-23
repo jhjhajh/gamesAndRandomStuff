@@ -543,8 +543,7 @@ export function build(k){
  const haloMap=paint(c=>{const g=c.createRadialGradient(50,50,0,50,50,50);g.addColorStop(0,'#ffecbd80');g.addColorStop(.25,'#ffdda029');g.addColorStop(1,'#ffd59800');fill(c,g)})
  const halo=(p,list,size)=>{
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(list.flat(),3))
-  const m=new T.Points(g,new T.PointsMaterial({map:haloMap,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xffffff}));m.raycast=()=>{};m.visible=false;p.add(m)
-  m.onBeforeRender=(r,_,cam,_g,mat)=>{mat.size=size*r.domElement.clientHeight/(cam.top-cam.bottom)};return m
+  const m=new T.Points(g,new T.PointsMaterial({map:haloMap,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xffffff,size}));m.raycast=()=>{};m.visible=false;p.add(m);return m
  }
  strings.forEach((pair,n)=>pair.forEach((s,side)=>{s.g.traverse(o=>{o.raycast=()=>{}});if(lanternAnswer[n]>side)s.halo=mend(halo(s.g,lamps3.filter(l=>l[0]===s.g).map(([,x,y])=>[x,y,0]),1),'lanterns')}))
  // The cabinet keeps a light on once it is open.
@@ -553,7 +552,7 @@ export function build(k){
  // A few stars, kept in front of the camera and behind everything else.
  const stars=[.05,.08].map(size=>{
   const m=halo(square,count(44,()=>[k.rand()*4.4-2.2,k.rand()*1.05-.05,-60]),1);m.frustumCulled=false
-  m.onBeforeRender=(r,_,cam,_g,mat)=>{mat.size=size*r.domElement.clientHeight/9;m.matrixWorld.copy(cam.matrixWorld).scale(V(cam.top,cam.top,1))};return m
+  m.onBeforeRender=(r,_,cam,_g,mat)=>{mat.size=size*(cam.top-cam.bottom)/9;m.matrixWorld.copy(cam.matrixWorld).scale(V(cam.top,cam.top,1))};return m
  })
 
  k.batch(T,[works,...k.walls(works),loft,crowd,square,...moving.filter(g=>g.isGroup)],moving)
@@ -682,7 +681,7 @@ export function build(k){
  const before=scene.onBeforeRender,after=scene.onAfterRender
  scene.onBeforeRender=function(...a){
   before.apply(this,a);if(!square.visible)return
-  if(moved)a[0].shadowMap.needsUpdate=true
+  if(moved)k.reshade()
   if(!night||!hemi)return
   borrowed=[hemi,sun].map(l=>[l,l.intensity,l.color.getHex()])
   hemi.intensity*=1-.62*night;mix(hemi,hemi.color.getHex(),0x9aa8ea,night);sun.intensity*=1-.74*night;mix(sun,sun.color.getHex(),0xa9bcff,night)

@@ -1,0 +1,104 @@
+// Where Pip can stand, how to get from one place to another, and what Pip looks like on the way.
+const {sin,cos,abs,min,max,hypot,floor,ceil,PI:pi}=Math
+const STEP=.46,HEAD=1.15,WIDE=.19
+// A floor is a sheet of small squares. Each one lists what is solid above it, from how low to how high.
+export class Floor{
+ constructor({x,z,w,d,cell,base}){Object.assign(this,{x,z,cell,base,nx:ceil(w/cell),nz:ceil(d/cell),cells:new Map})}
+ at(x,z){const i=floor((x-this.x)/this.cell),j=floor((z-this.z)/this.cell);return i<0||j<0||i>=this.nx||j>=this.nz?-1:j*this.nx+i}
+ // `shape` is a round-cornered outline seen from above. `when` can switch the thing off for as long as it is away.
+ solid(shape,lo,hi,when){
+  const {x,z,cell}=this,hull=around(shape);let a=Infinity,b=-a,c=a,d=-a
+  for(const [u,v] of hull){a=min(a,u);b=max(b,u);c=min(c,v);d=max(d,v)}
+  if(b-a<.2&&d-c<.2&&hi-lo<.45)return
+  const edges=hull.map((p,i)=>{const q=hull[(i+1)%hull.length],l=hypot(q[0]-p[0],q[1]-p[1])||1;return [(q[1]-p[1])/l,(p[0]-q[0])/l,p]})
+  for(let j=max(0,floor((c-WIDE-z)/cell));j<=min(this.nz-1,(d+WIDE-z)/cell);j++)for(let i=max(0,floor((a-WIDE-x)/cell));i<=min(this.nx-1,(b+WIDE-x)/cell);i++){
+   const X=x+(i+.5)*cell,Z=z+(j+.5)*cell;if(edges.some(([m,n,p])=>(X-p[0])*m+(Z-p[1])*n>WIDE))continue
+   const k=j*this.nx+i,list=this.cells.get(k)
+   if(list)list.push([lo,hi,when]);else this.cells.set(k,[[lo,hi,when]])
+  }
+ }
+ // The space a mesh takes up. Boxes, balls and tins count as a whole, anything else triangle by triangle.
+ mesh(m,when){
+  const {position:p}=m.geometry.attributes,{index}=m.geometry,v=this.v??=m.position.clone(),all=[]
+  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);all.push([v.x,v.z,v.y])}
+  const put=list=>{let lo=Infinity,hi=-lo;for(const q of list){lo=min(lo,q[2]);hi=max(hi,q[2])}this.solid(list,lo,hi,when)}
+  if(m.geometry.whole)return put(all)
+  const at=i=>all[index?index.array[i]:i];for(let i=0;i<(index||p).count;i+=3)put([at(i),at(i+1),at(i+2)])
+ }
+ // How high the feet are here for somebody who comes from height `y`, or null where there is no room.
+ stand(x,z,y,drop=1.1){
+  const k=this.at(x,z);if(k<0)return null
+  const list=this.cells.get(k),b=this.base(x,z),fits=h=>h<=y+STEP&&h>=y-drop;if(!list)return fits(b)?b:null
+  let best=null
+  for(const h of [b,...list.map(s=>s[1])])if(fits(h)&&(best===null||h>best)&&!list.some(([lo,hi,when])=>lo<h+HEAD&&hi>h+.05&&(!when||when())))if(h===b||list.some(s=>s[1]===h&&(!s[2]||s[2]())))best=h
+  return best
+ }
+ // Whether one can walk straight from a to b. Returns the height at the end.
+ straight(a,b,y){const l=hypot(b[0]-a[0],b[1]-a[1]),n=ceil(l/(this.cell*.6));for(let i=1;i<=n&&y!==null;i++)y=this.stand(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,y);return y}
+ // How far one can see along a line before something solid is in the way.
+ sight(from,way,far){
+  for(let t=.3;t<far;t+=.18){const x=from.x+way.x*t,y=from.y+way.y*t,z=from.z+way.z*t,list=this.cells.get(this.at(x,z));if(this.base(x,z)>y-.12||list?.some(([lo,hi,when])=>y>lo-.1&&y<hi+.1&&hi-lo>.5&&(!when||when())))return max(.6,t-.3)}
+  return far
+ }
+ // The way to within `near` of a point: a list of corners, or null. Lanes are easier walking than grass.
+ route(a,b,y,near=.3,ease=()=>1){
+  const {nx,cell}=this,start=this.at(...a),mid=k=>[this.x+(k%nx+.5)*cell,this.z+(floor(k/nx)+.5)*cell],cost=new Map([[start,0]]),from=new Map,tall=new Map([[start,y]]),done=new Set,heap=[]
+  const push=(k,f)=>{let i=heap.push([f,k])-1;while(i){const p=(i-1)>>1;if(heap[p][0]<=f)break;[heap[i],heap[p]]=[heap[p],heap[i]];i=p}}
+  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;for(let i=0;;){let s=i;for(const c of [2*i+1,2*i+2])if(c<heap.length&&heap[c][0]<heap[s][0])s=c;if(s===i)break;[heap[i],heap[s]]=[heap[s],heap[i]];i=s}}return top[1]}
+  push(start,0);let best=start,least=Infinity
+  while(heap.length&&done.size<90000){
+   const k=pop();if(done.has(k))continue;done.add(k)
+   const p=mid(k),left=hypot(p[0]-b[0],p[1]-b[1]);if(left<least){least=left;best=k}
+   if(left<=near)break
+   for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){
+    if(!u&&!v)continue
+    const q=[p[0]+u*cell,p[1]+v*cell],n=this.at(...q);if(n<0||done.has(n))continue
+    const h=this.stand(q[0],q[1],tall.get(k));if(h===null)continue
+    if(u&&v&&(this.stand(q[0],p[1],tall.get(k))===null||this.stand(p[0],q[1],tall.get(k))===null))continue
+    const c=cost.get(k)+hypot(u,v)*cell*ease(q[0],q[1]);if(c<(cost.get(n)??Infinity)){cost.set(n,c);from.set(n,k);tall.set(n,h);push(n,c+hypot(q[0]-b[0],q[1]-b[1]))}
+   }
+  }
+  // Cut the corners that do not need turning.
+  const path=[];for(let k=best;k!==undefined;k=from.get(k))path.unshift([...mid(k),tall.get(k)])
+  const out=[];let i=0
+  while(i<path.length-1){let j=min(path.length-1,i+40);while(j>i+1&&this.straight(path[i],path[j],path[i][2])===null)j--;out.push(path[j]);i=j}
+  return {path:out,left:least}
+ }
+}
+// The outline round a handful of points, seen from above.
+function around(points){
+ const p=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),half=list=>{const h=[];for(const q of list){while(h.length>1&&turn(h.at(-2),h.at(-1),q)<=1e-9)h.pop();h.push(q)}h.pop();return h}
+ const hull=[...half(p),...half(p.reverse())];return hull.length?hull:[points[0]]
+}
+
+// ── Pip ────────────────────────────────────────────────────────────
+// An orange coat, boots, a satchel and a scarf that is slightly too long.
+export function traveller({group,cyl,ball,box,c:C}){
+ const COAT=0xe8742c,SKIN=0xe9b48c,HAIR=0x3b2a26
+ const pip=group(),body=group(pip),legs=[-1,1].map(s=>{const g=group(pip,s*.1,.3,0);cyl(g,0x3a4a63,0,-.1,0,.065,.26,.07,8);ball(g,C.navy,0,-.235,.035,.085,.07,.13);return g})
+ cyl(body,COAT,0,.53,0,.17,.56,.3,12);cyl(body,0xc85a1c,0,.262,0,.3,.05,.31,12);ball(body,COAT,0,.8,0,.175,.08,.165)
+ for(const y of [.68,.54,.4])ball(body,C.gold,0,y,.205+(.68-y)*.24,.024)
+ const arms=[-1,1].map(s=>{const g=group(body,s*.2,.76,0);const a=cyl(g,COAT,s*.045,-.15,0,.06,.34,.085,8);a.rotation.z=s*.26;ball(g,SKIN,s*.1,-.335,.01,.062);return g})
+ const bag=group(body,-.27,.42,-.03);box(bag,C.wood,0,0,0,.13,.24,.3);box(bag,C.oak,-.012,.06,0,.13,.13,.32);ball(bag,C.gold,-.08,.02,0,.022)
+ {const s=box(body,C.wood,.0,.62,.155,.05,.52,.035);s.rotation.z=.86;s.rotation.x=-.18;const t=box(body,C.wood,.0,.62,-.165,.05,.52,.035);t.rotation.z=-.86;t.rotation.x=.16}
+ const head=group(body,0,.86,0)
+ ball(head,SKIN,0,.2,0,.205,.21,.2);ball(head,HAIR,0,.27,-.035,.222,.185,.215);for(const [x,y,z,r] of [[-.12,.33,.12,.085],[0,.365,.135,.09],[.12,.34,.11,.08],[.02,.46,-.02,.07]])ball(head,HAIR,x,y,z,r)
+ for(const s of [-1,1])ball(head,SKIN,s*.2,.18,0,.045);ball(head,0xe0a27c,0,.165,.2,.03)
+ const eyes=[-1,1].map(s=>ball(head,C.navy,s*.08,.205,.182,.026,.034,.02))
+ const scarf=group(body,0,.85,0);cyl(scarf,C.cream,0,.0,0,.15,.1,.18,12);ball(scarf,C.cream,.09,-.02,.13,.06)
+ const tail=[0,1,2].map(i=>{const g=group(scarf,0,0,0);box(g,i%2?C.red:C.cream,0,0,-.095,.12,.035,.2);return g});tail[0].position.set(.1,.0,-.12);tail[1].position.set(0,0,-.19);tail[2].position.set(0,0,-.19);tail[0].add(tail[1]);tail[1].add(tail[2])
+ let phase=0,speed=0,blink=0,lean=0
+ // `v` is how fast Pip is going, `look` which way the head turns, both this frame.
+ function move(dt,now,v,look=0,still){
+  speed+=(v-speed)*min(1,dt*10);phase+=speed*dt*3.1
+  const k=min(1,speed/3.4),run=max(0,min(1,(speed-3.8)/2.4)),s=sin(phase),c=cos(phase)
+  legs.forEach((g,i)=>{const t=i?-1:1;g.rotation.x=-t*s*(.62+.3*run)*k;g.position.y=.3+max(0,t*c)*(.07+.05*run)*k})
+  arms.forEach((g,i)=>{const t=i?1:-1;g.rotation.x=-t*s*(.5+.45*run)*k-.55*run;g.rotation.z=(i?1:-1)*(.02+.14*run)})
+  body.position.y=abs(c)*(.035+.035*run)*k+(still?0:.008*sin(now*.0021)*(1-k));lean+=((.05+.17*run)*k-lean)*min(1,dt*8);body.rotation.x=lean;body.rotation.y=s*.09*k;body.rotation.z=c*.025*k
+  head.rotation.y+=(look-head.rotation.y)*min(1,dt*7);head.rotation.x=-lean*.8
+  tail.forEach((g,i)=>{const hang=still?-1.25:-1.3+min(1.15,speed*.24)+sin(now*(.0016+.004*k)-i*.8)*(.06+.1*k);g.rotation.x=i?(hang+.4)*-.12+sin(now*.006*k-i)*.12*k:-hang*-1;if(!i)g.rotation.y=sin(now*.003)*.12*k})
+  if(!still){const t=now%4300;blink=t<130?.12:1;for(const e of eyes)e.scale.y=.034*blink}
+  return {step:floor(phase/pi),speed}
+ }
+ return {pip,move,body}
+}

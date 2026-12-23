@@ -67,11 +67,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.run.browser || 'chromium' }}
+      # Firefox on Linux has no WebGL without a display, so it gets a virtual one.
+      - if: matrix.run.browser == 'firefox'
+        run: sudo apt-get install -y xvfb libegl1 libgl1-mesa-dri libglx-mesa0
       - uses: actions/download-artifact@v4
         with:
           name: portfolio-games
           path: dist/
-      - run: npx playwright test --project=${{ matrix.run.size }} ${{ matrix.run.tests || format('--shard={0}/3', matrix.part) }}
+      - run: ${{ matrix.run.browser == 'firefox' && 'xvfb-run -a' || '' }} npx playwright test --project=${{ matrix.run.size }} ${{ matrix.run.tests || format('--shard={0}/3', matrix.part) }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
