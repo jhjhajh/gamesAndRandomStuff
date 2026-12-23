@@ -25,7 +25,7 @@ test('mute interrupts scheduled notes, persists, and re-enables',async({page,bas
   await expect(g.button('Enable sound')).toBeVisible()
   expect((await probe()).active).toBe(0)
   await page.reload()
-  await g.button('Journal').click()
+  await g.button('Clue book').click()
   await g.button('Close').click()
   expect(await probe()).toEqual({starts:0,active:0})
   await g.button('Enable sound').click()

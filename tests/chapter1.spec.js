@@ -7,18 +7,12 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   const g=driver(page,info)
   const {press,hit,tiles,button,status}=g
   const walk=async room=>{await press(room);await expect(page.locator('h1')).toHaveText(room)}
-  const clue=async name=>{
-    await g.open(name)
-    await expect(page.locator('dialog')).toBeVisible()
-    await press('Close');await press('Back')
-  }
+  const clue=name=>g.read(name)
   const start=async name=>{
     await g.open(name)
     expect((await g.where()).view).not.toBe('')
-    await press('Journal')
-    await expect(page.locator('dialog .instruction')).toBeVisible()
-    await expect(page.locator('dialog .missing10'),'every clue for this puzzle was found').toHaveCount(0)
-    await press('Continue')
+    await expect(g.note.locator('.instruction')).toBeVisible()
+    await expect(g.note.locator('.missing10'),'every clue for this puzzle was found').toHaveCount(0)
   }
   const solved=async(n,reward)=>{
     await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 9'))
@@ -59,9 +53,10 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   await walk('Bedroom');await clue('Pillow');await start('Music box')
   await hit('Winder');await hit('tile5')
   await tiles(S.music[0])
-  await hit('lid');await expect(button('Open lid')).toBeVisible()
-  await press('Open lid');await press('Close lid')
-  await hit('lid');await expect(button('Close lid')).toBeVisible()
+  // The lid opens and shuts under the finger, and the notes played so far are kept.
+  await hit('lid');await expect(status()).toContainText('The lid is closed')
+  await hit('lid')
+  expect(await g.save()).toMatchObject({lidClosed:false,pieces:{music:[S.music[0]]}})
   await tiles(...S.music.slice(1));await solved(4,'Prism')
 
   await walk('Entrance hall');await walk('Living room')

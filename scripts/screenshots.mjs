@@ -38,8 +38,8 @@ async function picture(size,options,id){
     await page.close();return
   }
   const {page,idle}=await open(options,at[id],order.slice(0,order.indexOf(id)))
-  await page.getByRole('button',{name:spots[id],exact:true}).click();await idle()
-  await page.locator('#action').click();await idle();await page.waitForTimeout(300)
+  // The marks are hidden until asked for, but the keyboard always reaches them.
+  await page.getByRole('button',{name:spots[id],exact:true}).focus();await page.keyboard.press('Enter');await idle();await page.waitForTimeout(300)
   await hush(page);await page.screenshot({path:`screenshots/${size}-${id}.png`})
   await page.close()
 }

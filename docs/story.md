@@ -90,7 +90,7 @@ Clue, Mica's route book:
 - Nobody lives at the Well. It is a well. Start is Pip. Home is me.
 - Stops go in the order the train calls, not the order the pigeonholes were nailed up in.
 
-The order of the line comes from the railway ticket in the journal: Start, Well, Hill, Pine, Pier, Oak, Mill, Barn, Home. Answer: Wilf Mill, Rosa Oak, Edda Hill, Nils Pier. The baker is the man who snores, because the other three are spoken for.
+The order of the line comes from the railway ticket in the clue book: Start, Well, Hill, Pine, Pier, Oak, Mill, Barn, Home. Answer: Wilf Mill, Rosa Oak, Edda Hill, Nils Pier. The baker is the man who snores, because the other three are spoken for.
 
 **After:**
 
@@ -244,7 +244,7 @@ Rooms: **17 The clockworks** (indoors, behind the tower dial, sky `spare`), **18
 
 ### 9. `drum`, The chime drum
 
-The striking drum has lost its pins. Set one pin in each of six columns, on one of five rows, so the drum plays the lullaby the way Grandpa hummed it. Pull the lever to hear it. The tune is in the journal from the music box, and the lid of the box said PLAY BACKWARDS, so the journal has it the wrong way round. The plate on the drum: *First note at the left. The way he hummed it, not the way the box plays it.* Rows are numbered 1 to 5 like the keys of the music box, low at the bottom. Getting it right lowers a small cabinet on a chain.
+The striking drum has lost its pins. Set one pin in each of six columns, on one of five rows, so the drum plays the lullaby the way Grandpa hummed it. Pull the lever to hear it. The tune is in the clue book from the music box, and the lid of the box said PLAY BACKWARDS, so the journal has it the wrong way round. The plate on the drum: *First note at the left. The way he hummed it, not the way the box plays it.* Rows are numbered 1 to 5 like the keys of the music box, low at the bottom. Getting it right lowers a small cabinet on a chain.
 
 ### 10. `keys`, Four keys
 

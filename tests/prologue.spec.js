@@ -19,9 +19,7 @@ test('Chapter II prologue in the clock tower',async({page,baseURL},info)=>{
   await expect(page.locator('#tracker')).toHaveAttribute('aria-label',/0 of 2/)
   await expect(page.getByRole('button',{name:'Tower clock'})).toHaveCount(0)
   for(const name of ['Register','Bell chart']){
-    await g.open(name)
-    await expect(page.locator('dialog')).toBeVisible()
-    await g.press('Close');await g.press('Back')
+    await g.read(name)
   }
   await g.open('Tower bells')
   await g.tiles(0,0,0,0)
@@ -35,9 +33,7 @@ test('Chapter II prologue in the clock tower',async({page,baseURL},info)=>{
   await expect(page.locator('#tracker')).toContainText('Set the tower going')
 
   // Second half: restart the tower clock at the minute the day was lost.
-  await g.open('Timetable')
-  await expect(page.locator('dialog')).toContainText('6:20')
-  await g.press('Close');await g.press('Back')
+  await g.read('Timetable','6:20')
   await g.open('Tower clock')
   await g.tiles(2)
   await expect(g.status()).toContainText('swings once and stops')
@@ -56,6 +52,5 @@ test('the tower stays sealed before the finale',async({page,baseURL},info)=>{
   await seed(page,{room:7,done:almost})
   await page.goto(baseURL);await g.idle()
   await g.press('Wall clock')
-  await expect(page.locator('#action')).not.toContainText('Climb')
-  expect((await g.where()).room).toBe(7)
+  expect(await g.where()).toMatchObject({room:7,focus:'clock'})
 })
