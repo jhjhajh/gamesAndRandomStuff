@@ -11,17 +11,17 @@
 - **Chapter II, The Evening Local**: punch a ticket, seat four forgetful passengers, answer a signal lamp and set the levers.
 - **Chapter III, Tomorrow**: balance a broken bridge, turn the engine and give the driver back his name. The story ends here.
 
-Eight story pages are hidden across the chapters. They solve nothing and are kept in the journal.
+Eight story pages are hidden across the chapters. They solve nothing and are kept in the clue book.
 
 ## Design
 
 The interface stays quiet so the island can be the colourful part. It uses one paper surface, one ink colour and one brass accent, set in Fraunces and DM Sans. These games were the reference points:
 
 - **Monument Valley** and **Alto's Odyssey**: a flat gradient sky and almost no HUD.
-- **The Room**: a journal and hints in one corner, tools in a single tray.
+- **The Room**: a clue book and hints in one corner, tools in a single tray.
 - **A Little to the Left** and **Unpacking**: soft paper panels and short, plain copy.
 
-The HUD has two clusters. The top left shows where you are and what's next, with brass dots for solved puzzles. The top right holds the journal, hint, sound and menu. Turning and tools sit at the bottom. Objects wear a small dot, and the tracker shows only what the chapter is about. The next step is named and marked in brass when the player asks for it through the hint button, which glows after two and a half minutes without progress. Press L for object labels.
+The HUD has two clusters. The top left shows where you are and what's next, with brass dots for solved puzzles. The top right holds the hint, clue book, sound and menu. Turning and tools sit at the bottom. Objects wear a small dot, and the tracker shows only what the chapter is about. The next step is named and marked in brass when the player asks for it through the hint button, which glows after two and a half minutes without progress. Press L for object labels.
 
 Each puzzle should need its clue. The unit tests check that every answer is unique and that the railway cannot be guessed on a coin toss.
 

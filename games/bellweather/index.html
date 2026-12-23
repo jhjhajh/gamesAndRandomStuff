@@ -21,7 +21,7 @@
 
 <nav aria-label="Game">
  <button id="hint" aria-label="Hint" title="Hint"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg></button>
- <button id="notes" aria-label="Journal" title="Journal (J)"><svg viewBox="0 0 24 24"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM4 17h15M9 8h6M9 12h4"/></svg></button>
+ <button id="notes" aria-label="Clue book" title="Clue book (J)"><svg viewBox="0 0 24 24"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM4 17h15M9 8h6M9 12h4"/></svg></button>
  <button id="sound" aria-label="Sound" title="Sound"></button>
  <button id="menu" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
 </nav>
@@ -30,18 +30,14 @@
  <button id="back" hidden>Back</button>
  <button id="undo" hidden>Reset</button>
 </div>
-<button id="lidToggle" hidden>Close lid</button>
-
+<aside id="note" aria-live="polite" hidden></aside>
 <div id="message" role="status" hidden></div>
-<button id="action" hidden></button>
 
 <footer>
  <button class="turn" aria-label="Rotate left" title="Rotate left (←)"><svg viewBox="0 0 24 24"><path d="M4 5v5h5M4.6 10A8 8 0 1 1 6 16.5"/></svg></button>
  <div id="bag" hidden><button id="inventory" aria-label="Inventory" title="Tools (I)"><svg viewBox="0 0 24 24"><path d="M9 6V4.5Q12 3 15 4.5V6M5 20v-9q0-5 5-5h4q5 0 5 5v9q0 1-1 1H6q-1 0-1-1ZM9 11h6"/></svg></button></div>
  <button class="turn" aria-label="Rotate right" title="Rotate right (→)"><svg viewBox="0 0 24 24"><path d="M20 5v5h-5M19.4 10A8 8 0 1 0 18 16.5"/></svg></button>
 </footer>
-
-<div id="zoomBar"><button id="closer" aria-label="Zoom in">+</button><button id="zoomReset" aria-label="Reset zoom">100%</button><button id="farther" aria-label="Zoom out">−</button></div>
 
 <section id="arrival"><small>Chapter I</small><h2>A Letter for Nobody</h2><button id="skip">Open postcard</button></section>
 <dialog></dialog>

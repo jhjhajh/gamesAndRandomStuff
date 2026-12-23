@@ -106,7 +106,6 @@ test('zooming out leaves a close-up and a puzzle',async({page,baseURL},info)=>{
   await page.mouse.move(700,450)
   for(let i=0;i<4;i++)await page.mouse.wheel(0,120)
   await g.idle()
-  expect(await g.where()).toMatchObject({view:'',focus:''})
   // The rest of the same scroll does not also shrink the room.
-  await expect(page.locator('#zoomReset')).toHaveText('100%')
+  expect(await g.where()).toMatchObject({view:'',focus:'',zoom:1})
 })

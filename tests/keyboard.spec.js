@@ -11,7 +11,6 @@ test('the postbox with the keyboard only',async({page,baseURL},info)=>{
   const key=async k=>{await page.keyboard.press(k);await g.idle()}
   const open=async name=>{
     await g.button(name).focus();await key('Enter')
-    await page.locator('#action').focus();await key('Enter')
     expect((await g.where()).view).not.toBe('')
   }
   // Walk the ring to a part by comparing where it is with where the target is.
