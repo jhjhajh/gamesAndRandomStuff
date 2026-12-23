@@ -85,7 +85,7 @@ export const related={buoys:'soundings',stars:'almanac',shadow:'lights'}
 export const objectives={buoys:'Mark the rocks in the channel',ropes:'Untangle the moorings',stars:'Redraw the star chart',shadow:'Set the light'}
 export const lookFor={soundings:'Read Nils’s sounding notes',almanac:'Read the almanac',lights:'Look up the harbour light'}
 export const locations={buoys:HARBOUR,ropes:HARBOUR,stars:DOME,shadow:DOME}
-export const foundAt={soundings:HARBOUR,almanac:DOME,lights:DOME}
+export const foundAt={soundings:HARBOUR,almanac:DOME,lights:DOME,wreck:HARBOUR,margins:DOME}
 export const useful={soundings:'The channel',almanac:'The star chart',lights:'The light'}
 export const solves={soundings:'buoys',almanac:'stars',lights:'shadow'}
 export const prizes={buoys:['The rocks are marked','Now the ropes on the slipway'],ropes:['The boat is afloat','Edda’s light is up the steps'],stars:['North is found','Now the lamp in the middle of the dome'],shadow:['The light is lit','Down at the harbour']}
@@ -118,8 +118,7 @@ export function build(k){
  const {plate,person,friend,lampPost,fingerpost}=props(k)
  // The engine draws shadows only when the view changes, so ask for new ones while something large moves.
  let gl;const reshade=()=>{if(gl?.shadowMap)gl.shadowMap.needsUpdate=true}
- // Things with nothing to hide still answer a poke, with a sound and a small swing.
- const can=(g,sound,turn=.02)=>{Object.assign(g.userData,{own:true,poke:{sound,turn}});return g}
+ const {can}=k
  // What a repair leaves behind for good. Tests count these by name.
  const mended=(o,name)=>{o.userData.mend=name;return o}
  const V=T.Vector3,each=(n,f)=>Array.from({length:n},(_,i)=>f(i))
@@ -176,11 +175,11 @@ export function build(k){
  const quay=group(harbour,0,1.1,-3.45),iron=0x44505e,plank=0xd9a463
  lampPost(quay,.72,.28)
  fingerpost(quay,-2.2,0,-.3,[13,.2,-1],[DOME,-.1,1]).children.forEach(arm=>{if(arm.name)hits.push([arm,arm.name==='to13'?-.8:.8,.1,0,1.7,.85,.5])})
- const halt=can(group(quay,-3.2,0,-.12),'wood',.008)
+ const halt=can(group(quay,-3.2,0,-.12),'wood',.008,'The Pier, halfway down the line. You can wait here for a train or for a boat.')
  for(const x of [-.58,.58])box(halt,C.wood,x,.75,0,.1,1.5,.1)
  box(halt,C.gold,0,1.24,0,1.4,.5,.07);plate(halt,'PIER',0,1.24,.04,1.3,.41);plate(halt,'PIER',0,1.24,-.04,1.3,.41).rotation.y=pi
  for(const j of [0,1])box(halt,C.oak,0,.42,.3+j*.17,1.3,.05,.14);for(const x of [-.5,.5])box(halt,C.navy,x,.2,.38,.07,.4,.3)
- const shed=can(group(quay,1.72,0,-.12),'wood',.006)
+ const shed=can(group(quay,1.72,0,-.12),'wood',.006,'Nils’s shed. It is full of rope.')
  box(shed,0x2f7f78,0,.68,0,1.62,1.36,1.05);each(8,i=>box(shed,0x276d67,i*.22-.77,.68,0,.03,1.34,1.075))
  for(const j of [-1,1]){const r=box(shed,C.navy,0,1.62,j*.33,1.9,.1,.92);r.rotation.x=j*.7;for(const x of [-.815,.815])facets(shed,0x2f7f78,j>0?(x>0?[[[x,1.36,.52],[x,1.36,-.52],[x,1.86,0]]]:[[[x,1.36,-.52],[x,1.36,.52],[x,1.86,0]]]):[])}
  box(shed,C.wood,-.35,.55,.54,.6,1.1,.05);box(shed,C.oak,-.35,.55,.57,.48,.98,.03);ball(shed,C.gold,-.18,.55,.61,.04)
@@ -197,11 +196,11 @@ export function build(k){
  const leaf=keep(group(steps,-.44,0,.66));for(const y of [.17,.43])box(leaf,0x2f7f78,.43,y,0,.88,.07,.04);each(4,i=>box(leaf,0x2f7f78,.1+i*.22,.31,.02,.12,.5+.06*(i%3>0),.03));k.doors.push({leaf,to:DOME,turn:-1.3,bare:true})
  for(const x of [-2.3,-1.4,2.62]){cyl(quay,C.navy,x,.16,.58,.09,.32,.12,12);cyl(quay,C.navy,x,.34,.58,.14,.08,.14,12)}
  for(const x of [-.18,.18])rod(harbour,C.wood,[-1.0+x,1.15,-2.6],[-1.0+x,-.3,-2.6],.035);each(5,i=>rod(harbour,C.oak,[-1.18,.95-i*.25,-2.58],[-.82,.95-i*.25,-2.58],.028))
- {const g=can(group(quay,-1.36,0,-.4),'wood',.03);box(g,C.oak,0,.17,0,.66,.34,.46);box(g,0x2f7f78,.04,.46,-.02,.56,.24,.42);cyl(g,plank,.54,.12,-.04,.24,.2,.27,12)}
- {const g=can(group(quay,2.78,0,-.42),'wood',.05);cyl(g,C.wood,0,.32,0,.23,.62,.2,14);for(const y of [.14,.5])cyl(g,C.navy,0,y,0,.235,.05,.235,14)}
+ {const g=can(group(quay,-1.36,0,-.4),'wood',.03,'Fish crates. They still smell of Thursday.');box(g,C.oak,0,.17,0,.66,.34,.46);box(g,0x2f7f78,.04,.46,-.02,.56,.24,.42);cyl(g,plank,.54,.12,-.04,.24,.2,.27,12)}
+ {const g=can(group(quay,2.78,0,-.42),'wood',.05,'Rainwater, and one small fish.');cyl(g,C.wood,0,.32,0,.23,.62,.2,14);for(const y of [.14,.5])cyl(g,C.navy,0,y,0,.235,.05,.235,14)}
 
  // Nils's boat, lying on the sand until the ropes come clear.
- const boat=keep(group(harbour,1.59,.04,-.48,-.6)),heel=keep(can(group(boat),'wood',.012));heel.rotation.x=-1.02
+ const boat=keep(group(harbour,1.59,.04,-.48,-.6)),heel=keep(can(group(boat),'wood',.012,D=>D.ropes?'She is upright, and pulling at her rope.':'She is lying on her side until somebody sees to the ropes.'));heel.rotation.x=-1.02
  const rib=hull(heel,3.8,1.5,1.05,[C.red,C.red,C.cream,0x2f7f78,C.oak,C.oak,plank])
  box(heel,C.cream,.3,1.28,0,1.05,.62,.86);box(heel,C.oak,.3,1.62,0,1.2,.08,1.02)
  for(const s of [-1,1]){disk(heel,C.gold,.12,1.34,s*.44,.15,.04);disk(heel,C.navy,.12,1.34,s*.45,.1,.05);box(heel,C.navy,.56,1.36,s*.44,.3,.22,.03)}
@@ -262,20 +261,20 @@ export function build(k){
  
  // Sand things, and a few shallow pools that catch the sky.
  for(const [x,z,r,d,a] of [[.75,-1.72,.62,.3,.3],[-.75,-1.98,.5,.22,-.2],[3.5,-.95,.5,.3,1.2]]){const p=mesh(harbour,new T.CylinderGeometry(1,1,.012,11),0xa9cdd2,x,low+.018,z);p.scale.set(r,1,d);p.rotation.y=a}
- for(const at of [[harbour,-.95,-.2,3.62,.85,.3,.55],[harbour,-2.55,-.42,-2.28,.95,.3,-.24],[quay,2.38,.02,.42,.55,-.4,.12]])can(anchor(...at),'metal',.05)
+ for(const at of [[harbour,-.95,-.2,3.62,.85,.3,.55],[harbour,-2.55,-.42,-2.28,.95,.3,-.24],[quay,2.38,.02,.42,.55,-.4,.12]])can(anchor(...at),'metal',.05,'One of Nils’s. He had given up looking for it.')
  const nils=keep(friend(harbour,'Nils',1.3,-.28,.12));nils.name='nilsPier'
  const wreck=group(harbour,-3.2,.02,3.5,.35,'wreck');hits.push([wreck,-.1,.4,0,1.7,1,1.2])
  box(wreck,0x7a4a35,-.1,.2,-.05,1.7,.26,.26).rotation.y=.5;box(wreck,0x8a553c,.1,.4,.05,1.5,.22,.22).rotation.set(0,-.55,.12);box(wreck,C.steel,.1,.53,.05,1.6,.06,.07).rotation.set(0,-.55,.12)
  box(wreck,0x6f4231,-.62,.36,-.2,.24,.95,.24).rotation.set(.25,.5,.3)
  {const g=group(wreck,.26,.43,.3,-.55);g.rotation.z=.12;box(g,C.gold,0,0,-.012,.56,.22,.03);plate(g,'FRIDAY',0,0,.006,.48,.15,false,'#5b3416','#e5a145')}
  // A gull or two, and a crab with somewhere to be.
- const gull=(p,x,y,z,a)=>{const g=can(group(p,x,y,z,a),'toy',.22);ball(g,0xfaf6ea,0,.13,0,.12,.11,.2);ball(g,0xfaf6ea,0,.27,.13,.08);for(const j of [-1,1])ball(g,0x9fb0b8,j*.09,.15,-.03,.05,.08,.19);box(g,0x44505e,0,.14,-.2,.1,.03,.12);const m=mesh(g,new T.ConeGeometry(.03,.1,5),C.gold,0,.26,.235);m.rotation.x=pi/2;return g}
+ const gull=(p,x,y,z,a)=>{const g=can(group(p,x,y,z,a),'toy',.22,'It has been waiting for a sandwich since Thursday.');ball(g,0xfaf6ea,0,.13,0,.12,.11,.2);ball(g,0xfaf6ea,0,.27,.13,.08);for(const j of [-1,1])ball(g,0x9fb0b8,j*.09,.15,-.03,.05,.08,.19);box(g,0x44505e,0,.14,-.2,.1,.03,.12);const m=mesh(g,new T.ConeGeometry(.03,.1,5),C.gold,0,.26,.235);m.rotation.x=pi/2;return g}
  k.people.push(gull(quay,2.28,1.95,-.12,.5),gull(harbour,2.6,1.52,-2.87,-.5))
- const crab=keep(can(group(harbour,-2.08,.08,3.3),'wood',.3));ball(crab,0xd8622f,0,.08,0,.15,.08,.11);for(const j of [-1,1]){ball(crab,0xd8622f,j*.2,.1,.09,.06,.05,.05);ball(crab,C.navy,j*.05,.17,.07,.02);each(3,i=>rod(crab,0xb94e24,[j*.1,.07,i*.06-.07],[j*.22,-.02,i*.09-.1],.016))}
+ const crab=keep(can(group(harbour,-2.08,.08,3.3),'wood',.3,'He has somewhere to be.'));ball(crab,0xd8622f,0,.08,0,.15,.08,.11);for(const j of [-1,1]){ball(crab,0xd8622f,j*.2,.1,.09,.06,.05,.05);ball(crab,C.navy,j*.05,.17,.07,.02);each(3,i=>rod(crab,0xb94e24,[j*.1,.07,i*.06-.07],[j*.22,-.02,i*.09-.1],.016))}
  k.people.push(crab)
 
  // The Friday boat. Only her funnel and masthead lamp show until the fog lifts.
- const ferry=keep(can(group(harbour,0,0,-1.94),'horn',.012)),deck=mended(keep(group(ferry)),'Friday boat'),top=keep(group(ferry))
+ const ferry=keep(can(group(harbour,0,0,-1.94),'horn',.012,D=>D.shadow?'The Friday boat, in on a Saturday.':'Only her funnel shows above the fog.')),deck=mended(keep(group(ferry)),'Friday boat'),top=keep(group(ferry))
  hull(deck,3.7,1.34,1.05,[C.red,C.red,C.cream,C.navy,C.gold,C.oak,plank])
  box(deck,C.cream,-.25,1.25,0,1.95,.58,.86);box(deck,C.navy,-.25,1.57,0,2.1,.07,1.0);box(deck,C.cream,.42,1.82,0,.62,.46,.68);box(deck,C.navy,.42,2.08,0,.76,.07,.84)
  for(const j of [-1,1]){each(5,i=>box(deck,C.light,i*.36-.97,1.29,j*.435,.24,.26,.03));box(deck,C.light,.42,1.86,j*.345,.4,.22,.03);const n=plate(deck,'FRIDAY',1.12,.86,j*.56,.66,.17);n.rotation.set(-.12*j,j>0?.2:pi-.2,0);n.position.z=j*.575}
@@ -292,7 +291,7 @@ export function build(k){
  box(met,plank,-.72,-.3,.86,.4,.05,.8).rotation.x=.62
 
  // Fog, waiting at the seaward edge.
- const fog=each(4,j=>{const g=keep(can(group(harbour,-4.8,0,-2.2+j*1.5),'cloth',.05));each(6,i=>{const a=.62+((i*5+j*3)%4)*.13;ball(g,[0xf7f5ee,0xecf0ee,0xe0e8e8][(i+j)%3],(i%3)*.42-.42,(i>3?.52:.12)+((i*7+j)%3)*.08,(i%4)*.44-.66,a,a*.5,a*.9)});return g})
+ const fog=each(4,j=>{const g=keep(can(group(harbour,-4.8,0,-2.2+j*1.5),'cloth',.05,'It smells of salt and coal smoke.'));each(6,i=>{const a=.62+((i*5+j*3)%4)*.13;ball(g,[0xf7f5ee,0xecf0ee,0xe0e8e8][(i+j)%3],(i%3)*.42-.42,(i>3?.52:.12)+((i*7+j)%3)*.08,(i%4)*.44-.66,a,a*.5,a*.9)});return g})
  // What the light from the Hill does to the water: a bright round, and a wren the size of a church.
  const flat=(p,geo,col,opacity)=>{const m=keep(mesh(p,geo,C.light,0,0,0));m.material=new T.MeshBasicMaterial({color:col,transparent:true,opacity,depthWrite:false,side:T.DoubleSide});m.castShadow=false;m.raycast=()=>{};return m}
  const sweep=keep(group(harbour));sweep.visible=false;const pool=group(sweep);pool.rotation.x=-pi/2
@@ -402,42 +401,42 @@ export function build(k){
 
  // Ledgers, all the same height and all square to the shelf.
  const cloth=[0x7c5a94,C.navy,0x2f7f78,0x8f3f36,0x5d4a86,0xa5793f],ledgers=(p,x,y,z,n,w,h,from=0)=>each(n,i=>{const c=cloth[(from+(i/5|0))%6];box(p,c,x+i*w,y+h/2,z,w-.015,h,.3);box(p,C.light,x+i*w,y+h*.72,z+.152,w-.05,.035,.01)})
- const shelf=can(group(west,-.05,0,.32),'wood',.004);box(shelf,C.wood,0,.05,0,3.9,.1,.46);box(shelf,C.dark,0,.42,-.2,3.8,.7,.05);box(shelf,C.oak,0,.8,0,4.0,.07,.5);for(const x of [-1.92,-.64,.64,1.92])box(shelf,C.wood,x,.42,0,.07,.72,.44)
+ const shelf=can(group(west,-.05,0,.32),'wood',.004,'Edda’s ledgers. They are all the same height.');box(shelf,C.wood,0,.05,0,3.9,.1,.46);box(shelf,C.dark,0,.42,-.2,3.8,.7,.05);box(shelf,C.oak,0,.8,0,4.0,.07,.5);for(const x of [-1.92,-.64,.64,1.92])box(shelf,C.wood,x,.42,0,.07,.72,.44)
  for(const [i,x] of [-1.79,-.51,.77].entries())ledgers(shelf,x,.1,.02,9,.128,.56,i*2)
  // The telescope, under the gap in the vault.
- const scope=keep(can(group(west,2.2,0,1.75,-pi/4),'metal',.03));for(const j of [0,1,2]){const q=j*pi*2/3+pi/3;rod(scope,C.wood,[.08*sin(q),1.42,.08*cos(q)],[.62*sin(q),.02,.62*cos(q)],.045)}cyl(scope,C.gold,0,1.42,0,.13,.16,.17,14);cyl(scope,C.gold,0,.62,0,.3,.03,.3,18)
+ const scope=keep(can(group(west,2.2,0,1.75,-pi/4),'metal',.03,'You were told not to touch that.'));for(const j of [0,1,2]){const q=j*pi*2/3+pi/3;rod(scope,C.wood,[.08*sin(q),1.42,.08*cos(q)],[.62*sin(q),.02,.62*cos(q)],.045)}cyl(scope,C.gold,0,1.42,0,.13,.16,.17,14);cyl(scope,C.gold,0,.62,0,.3,.03,.3,18)
  const barrel=keep(group(scope,0,1.6,0));{const g=group(barrel);g.rotation.x=-pi/2;for(const [col,y,r,h,b] of [[C.navy,.35,.19,1.5,.16],[C.gold,1.08,.215,.12,.215],[C.gold,-.36,.17,.1,.17],[C.gold,.32,.195,.1,.19],[C.wood,-.58,.1,.4,.1],[C.gold,-.8,.12,.08,.08]])cyl(g,col,0,y,0,r,h,b,18);cyl(g,C.gold,.24,.05,0,.04,.7,.04,10)}
  // Edda's desk, with the book of harbour lights on it.
- const bureau=can(group(west,-2.95,0,.62),'wood',.006);box(bureau,C.oak,0,.76,0,1.66,.09,.86);for(const j of [-1,1]){box(bureau,C.wood,j*.58,.36,0,.42,.72,.72);each(3,i=>{box(bureau,C.oak,j*.58,.14+i*.23,.37,.34,.18,.03);ball(bureau,C.gold,j*.58,.14+i*.23,.4,.028)})}
- box(bureau,C.wood,-.12,.92,-.13,.9,.24,.05);{const g=can(group(bureau,.66,.8,-.24),'metal',.07);cyl(g,C.gold,0,.03,0,.14,.05,.16,14);rod(g,C.gold,[0,.03,0],[0,.52,0],.025);const h=cyl(g,0x7c5a94,0,.55,.02,.13,.2,.26,16);h.scale.z=.8;cyl(g,C.light,0,.44,.02,.2,.03,.2,14)}
+ const bureau=can(group(west,-2.95,0,.62),'wood',.006,'Edda’s desk. Everything on it is square to the edge.');box(bureau,C.oak,0,.76,0,1.66,.09,.86);for(const j of [-1,1]){box(bureau,C.wood,j*.58,.36,0,.42,.72,.72);each(3,i=>{box(bureau,C.oak,j*.58,.14+i*.23,.37,.34,.18,.03);ball(bureau,C.gold,j*.58,.14+i*.23,.4,.028)})}
+ box(bureau,C.wood,-.12,.92,-.13,.9,.24,.05);{const g=can(group(bureau,.66,.8,-.24),'metal',.07,'Edda moves it back to where it was.');cyl(g,C.gold,0,.03,0,.14,.05,.16,14);rod(g,C.gold,[0,.03,0],[0,.52,0],.025);const h=cyl(g,0x7c5a94,0,.55,.02,.13,.2,.26,16);h.scale.z=.8;cyl(g,C.light,0,.44,.02,.2,.03,.2,14)}
  cyl(bureau,C.navy,-.73,.88,-.28,.07,.14,.09,12);rod(bureau,0xf4efe2,[-.73,.9,-.28],[-.62,1.24,-.34],.014)
  const lights=group(bureau,-.12,1.0,.1,.1,'lights');lights.rotation.order='YXZ';lights.rotation.x=.5;box(lights,C.wood,0,-.07,.03,1,.05,.72);box(lights,C.wood,0,-.02,.38,1,.1,.04);hits.push([lights,0,.12,0,1.3,.8,1]);open2(lights,c=>{fill(c,'#fbf0d6');rows4(c,5,34);label(c,'The Pier',50,18,15,'#8a4f2b')},c=>{fill(c,'#fbf0d6');dot(c,50,46,33,'#ffe29a');c.fillStyle='#2c3350';for(const k of [0,1,2]){c.beginPath();for(const [x,y] of shadow(k,0))c.lineTo(50+(x-49)*.56,46+(y-53)*.56);c.fill()}rows4(c,1,88)},1.36)
  // One year on one sheet. Every day of it was a Thursday, and every day is crossed through.
- const year=can(group(south,1.38,3.1,.12),'cloth',.02);box(year,C.wood,0,0,0,2.16,.09,.1);art(year,0,-.88,0,2.06,1.7,c=>{
+ const year=can(group(south,1.38,3.1,.12),'cloth',.02,'One year on one sheet, with every day crossed out.');box(year,C.wood,0,0,0,2.16,.09,.1);art(year,0,-.88,0,2.06,1.7,c=>{
   fill(c,'#f8edd2');c.fillStyle='#8f3f36';c.fillRect(0,0,100,15);label(c,'THURSDAY 28 MARCH',50,8.4,9.5,'#ffe9bd')
   ;[31,28,31,30,31,30,31,31,30,31,30,31].forEach((n,m)=>{const x=4+m%4*24,y=20+(m/4|0)*26.5;c.fillStyle='#ecdcb6';c.fillRect(x-1,y-1.5,21,23.5);for(let d=0;d<n;d++){const a=x+1.4+d%7*2.75,b=y+1.6+(d/7|0)*4.4;line(c,'#b94024',.62,a-1,b-1.5,a+1,b+1.5);line(c,'#b94024',.62,a+1,b-1.5,a-1,b+1.5)}})
  })
- const case4=can(group(south,-1.5,0,.34),'wood',.004);box(case4,C.wood,0,1.36,-.2,3.1,2.72,.08);for(const x of [-1.52,0,1.52])box(case4,C.wood,x,1.36,0,.09,2.72,.48);for(const y of [.06,.72,1.38,2.04,2.7])box(case4,C.oak,0,y,0,3.14,.08,.5)
+ const case4=can(group(south,-1.5,0,.34),'wood',.004,'More ledgers. She has been over them twice.');box(case4,C.wood,0,1.36,-.2,3.1,2.72,.08);for(const x of [-1.52,0,1.52])box(case4,C.wood,x,1.36,0,.09,2.72,.48);for(const y of [.06,.72,1.38,2.04,2.7])box(case4,C.oak,0,y,0,3.14,.08,.5)
  each(8,i=>{const x=i%2*1.52-1.4,y=.1+(i>>1)*.66;i===5?(ledgers(case4,x,y,.02,5,.13,.5,4),cyl(case4,copper,x+.95,y+.15,.04,.16,.3,.12,14)):ledgers(case4,x,y,.02,10,.139,.5,i*2)})
- const frame=can(group(south,1.75,0,.62),'cogs',.01);for(const j of [-1,1]){box(frame,C.wood,j*.66,.62,0,.09,1.24,.12);box(frame,C.wood,j*.66,.04,0,.12,.08,.5)}for(const y of [.24,1.2])box(frame,C.oak,0,y,0,1.42,.08,.12)
+ const frame=can(group(south,1.75,0,.62),'cogs',.01,'An abacus. It has got as far as three hundred and sixty-five.');for(const j of [-1,1]){box(frame,C.wood,j*.66,.62,0,.09,1.24,.12);box(frame,C.wood,j*.66,.04,0,.12,.08,.5)}for(const y of [.24,1.2])box(frame,C.oak,0,y,0,1.42,.08,.12)
  each(5,r=>{const y=.38+r*.17;rod(frame,C.steel,[-.64,y,0],[.64,y,0],.014);each(10,i=>{const m=cyl(frame,[C.red,C.gold,0x2f7f78,0x7c5a94,C.navy][r],(i<[3,6,5,10,0][r]?-.58:.02)+i*.062,y,0,.07,.05,.07,10);m.rotation.z=pi/2})})
  // Plan chest, kettle, one cup, the diary and what the sky did without her.
- const plans=can(group(east,-.7,0,.5),'wood',.005);box(plans,C.wood,0,.46,0,2.7,.92,.84);box(plans,C.oak,0,.95,0,2.84,.08,.96);each(10,i=>{const x=i%2*1.3-.65,y=.13+(i>>1)*.165;box(plans,C.oak,x,y,.43,1.22,.13,.03);box(plans,C.gold,x,y,.455,.26,.035,.03)})
- {const g=can(group(plans,-.95,.99,-.05),'metal',.09);cyl(g,C.navy,0,.05,0,.2,.1,.24,14);cyl(g,copper,0,.24,0,.19,.26,.26,18);ball(g,copper,0,.37,0,.19,.1,.19);ball(g,C.wood,0,.49,0,.05);tube(g,copper,[[.2,.22,0],[.34,.3,0],[.4,.44,0]],.035);tube(g,C.wood,[[-.17,.4,0],[-.12,.62,0],[.12,.62,0],[.17,.4,0]],.022)}
+ const plans=can(group(east,-.7,0,.5),'wood',.005,'The whole sky, a sheet to a drawer.');box(plans,C.wood,0,.46,0,2.7,.92,.84);box(plans,C.oak,0,.95,0,2.84,.08,.96);each(10,i=>{const x=i%2*1.3-.65,y=.13+(i>>1)*.165;box(plans,C.oak,x,y,.43,1.22,.13,.03);box(plans,C.gold,x,y,.455,.26,.035,.03)})
+ {const g=can(group(plans,-.95,.99,-.05),'metal',.09,'Tea for one.');cyl(g,C.navy,0,.05,0,.2,.1,.24,14);cyl(g,copper,0,.24,0,.19,.26,.26,18);ball(g,copper,0,.37,0,.19,.1,.19);ball(g,C.wood,0,.49,0,.05);tube(g,copper,[[.2,.22,0],[.34,.3,0],[.4,.44,0]],.035);tube(g,C.wood,[[-.17,.4,0],[-.12,.62,0],[.12,.62,0],[.17,.4,0]],.022)}
  cyl(plans,0x7c5a94,-.42,1.07,.12,.1,.16,.08,14);cyl(plans,0x5b3a28,-.42,1.152,.12,.085,.01,.085,14)
  box(plans,C.wood,.55,1.1,-.14,.86,.22,.05)
  const diary=group(plans,.55,1.17,.06,-.08,'margins');diary.rotation.order='YXZ';diary.rotation.x=.45;box(diary,C.wood,0,-.07,.03,.96,.05,.7);hits.push([diary,0,.12,0,1.3,.8,1]);open2(diary,c=>{fill(c,'#fbf0d6');for(const [y,r] of [[24,0],[50,1],[76,2]]){if(r<2){dot(c,22,y,9,'#e5a145');dot(c,22+(r?5:0),y,8,'#33405f')}else{dot(c,26,y,5,'#e5a145');line(c,'#e5a145',2,24,y,8,y-6);line(c,'#e5a145',2,24,y+2,10,y+4)}line(c,'#8a7461',2,40,y-3,88,y-3);line(c,'#8a7461',2,40,y+6,74,y+6)}},c=>{fill(c,'#fbf0d6');rows4(c,6)},1.32)
- for(const j of [0,1,2]){const g=can(group(east,j*1.16-1.86,2.62,.08),'glass',.06);disk(g,C.gold,0,0,0,.52,.1);art(g,0,0,.06,.92,.92,c=>{fill(c,'#1d2744');for(let i=0;i<14;i++)dot(c,8+i*41%86,10+i*29%82,.9,'#f6e6b8')
+ for(const j of [0,1,2]){const g=can(group(east,j*1.16-1.86,2.62,.08),'glass',.06,['The first eclipse she missed.','The second eclipse. She missed that one as well.','The comet. The next one is already in the diary.'][j]);disk(g,C.gold,0,0,0,.52,.1);art(g,0,0,.06,.92,.92,c=>{fill(c,'#1d2744');for(let i=0;i<14;i++)dot(c,8+i*41%86,10+i*29%82,.9,'#f6e6b8')
   if(j<2){const h=c.createRadialGradient(50,50,18,50,50,42);h.addColorStop(0,'#ffd984');h.addColorStop(1,'rgba(255,190,90,0)');c.fillStyle=h;c.fillRect(0,0,100,100);dot(c,50,50,25,'#ffc861');dot(c,j?60:50,j?44:50,j?24:23.5,'#141b30')}
   else{c.fillStyle='rgba(168,210,230,.75)';c.beginPath();c.moveTo(68,62);c.quadraticCurveTo(40,46,10,16);c.quadraticCurveTo(34,56,60,70);c.fill();dot(c,65,65,9,'#fff2c8')}},false,true)}
  // On the floor: a brass ring let into the boards, a globe of the sky, Edda, and one pile for every hundred days.
  mesh(dome,new T.RingGeometry(3.02,3.1,72),C.gold,0,.04,0).rotation.x=-pi/2;each(24,i=>{const a=i*pi/12;box(dome,C.gold,2.92*sin(a),.034,2.92*cos(a),.04,.014,i%6?.12:.3).rotation.y=a})
- const globe=can(group(dome,3.05,0,-3.05),'glass',.03);cyl(globe,C.wood,0,.06,0,.34,.12,.4,18);cyl(globe,C.wood,0,.34,0,.07,.5,.09,10);mesh(globe,new T.TorusGeometry(.55,.035,6,32),C.gold,0,1.08,0).rotation.y=pi/4;mesh(globe,new T.TorusGeometry(.55,.045,6,32),C.oak,0,1.08,0).rotation.x=pi/2
+ const globe=can(group(dome,3.05,0,-3.05),'glass',.03,'The sky, as it looks from the outside.');cyl(globe,C.wood,0,.06,0,.34,.12,.4,18);cyl(globe,C.wood,0,.34,0,.07,.5,.09,10);mesh(globe,new T.TorusGeometry(.55,.035,6,32),C.gold,0,1.08,0).rotation.y=pi/4;mesh(globe,new T.TorusGeometry(.55,.045,6,32),C.oak,0,1.08,0).rotation.x=pi/2
  const sky=keep(group(globe,0,1.08,0));ball(sky,0x2f4a78,0,0,0,.46);each(12,i=>{const a=i*2.4,b=(i%5-2)*.42,v=[cos(b)*sin(a),sin(b),cos(b)*cos(a)];star4(sky,C.light,v.map(n=>n*.462),.06,sky.localToWorld(new V(...v).multiplyScalar(9)))})
- for(const [i,n] of [100,200,300,365].entries()){const g=can(group(dome,3.42,.035,1.1+i*.73),'cloth',.03),h=i<3?6:4;each(h,j=>{box(g,cloth[(i*2+(j>>1))%6],0,.06+j*.12,0,.62,.105,.48);box(g,C.cream,.012,.06+j*.12,0,.62,.07,.45)});const t=group(g,0,h*.12,0,-pi/2);box(t,C.wood,0,.03,0,.3,.05,.12);const f=group(t,0,.17,0);f.rotation.x=-.2;for(const q of [0,pi]){const m=plate(f,String(n),0,0,q?-.012:.012,.4,.22,false,'#6a2f2a','#fbf0d6');m.rotation.y=q}}
+ for(const [i,n] of [100,200,300,365].entries()){const g=can(group(dome,3.42,.035,1.1+i*.73),'cloth',.03,'A notebook for every Thursday. This pile stops at number '+n+'.'),h=i<3?6:4;each(h,j=>{box(g,cloth[(i*2+(j>>1))%6],0,.06+j*.12,0,.62,.105,.48);box(g,C.cream,.012,.06+j*.12,0,.62,.07,.45)});const t=group(g,0,h*.12,0,-pi/2);box(t,C.wood,0,.03,0,.3,.05,.12);const f=group(t,0,.17,0);f.rotation.x=-.2;for(const q of [0,pi]){const m=plate(f,String(n),0,0,q?-.012:.012,.4,.22,false,'#6a2f2a','#fbf0d6');m.rotation.y=q}}
  const edda=keep(friend(dome,'Edda',-1.95,.03,2.45));edda.rotation.y=.95;edda.name='eddaLight'
- {const g=can(group(dome,-.25,.03,2.65,-2.2),'cloth',.03);box(g,0x2f7f78,0,.32,0,.86,.26,.8);box(g,0x3a918a,0,.49,.05,.6,.12,.66);box(g,0x2f7f78,0,.78,-.35,.86,.8,.18).rotation.x=-.12;for(const j of [-1,1]){box(g,0x276d67,j*.4,.52,.02,.18,.34,.8);disk(g,C.gold,j*.4,.58,.43,.07,.03);for(const q of [-1,1])cyl(g,C.wood,j*.34,.1,q*.3,.05,.2,.04,8)}ball(g,C.gold,0,.62,-.2,.24,.17,.1)}
- {const g=can(group(dome,-2.55,.03,-3.2),'wood',.06);cyl(g,0xb5793f,0,.26,0,.3,.52,.23,12);cyl(g,C.wood,0,.5,0,.32,.06,.32,12);for(const [x,z,l,c] of [[-.12,.05,.55,C.cream],[.1,.1,.42,0xecd9ae],[.02,-.13,.66,C.cream],[.14,-.06,.5,0xecd9ae]]){const r=group(g,x,.42,z);r.rotation.set(z*1.4,0,-x*1.4);cyl(r,c,0,l/2,0,.065,l,.065,10);cyl(r,C.red,0,l*.62,0,.07,.04,.07,10)}}
+ {const g=can(group(dome,-.25,.03,2.65,-2.2),'cloth',.03,'A good chair for looking up.');box(g,0x2f7f78,0,.32,0,.86,.26,.8);box(g,0x3a918a,0,.49,.05,.6,.12,.66);box(g,0x2f7f78,0,.78,-.35,.86,.8,.18).rotation.x=-.12;for(const j of [-1,1]){box(g,0x276d67,j*.4,.52,.02,.18,.34,.8);disk(g,C.gold,j*.4,.58,.43,.07,.03);for(const q of [-1,1])cyl(g,C.wood,j*.34,.1,q*.3,.05,.2,.04,8)}ball(g,C.gold,0,.62,-.2,.24,.17,.1)}
+ {const g=can(group(dome,-2.55,.03,-3.2),'wood',.06,'Old charts of the harbour. The channel has moved since.');cyl(g,0xb5793f,0,.26,0,.3,.52,.23,12);cyl(g,C.wood,0,.5,0,.32,.06,.32,12);for(const [x,z,l,c] of [[-.12,.05,.55,C.cream],[.1,.1,.42,0xecd9ae],[.02,-.13,.66,C.cream],[.14,-.06,.5,0xecd9ae]]){const r=group(g,x,.42,z);r.rotation.set(z*1.4,0,-x*1.4);cyl(r,c,0,l/2,0,.065,l,.065,10);cyl(r,C.red,0,l*.62,0,.07,.04,.07,10)}}
 
  k.batch(T,[harbour,dome,west,north,south,east,...moving.filter(g=>g.isGroup)],moving)
  for(const [g,...at] of hits)box(g,C.gold,...at).layers.set(1)
