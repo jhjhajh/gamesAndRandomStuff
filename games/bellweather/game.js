@@ -4,6 +4,7 @@ import {software} from './software.js'
 import {ambience} from './ambience.js'
 import {J,FIRST,modules} from './chapters.js'
 import {titled,symbol,glyph} from './props.js'
+import {furnish} from './rooms.js'
 import {drawMap} from './map.js'
 import {bellFaces,bellLetters,switches,routeOrder,album,pressure,delivery,melody,weave,drawersOpen,framesShown,goalWindows,dawnWindows,trainNames,toggle,freshPieces,trace,ports,secretCode,trainOk,adjacent,bellOrder,timetable,lostTime} from './puzzles.js'
 const $=s=>document.querySelector(s),canvas=$('#world'),pi=Math.PI,sin=Math.sin,cos=Math.cos
@@ -16,11 +17,12 @@ const hemi=new T.HemisphereLight(0xfff6ef,0xb6caff,1.65),sun=new T.DirectionalLi
 sun.position.set(-6,10,5);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8});sun.shadow.bias=-.00025;sun.shadow.normalBias=.012
 scene.add(hemi,sun)
 const navy=0x1c3650,blue=0x315677,wood=0x8c482b,oak=0xc57940,dark=0x502c22,gold=0xe5a145,light=0xffd884,cream=0xffedbe,teal=0x168883
+const tints={navy,blue,wood,oak,dark,gold,light,cream,teal,red:0xb94024,steel:0x9aa7ad,dim:0x5a4a2c}
 const mats=new Map,unit=new T.BoxGeometry
+const mat=c=>{if(!mats.has(c))mats.set(c,c.isTexture?new T.MeshBasicMaterial({map:c}):new T.MeshLambertMaterial({color:c,flatShading:true}));return mats.get(c)}
 function group(p=scene,x=0,y=0,z=0,angle=0,name=''){let g=new T.Group;p.add(g);g.position.set(x,y,z);g.rotation.y=angle;g.name=name;return g}
 function mesh(p,geo,c,x,y,z){
- if(!mats.has(c))mats.set(c,c.isTexture?new T.MeshBasicMaterial({map:c}):new T.MeshLambertMaterial({color:c,flatShading:true}))
- let m=new T.Mesh(geo,mats.get(c));p.add(m);m.position.set(x,y,z);m.castShadow=m.receiveShadow=!c.isTexture;return m
+ let m=new T.Mesh(geo,mat(c));p.add(m);m.position.set(x,y,z);m.castShadow=m.receiveShadow=!c.isTexture;return m
 }
 function box(p,c,x,y,z,w,h,d){let m=mesh(p,unit,c,x,y,z);m.scale.set(w,h,d);return m}
 function cyl(p,c,x,y,z,r,h,b=r,n=32){return mesh(p,new T.CylinderGeometry(r,b,h,n),c,x,y,z)}
@@ -97,7 +99,7 @@ function pot(p,x,y,z,s){
  return g
 }
 // The left pot stands in front of the tower bells, so it steps aside for that close-up.
-const sidePot=pot(left,-3.18,0,.68,.88);pot(right,3.4,0,.71,.72)
+const sidePot=pot(left,-3.18,0,.68,.88),cornerPot=pot(right,3.4,0,.71,.72)
 const shelf=group(right,-2.37,0,.55,0,'shelf')
 box(shelf,dark,0,1.71,-.32,2.48,3.38,.1)
 for(let x of [-1.23,1.23])box(shelf,wood,x,1.72,0,.14,3.4,.84)
@@ -229,7 +231,7 @@ function frameLoop(now=performance.now()){
  const walls=!open()
  left.visible=walls&&sin(az)>-.02;right.visible=walls&&cos(az)>-.02
  gate.visible=state.room===1;south.visible=walls&&cos(az)<.02&&focus?.id!=='photos'&&focus?.id!=='register';east.visible=walls&&sin(az)<.02
- if(state.room===4){chair.visible=focus?.id!=='drawers';mirror.visible=focus?.id!=='drawers'}
+ if(state.room===4)mirror.visible=focus?.id!=='drawers'
  bed.visible=focus?.id!=='music'
  hall.visible=state.room===1&&focus?.id!=='photos'
  paintParts(ease,now);paintTower(ease,now);paintJourney(ease,now)
@@ -759,8 +761,8 @@ function go(i){
  if(i===7&&!D.film)return say('The attic projector hides the release.')
  const place=info(i);if(place)raise(place.module)
  closeBoard();state.room=i;angle=place?place.angle??.75:i?.75:.54;zones.forEach((g,j)=>g.visible=j===i)
- for(let [o,list,prop] of [[floor,[0,1,2,3,4,5,6,7,8],'floor'],[photos,[1]],[chair,[2,4,5]],[desk,[4]],[win,[2,3,4,5,6,7],'win'],[frame,[2,4]],[clock,[1,7]],[shelf,[2,4,6]],[chest,[5]],[rug,[1,2,4,5,7],'rug']])o.visible=list.includes(i)||!!prop&&!!place?.props?.includes(prop)
- left.children[0].material=mats.get(place?tints[place.wall]||blue:[blue,blue,teal,blue,navy,teal,wood,navy,dark][i])
+ for(let [o,list,prop] of [[floor,[0,1,2,3,4,5,6,7,8],'floor'],[photos,[1]],[chair,[2]],[desk,[4]],[win,[2,3,4,5,7],'win'],[frame,[4]],[clock,[1,7]],[shelf,[4]],[chest,[5]],[rug,[1],'rug'],[sidePot,[2,4,8],'pots'],[cornerPot,[1,3,5],'pots']])o.visible=list.includes(i)||!!prop&&!!place?.props?.includes(prop)
+ left.children[0].material=mat(place?tints[place.wall]||place.wall||blue:[blue,blue,teal,0x7fb3ab,0x35594a,0x6a5480,wood,0x6f7442,dark][i])
  for(const p of passages)p.visible=i<8
  hung.forEach((walls,j)=>walls.forEach(g=>g.visible=j===i))
  for(const wall of [right,south,east])wall.children[0].material=left.children[0].material
@@ -1152,11 +1154,12 @@ const points=[
  [bed,'quilt',0,1.8,-1.6],[chest,'music',0,1.15,0],[mirror,'light',0,3,0],
  [desk,'drawers',0,1.48,.5],[projector,'film',0,2.15,0],[attic,'reels',2.68,1.37,1.55],[town,'final',0,2.95,0],
  [win,'window',0,1.3,.2],[shelf,'shelf',0,3.5,.4],[frame,'frame',0,.7,.1]
-].map(([o,id,x,y,z])=>{
+].map(point=>mark(...point))
+function mark(o,id,x,y,z){
  const b=document.createElement('button');b.className='spot';b.hidden=true
  b.onclick=()=>tap(id);$('#destinations').append(b)
  return {o,id,b,p:new V(x,y,z)}
-})
+}
 function marks(placed){
  for(let {o,id,b,p} of points){
  let visible=!view&&!drag&&!show&&!(N[id]&&stories.includes(id))&&(id!=='grandpa'||!D.name)&&(D.register||id!=='dial'&&id!=='timetable')&&(id!=='address'||cos(az)>.3)&&(id!=='rear'||cos(az)<-.25)&&!(id==='chair'&&state.room!==2)
@@ -1231,7 +1234,7 @@ for(let [wall,index] of [[south,1],[east,2]]){
 // What hangs there shows only in that room and only while the wall itself does.
 const hung=[],wallsOf=i=>hung[i]??=[left,right,south,east].map(w=>group(w))
 const gate=group(south,-.02,0,.29,0,'gardenGate')
-gate.position.set(-1.82,0,1.14)
+gate.position.x=-1.82
 box(gate,wood,0,1.59,0,2.21,3.18,.18)
 box(gate,teal,0,1.54,.12,1.97,3.08,.09)
 disk(gate,gold,0,2.15,.22,.49)
@@ -1328,9 +1331,12 @@ for(let j=0;j<6;j++){
  ball(hall,gold,x,y+.76,z,.073)
 }
 rod(hall,oak,[-2.05,1.16,1.98],[-2.05,3.01,-1.07],.076)
+const {atlas,letters}=furnish({group,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,zones,walls:zone=>wallsOf(zones.indexOf(zone)),c:tints})
+targets.atlas=[atlas,0,0,0,.15,.08,2.9];targets.letters=[letters,0,0,0,-1.42,.1,2.4]
+for(const [o,id,y] of [[atlas,'atlas',.85],[letters,'letters',.95]])points.push(mark(o,id,0,y,0))
 const worldGroup=group()
 for(let obj of [...scene.children])if(obj!==board&&obj!==worldGroup&&!obj.isLight)worldGroup.add(obj)
-batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,...passages,...hung.flat(),floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot],[sidePot,...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,...[left,right,south,east].map(w=>w.children[0])])
+batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,...passages,...hung.flat(),floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot,cornerPot],[sidePot,cornerPot,...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,...[left,right,south,east].map(w=>w.children[0])])
 // All moving parts live in the same coordinates as the furniture.
 // The enamel keys confirm a press. Separate counters retain the sequence.
 const faces=Array.from({length:6},(_,i)=>{
@@ -1752,9 +1758,7 @@ targets.lectern=[lectern,0,1.3,0,.95,.62,1.9]
 targets.chart=[chart,0,0,0,.02,.06,2.2]
 activeMachine.register=[bells,0,2.2,.3,pi/2,.08,4.3,6.7]
 for(const [o,id,x,y,z] of [[bells,'register',0,4,0],[lectern,'lectern',0,1.9,0],[chart,'chart',0,.95,0],[dial,'dial',0,3.95,0],[card,'timetable',0,.42,0]]){
- const b=document.createElement('button');b.className='spot';b.hidden=true
- b.onclick=()=>tap(id);$('#destinations').append(b)
- points.push({o,id,b,p:new V(x,y,z)})
+ points.push(mark(o,id,x,y,z))
 }
 motifs.register='M24 5v4M14 30q0-17 10-17t10 17l4 6H10ZM20 40a4 4 0 0 0 8 0'
 motifs.lectern='M8 14l16 6 16-6v20l-16 6-16-6ZM24 20v20'
@@ -1786,8 +1790,6 @@ function prologueEnd(){
 // Where the train stands behind the garden, or null when it is somewhere else.
 let trainHere=D.name||D.dial&&!D.ticket?5.4:null,lightWave=null
 const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
-const mat=c=>{if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return mats.get(c)}
-const tints={navy,blue,wood,oak,dark,gold,light,cream,teal,red:0xb94024,steel:0x9aa7ad,dim:0x5a4a2c}
 const tools={T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriageCar,cliff,c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
 Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
 // A chapter's scenery is built the first time someone walks into it.
@@ -1798,9 +1800,7 @@ function raise(n){
  const m=built[n]=modules[n].build({...tools,zones:mine})
  Object.assign(targets,m.targets);Object.assign(activeMachine,m.machines)
  for(const [o,id,x,y,z] of m.spots){
-  const b=document.createElement('button');b.className='spot';b.hidden=true
-  b.onclick=()=>tap(id);$('#destinations').append(b)
-  points.push({o,id,b,p:new V(x,y,z)})
+  points.push(mark(o,id,x,y,z))
  }
  for(const gate of m.gates)doorway(gate)
 }

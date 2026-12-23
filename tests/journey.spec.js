@@ -68,7 +68,7 @@ test('guidance waits until it is asked for',async({page,baseURL},info)=>{
 
 test('story pages are kept in the journal',async({page,baseURL},info)=>{
   const g=driver(page,info)
-  await seed(page,{room:2,done:{mail:true,enter:true}})
+  await seed(page,{room:4,done:{mail:true,enter:true}})
   await page.goto(baseURL);await g.idle()
   await g.press('Bookshelf');await g.click(page.locator('#action'))
   await expect(page.locator('dialog')).toContainText('Story page 1 of 8')
