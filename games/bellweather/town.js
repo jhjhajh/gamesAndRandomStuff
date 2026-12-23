@@ -1,6 +1,7 @@
 // What stands on the land between the rooms: houses, trees, the railway and the things along the lanes.
 import {DECK} from './land.js'
 import {tints as C} from './kit.js'
+import {life} from './life.js'
 const {sin,cos,abs,max,hypot,floor,atan2,PI:pi}=Math
 // Who lives where: x, z, which way the front looks, and what the house is like.
 export const homes=[
@@ -19,9 +20,11 @@ export function town(k,land){
  // ── Things there are many of ──
  // One shape is built once and drawn wherever it stands, in squares, so that what lies behind you costs nothing.
  const form=f=>{const g=new T.Group;f(g);batch(T,[g],[]);return g.children.at(-1).geometry}
- const sway=new T.MeshLambertMaterial({vertexColors:true});sway.look={name:'sway',bend:'tint*=grow.w;{float h=p.y-spot.y;at.xz+=h*h*.0045*vec2(sin(time*1.2+spot.x*.4),cos(time*.9+spot.z*.5));}'}
+ // Leaves right in front of the camera thin out, so nobody ends up looking at the inside of a tree.
+ const sway=new T.MeshLambertMaterial({vertexColors:true});sway.look={name:'sway',skin:'{float d=length(near);if(d<4.4&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(2.2,4.4,d))discard;}',bend:'tint*=grow.w;{float h=p.y-spot.y;at.xz+=h*h*.0045*vec2(sin(time*1.2+spot.x*.4),cos(time*.9+spot.z*.5));}'}
  // `list` holds [x, y, z, turn, size, height, brightness].
- function strew(shape,list,{cell=34,cast=true}={}){
+ // `reach` is how far a moving thing gets from its spot.
+ function strew(shape,list,{cell=34,cast=true,look=sway,reach=0}={}){
   const squares={};for(const v of list)(squares[floor(v[0]/cell)+'/'+floor(v[2]/cell)]??=[]).push(v)
   shape.computeBoundingSphere();const {center,radius}=shape.boundingSphere
   for(const some of Object.values(squares)){
@@ -29,8 +32,8 @@ export function town(k,land){
    g.setAttribute('spot',new T.Float32BufferAttribute(some.flatMap(([x,y,z,a=0])=>[x,y,z,a]),4))
    g.setAttribute('grow',new T.Float32BufferAttribute(some.flatMap(([,,,,s=1,h=s,b=1])=>[s,h,s,b]),4))
    const mid=new V,most=max(...some.map(v=>max(v[4]??1,v[5]??1)));for(const v of some)mid.add(new V(v[0],v[1],v[2]));mid.multiplyScalar(1/some.length)
-   g.boundingSphere={center:mid,radius:max(...some.map(v=>hypot(v[0]-mid.x,v[1]-mid.y,v[2]-mid.z)))+(radius+center.length())*most}
-   const m=new T.Mesh(g,sway);m.castShadow=cast;m.raycast=()=>{};scene.add(m)
+   g.boundingSphere={center:mid,radius:max(...some.map(v=>hypot(v[0]-mid.x,v[1]-mid.y,v[2]-mid.z)))+(reach||(radius+center.length())*most)}
+   const m=new T.Mesh(g,look);m.castShadow=cast;m.raycast=()=>{};scene.add(m)
   }
  }
  const leafy=[0x257053,0x4f9f51,0x9dca44],lump=(p,c,x,y,z,r,h=r)=>{const m=mesh(p,new T.SphereGeometry(1,7,5),c,x,y,z);m.scale.set(r,h,r);return m}
@@ -41,7 +44,7 @@ export function town(k,land){
  const rock=form(g=>{for(let i=0;i<3;i++){const m=mesh(g,new T.DodecahedronGeometry(.42-i*.09),[0x6d6f7c,0x858694,0x787a88][i],i*.34-.2,.12,sin(i*2)*.24);m.scale.y=.75;m.rotation.y=i}})
  const steep=(x,z)=>hypot(ground(x+.7,z)-ground(x-.7,z),ground(x,z+.7)-ground(x,z-.7))/1.4
  const taken=[],open=(x,z,r)=>free(x,z)&&free(x+r,z)&&free(x-r,z)&&free(x,z+r)&&free(x,z-r)&&ground(x,z)>1&&steep(x,z)<.7&&!taken.some(([a,b,w])=>hypot(a-x,b-z)<w+r)
- const plots=[],walls=[]    // where a building stands: middle, half width, half depth, turn, whether it is round. A wall is two points and a height
+ const flues=[],plots=[],walls=[]    // the tops of the chimneys; where a building stands: middle, half width, half depth, turn, whether it is round. A wall is two points and a height
 
  // Everything built from loose pieces becomes one shape per building.
  const built=[],keep=o=>{built.push(o.g||o);return o}
@@ -84,7 +87,7 @@ export function town(k,land){
   face(pi,d/2,Array.from({length:n},(_,i)=>[[-X,i*2.3+1.55],[X,i*2.3+1.55]]).flat())
   for(const a of [pi/2,-pi/2])face(a,w/2,[...Array.from({length:n},(_,i)=>[-d*.2,d*.2].map(v=>[v,i*2.3+1.55])).flat(),[0,h+rise*.36,.5,.6]])
   roof(g,h+.1,w,d,rise,roofs[tiles],wall)
-  const c=group(g,w*.27,h+rise*.55,-d*.16);box(c,0x9a5a44,0,.6,0,.5,1.7,.5);box(c,C.dark,0,1.46,0,.62,.14,.62);cyl(c,0xc0623f,0,1.68,0,.12,.34,.15,8)
+  const c=group(g,w*.27,h+rise*.55,-d*.16);box(c,0x9a5a44,0,.6,0,.5,1.7,.5);box(c,C.dark,0,1.46,0,.62,.14,.62);cyl(c,0xc0623f,0,1.68,0,.12,.34,.15,8);flues.push(c.localToWorld(new V(0,1.85,0)))
   if(sign){box(front,C.gold,porch?0:X*.62,h-.12,.1,2.5,.52,.1);art(front,porch?0:X*.62,h-.12,.16,2.4,.44,c=>{fill(c,'#193b46');caption(c,sign,'#ffdf92')})}
   return keep({g,front,h})
  }
@@ -219,6 +222,8 @@ export function town(k,land){
  const m=new T.MeshLambertMaterial({color:0xffffff,transparent:true});m.look={name:'cloud',lib:'uniform vec3 cloudInk;',skin:'base=vec4(cloudInk,smoothstep(38.,72.,length(near)));extra+=cloudInk*.16;'}
  for(let i=0;i<15;i++){const o=new T.Mesh(puff,m),a=i*2.4,r=between(46,105);o.position.set(cos(a)*r,between(24,38),sin(a)*r-24);o.scale.set(between(1.6,3.4),between(1.3,2.2),between(1.5,2.6));o.rotation.y=rnd()*3;o.raycast=()=>{};clouds.add(o)}}
 
+ const pets=life(k,land,{form,strew,open,trunks,taken,decks,flues,built,shapes:{oak}})
+
  // ── Glass ──
  // It mirrors the sky by day. In the evening somebody turns on the light behind some of it.
  const shine=new T.MeshBasicMaterial();shine.look={name:'glass',lib:'uniform vec3 skyTop,skyLow;uniform float lights;',skin:`vec3 to=normalize(near),d=reflect(to,n);
@@ -227,5 +232,5 @@ base.rgb=mix(vec3(.05,.10,.15),mix(skyLow,skyTop,clamp(d.y*1.6+.3,0.,1.))*.8,.3+
  land.common.lights=[0];land.common.cloudInk=land.tone(0xffffff)
  for(const g of built)batch(T,[g],[])
 
- return {strew,form,house,shapes:{oak,pine,poplar,bush,rock},open,taken,trunks,plots,walls,decks,wicket,glass,rails,side,over,pick,between,steep,windows,roof,pane,lamps,boats,clouds,post,cabin:{g:cabin,at:cabinDoor,y:.13,z:.06,w:.92,h:1.68},dome:{g:dome,at:domeDoor,y:.3,z:.1,w:1.28,h:2.1},built}
+ return {pets,strew,form,house,shapes:{oak,pine,poplar,bush,rock},open,taken,trunks,plots,walls,decks,wicket,glass,rails,side,over,pick,between,steep,windows,roof,pane,lamps,boats,clouds,post,cabin:{g:cabin,at:cabinDoor,y:.13,z:.06,w:.92,h:1.68},dome:{g:dome,at:domeDoor,y:.3,z:.1,w:1.28,h:2.1},built}
 }
