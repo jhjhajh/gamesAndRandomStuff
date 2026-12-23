@@ -33,6 +33,7 @@ jobs:
           path: dist/
 
   # The same tests on both screens, with and without WebGL, each in three parts so nobody waits for one long run.
+  # They ask for reduced motion, so the stories are played once more with everything moving.
   play:
     needs: build
     runs-on: ubuntu-latest
@@ -43,9 +44,12 @@ jobs:
         size: [laptop, phone]
         drawing: [webgl, software]
         part: [1, 2, 3]
+        include:
+          - {size: laptop, drawing: motion, part: 1, tests: chapter1 prologue journey friday saturday spareday}
     name: ${{ matrix.size }}, ${{ matrix.drawing }}, part ${{ matrix.part }}
     env:
       SOFTWARE: ${{ matrix.drawing == 'software' && '1' || '' }}
+      MOTION: ${{ matrix.drawing == 'motion' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,7 +64,7 @@ jobs:
         with:
           name: portfolio-games
           path: dist/
-      - run: npx playwright test --project=${{ matrix.size }} --shard=${{ matrix.part }}/3
+      - run: npx playwright test --project=${{ matrix.size }} ${{ matrix.tests || format('--shard={0}/3', matrix.part) }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

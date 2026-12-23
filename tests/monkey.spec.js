@@ -26,6 +26,11 @@ for(const [name,state] of [
     await seed(page,state)
     await page.goto(baseURL)
     const {width,height}=page.viewportSize()
+    // Starting the whole game again is the one thing it must not do: there would be nothing left to check.
+    const click=async(x,y)=>{
+      const label=await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('button')?.textContent||'',[x,y])
+      if(!avoid.test(label))await page.mouse.click(x,y)
+    }
     const checkSave=async step=>{
       await page.waitForFunction(()=>window.bellweather)
       const s=await page.evaluate(()=>JSON.parse(localStorage.getItem('bellweather-1')||'null'))
@@ -37,7 +42,7 @@ for(const [name,state] of [
     for(let step=0;step<STEPS;step++){
       const roll=rand()
       if(roll<.45){
-        await page.mouse.click(width*(.1+.8*rand()),height*(.12+.76*rand()))
+        await click(width*(.1+.8*rand()),height*(.12+.76*rand()))
       }else if(roll<.55){
         const x=width*(.2+.6*rand()),y=height*(.3+.4*rand())
         await page.mouse.move(x,y);await page.mouse.down()

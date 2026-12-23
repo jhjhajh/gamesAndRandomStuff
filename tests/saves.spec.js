@@ -40,11 +40,12 @@ test('starts from a save with parts that no longer fit',async({page,baseURL},inf
   expect((await g.save()).pieces).toEqual({music:[2,3]})
 })
 
-test('a puzzle left half way is still half way when the game is opened again',async({page,baseURL},info)=>{
+const all=Object.entries(puzzles),third=Math.ceil(all.length/3)
+for(const [i,part] of ['first','second','last'].entries())test('a puzzle left half way is still half way when the game is opened again · '+part+' third',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='laptop','what is saved does not depend on the screen')
   const g=driver(page,info),found={Reel:'photos',Winder:'pipes',Prism:'music',Bulb:'train',Belt:'drawers'}
   await load(page,baseURL,'{}')
-  for(const [id,[name,room,taps]] of Object.entries(puzzles)){
+  for(const [id,[name,room,taps]] of all.slice(i*third,(i+1)*third)){
     const done=Object.fromEntries(story.slice(0,story.indexOf(id)).map(k=>[k,true]))
     await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({room,done,notes:{},pieces:{thursday:true},items:Object.keys(found).filter(k=>done[found[k]]),
       fitted:{},started:true,turned:true,physical:true,v8:true,linked:true,seen:Object.fromEntries(Array.from({length:19},(_,i)=>[i,true]))}))

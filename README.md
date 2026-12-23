@@ -82,14 +82,14 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | prologue.spec.js | The clock tower interlude and its locks |
 | journey.spec.js | Chapters II and III to the end, guidance on request, story pages and the story scenes |
 | friday.spec.js, saturday.spec.js, spareday.spec.js | Chapters IV, V and VI to the end, by tap, by hand and on a small phone |
-| explore.spec.js | One look leads to the next without stepping back, and every puzzle can be walked to at every stage |
+| explore.spec.js | One look leads to the next without stepping back, every puzzle can be walked to at every stage, and nobody is in two rooms at once |
 | order.spec.js | The whole game solved in a shuffled order: nothing stays shut for good (`ORDER_SEED`) |
 | hands.spec.js | Dragging, turning and threading, clues read in place, and furniture that answers |
 | feedback.spec.js | Repairs that last, parts that go into the bag, help one step at a time, doors and Mica |
 | keyboard.spec.js | Solving a puzzle with only the keyboard |
 | layout.spec.js | No overlapping or clipped HUD at six sizes, the town map, and axe WCAG 2 A/AA checks |
 | saves.spec.js | Old, damaged and impossible saves, and blocked storage |
-| robust.spec.js | Accidents that must not cost progress: double taps, two tabs, a full browser, a reload during a story |
+| robust.spec.js | Accidents that must not cost progress: double taps, a stray Escape, two tabs, a full browser, a reload during a story |
 | audio.spec.js | Audio connections and mute persistence |
 | monkey.spec.js | Seeded random play: no errors, and the save stays valid and loads (`MONKEY_SEED`, `MONKEY_STEPS`) |
 | visual.spec.js | Pixel snapshots of key screens with the software renderer |
@@ -98,7 +98,7 @@ Update snapshots on purpose with `npx playwright test --project=visual --update-
 
 Use `MOTION=1 npm test` to exercise full motion, or `SOFTWARE=1 npm test` to test the non-WebGL fallback. Default runs request reduced motion. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
 
-The Game checks workflow builds the game once on pull requests and pushes to main, then runs the browser tests in twelve jobs side by side: both screens, with and without WebGL, each in three parts. Run it manually with the live option to check the current public game too. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
+The Game checks workflow builds the game once on pull requests and pushes to main, then runs the browser tests in twelve jobs side by side: both screens, with and without WebGL, each in three parts. One more job plays the stories with full motion. Run it manually with the live option to check the current public game too. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
 
 ## Feature the games on a website
 
