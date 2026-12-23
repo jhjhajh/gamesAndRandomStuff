@@ -998,7 +998,7 @@ function bench(fresh){
 // On a small screen the newest thing can start below the edge of the paper.
 function reveal(o){
  const a=o?.getBoundingClientRect(),b=aside.getBoundingClientRect()
- if(a?.bottom>b.bottom-14)aside.scrollTop+=Math.min(a.top-b.top-16,a.bottom-b.bottom+18)
+ if(a?.bottom>b.bottom-14)aside.scrollTop+=a.top-b.top-16
 }
 function fold(){state.folded=state.folded===view?'':view;save();bench()}
 function intro(){panel('A Letter for Nobody','<i>Dear Pip,<br>I’ve left the front door unlocked. Come home before the last train leaves. And whatever happens, don’t let them take down the clock.<br><br>Grandpa</i><br><br>Grandpa died seven years ago. This postcard was stamped this morning.',[[state.started?'Close':'Explore the garden',()=>{if(state.started)return;state.started=true;save();closeBoard();if(!state.turned)document.body?.classList?.add('coach');say('Drag to look around the house. Tap anything to see it up close.',6500)} ]],[],'tale')}
@@ -1750,12 +1750,14 @@ function marks(placed){
  if(!visible){b.hidden=true;continue}
  let v=p.clone().applyMatrix4(o.matrixWorld).project(cam)
  let x=Math.max(50,Math.min(w-50,(1+v.x)*w/2)),y=(1-v.y)*h/2
- const low=h-(h<560?66:142),high=w<721&&h>560?157:67
+ const low=h-(h<560?66:142),high=w<721&&h>560?100:67
  y=Math.max(high,Math.min(low,y))
- let pos=[0,-44,44,-88,88].map(k=>y+k).find(k=>k>=high&&k<=low&&!placed.some(([X,Y])=>Math.abs(X-x)<65&&Math.abs(Y-k)<42))
+ // A thing that is done gives up its pin when there is no room close by.
+ const done=D[id]||N[id],pos=[0,-44,44,-88,88].slice(0,done?3:5).map(k=>y+k).find(k=>k>=high&&k<=low&&!placed.some(([X,Y,W])=>Math.abs(X-x)<W+25&&Math.abs(Y-k)<42))
  if(pos===undefined){b.hidden=true;continue}
- placed.push([x,pos]);b.hidden=false
- const done=D[id]||N[id];b.dataset.important=String(!done&&guided()&&id===aim()||id==='clock'&&asked(leads(id)))
+ const asks=!done&&guided()&&id===aim()||id==='clock'&&asked(leads(id))
+ if(state.marks||asks)placed.push([x,pos,40])
+ b.hidden=false;b.dataset.important=String(asks)
  const label=targetNames[id]+(done?', done':'')
  if(b.title!==label){
    b.title=label;b.setAttribute('aria-label',label);b.setAttribute('data-done',done?'yes':'no')
@@ -1770,7 +1772,8 @@ const shows=o=>!o||o.visible&&shows(o.parent)
 const offered=({to,when})=>(!info(to)?.shown||!!D[info(to).shown])&&(!when||!!when(D))
 function pins(){
  if(focus||view)return
- const placed=[]
+ // Middle, foot and half width of everything that can be seen, to keep clear of. The tracker comes first.
+ const t=tracker.getBoundingClientRect(),placed=[[t.left+t.width/2,t.top+t.height/2+17,t.width/2]]
  for(const {el,parent,point,number,face,gate:way} of labels){
   const room=state.room
   if(way){el.hidden=room!==way.from||!!show||!shows(parent)||!offered(way);if(el.hidden)continue}
@@ -1784,10 +1787,10 @@ function pins(){
    const shut=locked(i);el.innerHTML=(shut?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6ZM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>':'')+rooms[i]
    el.setAttribute('aria-label',rooms[i]+(shut?', locked':''))
   }
-  let v=point.clone().applyMatrix4(parent.matrixWorld).project(cam)
-  let x=Math.max(61,Math.min(w-61,(1+v.x)*w/2)),y=Math.max(w<721&&h>560?177:80,(1-v.y)*h/2)
-  while(placed.some(([px,py])=>Math.abs(px-x)<112&&Math.abs(py-y)<47))y+=48
-  placed.push([x,y])
+  const v=point.clone().applyMatrix4(parent.matrixWorld).project(cam),half=el.offsetWidth/2
+  let x=Math.max(half+8,Math.min(w-half-8,(1+v.x)*w/2)),y=Math.max(w<721&&h>560?112:80,(1-v.y)*h/2)
+  while(placed.some(([X,Y,W])=>Math.abs(X-x)<W+half+6&&Math.abs(Y-y)<47))y+=48
+  if(state.marks||asked(i))placed.push([x,y,half])
   el.style.transform='translate(-50%,-100%) translate('+Math.round(x)+'px,'+Math.round(y)+'px)'
  }
  marks(placed)
@@ -2664,7 +2667,7 @@ if(window.__BW_TEST__)window.bellweather={
   for(const m of pickable){
    if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
    m.geometry.boundingBox.getCenter(p).applyMatrix4(m.matrixWorld).project(cam)
-   const x=(1+p.x)*w/2,y=(1-p.y)*h/2;if(x<1||y<1||x>w-1||y>h-1||document.elementFromPoint(x,y)!==canvas)continue
+   const x=(1+p.x)*w/2,y=(1-p.y)*h/2;if(x<1||y<1||x>w-1||y>h-1||!free(x,y))continue
    const key=identify(x,y);if(!key||clean.has(key))continue
    const good=pointed(x,y,touch)===key;if(good)clean.add(key)
    if(good||!found.has(key))found.set(key,{key,x,y,is:real(key),acts:acts(key),says:speaks(key),aids:aids(key),leads:leads(key),own:!!(view||focus)&&own(key)})

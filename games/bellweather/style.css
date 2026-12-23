@@ -172,9 +172,8 @@ footer{position:fixed;left:50%;bottom:var(--foot);translate:-50% 0;display:flex;
 #note .words i{font-size:16.5px}
 #note .fact10{padding:10px 0;font-size:14.5px}
 #note .words>:last-child{margin-bottom:0;padding-bottom:0}
-#note button{padding:8px 0 0;font-weight:600;font-size:14px;color:var(--brass-ink);background:none;box-shadow:none;border-radius:4px;-webkit-backdrop-filter:none;backdrop-filter:none}
-#note button+button{margin-left:20px}
-#note .fold{display:flex;width:100%;align-items:center;justify-content:space-between;padding:0;font:inherit;letter-spacing:inherit;color:inherit;text-align:left}
+#note button{padding:8px 0 0;margin-right:20px;font-weight:600;font-size:14px;color:var(--brass-ink);background:none;box-shadow:none;border-radius:4px;-webkit-backdrop-filter:none;backdrop-filter:none}
+#note .fold{display:flex;width:100%;align-items:center;justify-content:space-between;margin:0;padding:0;font:inherit;letter-spacing:inherit;color:inherit;text-align:left}
 #note .fold:after{content:"";flex:none;width:8px;height:8px;margin:0 4px 0 12px;border:solid var(--ink-2);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
 #note .fold[aria-expanded=true]:after{transform:translateY(2px) rotate(-135deg)}
 #note:has(.fold[aria-expanded=false]){padding-block:13px}
