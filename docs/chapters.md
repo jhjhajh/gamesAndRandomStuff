@@ -20,7 +20,7 @@ Panels have a few ready-made blocks: `<div class="marks10"><b>3</b><b>1</b></div
 Lists: `ids` (puzzles in order), `rooms`, `chapters` `[{name,title,list}]`. Function: `evidence(id)` returns HTML for a solved puzzle.
 
 **rooms** `{name, part, open, angle, shown, needs, locked, props, wall, exits, sky, bed, tick, arrive}`
-- `open` true for an island in the open air. Otherwise the room gets walls, and `props` picks from `'floor','win','rug'`, `wall` a colour name, `exits` `[n,n,n]` where its door leads.
+- `open` true for an island in the open air. Otherwise the room gets walls, and `props` picks from `'floor','win','rug'`, `wall` a colour name, `exits` `[n]` where its arched door leads. That door is on the right-hand far wall.
 - `angle` starting turn in radians. `shown` and `needs` are puzzle ids: when a doorway label appears, and when it opens. `locked` is said when it does not.
 - `sky` one of `morning low evening spare night`, or a function of the solved map. `bed` `[filter, Hz, Q, level]` for the background sound.
 - `arrive` panels for the first visit, in the same form as a scene.
@@ -31,7 +31,7 @@ Lists: `ids` (puzzles in order), `rooms`, `chapters` `[{name,title,list}]`. Func
 
 Called once, the first time the player walks in. `k.zones` are this chapter's empty rooms, in order. A room is about 8.4 units square with y up and the ground near y = 0.1. The camera is orthographic and looks down from the corner; the player turns the room a quarter at a time.
 
-`k` gives `group box cyl disk ball rod art paint fill dot line label mesh parts mat batch cliff rand luggage T c` (see the top of `game.js` for signatures) and `left right floor` for indoor rooms. `props(k)` from `props.js` gives `plate board written person friend lampPost letterFaces wheels`.
+`k` gives `group box cyl disk ball rod art paint fill dot line label mesh parts mat batch cliff rand luggage T c` (see the top of `game.js` for signatures) and `left right floor` for indoor rooms, plus `walls(zone)`, which is `[west, north, south, east]`: a group on each wall, for whatever hangs there or stands against it. It hides with its wall, so nothing floats when the room is turned. x runs along the wall from -4 to 4, z comes out into the room, and the panelling is at z = 0.02 above y = 1.2 and z = 0.2 below. West and north are the walls a player sees first (the arched door is on the north one at x = 1.72). South and east are the half they find by turning the room, and they start bare, so furnish them. Put all four groups in the `roots` of `k.batch`. `props(k)` from `props.js` gives `plate board written person friend lampPost letterFaces wheels`.
 
 - `group(parent,x,y,z,angle,id)`: give an object its id here to make it tappable.
 - Lettering is Fraunces and is drawn at build time. `label` keeps its proportions on a picture of any shape, and `plate` or `caption(ctx, text, colour)` fills a sign. Never type a symbol such as a star or an arrow head, because phones may show an emoji. Use `symbol(ctx, name, x, y, size, colour)` on a picture and `glyph(name)` in a panel, both from `props.js`.

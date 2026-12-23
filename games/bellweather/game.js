@@ -762,7 +762,8 @@ function go(i){
  for(let [o,list,prop] of [[floor,[0,1,2,3,4,5,6,7,8],'floor'],[photos,[1]],[chair,[2,4,5]],[desk,[4]],[win,[2,3,4,5,6,7],'win'],[frame,[2,4]],[clock,[1,7]],[shelf,[2,4,6]],[chest,[5]],[rug,[1,2,4,5,7],'rug']])o.visible=list.includes(i)||!!prop&&!!place?.props?.includes(prop)
  left.children[0].material=mats.get(place?tints[place.wall]||blue:[blue,blue,teal,blue,navy,teal,wood,navy,dark][i])
  for(const p of passages)p.visible=i<8
- right.children[0].material=left.children[0].material
+ hung.forEach((walls,j)=>walls.forEach(g=>g.visible=j===i))
+ for(const wall of [right,south,east])wall.children[0].material=left.children[0].material
  $('h1').textContent=rooms[i]
  $('#brand').textContent=place?place.part:finished()?'Epilogue':D.name?chapter().name:i===8?'Prologue':'Chapter I'
  sounds.room(i)
@@ -1159,7 +1160,7 @@ const points=[
 function marks(placed){
  for(let {o,id,b,p} of points){
  let visible=!view&&!drag&&!show&&!(N[id]&&stories.includes(id))&&(id!=='grandpa'||!D.name)&&(D.register||id!=='dial'&&id!=='timetable')&&(id!=='address'||cos(az)>.3)&&(id!=='rear'||cos(az)<-.25)&&!(id==='chair'&&state.room!==2)
- for(let a=o;visible&&a;a=a.parent)visible=a.visible
+ visible&&=shows(o)
  if(!visible){b.hidden=true;continue}
  // A dot sits on the object itself; a label hangs above it.
  const t=targets[id],dotted=!state.marks&&!(guided()&&id===aim())&&t
@@ -1180,12 +1181,13 @@ function marks(placed){
  }
 }
 
+const shows=o=>!o||o.visible&&shows(o.parent)
 function pins(){
  if(focus||view)return
  const placed=[]
  for(const {el,parent,point,number,face,gate:way} of labels){
   const room=state.room
-  if(way){el.hidden=room!==way.from||!!show||!!info(way.to)?.shown&&!D[info(way.to).shown]||way.from===0&&cos(az)<.1;if(el.hidden)continue}
+  if(way){el.hidden=room!==way.from||!!show||!shows(parent)||!!info(way.to)?.shown&&!D[info(way.to).shown]||way.from===0&&cos(az)<.1;if(el.hidden)continue}
   const visible=!!way||!show&&(number!==-1||room===1)&&!view&&(face===garden?!room&&cos(az)>.28:face===hall?room===1&&sin(az)>.1:room&&face.visible&&parent.visible)
   el.hidden=!visible
   if(!visible)continue
@@ -1223,21 +1225,11 @@ for(let [wall,index] of [[south,1],[east,2]]){
  box(passage,light,0,2,.26,.31,.31,.03).rotation.z=pi/4
  ball(passage,gold,.56,1.49,.27,.1)
  pin(passage,[0,3.7,0],index,wall);passages.push(passage)
- let cabinet=group(wall,-1.79,0,.53,0,index===1?'atlas':'letters')
- const page=index===1?'atlas':'letters',spot=document.createElement('button');spot.className='spot';spot.hidden=true;spot.onclick=()=>tap(page);$('#destinations').append(spot);points.push({o:cabinet,id:page,b:spot,p:new V(0,2.6,0)})
- box(cabinet,wood,0,.7,0,2.92,1.34,.84)
- box(cabinet,oak,0,1.41,0,3.08,.14,.98)
- for(let j of [-1,1])for(let i of [0,1]){
- box(cabinet,oak,j*.71,.43+i*.61,.46,1.31,.5,.08)
- ball(cabinet,gold,j*.71,.43+i*.61,.55,.075)}
- pot(cabinet,-1,1.49,0,.45)
- for(let i=0;i<5;i++)book(cabinet,.07+i*.22,1.49,0,(i+index)%5,.19,.37+rand()*.32)
- box(cabinet,gold,0,3,-.39,2.43,1.56,.12)
- art(cabinet,0,3,-.32,2.29,1.42,c=>{
- fill(c,index===1?'#779bb5':'#cf7954');dot(c,65,32,17,'#ffedb5')
- for(let i=0;i<3;i++){c.fillStyle=['#648297','#315777','#1a404a'][i];c.beginPath();c.moveTo(0,100);for(let j=0;j<=10;j++)c.lineTo(j*10,31+i*19+rand()*24);c.lineTo(100,100);c.fill()}
- })
 }
+// The near walls are the half of a room you find by turning it, so every room furnishes its own.
+// wallsOf(room) is [west, north, south, east]: groups on each wall, x along it and z into the room.
+// What hangs there shows only in that room and only while the wall itself does.
+const hung=[],wallsOf=i=>hung[i]??=[left,right,south,east].map(w=>group(w))
 const gate=group(south,-.02,0,.29,0,'gardenGate')
 gate.position.set(-1.82,0,1.14)
 box(gate,wood,0,1.59,0,2.21,3.18,.18)
@@ -1338,7 +1330,7 @@ for(let j=0;j<6;j++){
 rod(hall,oak,[-2.05,1.16,1.98],[-2.05,3.01,-1.07],.076)
 const worldGroup=group()
 for(let obj of [...scene.children])if(obj!==board&&obj!==worldGroup&&!obj.isLight)worldGroup.add(obj)
-batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot],[sidePot,...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,left.children[0],right.children[0]])
+batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,...passages,...hung.flat(),floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot],[sidePot,...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,...[left,right,south,east].map(w=>w.children[0])])
 // All moving parts live in the same coordinates as the furniture.
 // The enamel keys confirm a press. Separate counters retain the sequence.
 const faces=Array.from({length:6},(_,i)=>{
@@ -1726,12 +1718,12 @@ const top=group(lectern,0,1.25,0);top.rotation.x=-.45
 box(top,wood,0,0,0,1.25,.08,.9)
 art(top,0,.05,0,1.15,.8,c=>{fill(c,'#f3e2bd');line(c,'#8a5a31',.8,50,4,50,96);for(let j=0;j<9;j++){line(c,'#5b4636',.9,8,12+j*9,40,12+j*9);line(c,'#5b4636',.9,58,12+j*9,92,12+j*9);line(c,'#a2402c',.7,6,12+j*9,42,12+j*9)}label(c,'PIP',75,92,9,'#183553')},true)
 rod(lectern,gold,[.5,1.2,.1],[.75,.55,.2],.015)
-const chart=group(tower,-2.55,2.45,-3.83,0,'chart')
+const chart=group(wallsOf(8)[1],-2.55,2.45,.17,0,'chart')
 box(chart,gold,0,0,0,1.5,1.2,.06)
 art(chart,0,0,.04,1.4,1.1,c=>{fill(c,'#f4e6c6');label(c,'BELLS',50,12,9,'#8a5a31')
  bellFaces.forEach((f,i)=>{const x=20+(i%3)*30,y=38+Math.floor(i/3)*34;symbol(c,f,x-6,y,12,'#193b46');label(c,bellLetters[i],x+8,y,13,'#a2402c')})})
 // The tower clock from inside: a dial, two brass knobs and a pull chain.
-const dial=group(tower,-.25,0,-3.78,0,'dial')
+const dial=group(wallsOf(8)[1],-.25,0,.22,0,'dial')
 disk(dial,dark,0,2.75,0,1.02,.12);disk(dial,gold,0,2.75,.07,.95,.05)
 art(dial,0,2.75,.11,1.8,1.8,c=>{fill(c,'#f6e7c4');for(let i=1;i<=12;i++)label(c,i,50+38*sin(i*pi/6),50-38*cos(i*pi/6),10,'#2b3440');for(let i=0;i<60;i++)if(i%5)dot(c,50+46*sin(i*pi/30),50-46*cos(i*pi/30),.6,'#8a7a62')},false,true)
 const hourHand=group(dial,0,2.75,.15),minuteHand=group(dial,0,2.75,.17)
@@ -1748,7 +1740,7 @@ box(card,cream,0,0,0,.6,.46,.02)
 art(card,0,0,.012,.56,.42,c=>{fill(c,'#fbf1d8');label(c,'EVENING LOCAL',50,16,10,'#8a5a31');for(let j=0;j<4;j++)line(c,'#5b4636',1.4,14,40+j*14,86-j*6,40+j*14)})
 ball(card,0xa2402c,0,.2,.02,.03)
 // A keeper's hatch in the panelling. It leads behind the dial, and stays shut until Chapter VI.
-const hatch=group(tower,-2.95,.64,-3.78,0,'to17')
+const hatch=group(wallsOf(8)[1],-2.95,.64,.22,0,'to17')
 box(hatch,gold,0,0,0,1.04,1.04,.08);box(hatch,teal,0,0,.03,.92,.92,.08);disk(hatch,gold,0,0,.08,.27)
 for(let i=0;i<8;i++){const t=group(hatch,.29*sin(i*pi/4),.29*cos(i*pi/4),.08);t.rotation.z=-i*pi/4;box(t,gold,0,0,0,.1,.11,.04)}
 disk(hatch,navy,0,0,.11,.1);for(const y of [-.3,.3])box(hatch,gold,-.44,y,.09,.12,.16,.04)
@@ -1796,7 +1788,7 @@ let trainHere=D.name||D.dial&&!D.ticket?5.4:null,lightWave=null
 const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
 const mat=c=>{if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c,flatShading:true}));return mats.get(c)}
 const tints={navy,blue,wood,oak,dark,gold,light,cream,teal,red:0xb94024,steel:0x9aa7ad,dim:0x5a4a2c}
-const tools={T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriageCar,cliff,c:tints,left,right,floor}
+const tools={T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriageCar,cliff,c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
 Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
 // A chapter's scenery is built the first time someone walks into it.
 const built=[],here=()=>built[info()?.module]
@@ -1813,7 +1805,7 @@ function raise(n){
  for(const gate of m.gates)doorway(gate)
 }
 function doorway(gate){pin(gate.parent,gate.point,0,null);labels.at(-1).gate=gate}
-doorway({parent:garden,point:[-3.2,3.6,-3.6],from:0,to:9});doorway({parent:garden,point:[3.3,3.2,-3.6],from:0,to:13});doorway({parent:tower,point:[-2.95,1.2,-3.7],from:8,to:17})
+doorway({parent:garden,point:[-3.2,3.6,-3.6],from:0,to:9});doorway({parent:garden,point:[3.3,3.2,-3.6],from:0,to:13});doorway({parent:hatch,point:[0,.56,.1],from:8,to:17})
 function paintJourney(ease,now){
  here()?.paint(ease,now,{room:state.room,D,view,focus:focus?.id,pieces,pick,az,again:()=>{dirty=true},
   beep:([a,b])=>tone(640,(b-a)*.28,0,.03),

@@ -10,7 +10,7 @@ export const ids=['ticket','seats','lamp','levers','weights','rings','name']
 export const rooms=[
  {name:'Station',part:'Chapter II',open:true,angle:.5,shown:'dial',needs:'dial',bed:['lowpass',420,.4,.026]},
  {name:'Carriage',part:'Chapter II',open:true,angle:.42,needs:'ticket',locked:'The carriage door is locked. You need a punched ticket.',bed:['lowpass',170,.8,.050]},
- {name:'Signal box',part:'Chapter II',angle:.75,props:['floor','win','rug'],wall:'wood',exits:[CARRIAGE,CARRIAGE,CARRIAGE],needs:'lamp',locked:'Nothing out there but dark, and a light that keeps blinking.',bed:['bandpass',380,.9,.024]},
+ {name:'Signal box',part:'Chapter II',angle:.75,props:['floor','win','rug'],wall:'wood',exits:[CARRIAGE],needs:'lamp',locked:'Nothing out there but dark, and a light that keeps blinking.',bed:['bandpass',380,.9,.024]},
  {name:'The bridge',part:'Chapter III',open:true,angle:.5,needs:'levers',bed:['lowpass',640,.5,.058]}
 ]
 export const chapters=[
@@ -176,7 +176,7 @@ export function build(k){
   hits.push([g,0,.75,.3,.66,1.6,.7]);keep(g)
   return {arm,free,grip}
  })
- const plan=group(cabin,-2.1,2.35,-3.82,0,'signalplan')
+ const plan=group(k.walls(cabin)[1],-2.1,2.35,.18,0,'signalplan')
  board(plan,0,0,0,2.3,1.3,c=>{fill(c,'#f4e6c6');label(c,'THE LINE',50,15,13,'#8a5a31');line(c,'#193b46',2,8,58,92,58)
   leverStops.forEach((s,i)=>{const x=14+i*18;dot(c,x,58,4,'#193b46');dot(c,x,58,2,'#f4e6c6');label(c,trainNames[s],x,78,11,'#193b46');label(c,i+1,x,40,13,'#a2402c')})})
  const log=group(cabin,2.7,0,1.5,-.6,'logbook');box(log,C.wood,0,.5,0,1.2,1,.8);box(log,C.oak,0,1.03,0,1.3,.08,.9)
