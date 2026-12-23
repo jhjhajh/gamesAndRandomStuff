@@ -94,7 +94,7 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | monkey.spec.js | Seeded random play: no errors, and the save stays valid and loads (`MONKEY_SEED`, `MONKEY_STEPS`) |
 | visual.spec.js | Pixel snapshots of key screens with the software renderer |
 
-Update snapshots on purpose with `npx playwright test --project=visual --update-snapshots`. CI runs them as an advisory step, since its Chromium can draw text slightly differently. `npm run shots` saves every puzzle close-up at both sizes to screenshots/ for a quick visual review. The build fails if the single-file game grows past its size budget in `games.json`. For six chapters that is 560 kB on disk, which a web server sends as about 400 kB.
+Update snapshots on purpose with `npx playwright test --project=visual --update-snapshots`. CI runs them as an advisory step, since its Chromium can draw text slightly differently. `npm run shots` saves every puzzle close-up at both sizes to screenshots/ for a quick visual review. The build fails if the single-file game grows past its size budget in `games.json`. The limit is 575 kB. With six chapters the game is 560 kB on disk, and a web server sends it as about 400 kB.
 
 Use `MOTION=1 npm test` to exercise full motion, `SOFTWARE=1 npm test` to test the non-WebGL fallback, or `BROWSER=webkit npm test` and `BROWSER=firefox npm test` for the engines of Safari and Firefox (run `npx playwright install --with-deps webkit firefox` once). Default runs request reduced motion. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
 
