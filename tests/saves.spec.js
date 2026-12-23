@@ -1,4 +1,5 @@
 import {test,expect,driver} from './helpers.js'
+import {puzzles,story} from './answers.js'
 
 // Players keep saves for a long time. Old, damaged or missing storage must
 // still open the game.
@@ -27,6 +28,34 @@ for(const [name,raw] of [['damaged','{"room":'],['not a save','"hello"'],['impos
     expect((await g.where()).room).toBe(0)
   })
 }
+
+// Rules change between versions, and so do the names of things. What no longer fits is let go, and the rest is kept.
+test('starts from a save with parts that no longer fit',async({page,baseURL},info)=>{
+  const g=driver(page,info)
+  await load(page,baseURL,JSON.stringify({room:1,started:true,physical:true,v8:true,linked:true,done:{mail:true,enter:true},notes:{},items:['Reel','Brass nose'],fitted:{},
+    pieces:{photos:'upside down',pipes:[1],music:[2,3],train:{at:4},light:null}}))
+  await g.idle()
+  await expect(page.locator('h1')).toHaveText('Entrance hall')
+  await expect(page.locator('#inventory')).toHaveAttribute('aria-label','Tools carried: 1')
+  expect((await g.save()).pieces).toEqual({music:[2,3]})
+})
+
+test('a puzzle left half way is still half way when the game is opened again',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','what is saved does not depend on the screen')
+  const g=driver(page,info),found={Reel:'photos',Winder:'pipes',Prism:'music',Bulb:'train',Belt:'drawers'}
+  await load(page,baseURL,'{}')
+  for(const [id,[name,room,taps]] of Object.entries(puzzles)){
+    const done=Object.fromEntries(story.slice(0,story.indexOf(id)).map(k=>[k,true]))
+    await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({room,done,notes:{},pieces:{thursday:true},items:Object.keys(found).filter(k=>done[found[k]]),
+      fitted:{},started:true,turned:true,physical:true,v8:true,linked:true,seen:Object.fromEntries(Array.from({length:19},(_,i)=>[i,true]))}))
+    await page.reload();await g.idle()
+    await g.press(name)
+    await g.hit(...taps.slice(0,Math.ceil(taps.length/2)))
+    const before=(await g.save()).pieces[id];expect(before,id+' has been started').toBeTruthy()
+    await page.reload();await g.idle()
+    expect((await g.save()).pieces[id],id+' after a reload').toEqual(before)
+  }
+})
 
 test('the game runs when storage is blocked',async({page,baseURL},info)=>{
   await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError')}}))

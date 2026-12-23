@@ -144,8 +144,12 @@ test('a clue is read where it lies, and joins the puzzle it belongs to',async({p
   await expect(g.note).not.toContainText('Wilf snores')
   await g.press('Back');await g.press('Passengers')
   await expect(g.note).not.toContainText('Wilf snores')
-  await g.press('Clue book')
+  await g.click(g.note.locator('.fold'))
   await expect(g.note).toContainText('Wilf snores')
+  // The clue book opens over a puzzle too, and closing it leaves the puzzle as it was.
+  await g.press('Clue book')
+  await expect(page.locator('dialog')).toContainText('Clue book')
+  await g.press('Close')
   expect((await g.where()).view).toBe('seats')
 })
 

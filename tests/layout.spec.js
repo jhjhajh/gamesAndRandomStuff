@@ -44,8 +44,8 @@ for(const [name,[width,height]] of Object.entries(sizes)){
     // The empty socket is mentioned as the box opens, so paper, message and bag are all up at once.
     await g.press('Back');await g.press('Music box')
     await expect(g.status()).toBeVisible();await check('puzzle with message')
-    await g.press('Clue book');await check('puzzle with its paper folded')
-    await g.press('Clue book')
+    await g.click(g.note.locator('.fold'));await check('puzzle with its paper folded')
+    await g.click(g.note.locator('.fold'))
     await g.press('Menu');await check('menu');await g.press('Continue')
     await g.press('Back')
     await g.press('Clue book');await check('clue book');await g.press('Close')
