@@ -30,7 +30,7 @@ Called once, the first time the player walks in. `k.zones` are this chapter's em
 `k` gives `group box cyl disk ball rod art paint fill dot line label mesh parts mat batch cliff rand luggage T c` (see the top of `game.js` for signatures) and `left right floor` for indoor rooms. `props(k)` from `props.js` gives `plate board written person friend lampPost letterFaces wheels`.
 
 - `group(parent,x,y,z,angle,id)`: give an object its id here to make it tappable.
-- Lettering is Fraunces and is drawn at build time. Use `plate` or `caption(ctx, text, w, h, colour)` for signs, so letters are never stretched and always fit. Shapes such as ✦ ▲ ● are not in the font and fall back, so draw important symbols as shapes.
+- Lettering is Fraunces and is drawn at build time. `label` keeps its proportions on a picture of any shape, and `plate` or `caption(ctx, text, colour)` fills a sign. Never type a symbol such as a star or an arrow head, because phones may show an emoji. Use `symbol(ctx, name, x, y, size, colour)` on a picture and `glyph(name)` in a panel, both from `props.js`.
 - `parts(parent,puzzle,n,x,y,z)`: a tappable part, reported as `tileN`. Keep part numbers in the same order as the puzzle's array where you can.
 - `cliff(zone)`: the flowering rock edge for open rooms.
 - `k.batch(T,roots,moving)` at the end merges still geometry into one mesh per root. Every group that moves, hides or changes material on its own must be in `roots` as well as `moving`, as `journey.js` does with `keep`.

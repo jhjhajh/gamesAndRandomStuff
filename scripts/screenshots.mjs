@@ -45,5 +45,5 @@ async function picture(size,options,id){
 }
 // Three at a time keeps a laptop busy without swamping it.
 const jobs=Object.entries(sizes).flatMap(([size,options])=>wanted.map(id=>[size,options,id]))
-await Promise.all([0,1,2].map(async()=>{for(let job;job=jobs.shift();)await picture(...job)}))
+await Promise.all(Array.from({length:Number(process.env.WORKERS)||3},async()=>{for(let job;job=jobs.shift();)await picture(...job)}))
 await browser.close()

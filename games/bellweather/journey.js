@@ -171,14 +171,14 @@ export function build(k){
   box(g,C.dark,0,.05,0,.2,.05,1.1)
   const arm=group(g,0,.05,0);rod(arm,C.steel,[0,0,0],[0,1.25,0],.045);const grip=cyl(arm,C.red,0,1.32,0,.075,.34,.075,12);keep(arm)
   plate(g,trainNames[stop].toUpperCase(),0,.47,.68,.66,.2)
-  art(g,0,.22,.68,.66,.26,c=>{fill(c,'#e5a145');const l=leverLocks[i];c.scale(.4,1);l.forEach(([j,v],n)=>{const x=125+(n-(l.length-1)/2)*112;label(c,j+1,x-22,54,66,'#1c3650');symbol(c,v?'down':'up',x+24,51,40,'#1c3650')})})
+  art(g,0,.22,.68,.66,.26,c=>{fill(c,'#e5a145');const l=leverLocks[i];l.forEach(([j,v],n)=>{const x=50+(n-(l.length-1)/2)*46;label(c,j+1,x-9,54,70,'#1c3650');symbol(c,v?'down':'up',x+9,51,44,'#1c3650')})})
   plate(g,String(i+1),0,.02,.69,.2,.13);const free=disk(g,C.navy,.0,.66,.68,.05,.03)
   hits.push([g,0,.75,.3,.66,1.6,.7]);keep(g)
   return {arm,free,grip}
  })
  const plan=group(cabin,-2.1,2.35,-3.82,0,'signalplan')
- board(plan,0,0,0,2.3,1.3,c=>{fill(c,'#f4e6c6');label(c,'THE LINE',50,13,8,'#8a5a31');c.scale(1,1);line(c,'#193b46',2,8,58,92,58)
-  leverStops.forEach((s,i)=>{const x=14+i*18;dot(c,x,58,4,'#193b46');dot(c,x,58,2,'#f4e6c6');label(c,trainNames[s],x,76,6.5,'#193b46');label(c,i+1,x,40,9,'#a2402c')})})
+ board(plan,0,0,0,2.3,1.3,c=>{fill(c,'#f4e6c6');label(c,'THE LINE',50,15,13,'#8a5a31');line(c,'#193b46',2,8,58,92,58)
+  leverStops.forEach((s,i)=>{const x=14+i*18;dot(c,x,58,4,'#193b46');dot(c,x,58,2,'#f4e6c6');label(c,trainNames[s],x,78,11,'#193b46');label(c,i+1,x,40,13,'#a2402c')})})
  const log=group(cabin,2.7,0,1.5,-.6,'logbook');box(log,C.wood,0,.5,0,1.2,1,.8);box(log,C.oak,0,1.03,0,1.3,.08,.9)
  const book=group(log,0,1.1,0,.15);box(book,C.red,0,0,0,.86,.06,.6);art(book,0,.035,0,.8,.55,c=>{fill(c,'#f3e2bd');line(c,'#8a5a31',.8,50,4,50,96);for(let j=0;j<8;j++)for(const x of [8,56])label(c,'19:05',x+16,12+j*11,8,'#5b4636')},true)
  const stove=group(cabin,3.15,0,-1.2);cyl(stove,C.navy,0,.6,0,.38,1.1,.42,14);cyl(stove,C.navy,0,2.6,0,.1,3,.1,10);box(stove,C.light,0,.5,.37,.3,.2,.06)
@@ -241,7 +241,7 @@ export function build(k){
   rings:[table,0,0,0,.02,1.3,3.9],weights:[scale,0,1.35,0,.02,.1,4.6],tally:[chalk,0,.85,0,-.4,.1,2],buoy:[belt,0,.1,0,.7,.1,2],grandpa:[driver,0,.8,0,.3,.1,2.6],name:[engine,.1,.95,.5,.02,.08,3.6]
  }
  const machines={
-  ticket:[machine,0,.74,.38,.12,.2,1.86],seats:[bench5,0,1.05,.6,0,.05,8.2,8.5],lamp:[repeater,0,1.45,.3,.35,.03,1.95],levers:[frame,0,.95,.5,.35,.12,3.9],
+  ticket:[machine,0,.74,.38,.12,.2,1.86],seats:[bench5,0,1.05,.6,0,.05,5,8.5],lamp:[repeater,0,1.45,.3,.35,.03,1.95],levers:[frame,0,.95,.5,.35,.12,3.9],
   weights:[scale,0,1.3,0,0,.06,4.2],rings:[table,0,.1,0,0,1.42,3.3],name:[nameplate,0,0,.05,0,.03,1.55]
  }
  const gates=[

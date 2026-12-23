@@ -26,16 +26,20 @@ function cyl(p,c,x,y,z,r,h,b=r,n=32){return mesh(p,new T.CylinderGeometry(r,b,h,
 function disk(p,c,x,y,z,r,h=.04){let m=cyl(p,c,x,y,z,r,h,r,32);m.rotation.x=pi/2;return m}
 function ball(p,c,x,y,z,a,b=a,d=a){let m=mesh(p,new T.SphereGeometry(1,a<.16?6:10,a<.16?4:7),c,x,y,z);m.scale.set(a,b,d);return m}
 function rod(p,c,a,b,r){let v=new V(...a),w=new V(...b),m=cyl(p,c,...v.clone().lerp(w,.5).toArray(),r,v.distanceTo(w),r,10);m.quaternion.setFromUnitVectors(new V(0,1,0),w.sub(v).normalize());return m}
-function paint(f){let el=document.createElement('canvas');el.width=el.height=384;let ctx=el.getContext('2d');ctx.scale(3.84,3.84);ctx.textAlign='center';ctx.textBaseline='middle';f(ctx);let t=new T.CanvasTexture(el);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
-function art(p,x,y,z,w,h,f,flat=false,round=false){let m=mesh(p,round?new T.CircleGeometry(w/2,96):new T.PlaneGeometry(w,h),paint(f),x,y,z);if(flat)m.rotation.x=-pi/2;return m}
+// `shape` is the finished picture's width over its height. Words and symbols read it to keep their proportions.
+function paint(f,shape=1){let el=document.createElement('canvas');el.width=el.height=384;let ctx=el.getContext('2d');ctx.scale(3.84,3.84);ctx.textAlign='center';ctx.textBaseline='middle';ctx.shape=shape;f(ctx);let t=new T.CanvasTexture(el);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
+function art(p,x,y,z,w,h,f,flat=false,round=false){let m=mesh(p,round?new T.CircleGeometry(w/2,96):new T.PlaneGeometry(w,h),paint(f,round?1:w/h),x,y,z);if(flat)m.rotation.x=-pi/2;return m}
 function fill(c,color){c.fillStyle=color;c.fillRect(0,0,100,100)}
 function dot(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,pi*2);c.fill()}
 function line(c,color,w,...xy){c.strokeStyle=color;c.lineWidth=w;c.beginPath();for(let i=0;i<xy.length;i+=2)c.lineTo(xy[i],xy[i+1]);c.stroke()}
-function label(c,s,x,y,n,color='#38291e'){c.fillStyle=color;c.font='600 '+n+'px Fraunces,Georgia,serif';c.fillText(s,x,y)}
-// Lettering for a sign of a given shape: never stretched, and shrunk to fit.
-function caption(c,s,w,h,color,most=66){
- c.save();c.translate(50,53);c.scale(Math.min(1,h/w),Math.min(1,w/h));c.font='600 100px Fraunces,Georgia,serif'
- label(c,s,0,0,Math.min(most,88*Math.max(1,w/h)/c.measureText(s).width*100),color);c.restore()
+function label(c,s,x,y,n,color='#38291e'){
+ c.save();c.translate(x,y);c.scale(Math.min(1,1/c.shape),Math.min(1,c.shape))
+ c.fillStyle=color;c.font='600 '+n+'px Fraunces,Georgia,serif';c.fillText(s,0,0);c.restore()
+}
+// The one word on a sign, as large as fits.
+function caption(c,s,color,most=66){
+ c.font='600 100px Fraunces,Georgia,serif'
+ label(c,s,50,53,Math.min(most,88*Math.max(1,c.shape)/c.measureText(s).width*100),color)
 }
 let storage;try{storage=window.localStorage;storage.getItem("quiet")}catch{storage={getItem(){},setItem(){},removeItem(){}}}
 function save(){storage.setItem('bellweather-1',JSON.stringify(state))}
@@ -223,7 +227,7 @@ function frameLoop(now=performance.now()){
  cam.top=span/2;cam.bottom=-cam.top;cam.right=span*w/h/2;cam.left=-cam.right;cam.updateProjectionMatrix()
  const walls=!open()
  left.visible=walls&&sin(az)>-.02;right.visible=walls&&cos(az)>-.02
- gate.visible=state.room===1;south.visible=walls&&cos(az)<.02;east.visible=walls&&sin(az)<.02
+ gate.visible=state.room===1;south.visible=walls&&cos(az)<.02&&focus?.id!=='photos'&&focus?.id!=='register';east.visible=walls&&sin(az)<.02
  if(state.room===4){chair.visible=focus?.id!=='drawers';mirror.visible=focus?.id!=='drawers'}
  bed.visible=focus?.id!=='music'
  hall.visible=state.room===1&&focus?.id!=='photos'
@@ -399,7 +403,7 @@ const zones=rooms.map(()=>group()),board=group(scene,0,7,0),moving=[]
 const [garden,hall,living,kitchen,study,bedroom,attic,shop]=zones
 function sign(p,id,x,y,z,s,w=1.65,a=0,h=.58){
  let g=group(p,x,y,z,a,id);box(g,gold,0,0,0,w,h,.1)
- art(g,0,0,.057,w-.07,h-.07,c=>{fill(c,'#163e50');caption(c,s,w-.07,h-.07,'#ffe3ab')})
+ art(g,0,0,.057,w-.07,h-.07,c=>{fill(c,'#163e50');caption(c,s,'#ffe3ab')})
  return g
 }
 function cottage(p,x,y,z,s,id){
@@ -446,7 +450,7 @@ disk(mail,0xd73e2c,0,2,0,.58,.86);box(mail,navy,0,1.97,.44,.88,.12,.04);sign(mai
 for(let i=0;i<4;i++){
  const g=group(mail,(i-1.5)*.267,1.57,.465,0,'catch'+i)
  box(g,gold,0,0,0,.253,.43,.052)
- art(g,0,0,.032,.23,.36,c=>{fill(c,'#223945');label(c,i+1,50,48,72,'#ffdc8a')})
+ art(g,0,0,.032,.23,.36,c=>{fill(c,'#223945');label(c,i+1,50,44,104,'#ffdc8a')})
  catches.push(disk(g,navy,0,-.132,.04,.03,.01));ringer.push(g.children[0])
 }
 let bird=group(garden,-2.32,.34,2.75,.48,'bird')
@@ -485,7 +489,7 @@ let town=table(shop,'final',0,0,4,3)
 let mirror=group(study,1.19,0,1,.73,'light')
 cyl(mirror,wood,0,.23,0,.63,.36);cyl(mirror,gold,0,1.15,0,.08,2)
 disk(mirror,gold,0,2,0,.93,.19);disk(mirror,0x96dddf,0,2,.11,.82)
-sign(desk,'ledger',0,1.24,.19,'LEDGER',1.31)
+sign(desk,'ledger',0,1.38,.19,'LEDGER',1.05,0,.34)
 // Floorboards, packed trunks and rafters in the loft
 for(let i of [-1,1]){
  let crate=group(attic,2.68,0,i*1.55,.32,'reels')
@@ -1371,7 +1375,7 @@ function showDigits(strip,input,count){
 }
 const parts=(parent,id,n,x,y,z)=>group(parent,x,y,z,0,'part/'+id+'/'+(typeof n==='number'?'tile'+n:n))
 function nameplate(parent,str,x,y,z,w,h,flat=false){
- return art(parent,x,y,z,w,h,c=>{fill(c,'#193b46');caption(c,str,w,h,'#ffdf92')},flat)
+ return art(parent,x,y,z,w,h,c=>{fill(c,'#193b46');caption(c,str,'#ffdf92')},flat)
 }
 const leaves=[],pipes=[],facets=[],railStops=[],keys=[],pulls=[],townLights=[],spools=[],pinsFilm=[],strips=[],sockets={}
 function socket(parent,id,item,x,y,z,r){
@@ -1406,7 +1410,7 @@ for(let i=0;i<15;i++){
 }
 const gauges=[-1,1].map((side,i)=>{
  art(sink,side*1.42,1.14,1.01,.49,.186,c=>{
-  fill(c,i?'#ffcf76':'#86e3ff');label(c,i?'OUT':'IN',50,54,36,'#123343')
+  fill(c,i?'#ffcf76':'#86e3ff');caption(c,i?'OUT':'IN','#123343')
  })
  const g=parts(sink,'pipes',15+i,side*1.42,.78,.99)
  disk(g,gold,0,0,0,.222)
@@ -1422,8 +1426,7 @@ for(let i=0;i<5;i++){
 }
 socket(chest,'music','Winder',0,.44,.57,.235)
 art(lid,0,-.009,.5,1.58,.5,c=>{
- fill(c,'#193b46');c.translate(50,50);c.scale(.31,1)
- label(c,'PLAY BACKWARDS',-14,2,29,'#ffdf92')
+ fill(c,'#193b46');caption(c,'PLAY BACKWARDS','#ffdf92')
 },true).rotation.x=pi/2
 function stamp(kind){return c=>{
   const ink='#ffdb81',bg='#193745'
@@ -1513,7 +1516,7 @@ box(playLever,gold,0,0,0,.465,.318,.10)
 art(playLever,0,0,.056,.33,.26,c=>{
  fill(c,'#ffbf54');c.fillStyle='#153444';c.beginPath();c.moveTo(32,12);c.lineTo(83,50);c.lineTo(32,88);c.fill()
 })
-art(switcher,0,-.268,.105,.445,.191,c=>{fill(c,'#193b46');label(c,'PLAY',50,52,32,'#ffe7a6')})
+art(switcher,0,-.268,.105,.445,.191,c=>{fill(c,'#193b46');caption(c,'PLAY','#ffe7a6')})
 const phasePlate=[0,1].map(i=>nameplate(town,i?'DAWN':'DUSK',0,.08,1.48,1.1,.29,true))
 for(let i=0;i<9;i++){
  const g=parts(town,'final',i,(i%3-1)*1.23,0,((i/3|0)-1)*.99)
@@ -1732,7 +1735,7 @@ disk(dial,dark,0,2.75,0,1.02,.12);disk(dial,gold,0,2.75,.07,.95,.05)
 art(dial,0,2.75,.11,1.8,1.8,c=>{fill(c,'#f6e7c4');for(let i=1;i<=12;i++)label(c,i,50+38*sin(i*pi/6),50-38*cos(i*pi/6),10,'#2b3440');for(let i=0;i<60;i++)if(i%5)dot(c,50+46*sin(i*pi/30),50-46*cos(i*pi/30),.6,'#8a7a62')},false,true)
 const hourHand=group(dial,0,2.75,.15),minuteHand=group(dial,0,2.75,.17)
 box(hourHand,navy,0,.24,0,.07,.5,.03);box(minuteHand,dark,0,.36,0,.045,.74,.03);disk(dial,gold,0,2.75,.2,.07,.05)
-const knobs=[0,1].map(k=>{const g=parts(dial,'dial',k,k?.55:-.55,1.5,.12);disk(g,gold,0,0,0,.17,.12);disk(g,dark,0,0,.07,.12,.03);art(g,0,-.3,.02,.5,.18,c=>{fill(c,'#193b46');label(c,k?'MIN':'HOUR',50,54,34,'#ffdf92')});return g})
+const knobs=[0,1].map(k=>{const g=parts(dial,'dial',k,k?.55:-.55,1.5,.12);disk(g,gold,0,0,0,.17,.12);disk(g,dark,0,0,.07,.12,.03);art(g,0,-.3,.02,.5,.18,c=>{fill(c,'#193b46');caption(c,k?'MIN':'HOUR','#ffdf92')});return g})
 const chain=parts(dial,'dial',2,-1.1,2.3,.16)
 for(let i=0;i<7;i++)mesh(chain,new T.TorusGeometry(.045,.012,5,10),gold,0,-i*.08,0).rotation.y=i%2*pi/2
 ball(chain,gold,0,-.62,0,.09)
@@ -1749,7 +1752,7 @@ activeMachine.dial=[dial,0,2.15,.1,.02,.05,3.1]
 targets.register=[bells,0,2.2,.4,pi/2,.12,7.4]
 targets.lectern=[lectern,0,1.3,0,.95,.62,1.9]
 targets.chart=[chart,0,0,0,.02,.06,2.2]
-activeMachine.register=[bells,0,2.45,.3,pi/2,.08,6.2]
+activeMachine.register=[bells,0,2.2,.3,pi/2,.08,4.3,6.7]
 for(const [o,id,x,y,z] of [[bells,'register',0,4,0],[lectern,'lectern',0,1.9,0],[chart,'chart',0,.95,0],[dial,'dial',0,3.95,0],[card,'timetable',0,.42,0]]){
  const b=document.createElement('button');b.className='spot';b.hidden=true
  b.onclick=()=>tap(id);$('#destinations').append(b)
