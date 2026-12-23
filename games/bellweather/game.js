@@ -1869,7 +1869,10 @@ const beacon=(pin(scene,[0,0,0]),labels.at(-1))
 function lightTheWay(placed){
  const {el}=beacon,to=wild(state.room)&&guided()&&!show?firstStep.get(nextStep()[1]):undefined;el.hidden=to===undefined;if(el.hidden)return
  const d=!wild(to)&&doorway10(to),at=d?d.way.getWorldPosition(new V).add(new V(0,to===10?2:2.7,0)):zones[to].localToWorld(new V(0,3.2,0)),[X,Y,back]=onto(at);caption10(el,to)
- const half=el.offsetWidth/2,x=Math.max(half+16,Math.min(w-half-16,X)),y=Math.max(w<721&&h>560?120:90,Math.min(h-130,back?h*.45:Y));el.dataset.side=X<x-4?'left':X>x+4?'right':''
+ const half=el.offsetWidth/2,x=Math.max(half+16,Math.min(w-half-16,X));let y=Math.max(w<721&&h>560?120:90,Math.min(h-130,back?h*.45:Y))
+ // It keeps out from under the title and the task.
+ while(placed.some(([X,Y,W])=>Math.abs(X-x)<W+half+6&&Math.abs(Y-y)<47))y+=16
+ el.dataset.side=X<x-4?'left':X>x+4?'right':''
  el.dataset.important='true';placed.push([x,y,half]);el.style.transform='translate(-50%,-100%) translate('+Math.round(x)+'px,'+Math.round(y)+'px)'
 }
 function pins(){
@@ -2092,7 +2095,8 @@ function markDoors(){
 const floors=[]
 const floorIn=i=>wild(i)?world.floor:floors[i]??=(()=>{
  const f=new Floor({x:-4.3,z:-4.3,w:8.6,d:8.6,cell:.1,base:(x,z)=>Math.max(Math.abs(x),Math.abs(z))<3.86?0:-99})
- for(const g of [zones[i],...wallsOf(i),left,right,south,east,floor,chair,rug,chest].filter(g=>g===zones[i]||g.visible||[left,right,south,east].includes(g)))f.furnish(g,o=>o===pal||o===bird||!o.visible&&o!==g&&!o.userData.own&&!hung.flat().includes(o))
+ const walls=[left,right,south,east],own=wallsOf(i)
+ for(const g of [zones[i],...walls,floor,chair,rug,chest])if(g===zones[i]||g.visible||walls.includes(g))f.furnish(g,o=>o===pal||o===bird||!o.visible&&o!==g&&!o.userData.own&&!own.includes(o))
  return f
 })()
 // A door seen from the room it opens into: its middle, the way it faces and half its width.
@@ -2890,14 +2894,14 @@ if(window.__BW_TEST__)window.bellweather={
  // Puts Pip down somewhere in the open air.
  stand:(x,z,yaw=0,y=1.5)=>{pip.put(world.floor,x,z,yaw,y);pip.behind();pip.pitch=.3;pip.step(.001,performance.now(),pip.az,true,true);district(x,z);dirty=true;return [pip.at.x,pip.at.y,pip.at.z].map(v=>+v.toFixed(2))},
  // Out of doors there is nothing to turn round. Pip goes up to the thing, and the camera looks past Pip's shoulder at it.
- face:(name,turn=.6)=>{
+ face:(name,turn=.6,aside=0)=>{
   const plain=name.replace(/, (locked|done)$/,''),is=k=>acts(k)&&called(k,plain),d=doors.find(d=>d.way&&inSight(d)&&is('to'+doorTo(d)));let to
   if(d){const t=threshold(d);to=[t.x+t.nx*1.6,t.z+t.nz*1.6,t]}
   else{
    const id=Object.keys(targets).find(k=>is(k)&&shows(targets[k][0]));if(id)to=beside(id)
    else{let o;scene.traverse(m=>{if(!o&&m.name&&is(m.name)&&shows(m))o=m});if(!o)return false;const c=o.getWorldPosition(new V),n=o.localToWorld(new V(0,0,1)).sub(c);to=[c.x+n.x*1.8,c.z+n.z*1.8,c]}
   }
-  const [x,z,c]=to;pip.put(world.floor,x,z,Math.atan2(c.x-x,c.z-z),c.y);pip.behind();pip.pitch=.3;pip.az+=turn;pip.step(.001,performance.now(),pip.az,true,true);district(pip.at.x,pip.at.z);dirty=true
+  const [X,Z,c]=to,yaw=Math.atan2(c.x-X,c.z-Z),x=X+aside*cos(yaw),z=Z-aside*sin(yaw);pip.put(world.floor,x,z,yaw,c.y);pip.behind();pip.pitch=.3;pip.az+=turn;pip.step(.001,performance.now(),pip.az,true,true);district(pip.at.x,pip.at.z);dirty=true
   return true
  },
  // The things out of doors that nobody could walk up to, as the story stands now.

@@ -104,7 +104,7 @@ export function outdoors(k){
   far(i,x,z){const [a,,b]=places[i];return hypot(a-x,b-z)},
   // The two banks of the river. They meet at the bridge.
   north:(x,z)=>z<-16.5&&x<26.4,
-  get tide(){return tide},set tide(y){if(abs(y-tide)>.001){tide=y;known.fill(0);l.surface.position.y=y;common.tide=[y,0]}},
+  get tide(){return tide},set tide(y){if(abs(y-tide)>.001){tide=y;known.fill(0);feet.low=null;l.surface.position.y=y;common.tide=[y,0]}},
   weather(to,at_once){if(to===name&&have)return;name=to;want=list(moods[to]||moods['']);if(at_once||!have)have=want.slice();since=0},
   // Out of the door, or back in.
   show(on){
