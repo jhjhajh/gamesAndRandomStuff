@@ -12,9 +12,9 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,23 +27,69 @@ jobs:
       - name: Lint, syntax and puzzle unit tests
         run: npm run check
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npm test
-      - name: Test without WebGL
-        run: SOFTWARE=1 npx playwright test --reporter=list
-      - name: Visual snapshots (advisory)
-        continue-on-error: true
-        run: VISUAL=1 npx playwright test --project=visual --reporter=list
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: offline-report
-          path: playwright-report/
-          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: portfolio-games
           path: dist/
+
+  # The same tests on both screens, with and without WebGL, each in two halves so nobody waits for one long run.
+  play:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [laptop, phone]
+        drawing: [webgl, software]
+        half: [1, 2]
+    name: ${{ matrix.size }}, ${{ matrix.drawing }}, half ${{ matrix.half }}
+    env:
+      SOFTWARE: ${{ matrix.drawing == 'software' && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: portfolio-games
+          path: dist/
+      - run: npx playwright test --project=${{ matrix.size }} --shard=${{ matrix.half }}/2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-${{ matrix.size }}-${{ matrix.drawing }}-${{ matrix.half }}
+          path: playwright-report/
+          retention-days: 7
+
+  # Pictures and the published copy can differ without the change being wrong.
+  extras:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: portfolio-games
+          path: dist/
+      - name: Visual snapshots (advisory)
+        continue-on-error: true
+        run: VISUAL=1 npx playwright test --project=visual --reporter=list
       - if: inputs.live
         run: npm run test:live
       - uses: actions/upload-artifact@v4

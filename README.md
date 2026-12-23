@@ -1,33 +1,59 @@
 # Games and Random Stuff
 
-[Play The Town That Forgot](https://angjiahui.com/games/the-town-that-forgot) · an escape game in three chapters
+[Play The Town That Forgot](https://angjiahui.com/games/the-town-that-forgot), an escape game in six chapters. It runs in the browser on a laptop or a phone.
 
 [![The floating house at 17 Wren Lane](games/bellweather/cover.jpg)](https://angjiahui.com/games/the-town-that-forgot)
 
-## Chapters
+## The chapters
 
-- **Chapter I, A Letter for Nobody**: nine linked puzzles across the house, plus a secret seventh delivery.
-- **Prologue, The Register**: after the finale, the workshop clock leads up into the clock tower. Ring the keeper's name on the bells to open the register. Then every clock in town stops, and you restart the tower at the minute the day was lost.
-- **Chapter II, The Evening Local**: punch a ticket, seat four forgetful passengers, answer a signal lamp and set the levers.
-- **Chapter III, Tomorrow**: balance a broken bridge, turn the engine and give the driver back his name. The story ends here.
+| | |
+| --- | --- |
+| Chapter I, A Letter for Nobody | Search Grandpa's house. Nine linked puzzles and one secret delivery. |
+| Prologue, The Register | Ring the keeper's name on the tower bells and start the clocks again. |
+| Chapter II, The Evening Local | Punch a ticket, seat four forgetful passengers, answer a signal lamp and set the levers. |
+| Chapter III, Tomorrow | Balance a broken bridge, turn the engine and give the driver back his name. |
+| Chapter IV, Friday's Post | Sort seven years of letters, share out the stamps, set the mill turning and get the bread out. |
+| Chapter V, Low Water | Mark the rocks, free the boat, redraw the stars and light the harbour. |
+| Chapter VI, The Spare Day | Set the chime drum, turn four keys, light the square and decide what day it is. |
 
-Eight story pages are hidden across the chapters. They solve nothing and are kept in the clue book.
+Fourteen story pages are hidden along the way. They solve nothing and are kept in the clue book. The whole story is in [docs/story.md](docs/story.md), so play first.
+
+## How it plays
+
+- Nothing is marked on screen. Tap whatever looks interesting and turn the room to see its other side. "Show what you can tap" in the menu, or L, marks everything.
+- A clue is read where it lies, and a puzzle is worked where it stands: by tapping, by dragging or with the keyboard.
+- A door with light behind it leads to something unfinished. Out of doors a small lamp does the same.
+- The lamp button gives help one step at a time: what to do, where to look, two clues, then the answer. It glows after two and a half minutes without progress.
 
 ## Design
 
-The interface stays quiet so the island can be the colourful part. It uses one paper surface, one ink colour and one brass accent, set in Fraunces and DM Sans. These games were the reference points:
+The scene carries the colour, so the interface is one paper surface, one ink and one brass accent, set in Fraunces and DM Sans. These games were the reference points:
 
 - **Monument Valley** and **Alto's Odyssey**: a flat gradient sky and almost no HUD.
 - **The Room**: a clue book and hints in one corner, tools in a single tray.
 - **A Little to the Left** and **Unpacking**: soft paper panels and short, plain copy.
 
-The HUD has two clusters. The top left shows where you are and what's next, with brass dots for solved puzzles. The top right holds the hint, clue book, sound and menu. Turning and tools sit at the bottom. Objects wear a small dot, and the tracker shows only what the chapter is about. The next step is named and marked in brass when the player asks for it through the hint button, which glows after two and a half minutes without progress. Press L for object labels.
+The top left shows where you are and what is next, with a brass dot for each solved puzzle. The top right holds the lamp, clue book, sound and menu. Turning and tools sit at the bottom.
 
-Each puzzle should need its clue. The unit tests check that every answer is unique and that the railway cannot be guessed on a coin toss.
+Each puzzle should need its clue. The unit tests check every answer against every other possible one, and that the railway cannot be guessed on a coin toss.
 
-`journey.js` holds the words, scenery and machines of Chapters II and III. `ambience.js` makes each room's background sound and the theme in code, with no audio files.
+## Where things are
 
-All styles live in `games/bellweather/style.css`, starting with the tokens in `:root`.
+Everything about the game is in `games/bellweather`.
+
+| File | Holds |
+| --- | --- |
+| game.js | Taps, camera, saves, panels, hints, sound and the whole of Chapter I |
+| puzzles.js | Rules and answers of Chapters I to III |
+| journey.js | Chapters II and III: words, scenery and machines |
+| friday.js, saturday.js, spareday.js | Chapters IV, V and VI, each with its own rules file |
+| chapters.js | The chapters in play order. docs/chapters.md explains how to write one. |
+| rooms.js | The furniture of the house |
+| props.js | People, signs, lamps and symbols that several chapters share |
+| map.js | The town map |
+| ambience.js | Background sound and the theme, made in code with no audio files |
+| batch.js, software.js | Merging still shapes for speed, and drawing without WebGL |
+| style.css | All styles, starting with the tokens in `:root` |
 
 ## Build and test
 
@@ -45,7 +71,7 @@ npm run test:live
 
 Hooks are opt-in per clone. Pre-commit checks whitespace, catalog paths and JavaScript syntax. Pre-push builds the gallery and runs Playwright against the standalone files using the software renderer. To remove the local hook setting, run `git config --local --unset core.hooksPath`.
 
-`npm run check` lints the code for real bugs (ESLint), checks syntax and runs the puzzle unit tests in tests/unit. The unit tests prove each answer is the only one that works and that hints are built from the puzzle data, not copied in. All answers live in games/bellweather/puzzles.js.
+`npm run check` lints the code for real bugs (ESLint), checks syntax and runs the puzzle unit tests in tests/unit. The unit tests prove that each answer is the only one that works, and that hints are built from the puzzle data and never copied in.
 
 The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 × 844 with touch. Through a small test hook (`window.bellweather`, on only in tests) they wait for the scene to settle and tap parts by name at points the scene confirms are uncovered, so they do not depend on pixel guesses.
 
@@ -54,8 +80,12 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | chapter1.spec.js | A full playthrough of Chapter I, both endings and restart |
 | prologue.spec.js | The clock tower prologue and its locks |
 | journey.spec.js | Chapters II and III to the end, guidance on request, story pages and the story scenes |
+| friday.spec.js, saturday.spec.js, spareday.spec.js | Chapters IV, V and VI to the end, by tap, by hand and on a small phone |
+| explore.spec.js | One look leads to the next without stepping back, and every puzzle can be walked to at every stage |
+| hands.spec.js | Dragging, turning and threading, clues read in place, and furniture that answers |
+| feedback.spec.js | Repairs that last, parts that go into the bag, help one step at a time, doors and Mica |
 | keyboard.spec.js | Solving a puzzle with only the keyboard |
-| layout.spec.js | No overlapping or clipped HUD at six sizes, and axe WCAG 2 A/AA checks |
+| layout.spec.js | No overlapping or clipped HUD at six sizes, the town map, and axe WCAG 2 A/AA checks |
 | saves.spec.js | Old, damaged and impossible saves, and blocked storage |
 | audio.spec.js | Audio connections and mute persistence |
 | monkey.spec.js | Seeded random play: no errors, and the save stays valid and loads (`MONKEY_SEED`, `MONKEY_STEPS`) |
@@ -65,7 +95,7 @@ Update snapshots on purpose with `npx playwright test --project=visual --update-
 
 Use `MOTION=1 npm test` to exercise full motion, or `SOFTWARE=1 npm test` to test the non-WebGL fallback. Default runs request reduced motion. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
 
-The Game checks workflow builds and tests changes on pull requests and pushes to main. Run it manually with the live option to check the current public game too. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
+The Game checks workflow builds the game once on pull requests and pushes to main, then runs the browser tests in eight jobs side by side: both screens, with and without WebGL, each in two halves. Run it manually with the live option to check the current public game too. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
 
 ## Feature the games on a website
 
