@@ -6,10 +6,10 @@ const part2=Object.fromEntries([...chapterOne,'register','dial',...J.ids.slice(0
 const stand=(page,...spot)=>page.evaluate(s=>window.bellweather.stand(...s),spot)
 const at=page=>page.evaluate(()=>window.bellweather.pip.at.toArray())
 const far=([a,,b],[c,,d])=>Math.hypot(a-c,b-d)
-// Tap whatever makes this sound when it is poked.
-async function tap(page,g,sound){
+// Tap whatever makes this sound when it is poked, and read what it has to say.
+async function tap(page,g,sound,words){
   const spot=await page.evaluate(s=>{const is=(x,y)=>document.elementFromPoint(x,y)?.id==='world'&&!window.bellweather.means(x,y)&&(window.bellweather.pokes(x,y)||'').startsWith(s);for(let y=90;y<innerHeight-90;y+=6)for(let x=6;x<innerWidth;x+=6)if(is(x,y)&&is(x+3,y+3))return [x+2,y+2]},sound)
-  expect(spot,'something in sight that says '+sound).toBeTruthy();await g.at(...spot);await g.idle()
+  expect(spot,'something in sight that says '+sound).toBeTruthy();await g.at(...spot);await expect(page.locator('#message')).toContainText(words);await g.idle()
 }
 
 test('the keys walk, turn the view and use what is in front of Pip',async({page,baseURL},info)=>{
@@ -59,8 +59,7 @@ test('what is further off is walked up to before it answers',async({page,baseURL
   await seed(page,{room:0,done:part2});await page.goto(baseURL);await g.idle()
   await page.evaluate(()=>{const {x,z}=window.bellweather.world.town.pets[0].position;window.bellweather.stand(x+2.2,z+6.4,Math.atan2(-2.2,-6.4))});await g.idle()
   // Somewhere in the picture there is a sheep.
-  const from=await at(page);await tap(page,g,'baa')
-  await expect(page.locator('#message')).toContainText(/grass|yesterday|Edda|five/)
+  const from=await at(page);await tap(page,g,'baa',/grass|new here|Edda|five/)
   expect(far(from,await at(page))).toBeGreaterThan(1.5)
 })
 
@@ -70,11 +69,33 @@ test('the gate on the footbridge opens from the far side and stays open',async({
   const gate=await page.evaluate(()=>{const {x,z,y}=window.bellweather.world.town.wicket;return [x,z,y]}),[x,z,y]=gate
   const through=()=>page.evaluate(([x,z,y])=>window.bellweather.world.floor.stand(x,z,y+.3)!==null,gate)
   await stand(page,x,z+1.2,Math.PI,y+.3);await g.idle();expect((await g.save()).bolt).toBeFalsy();expect(await through(),'bolted').toBe(false)
-  await tap(page,g,'wood');await expect(page.locator('#message')).toContainText('bolted from the other side')
-  await stand(page,x,z-4,0,y+.3);await g.idle();await tap(page,g,'wood')
-  await expect(page.locator('#message')).toContainText('slide the bolt back')
+  await tap(page,g,'wood','bolted from the other side')
+  await stand(page,x,z-4,0,y+.3);await g.idle();await tap(page,g,'wood','slide the bolt back')
   expect((await g.save()).bolt).toBe(true);expect(await through(),'open').toBe(true)
   await page.reload();await g.idle();expect(await through(),'open after a reload').toBe(true)
+})
+
+test('every walk through the town comes to an end',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','walking does not depend on the screen')
+  const g=driver(page,info)
+  await seed(page,{room:0,done:part2});await page.goto(baseURL);await g.idle()
+  // From place to place, step by step but without drawing. The places are shuffled from a fixed seed.
+  for(const rate of [60,24]){
+    const {walks,lost}=await page.evaluate(rate=>{
+      const {pip,world:{floor,pull}}=window.bellweather,lost=[],stride=pip.step;let r=20261223,now=1e7,walks=0,here=pip.at.toArray()
+      const dice=()=>(r=Math.imul(r^r>>>15,1|r)+0x6d2b79f5>>>0)/2**32
+      for(let tries=0;walks<120&&tries<4000;tries++){
+        const a=dice()*6.28,l=4+dice()*20,X=here[0]+l*Math.sin(a),Z=here[2]+l*Math.cos(a);if(Math.abs(X)>56||Z<-70||Z>38)continue
+        const [x,z]=floor.nearest(X,Z,floor.base(X,Z)+.4);if(Math.hypot(x-X,z-Z)>1.5)continue
+        // Where there is no way across, Pip goes as near as the ground allows.
+        pip.put(floor,here[0],here[2],0,here[1]+.2);const {left}=floor.route([pip.at.x,pip.at.z],[x,z],pip.at.y,.3,pull);if(!pip.walk(x,z,null,.3,pull))continue
+        walks++;let n=0;for(;pip.busy()&&n<40*rate;n++)stride(1/rate,now+=1000/rate,pip.az,false,false)
+        const at=pip.at.toArray();if(n>=40*rate||Math.hypot(at[0]-x,at[2]-z)>left+.7)lost.push([here[0],here[2],x,z,at[0],at[2]].map(v=>v.toFixed(1)).join(' '));pip.halt();here=at
+      }
+      return {walks,lost}
+    },rate)
+    expect(walks).toBe(120);expect(lost,rate+' steps a second').toEqual([])
+  }
 })
 
 test('without WebGL 2 the page says so',async({page,baseURL})=>{
