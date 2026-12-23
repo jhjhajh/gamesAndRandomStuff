@@ -304,12 +304,12 @@ export function build(k){
  box(ines,C.wood,-.38,.2,.12,.16,.34,.4);box(ines,C.gold,-.38,.39,.12,.05,.04,.12)
 
  // Fog lies on the sea past the channel. A line of sight sees as much of each lump as it has to go through, so none has an edge.
- const lumps=[[0,.4,0,2.6,1.7,2.3],[-1.5,.2,1.9,1.9,1.1,1.7],[1.7,.3,-1.8,2.3,1.5,1.7],[.7,.2,3,2.4,1.1,1.8],[2.8,.4,.8,2.5,1.6,2.3],[-1.3,.2,-1.7,1.7,1,1.4],[4,.2,3.4,2.7,1.1,2],[4.6,.3,-1,2.4,1.2,2]]
+ const lumps=[[1.4,.4,0,2.5,1.7,2.3],[.6,.2,2.3,1.8,1,1.7],[2.8,.3,-1.8,2.3,1.5,1.7],[2.1,.2,3.6,2.4,1.1,1.8],[4.2,.4,1,2.6,1.6,2.3],[-.3,.2,-1.6,1.7,1,1.3],[5.2,.2,3.8,2.7,1.1,2],[6,.3,-.8,2.4,1.2,2]]
  const thick=new T.MeshBasicMaterial({transparent:true,depthWrite:false}),puff=new T.SphereGeometry(1.06,16,10)
  thick.look={name:'fog',lib:'uniform vec3 skyLow;uniform vec2 tide;',bend:'tint=position;lean=1./(grow.xyz*length(model[0].xyz));at.xy+=.09*sin(time*vec2(.31,.47)+spot.x*3.);',
   skin:'{vec3 d=normalize(near*lean);float b=dot(tint,d),h=b*b-dot(tint,tint)+1.;if(h<0.)discard;base=vec4(mix(skyLow,vec3(1.),.45),opacity*(1.-exp(-2.6*h*h))*smoothstep(-.05,.6,at.y-tide.x)*smoothstep(.5,4.,length(near)));}'}
- puff.setAttribute('spot',new T.Float32BufferAttribute(lumps.flatMap(([x,y,z])=>[x,y,z,0]),4));puff.setAttribute('grow',new T.Float32BufferAttribute(lumps.flatMap(v=>[...v.slice(3),1]),4));puff.boundingSphere={center:new V(1.5,0,1),radius:8}
- const fog=loose(can(group(harbour,6.4,0,-1.2),'cloth',.02,'It smells of salt and coal smoke.')),bank=new T.Mesh(puff,thick);fog.add(bank);bank.raycast=()=>{};hits.push([fog,1.2,.5,.6,6,1.6,5])
+ puff.setAttribute('spot',new T.Float32BufferAttribute(lumps.flatMap(([x,y,z])=>[x,y,z,0]),4));puff.setAttribute('grow',new T.Float32BufferAttribute(lumps.flatMap(v=>[...v.slice(3),1]),4));puff.boundingSphere={center:new V(3,0,1),radius:8}
+ const fog=loose(can(group(harbour,6.4,0,-1.2),'cloth',.02,'It smells of salt and coal smoke.')),bank=new T.Mesh(puff,thick);fog.add(bank);bank.raycast=()=>{};hits.push([fog,2.6,.5,.6,6,1.4,5])
 
  // What the light from the Hill does to the water: a bright round, and a wren the size of a church.
  const flat=(p,geo,col,opacity)=>{const m=keep(mesh(p,geo,C.light,0,0,0));m.material=new T.MeshBasicMaterial({color:col,transparent:true,opacity,depthWrite:false,side:T.DoubleSide});m.castShadow=false;m.raycast=()=>{};return m}
@@ -504,7 +504,7 @@ float r=spot.x+q.x;at=model[3].xyz+vec3(u.x*r+u.y*q.z,spot.y+q.y+abs(q.x)*(f*.7+
  // What the camera looks at while a page is open. The numbers are the same as for `targets`.
  const looks={
   berth:[harbour,-1.9,.35,-.3,.5,.3,4.6],fogbound:[harbour,4.6,.7,-.6,-1.1,.2,7.5],afloat:[harbour,-2.1,.9,-1.6,.35,.26,4.2],
-  landing:[harbour,1.5,1.05,-2.9,-.45,.3,4.4],late:[quay,1.5,.7,.12,-.5,.24,2.4],awake:[quay,1.5,.62,.2,-.5,.24,2.2],pocket:[quay,1.99,.62,.12,-.5,.22,1.8],
+  landing:[harbour,1.4,1.05,-2.9,-.66,.34,4.4],late:[quay,1.5,.7,.12,-.72,.3,2.4],awake:[quay,1.5,.62,.2,-.72,.3,2.2],pocket:[quay,1.99,.62,.12,-.6,.26,1.8],
   righted:[harbour,-3.3,.6,-1,.6,.35,7.5],swept:[harbour,3.6,1,-1.5,.5,.3,11],
   counting:[edda,.1,.7,.1,.55,.42,2.3],thrown:machines.shadow
  }
@@ -564,7 +564,7 @@ float r=spot.x+q.x;at=model[3].xyz+vec3(u.x*r+u.y*q.z,spot.y+q.y+abs(q.x)*(f*.7+
   flag.rotation.y=.3*sin(t*1.3)+.1*sin(t*3.1)
   // The light goes round, the fog lets go, and the Friday boat comes in.
   const sail=smooth(.42,.95,home),lift=smooth(.66,.97,home)
-  ferry.position.set(7.2-4.6*sail,sea()-.6+.01*sin(t*.9),-1.95);deck.visible=home>.42
+  ferry.position.set(7.5-4.68*sail,sea()-.6+.01*sin(t*.9),-1.95);deck.visible=home>.42
   fog.visible=!shut&&home<1;fog.position.y=sea();fog.scale.setScalar(1+.35*lift);thick.opacity=1-lift
   // Rosa waits on the quay. Ines comes up the plank with Otto asleep on her shoulder, and he is put down when he wakes.
   const asleep=page==='landing'||page==='late',glide=met.visible?ease:(a,b)=>b,put=(g,...to)=>g.position.set(...to.map((v,i)=>glide(g.position.getComponent(i),v)))
