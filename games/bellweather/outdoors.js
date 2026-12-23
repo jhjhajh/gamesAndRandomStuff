@@ -10,7 +10,7 @@ export const places={
  9:[-30,1.22,30,6.4],    // the station
  12:[24,2.76,-21.9,6.4], // the bridge
  14:[-27,2.98,-32,6.4],  // the mill
- 15:[22,.15,-48,6.6],    // the harbour
+ 15:[22,.15,-48,10.5],   // the harbour
  18:[0,1.55,2,9]         // the square
 }
 export const wild=i=>i in places
