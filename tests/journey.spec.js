@@ -7,7 +7,7 @@ test('Chapters II and III, from the station to the last page',async({page,baseUR
   const g=driver(page,info),title=page.locator('dialog h2')
   const {read}=g
   const start=async name=>{await g.open(name);expect((await g.where()).view).not.toBe('')}
-  const solved=async(n,text)=>{await expect(page.locator('#note .prize')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n.replace('/',' of ')));await g.idle()}
+  const solved=async(n,text)=>{await expect(page.locator('#note .prize')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n.replace('/',' of ')));await g.out()}
   const walk=async room=>{await g.press(room);await expect(page.locator('h1')).toHaveText(room)}
 
   await seed(page,{room:0,done:upTo(),dusk:true})

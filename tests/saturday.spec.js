@@ -17,7 +17,7 @@ const jump=async(page,g,state)=>{
 test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>{
   const g=driver(page,info),title=page.locator('dialog h2')
   const start=async(name,view)=>{await g.open(name);expect((await g.where()).view).toBe(view)}
-  const solved=async(n,text)=>{await expect(page.locator('#note .prize')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 4'));await expect.poll(async()=>(await g.where()).view).toBe('');await g.idle()}
+  const solved=async(n,text)=>{await expect(page.locator('#note .prize')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 4'));await g.out()}
   const says=async(who,text)=>{await g.press(who);await expect(g.status()).toContainText(text)}
   // Closing a story page moves the camera a frame later, so wait for that before tapping anything.
   const turn=async name=>{await g.press(name);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await g.idle()}
@@ -191,7 +191,7 @@ test('the buoys and the ropes can be moved by hand',async({page,baseURL},info)=>
   await expect(page.locator('#note .prize')).toContainText('The rocks are marked')
 
   // Each knot takes its ropes along to the ring it is dropped on.
-  await g.idle();await g.open('Moorings')
+  await g.out();await g.open('Moorings')
   for(let k=0;k<S.ropes.length;k+=2)await g.drag('tile'+S.ropes[k],'tile'+S.ropes[k+1])
   await expect(page.locator('dialog h2')).toHaveText('The one with the boat')
 })
@@ -207,7 +207,7 @@ test('the Finch can be drawn and the brass turned by hand',async({page,baseURL},
   await expect(page.locator('#note .prize')).toContainText('North is found')
 
   // Brass turns about its pin, by the plate itself or by its shadow, either way round.
-  await g.idle();await g.open('Harbour lamp')
+  await g.out();await g.open('Harbour lamp')
   const swing=async(part,eighths)=>{
     const [cx,cy]=await middle(page,'part/shadow/tile'+part),[x,y]=await spot(page,'tile'+part),r=Math.max(46,Math.hypot(x-cx,y-cy)),a=Math.atan2(y-cy,x-cx),n=Math.abs(eighths)*2
     await g.drag([x,y],...Array.from({length:n+1},(_,k)=>{const t=a+k/n*eighths*Math.PI/4;return [cx+r*Math.cos(t),cy+r*Math.sin(t)]}))

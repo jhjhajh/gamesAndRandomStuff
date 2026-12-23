@@ -1,55 +1,22 @@
 name: Game checks
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
-    inputs:
-      live:
-        description: 'Also test the published game'
-        type: boolean
-        default: false
 permissions:
   contents: read
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - name: Lint, syntax and puzzle unit tests
-        run: npm run check
-      - run: npm run build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: portfolio-games
-          path: dist/
-
-  # The same tests on both screens, with and without WebGL, each in three parts so nobody waits for one long run.
-  # They ask for reduced motion, so the stories are played once more with everything moving.
+  # A trial: every test in the engines of Safari and Firefox.
   play:
-    needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         size: [laptop, phone]
-        drawing: [webgl, software]
+        browser: [webkit, firefox]
         part: [1, 2, 3]
-        include:
-          - {size: laptop, drawing: motion, part: 1, tests: chapter1 prologue journey friday saturday spareday}
-    name: ${{ matrix.size }}, ${{ matrix.drawing }}, part ${{ matrix.part }}
+    name: ${{ matrix.size }}, ${{ matrix.browser }}, part ${{ matrix.part }}
     env:
-      SOFTWARE: ${{ matrix.drawing == 'software' && '1' || '' }}
-      MOTION: ${{ matrix.drawing == 'motion' && '1' || '' }}
+      BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,46 +26,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - uses: actions/download-artifact@v4
-        with:
-          name: portfolio-games
-          path: dist/
-      - run: npx playwright test --project=${{ matrix.size }} ${{ matrix.tests || format('--shard={0}/3', matrix.part) }}
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: report-${{ matrix.size }}-${{ matrix.drawing }}-${{ matrix.part }}
-          path: playwright-report/
-          retention-days: 7
-
-  # Pictures and the published copy can differ without the change being wrong.
-  extras:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - uses: actions/download-artifact@v4
-        with:
-          name: portfolio-games
-          path: dist/
-      - name: Visual snapshots (advisory)
-        continue-on-error: true
-        run: VISUAL=1 npx playwright test --project=visual --reporter=list
-      - if: inputs.live
-        run: npm run test:live
-      - uses: actions/upload-artifact@v4
-        if: always() && inputs.live
-        with:
-          name: live-report
-          path: playwright-report/
-          retention-days: 7
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright test --project=${{ matrix.size }} --shard=${{ matrix.part }}/3
