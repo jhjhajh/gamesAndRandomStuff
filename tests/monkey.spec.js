@@ -4,7 +4,7 @@ import {test,expect,seed,chapterOne} from './helpers.js'
 // replays exactly. The fixture fails on any uncaught error; here we also check
 // that the save stays well formed and loads again after every burst.
 const SEED=Number(process.env.MONKEY_SEED||20261220),STEPS=Number(process.env.MONKEY_STEPS||150)
-const avoid=/Start over|Reset|Erase/i
+const avoid=/Start again|Reset|Erase/i
 // A smaller canvas keeps each frame cheap, so many steps fit in the time.
 test.use({viewport:{width:1024,height:640}})
 

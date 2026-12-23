@@ -79,7 +79,7 @@ export const motifs={
 
 export function evidence(id){
  if(id==='ticket')return strip(ticketHoles.map(i=>trainNames[i]))
- if(id==='seats')return strip(passengers.map((n,i)=>(i+1)+' · '+n))
+ if(id==='seats')return strip(passengers.map((n,i)=>(i+1)+' '+n))
  if(id==='lamp')return word(signalWord)
  if(id==='name')return word(keeperName)
  return ''
@@ -264,7 +264,7 @@ export function build(k){
    else if(id==='seats'){if(api.pick()<0){api.pick(i);return false}const j=api.pick();[a[i],a[j]]=[a[j],a[i]];api.pick(-1)}
    else if(id==='lamp'||id==='name')a[i]=(a[i]+1)%8
    else if(id==='levers'){
-    if(!leverFree(a,i)){down=performance.now();return 'Lever '+(i+1)+' is held · '+leverLocks[i].filter(([j,v])=>a[j]!==v).map(([j,v])=>(v?'Pull ':'Return ')+(j+1)).join(' and ')+' first'}
+    if(!leverFree(a,i)){down=performance.now();return 'Lever '+(i+1)+' is held. '+leverLocks[i].filter(([j,v])=>a[j]!==v).map(([j,v],n)=>(v?n?'pull ':'Pull ':n?'return ':'Return ')+(j+1)).join(' and ')+' first.'}
     a[i]^=1;api.tone(98,.18);api.tone(147,.12,.05)
    }
    else if(id==='weights')a[i]=(a[i]+1)%3

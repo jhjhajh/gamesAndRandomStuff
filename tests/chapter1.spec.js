@@ -27,7 +27,7 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
     await press('Continue')
   }
   const solved=async(n,reward)=>{
-    await expect(page.locator('#tracker')).toContainText(n+'/9')
+    await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 9'))
     await expect(page.locator('#back')).toBeHidden()
     await expect(page.locator('#message.reward')).toContainText(reward)
     await g.idle()
@@ -59,7 +59,7 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   await walk('Kitchen');await clue('Stove');await start('Sink')
   // Each joint turns until the water path snakes through all fifteen.
   for(const [i,n] of S.pipeTurns.entries())for(let k=0;k<n;k++)await tiles(i)
-  await expect(status()).toContainText('Check pressure')
+  await expect(status()).toContainText('Check the pressure')
   await tiles(...S.valves.map(n=>15+n));await solved(3,'Winder')
 
   await walk('Bedroom');await clue('Pillow');await start('Music box')
@@ -87,30 +87,30 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   await press('Belt');await hit('Belt')
   await tiles(6);await expect(status()).toContainText('Thread all six')
   await tiles(7);await tiles(...S.film)
-  await tiles(6);await solved(8,'Workshop unlocked')
-  await press('✓ Projector')
+  await tiles(6);await solved(8,'The workshop is open')
+  await press('Projector, done')
   await g.capture('Wall projection');await press('Room')
 
   await walk('Study');await walk('Workshop');await start('Model town')
-  await tiles(...S.dusk);await expect(status()).toContainText('Dusk restored')
+  await tiles(...S.dusk);await expect(status()).toContainText('That is dusk')
   await tiles(...S.dawn)
   await press('Listen closer');await press('Turn the cylinder')
   await expect(page.locator('dialog h2')).toHaveText('Chapter I complete')
   await expect(page.locator('body')).toHaveClass(/dusk/)
   await g.capture('Chapter complete')
 
-  await press(/The seventh delivery/);await press('Try the postbox')
+  await press(/seventh delivery/);await press('Try the postbox')
   await tiles(...S.secret)
   await expect(page.locator('dialog h2')).toHaveText('The eighth postcard')
   await g.capture('Secret ending')
   await press('Keep exploring')
 
   await press('Menu');await press('Chapter progress')
-  await expect(page.locator('.earned')).toHaveCount(9)
-  await press('Return');await press('Menu');await press('Restart chapter')
+  await expect(page.locator('.row',{hasText:'A Letter for Nobody'})).toContainText('Finished')
+  await press('Return');await press('Menu');await press('Start again')
   // Starting over reloads the page, so don't wait on the old scene.
-  await g.click(button('Start over'))
+  await g.click(button('Start again'))
   await expect(button('Explore the garden')).toBeVisible()
   await press('Explore the garden')
-  await expect(page.locator('#tracker')).toContainText('0/9')
+  await expect(page.locator('#tracker')).toHaveAttribute('aria-label',/0 of 9/)
 })

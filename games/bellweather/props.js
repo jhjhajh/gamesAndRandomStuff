@@ -1,3 +1,6 @@
+// A panel heading with a line above it: the chapter, the room or the page number.
+export const titled=(over,title)=>'<span class="over">'+over+'</span> '+title
+
 // Things more than one chapter builds: people, plates, boards, lamps and letter
 // wheels. `kit` holds the drawing helpers from game.js.
 export function props(kit){
