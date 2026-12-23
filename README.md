@@ -1,8 +1,8 @@
 # Games and Random Stuff
 
-[Play The Town That Forgot](https://solstice-observatory-escape.jhjhajh.chatgpt.site/) · an escape game in three chapters
+[Play The Town That Forgot](https://angjiahui.com/games/the-town-that-forgot) · an escape game in three chapters
 
-[![The floating house at 17 Wren Lane](games/bellweather/cover.jpg)](https://solstice-observatory-escape.jhjhajh.chatgpt.site/)
+[![The floating house at 17 Wren Lane](games/bellweather/cover.jpg)](https://angjiahui.com/games/the-town-that-forgot)
 
 ## Chapters
 
@@ -65,7 +65,7 @@ Update snapshots on purpose with `npx playwright test --project=visual --update-
 
 Use `MOTION=1 npm test` to exercise full motion, or `SOFTWARE=1 npm test` to test the non-WebGL fallback. Default runs request reduced motion. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
 
-The Game checks workflow builds and tests changes on pull requests and pushes to main. Run it manually with the live option to check the current public game too. GitHub and ChatGPT Sites are published separately.
+The Game checks workflow builds and tests changes on pull requests and pushes to main. Run it manually with the live option to check the current public game too. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
 
 ## Feature the games on a website
 
@@ -76,7 +76,7 @@ Upload the contents of dist/ under /games/ on your host. Link to /games/ for the
   style="width:100%;height:90dvh;border:0" allowfullscreen></iframe>
 ```
 
-For a custom layout, fetch /games/games.json. Each entry has a title, description, inline cover image, relative file name and public URL. Use file for self-hosted games or url for the published Sites version. Use a modern browser with DecompressionStream support. The standalone file needs inline scripts and styles, plus data URLs for images and fonts.
+For a custom layout, fetch /games/games.json. Each entry has a title, description, inline cover image, relative file name and public URL. Use file for self-hosted games or url for the published version. Use a modern browser with DecompressionStream support. The standalone file needs inline scripts and styles, plus data URLs for images and fonts.
 
 Progress lives in browser storage on the game origin. A different browser or host starts separately. Players sharing a browser profile and origin share a save. The game requires no backend.
 
