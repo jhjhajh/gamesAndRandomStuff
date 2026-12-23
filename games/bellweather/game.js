@@ -2087,12 +2087,14 @@ function threshold(d){
  const turn=!wild(state.room)&&e[12]*e[8]+e[14]*e[10]>0?-1/l:1/l
  return {x:e[12],y:e[13],z:e[14],nx:e[8]*turn,nz:e[10]*turn,half:(d.wide||1)*Math.hypot(e[0],e[2])/2}
 }
+// The door Pip comes out of. In the open air it stands in that very place, or it is the front door of a house in the town when that is the way out.
+const cameBy=(from,i)=>{const d=doorway10(from);return !wild(i)||d?.way&&(within(d.way,zones[i])||onward(from).includes(i)&&!zones.some((z,j)=>wild(j)&&within(d.way,z)))?d:null}
 // Pip comes in by the door that leads back to where they were. After a cut in the story it is the usual spot.
 // The signal box stands on the far side of the water, so until the bridge is mended only the train goes on from there.
 function arrived(from){
  const i=state.room,f=floorIn(i),stop=world.stops[i]
  if(wild(i)&&i===from&&pip.floor===f&&world.room(pip.at.x,pip.at.z,i)===i)return
- const saved=pip.floor?null:state.at,back=i!==from&&(from!==11||!!D.name)&&(doorway10(from)||wild(from)&&!wild(i)&&doors.find(d=>inSight(d)&&wild(doorTo(d)??-1)))
+ const saved=pip.floor?null:state.at,back=i!==from&&(from!==11||!!D.name)&&(cameBy(from,i)||wild(from)&&!wild(i)&&doors.find(d=>inSight(d)&&wild(doorTo(d)??-1)))
  if(saved&&wild(i))pip.put(f,...saved)
  // Off the train, clear of the board and the ticket machine.
  else if(i===9&&from===10)pip.put(f,-29.1,29.5,.2,1.6)
