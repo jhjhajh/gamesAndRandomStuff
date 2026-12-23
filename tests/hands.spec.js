@@ -196,7 +196,7 @@ test('a book gives when it is touched, and the page stays open',async({page,base
   const g=driver(page,info)
   await page.emulateMedia({reducedMotion:'no-preference'})
   await seed(page,{room:4,done:{mail:true,enter:true,photos:true,pipes:true,music:true,train:true}})
-  await page.goto(baseURL);await g.look('Bookshelf')
+  await page.goto(baseURL);await g.idle();await g.look('Bookshelf')
   await expect(g.note).toContainText('Maintenance log')
   const p=await page.evaluate(()=>window.bellweather.locate('book1'))
   await g.at(p.x,p.y)
