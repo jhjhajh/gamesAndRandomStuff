@@ -39,9 +39,9 @@ export function lineFor(path,to){
  return lines.findIndex(([a,b],n)=>!used.includes(n)&&(a===from&&b===to||!arrows.includes(n)&&b===from&&a===to))
 }
 export const drawn=path=>path.slice(1).map((to,k)=>lines.findIndex(l=>l.includes(to)&&l.includes(path[k])))
-// Tap the next star to draw a line to it. Tap the last star to take the line back.
+// Go to the next star to draw a line to it. Tap the last star, or go back to the one before, to take the line back.
 export function trace(path,i){
- if(path.at(-1)===i)path.pop()
+ if(path.slice(-2).includes(i))path.pop()
  else if(path.length?lineFor(path,i)>=0:i===firstStar)path.push(i)
  else return false
  return true

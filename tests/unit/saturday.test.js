@@ -101,8 +101,11 @@ test('chart: only the brightest starts, only a free line is drawn, and the last 
   const path=R.fresh.stars()
   for(const i of [0,4,10])assert.equal(R.trace(path,i),false)
   assert.ok(R.trace(path,R.firstStar)&&R.trace(path,7));assert.equal(R.trace(path,5),false,'no line from there')
-  assert.equal(R.trace(path,6),false,'never drawn twice')
+  // Tapping the last star takes the line back, and so does going back along it.
   assert.ok(R.trace(path,7));assert.deepEqual(path,[6])
+  R.trace(path,7);assert.ok(R.trace(path,6));assert.deepEqual(path,[6])
+  for(const i of [7,8,9,7])R.trace(path,i)
+  assert.deepEqual(path,[6,7,8,9,7]);assert.equal(R.trace(path,8),false,'never drawn twice')
   assert.equal(R.lineFor([6,5],4),-1,'against the arrow');assert.ok(R.lineFor([6,10,4],5)>=0,'with it')
   const cross=(a,b,c,d)=>{const s=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));return s(a,b,c)*s(a,b,d)<0&&s(c,d,a)*s(c,d,b)<0}
   for(const [a,b] of R.lines)for(const [c,d] of R.lines)assert.ok(!cross(...[a,b,c,d].map(i=>R.stars[i])),'no two lines cross')

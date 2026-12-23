@@ -73,7 +73,6 @@ export const tips={
 }
 export const links={buoys:['soundings'],ropes:[],stars:['almanac'],shadow:['lights']}
 export const related={buoys:'soundings',stars:'almanac',shadow:'lights'}
-export const actions={buoys:'Mark the rocks',ropes:'Sort out the knots',stars:'Draw the Finch',shadow:'Turn the brass',soundings:'Read',almanac:'Read',lights:'Read',margins:'Read'}
 export const objectives={buoys:'Mark the rocks in the channel',ropes:'Untangle the moorings',stars:'Redraw the star chart',shadow:'Set the light'}
 export const lookFor={soundings:'Read Nils’s sounding notes',almanac:'Read the almanac',lights:'Look up the harbour light'}
 export const locations={buoys:HARBOUR,ropes:HARBOUR,stars:DOME,shadow:DOME}
@@ -86,7 +85,8 @@ export const motifs={
  buoys:'M16 26h16l5 12H11ZM20 26l2-12h4l2 12M24 14V7M5 42q5-4 10 0t10 0 10 0 8 0',soundings:'M9 7h30v34H9ZM9 18h30M9 30h30M19 7v34M29 7v34',
  ropes:'M12 7a5 5 0 1 0 .1 0M36 7a5 5 0 1 0 .1 0M12 31a5 5 0 1 0 .1 0M36 31a5 5 0 1 0 .1 0M15 16L33 32M33 16L15 32',wreck:'M8 40L34 8M14 12L42 36M6 28l36-6M24 20h.1',
  stars:'M8 34L20 28 26 12 40 18 32 34 20 28M20 28L14 14M8 34h.1M26 12h.1M40 18h.1M32 34h.1',almanac:'M6 11q9-4 18 1q9-5 18-1v27q-9-4-18 1q-9-5-18-1ZM24 12v27M11 19h8M29 19h8M11 26h8M29 26h8',
- shadow:'M6 18h12v12H6ZM18 20l22-10v28L18 28M10 30v10M14 30v10M30 21a3 3 0 1 0 .1 0',lights:'M10 6h28v36H10ZM24 14a7 7 0 1 0 .1 0M17 34h14',margins:'M12 6h26v36H12ZM17 6v36M23 15h10M23 22h10M23 29h6'
+ shadow:'M6 18h12v12H6ZM18 20l22-10v28L18 28M10 30v10M14 30v10M30 21a3 3 0 1 0 .1 0',lights:'M10 6h28v36H10ZM24 14a7 7 0 1 0 .1 0M17 34h14',margins:'M12 6h26v36H12ZM17 6v36M23 15h10M23 22h10M23 29h6',
+ ...Object.fromEntries(['nilsPier','eddaLight','rosaQuay','inesQuay','ottoQuay'].map(k=>[k,'M24 7a7 7 0 1 0 .1 0M11 42q0-20 13-20t13 20Z']))
 }
 export const scenes={
  ropes:[['The one with the boat','<i>“Every Thursday I left your rope ready on the quay, in case the clock let go. I never got the knots right. I am sorry about the rope. There is a key in here. You will lose it, so tie it to something. W.”</i><br><br>Nils laughs. Then he walks up to the bridge to look at the lifebelt. “Those knots are terrible,” he says when he comes back. “He must have done them in the dark.”<br><br>He looks at the fog. “She’ll want a light,” he says. “That’s Edda.”']],
@@ -104,9 +104,11 @@ export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,fill,dot,line,label,mesh,parts,mat,zones,c:C}=k
  const {sin,cos,max,min,hypot,PI:pi}=Math,[harbour,dome]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g}
  const {plate,person,friend,lampPost,fingerpost}=props(k)
+ // The engine draws shadows only when the view changes, so ask for new ones while something large moves.
+ let gl;const reshade=()=>{if(gl?.shadowMap)gl.shadowMap.needsUpdate=true}
  const V=T.Vector3,each=(n,f)=>Array.from({length:n},(_,i)=>f(i))
  // Triangles from a list of corners. One mesh for each colour.
- const cut=list=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(list.flat(2),3));g.computeVertexNormals();return g},facets=(p,col,list)=>mesh(p,cut(list),col,0,0,0)
+ const cut=list=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(list.flat(2),3));g.computeVertexNormals();return g},facets=(p,col,list)=>list.length&&mesh(p,cut(list),col,0,0,0)
  const tube=(p,col,pts,r)=>mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(v=>new V(...v))),pts.length*2,r,6),col,0,0,0)
  const smooth=(a,b,v)=>{const t=max(0,min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
 
@@ -209,10 +211,13 @@ export function build(k){
  const SEG=18,AROUND=6,coil=[];each(SEG,i=>each(AROUND,j=>{const a=i*AROUND+j,b=i*AROUND+(j+1)%AROUND;coil.push(a,a+AROUND,b,b,a+AROUND,b+AROUND)}))
  const lineOf=ropes.map(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array((SEG+1)*AROUND*3),3));g.setIndex(coil);const m=keep(mesh(slip,g,C.red,0,0,0));m.frustumCulled=false;m.raycast=()=>{};m.userData.calm=0;return m})
  const lay=(m,A,B,calm,i)=>{
+  const now=[A.x,A.y,A.z,B.x,B.y,B.z,calm].join();if(m.userData.now===now)return;m.userData.now=now;reshade()
   const p=m.geometry.attributes.position,dx=B.x-A.x,dz=B.z-A.z,l=hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,way=i%2?1:-1,pt=u=>{const s=sin(pi*u),w=way*(calm*.1*s+.035*sin(2*pi*u)*(1+calm)),near=(2*u-1)**6;return [A.x+dx*u+nx*w,(A.y+(B.y-A.y)*u+.13)*near+(1-near)*((.05+calm*0+(1-calm)*(.09+i*.013))+max(0,(A.y*(1-u)+B.y*u)-.02)*.6),A.z+dz*u+nz*w]}
   for(let i=0;i<=SEG;i++){const [x,y,z]=pt(i/SEG);each(AROUND,j=>{const a=j/AROUND*2*pi;p.setXYZ(i*AROUND+j,x+nx*cos(a)*.047,y+sin(a)*.047,z+nz*cos(a)*.047)})}
   p.needsUpdate=true
  }
+ // A knot that is being dragged is only in its place while the frame is drawn, so that is when the ropes are laid.
+ const plain=slip.updateMatrixWorld;slip.updateMatrixWorld=function(force){lineOf.forEach((m,i)=>{const [p,q]=ropes[i];lay(m,knots[p].position,knots[q].position,m.userData.calm,i)});plain.call(this,force)}
  const chalk=[]
  each(18,i=>{const five=i%5===4,m=keep(box(slip,0xf4efe2,-1.15+(i/5|0)*.62+(five?.17:i%5*.11),.006,1.36,five?.5:.035,.012,five?.035:.26));if(five)m.rotation.y=.5;chalk.push(m)})
 
@@ -232,7 +237,7 @@ export function build(k){
   if(rocks.includes(i)){const r=keep(group(g,0,.01,0));mesh(r,new T.CylinderGeometry(.3,.36,.02,7),0x2b5a66,0,0,0).scale.z=.8;mesh(r,new T.CylinderGeometry(.18,.24,.02,6),0x1f4552,.03,.012,.02);reefs.push(r)}
  })
  // Seven buoys on a plank at the landward end, and small flags for squares known to be clear.
- const rack=group(harbour,.36,-.02,Z0-2.5*CELL);box(rack,C.wood,0,.05,0,.3,.08,3.7);for(const z of [-1.5,1.5])box(rack,C.dark,0,-.05,z,.36,.16,.14)
+ const rack=group(harbour,.36,-.02,Z0-2.5*CELL);box(rack,C.wood,0,.05,0,.3,.08,3.7);for(const z of [-1.5,1.5])box(rack,C.dark,0,-.05,z,.36,.16,.14);rack.userData.as=()=>'part/buoys/tile32'
  const floatsAt=[],beacon=new T.MeshLambertMaterial({color:C.gold,emissive:0xffc75a,emissiveIntensity:0,flatShading:true}),buoy=each(7,i=>{const g=keep(group(harbour));g.userData.as=()=>'part/buoys/tile'+(floatsAt[i]??25+i);cyl(g,C.navy,0,.03,0,.2,.06,.17,14);cyl(g,C.red,0,.13,0,.19,.16,.22,14);cyl(g,C.cream,0,.25,0,.15,.09,.185,14);cyl(g,C.red,0,.36,0,.06,.14,.145,14);cyl(g,C.navy,0,.5,0,.018,.16,.018,6);keep(ball(g,C.gold,0,.6,0,.065)).material=beacon;floatsAt.push(null);return g})
  const flags=each(25,i=>{if(i in stakes)return;const g=keep(group(channel,cellX(i),0,cellZ(i)));cyl(g,C.oak,0,.03,0,.1,.06,.1,10);cyl(g,C.cream,0,.24,0,.016,.44,.016,6);facets(g,0xf4f0e2,[[[0,.45,.0],[0,.25,0],[.0,.35,-.26]],[[0,.25,0],[0,.45,0],[.0,.35,-.26]]]);return g})
  const crate=group(harbour,-.08,.05,3.44,.3,'soundings');crate.scale.setScalar(1.35);hits.push([crate,0,.36,.02,.92,.95,.9])
@@ -242,7 +247,7 @@ export function build(k){
  // Sand things, and a few shallow pools that catch the sky.
  for(const [x,z,r,d,a] of [[.75,-1.72,.62,.3,.3],[-.75,-1.98,.5,.22,-.2],[3.5,-.95,.5,.3,1.2]]){const p=mesh(harbour,new T.CylinderGeometry(1,1,.012,11),0xa9cdd2,x,low+.018,z);p.scale.set(r,1,d);p.rotation.y=a}
  anchor(harbour,-.95,-.2,3.62,.85,.3,.55);anchor(harbour,-2.55,-.42,-2.28,.95,.3,-.24);anchor(quay,2.38,.02,.42,.55,-.4,.12)
- const nils=keep(friend(harbour,'Nils',1.3,-.28,.12))
+ const nils=keep(friend(harbour,'Nils',1.3,-.28,.12));nils.name='nilsPier'
  const wreck=group(harbour,-3.2,.02,3.5,.35,'wreck');hits.push([wreck,-.1,.4,0,1.7,1,1.2])
  box(wreck,0x7a4a35,-.1,.2,-.05,1.7,.26,.26).rotation.y=.5;box(wreck,0x8a553c,.1,.4,.05,1.5,.22,.22).rotation.set(0,-.55,.12);box(wreck,C.steel,.1,.53,.05,1.6,.06,.07).rotation.set(0,-.55,.12)
  box(wreck,0x6f4231,-.62,.36,-.2,.24,.95,.24).rotation.set(.25,.5,.3)
@@ -263,10 +268,10 @@ export function build(k){
  const string=(p,a,b,n,sag)=>each(n+1,i=>{const u=i/n;ball(p,C.light,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u-sag*4*u*(1-u),0,.055)})
  string(deck,[1.86,1.35],[1.1,2.95],6,.12);string(deck,[1.1,2.95],[-.42,2.72],7,.22);string(deck,[-.42,2.72],[-1.8,1.35],7,.15)
  // Everyone who came down to meet her.
- const met=keep(group(quay)),rosa=keep(friend(quay,'Rosa',-.92,0,.12));rosa.rotation.y=.5
- const ines=person(met,.16,0,.08,0xd9a12b,null,.92);ines.rotation.y=-.35;ball(ines,0x5b3a28,0,1.08,-.05,.23,.21,.2);ball(ines,0x5b3a28,0,.98,-.2,.1,.14,.09)
+ const met=keep(group(quay)),rosa=keep(friend(quay,'Rosa',-.92,0,.12));rosa.rotation.y=.5;rosa.name='rosaQuay'
+ const ines=person(met,.16,0,.08,0xd9a12b,null,.92);ines.rotation.y=-.35;ines.name='inesQuay';ball(ines,0x5b3a28,0,1.08,-.05,.23,.21,.2);ball(ines,0x5b3a28,0,.98,-.2,.1,.14,.09)
  box(met,C.wood,.46,.18,.34,.36,.32,.16);box(met,C.gold,.46,.36,.34,.12,.04,.05)
- const otto=person(met,-.38,0,.34,0x3c6e8f,null,.62);otto.rotation.y=-.2;cyl(otto,C.red,0,1.13,.02,.31,.05,.31,16);cyl(otto,C.red,0,1.24,0,.2,.2,.25,14)
+ const otto=person(met,-.38,0,.34,0x3c6e8f,null,.62);otto.rotation.y=-.2;otto.name='ottoQuay';cyl(otto,C.red,0,1.13,.02,.31,.05,.31,16);cyl(otto,C.red,0,1.24,0,.2,.2,.25,14)
  box(met,plank,-.72,-.3,.86,.4,.05,.8).rotation.x=.62
 
  // Fog, waiting at the seaward edge.
@@ -406,7 +411,7 @@ export function build(k){
  const globe=group(dome,3.05,0,-3.05);cyl(globe,C.wood,0,.06,0,.34,.12,.4,18);cyl(globe,C.wood,0,.34,0,.07,.5,.09,10);mesh(globe,new T.TorusGeometry(.55,.035,6,32),C.gold,0,1.08,0).rotation.y=pi/4;mesh(globe,new T.TorusGeometry(.55,.045,6,32),C.oak,0,1.08,0).rotation.x=pi/2
  const sky=keep(group(globe,0,1.08,0));ball(sky,0x2f4a78,0,0,0,.46);each(12,i=>{const a=i*2.4,b=(i%5-2)*.42,v=[cos(b)*sin(a),sin(b),cos(b)*cos(a)];star4(sky,C.light,v.map(n=>n*.462),.06,sky.localToWorld(new V(...v).multiplyScalar(9)))})
  for(const [i,n] of [100,200,300,365].entries()){const g=group(dome,3.42,.035,1.1+i*.73),h=i<3?6:4;each(h,j=>{box(g,cloth[(i*2+(j>>1))%6],0,.06+j*.12,0,.62,.105,.48);box(g,C.cream,.012,.06+j*.12,0,.62,.07,.45)});const t=group(g,0,h*.12,0,-pi/2);box(t,C.wood,0,.03,0,.3,.05,.12);const f=group(t,0,.17,0);f.rotation.x=-.2;for(const q of [0,pi]){const m=plate(f,String(n),0,0,q?-.012:.012,.4,.22,false,'#6a2f2a','#fbf0d6');m.rotation.y=q}}
- const edda=keep(friend(dome,'Edda',-1.95,.03,2.45));edda.rotation.y=.95
+ const edda=keep(friend(dome,'Edda',-1.95,.03,2.45));edda.rotation.y=.95;edda.name='eddaLight'
  {const g=group(dome,-.25,.03,2.65,-2.2);box(g,0x2f7f78,0,.32,0,.86,.26,.8);box(g,0x3a918a,0,.49,.05,.6,.12,.66);box(g,0x2f7f78,0,.78,-.35,.86,.8,.18).rotation.x=-.12;for(const j of [-1,1]){box(g,0x276d67,j*.4,.52,.02,.18,.34,.8);disk(g,C.gold,j*.4,.58,.43,.07,.03);for(const q of [-1,1])cyl(g,C.wood,j*.34,.1,q*.3,.05,.2,.04,8)}ball(g,C.gold,0,.62,-.2,.24,.17,.1)}
  {const g=group(dome,-2.55,.03,-3.2);cyl(g,0xb5793f,0,.26,0,.3,.52,.23,12);cyl(g,C.wood,0,.5,0,.32,.06,.32,12);for(const [x,z,l,c] of [[-.12,.05,.55,C.cream],[.1,.1,.42,0xecd9ae],[.02,-.13,.66,C.cream],[.14,-.06,.5,0xecd9ae]]){const r=group(g,x,.42,z);r.rotation.set(z*1.4,0,-x*1.4);cyl(r,c,0,l/2,0,.065,l,.065,10);cyl(r,C.red,0,l*.62,0,.07,.04,.07,10)}}
 
@@ -414,22 +419,22 @@ export function build(k){
  for(const [g,...at] of hits)box(g,C.gold,...at).layers.set(1)
  for(const g of shells)g.traverse(o=>{o.castShadow=false})
 
- const spots=[[channel,'buoys',X0-2.5*CELL,.9,Z0-2.5*CELL],[slip,'ropes',0,.9,0],[crate,'soundings',0,1,0],[wreck,'wreck',0,1,0],[chart,'stars',0,1.5,0],[stand,'almanac',0,1.5,0],[rig,'shadow',FROM[0],2.6,0],[lights,'lights',0,.5,0],[diary,'margins',0,.5,0]]
- const targets={buoys:[channel,X0-2.5*CELL,.1,Z0-2.5*CELL,pi/2-.35,.7,5],ropes:[slip,0,.1,0,.2,.8,4.4],soundings:[crate,0,.5,0,.3,.7,1.9],wreck:[wreck,0,.35,0,.3,.6,2.6],stars:[chart,0,0,0,.1,.1,3],almanac:[stand,0,1,0,.25,.62,1.7],shadow:[rig,-1.4,1.7,0,1.05,.5,5.6],lights:[lights,0,0,0,1.35,.72,1.5],margins:[diary,0,0,0,-1.35,.72,1.5]}
+ const spots=[[channel,'buoys',X0-2.5*CELL,.9,Z0-2.5*CELL],[slip,'ropes',0,.9,0],[crate,'soundings',0,1,0],[wreck,'wreck',0,1,0],[chart,'stars',0,1.5,0],[stand,'almanac',0,1.5,0],[rig,'shadow',FROM[0],2.6,0],[lights,'lights',0,.5,0],[diary,'margins',0,.5,0],[nils,'nilsPier',0,1.75,0],[edda,'eddaLight',0,1.7,0],[rosa,'rosaQuay',0,1.75,0],[ines,'inesQuay',0,1.6,0],[otto,'ottoQuay',0,1.1,0]]
+ const targets={buoys:[channel,X0-2.5*CELL,.1,Z0-2.5*CELL,pi/2-.35,.7,5],ropes:[slip,0,.1,0,.2,.8,4.4],soundings:[crate,0,.5,0,.3,.7,1.9],wreck:[wreck,0,.35,0,.3,.6,2.6],stars:[chart,0,0,0,.1,.1,3],almanac:[stand,0,1,0,.25,.62,1.7],shadow:[rig,-1.4,1.7,0,1.05,.5,5.6],lights:[lights,0,0,0,1.35,.72,1.5],margins:[diary,0,0,0,-1.35,.72,1.5],nilsPier:[nils,0,.9,0,.4,.3,3],eddaLight:[edda,0,.9,0,.4,.3,3],rosaQuay:[rosa,0,.9,0,.4,.3,3],inesQuay:[ines,0,.8,0,.4,.3,3],ottoQuay:[otto,0,.6,0,.4,.3,3]}
  const machines={buoys:[channel,X0-2.5*CELL+.22,.1,Z0-2.5*CELL,pi/2,.98,4.05,4.1],ropes:[slip,0,.1,.06,0,1.2,3.5,3.75],stars:[chart,0,0,.1,0,.05,2.95,2.8],shadow:[rig,-2.3,1.79,0,1.17,.58,6,4.25]}
  const gates=[{parent:quay,point:[-2.2,2.75,-.3],from:HARBOUR,to:13},{parent:quay,point:[3.52,2.95,-.5],from:HARBOUR,to:DOME}]
 
  // ── In motion ──────────────────────────────────────────────────────
  // `film` names the short scene that is running and `reel` says how far it has got.
  const dialog=document.querySelector('dialog'),tidy=fresh.ropes();for(let i=0;i<solutions.ropes.length;i+=2)swap(tidy,solutions.ropes[i],solutions.ropes[i+1])
- let look=-1,last=-1,film='',reel=0,sway=0,abroad=false,api,again=()=>{},gl
+ let look=-1,last=-1,film='',reel=0,sway=0,abroad=false,api,again=()=>{},taken=-1,came=-1,lifted=0
  const jolts=stars.map(()=>0),knocks=[0,0,0],spin=brassStart.slice(),still=new Set
- // The engine draws shadows only when the view changes, so ask for new ones while something large moves.
  lineOf[0].onBeforeRender=eye.onBeforeRender=r=>{gl=r}
- const reshade=()=>{if(gl?.shadowMap)gl.shadowMap.needsUpdate=true}
  // Slower than the engine's own easing, for things with some weight. Settles at once with reduced motion.
  const heavy=(ease,a,b,share)=>{const n=ease(a,b);return n===b?b:a+(n-a)*share}
  dialog?.addEventListener('close',()=>{if(abroad)again()})
+ // `taken` is the square a buoy is being dragged from. A new touch or key starts clean.
+ for(const type of ['pointerdown','keydown'])addEventListener(type,()=>{taken=-1},true)
 
  function paintHarbour(ease,s){
   const {D,pieces}=s,free=film==='ropes'?smooth(.12,.74,reel):D.ropes?1:0,home=film==='shadow'?reel:D.shadow?1:0
@@ -440,7 +445,7 @@ export function build(k){
   let lowest=9;if(up<1)for(let i=0;i<=8;i++)for(const [,y,z] of rib(i/8).slice(0,6))for(const j of [-1,1])lowest=min(lowest,y*cos(roll)-j*z*sin(roll))
   boat.position.set(1.59+.86*up,up<1?max(low-.02-lowest,(tide.position.y-.53)*up+(low-.02-lowest)*(1-up)):tide.position.y-.53+swell,-.48-.57*up);boat.rotation.y=-.6+.35*up
   {const hop=film==='ropes'?smooth(.7,.9,reel):free,A=[1.3,-.28,.12],B=[1.32,.36,-1.16];nils.position.set(...A.map((v,i)=>v+(B[i]-v)*hop+(i===1?1.3*sin(pi*hop):0)));nils.rotation.y=.2+.5*hop;if(up===1&&hop===1)nils.position.y+=swell}
-  cabin.visible=free>.9;tether.visible=!free;beacon.emissiveIntensity=D.buoys?.9:0;beacon.color.setHex(D.buoys?0xffe9a0:C.gold)
+  cabin.visible=free>.9;tether.visible=!free&&s.focus!=='buoys';beacon.emissiveIntensity=D.buoys?.9:0;beacon.color.setHex(D.buoys?0xffe9a0:C.gold)
   if(film==='ropes')reshade()
   // The channel: buoys fly from the plank to their squares and back.
   channel.position.y=tide.position.y;net.visible=!D.ropes
@@ -449,14 +454,14 @@ export function build(k){
   floatsAt.forEach((sq,n)=>{if(sq!==null&&a[sq]!==1)floatsAt[n]=null})
   for(const i of out)if(!floatsAt.includes(i))floatsAt[floatsAt.indexOf(null)]=i
   // Only the journey and the lift are eased. The bobbing is added on top, so it never asks for a frame of its own.
-  buoy.forEach((g,n)=>{const i=floatsAt[n],p=g.position,[x,z]=i===null?[.36,Z0-2.5*CELL-1.56+n*.52]:[cellX(i),cellZ(i)],far=hypot(p.x-x,p.z-z);p.x=ease(p.x,x);p.z=ease(p.z,z);g.userData.up=ease(g.userData.up||0,s.view==='buoys'&&s.pick===25+n?.43:0);p.y=(i===null?.07:tide.position.y-.03+.014*sin(sway*1.3+i))+g.userData.up+min(.9,far*.5);if(far>.01)reshade()})
+  buoy.forEach((g,n)=>{const i=floatsAt[n],p=g.position,[x,z]=i===null?[.36,Z0-2.5*CELL-1.56+n*.52]:[cellX(i),cellZ(i)],far=hypot(p.x-x,p.z-z);p.x=ease(p.x,x);p.z=ease(p.z,z);g.userData.up=ease(g.userData.up||0,s.view==='buoys'&&s.pick===25+n?.43:0);p.y=(i===null?.07:tide.position.y-.03+.014*sin(sway*1.3+i))+g.userData.up+(g.userData.flat?0:min(.9,far*.5));if(far>.01)reshade();else g.userData.flat=false})
   flags.forEach((g,i)=>{if(g)g.visible=a[i]===2})
   for(const i in plates){const n=count(+i,out)-stakes[i],{post,rim}=plates[i];rim.material=mat(n>0?C.red:n?C.oak:0x2f9a93);post.rotation.z=ease(post.rotation.z,n>0?-.22:0);post.position.y=-.95*free;post.visible=free<1}
   reefs.forEach(r=>{const v=heavy(ease,r.scale.x,D.buoys?1:.001,.3);r.scale.setScalar(v);r.visible=v>.01})
   // The moorings.
   const at=tied=D.ropes?tidy:pieces.ropes||fresh.ropes(),cross=crossings(at),tangled=new Set(cross.flat())
   at.forEach((n,i)=>{const p=knots[n].position,[x,z]=rings[i],far=hypot(x-p.x,z-p.z);p.x=ease(p.x,x);p.z=ease(p.z,z);p.y=ease(p.y,s.view==='ropes'&&s.pick===i?.42:min(.5,far*.6))})
-  lineOf.forEach((m,i)=>{const bad=tangled.has(i),[p,q]=ropes[i];m.material=mat(bad?C.red:0xe6c48e);m.userData.calm=ease(m.userData.calm,bad?0:1);lay(m,knots[p].position,knots[q].position,m.userData.calm,i)})
+  lineOf.forEach((m,i)=>{const bad=tangled.has(i);m.material=mat(bad?C.red:0xe6c48e);m.userData.calm=ease(m.userData.calm,bad?0:1)})
   chalk.forEach((m,i)=>{m.visible=i<cross.length})
   boat.visible=nils.visible=s.focus!=='buoys'
   crab.position.x=-1.9+.45*sin(sway*.35);crab.rotation.y=.12*sin(sway*6)
@@ -506,24 +511,31 @@ export function build(k){
  return {
   spots,targets,machines,gates,
   drags:{
-   buoys:{carry:i=>i>24?buoy[i-25]:null},
+   // A buoy goes from the plank to a square, from square to square, or back to the plank.
+   buoys:{carry:(i,a)=>{taken=a[i]===1?i:-1;return i>24?buoy[i-25]:taken<0?null:buoy[floatsAt.indexOf(i)]}},
    ropes:{carry:i=>knots[tied[i]]},
-   stars:{trace:a=>a.length?a.at(-1):-1},
+   stars:{trace:a=>a.at(-1)??-1,only:(i,a)=>trace(a.slice(),i)},
    shadow:{turn:i=>[i<3?plates3[i]:cast[i-3],0,0,0],steps:8}
   },
   start(){look=last=-1},
   // Returns true when solved, false when not, or a message to refuse the move.
   operate(id,i,a,tools){
-   api=tools;const {tone,pick}=tools
+   api=tools;film='';const {tone,pick}=tools
    if(id==='buoys'){
-    // Parts from 25 on are the buoys still on the plank. Pick one up, then tap its square.
-    const held=pick()-25
-    if(i>24){const same=held===i-25;pick(same?-1:i);tone(same?247:330,.1);return false}
-    if(i in stakes){look=look===i?-1:i;plates[i].post.rotation.z=.3;tone(180,.09);return false}
-    look=-1;pick(-1)
-    if(held>=0&&a[i]!==1){a[i]=1;floatsAt[held]=i}else mark(a,i)
-    tone([240,392,620][a[i]],.12);if(a[i]===1)tone(262,.2,.09)
-    return channelOk(a)&&(film='',true)
+    // Parts 25 to 31 are the buoys and 32 is their plank. Pick one up, then tap its square.
+    const held=pick()-25,from=came,quick=performance.now()-lifted<9;came=-1
+    const lift=n=>{pick(25+n);lifted=performance.now();tone(330,.1);return false}
+    if(taken===i&&a[i]===1){taken=-1;a[i]=0;came=i;return lift(floatsAt.indexOf(i))}
+    if(held<0&&i>24){const n=i<32?i-25:floatsAt.indexOf(null);return n<0?false:lift(n)}
+    if(held>=0){
+     pick(-1);buoy[held].userData.flat=quick
+     // A stake or another buoy is in the way: back where it came from.
+     if(i>24||i in stakes||a[i]===1){if(from>=0&&i<25){a[from]=1;floatsAt[held]=from}if(i in stakes)plates[i].post.rotation.z=.3;tone(247,.1);return false}
+     a[i]=1;floatsAt[held]=i
+    }else if(i in stakes){look=look===i?-1:i;plates[i].post.rotation.z=.3;tone(180,.09);return false}
+    else mark(a,i)
+    look=-1;tone([240,392,620][a[i]],.12);if(a[i]===1)tone(262,.2,.09)
+    return channelOk(a)
    }
    if(id==='ropes'){
     const j=pick();if(j<0){pick(i);tone(330,.1);return false}
