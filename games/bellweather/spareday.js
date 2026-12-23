@@ -515,8 +515,11 @@ export function build(k){
  const bird=scene.getObjectByName('bird'),finch=bird.clone(true);finch.remove(...finch.children.filter(o=>o.material?.vertexColors));square.add(finch);finch.scale.setScalar(.64);finch.userData.own=true;k.people?.push(finch);guest('Mica',finch,[.45,2.15,.45],[southX[0],.8,pi])
  // The blue feather is only there if it has been earned.
  const [plume,earned]=[finch,bird].map(g=>g.children.find(o=>o.userData.mend==='feather'));if(plume)keep(plume)
- // Pip has to walk round them while they are on their feet. After that the chairs are in the way.
- for(const {g,before:[x,z]} of Object.values(guests))k.world.floor.solid(count(6,i=>[x+.24*sin(i*pi/3),2+z+.24*cos(i*pi/3)]),1.7,2.9,()=>g.visible&&!known.calendar,true)
+ // Pip has to walk round them while they are on their feet. After that the chairs are in the way. A chair is a step up to the
+ // table, and the table is a step up to the bread, so all of that is one wall as well, and so is the cart.
+ const fence=(g,list,when)=>k.world.floor.solid(list.map(([x,z])=>{const p=g.localToWorld(new T.Vector3(x,0,z));return [p.x,p.z]}),1.7,2.9,when,true),fed=()=>yard.visible
+ for(const {g,before:[x,z]} of Object.values(guests))fence(square,count(6,i=>[x+.24*sin(i*pi/3),z+.24*cos(i*pi/3)]),()=>g.visible&&!known.calendar)
+ fence(yard,[[-2.45,-.3],[-2.45,.3],[-1.5,1.2],[1.4,1.05],[2.4,.25],[2.4,-.25],[1.4,-1.05],[-.65,-1.05]],fed);fence(cart,[[.6,-.42],[.6,.42],[-1.05,.3],[-1.05,-.3]],fed)
  const bag=can(group(yard,2.2,0,1.2,-.3),'cloth',.02,D=>D.calendar?'Ines has undone the straps.':'Ines has not unpacked. She has not said she won’t.');box(bag,0x9a6a3c,0,.27,0,.56,.46,.24);for(const x of [-.16,.16])box(bag,C.dark,x,.27,0,.05,.48,.26);box(bag,C.gold,0,.52,0,.2,.05,.04)
  // Wilf's coat, once he has hung it on the handle. It hangs from the knob by its collar, flat and empty.
  const coat=mend(keep(group(handle,0,.2,.17)),'coat'),cut=(c,list,z,d)=>mesh(coat,new T.ExtrudeGeometry(new T.Shape(list.map(q=>new T.Vector2(...q))),{depth:d,bevelEnabled:false}),c,0,0,z)
@@ -661,7 +664,11 @@ export function build(k){
   const {D,was,view,focus,look,pick}=s,shut=!!s.shut,feet=k.world.common.feet
   // For the last pages the two posts in front of the table step aside, and the one on the corner as well while the page
   // is about the chair, because from there it hides Nils. They are back once the camera has drawn away to see all of it.
-  if(look!==shown){ended||=!!shown&&!look;shown=look;shotAt=now}
+  if(look!==shown){
+   // When the last page is shut you have just got up from the table. The calendar is a long way back by then.
+   if(!look&&lastLooks.indexOf(shown)>0){k.pip.put(k.world.floor,-1,3.65,2.8,1.7);k.pip.behind();s.again()}
+   ended||=!!shown&&!look;shown=look;shotAt=now
+  }
   ended||=!!was.calendar
   const page=lastLooks.indexOf(shown)+1,far=page===3||page===5,aside=i=>!!page&&(!far||now-shotAt<700)&&(i===5||i===7||i===8&&page===2)
   if(knew.lanterns===false&&D.lanterns&&!hush){litAt=now+900;rung=0}
@@ -720,7 +727,7 @@ export function build(k){
   const pace=hush?1:1-Math.exp(-3.5*dt);served=ease(served,happened(2,1500)?1:0,pace);wrenPlate.visible=served>0;wrenPlate.position.set(-.8-.82*served,T0+.4*sin(pi*served),.3*served-.3)
   handed=ease(handed,happened(4,1300)?1:0,pace);butter.position.set(-.86+1.6*handed,T0+.55*sin(pi*handed),.3-.12*handed);
   // From the second page on you sit with them, and the case goes on the ground. Afterwards your chair stays where it is.
-  const up=page>1||ended&&!!D.calendar,me=page>1&&k.pip?.figure;mine.position.z=up?.84:.98;mine.rotation.y=up?pi:1.1;seat.position.set(...up?[.5,0,-.1]:[0,.36,.02]);seat.position.y+=since('yourchair')
+  const up=page>1||ended&&!!D.calendar,me=page>1&&k.pip.figure;mine.position.z=up?.84:.98;mine.rotation.y=up?pi:1.1;seat.position.set(...up?[.5,0,-.1]:[0,.36,.02]);seat.position.y+=since('yourchair')
   if(me){me.position.set(YOURS,1.82,2.86);me.rotation.y=pi;for(const leg of me.children.slice(1,3))leg.rotation.x=-1.45}
   // It stands where Pip put it, or at twelve. Five past seven lasts until Friday comes. After Saturday night it is twelve again, and the afternoon goes by in one go when the lamps come on.
   const q=Math.min(1,S/3),[hour,five]=s.pieces.dial||[0,0]

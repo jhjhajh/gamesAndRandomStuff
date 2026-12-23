@@ -31,8 +31,13 @@ async function play(page,baseURL,info,state){
 // The middle of a part, and a point on it that is drawn round its own centre.
 const middle=(page,key)=>page.evaluate(k=>{const p=window.bellweather.locate(k);return p&&[p.x,p.y]},key)
 const point=(page,name,...at)=>page.evaluate(([n,a])=>window.bellweather.point(n,...a),[name,at])
-// The town clock is part of the tower, above the calendar. A poke says what it makes of the time.
-const askClock=async(g,page,text)=>{await g.at(...await point(page,'calendar',-.36,3.2,.2));await expect(g.status()).toContainText(text);await g.idle()}
+// The town clock hangs high on the tower, above the calendar: this is the middle of its dial, as seen from the calendar.
+const CLOCK=[-.54,6.7,.1]
+// From the open side of the square, with the head up, it is in full view. A poke says what it makes of the time.
+const askClock=async(g,page,text)=>{
+  await page.evaluate(()=>{const {stand,pip}=window.bellweather;stand(0,8.5,Math.PI,1.7);pip.pitch=-.05});await g.idle()
+  await g.at(...await point(page,'calendar',...CLOCK));await expect(g.status()).toContainText(text);await g.idle()
+}
 // Whether somebody can be seen from any of the four sides of the room.
 const about=async(g,page,name)=>{let seen=false;for(let turn=0;turn<4;turn++){seen||=await page.evaluate(n=>!!window.bellweather.find(n),name);await g.press('Rotate right')}return seen}
 // How yellow a small patch of the picture is: well above nought for a lit lamp, about nought for a grey one.
@@ -52,7 +57,7 @@ test('Chapter VI, from the keeper’s hatch to the open cabinet',async({page,bas
   await expect(title).toHaveText('The woman who is usually right');await expect(panel).toContainText('One of you will say no');await g.press('Read on')
   await expect(title).toHaveText('About Ines');await expect(panel).toContainText('I was going to say no');await g.press('Look for the day')
   await g.capture('The clockworks');await expect.poll(g.marks).toEqual({})
-  await g.press('The square, locked');await expect(g.status()).toContainText('You have only just come up')
+  await g.press('The square, locked');await expect(g.status()).toContainText('They have all climbed the tower')
   await expect(page.locator('h1')).toHaveText('The clockworks')
   await g.press('Wilf');await expect(g.status()).toContainText('empty stomach')
   await g.read('Plate','First note at the left')
@@ -125,17 +130,20 @@ test('Chapter VI, from the empty square to the last page',async({page,baseURL},i
   await g.tiles(...S.calendar)
 
   // Each page looks at what it is about. The two posts in front of the table step aside for it, with the strings they hold.
-  // For the page about the chair the post on the corner goes as well.
+  // For the page about the chair the post on the corner goes as well. The clock and the last page are seen from further off,
+  // over the posts, so there every string stays.
   const left=(...gone)=>lanternAnswer.reduce((sum,n,k)=>sum+(spans[k].some(i=>gone.includes(i))?0:n),0)
   await expect(title).toHaveText('Supper');await expect(panel).toContainText('nine hundred loaves');await expect.poll(g.marks).toEqual({lanterns:left(5,7),coat:1})
   await g.beside('longtable',0,.6,0);await g.beside('calendar',.78,.8,.2);await g.beside('sqWilf',0,.9,0);await g.press('Sit down')
   await expect(title).toHaveText('The empty chair');await expect(panel).toContainText('still cross with him');await expect.poll(g.marks).toEqual({lanterns:left(5,7,8),coat:1,plate:1})
   await g.beside('emptychair',0,.7,0);await g.beside('sqRosa',0,.9,0);await g.beside('sqOtto',0,.9,0);await g.press('Look at the clock')
-  await expect(title).toHaveText('Five past seven');await expect(panel).toContainText('Then somebody asks for the butter');await g.beside('calendar',-.36,3.09,0);await g.press('Pass the butter')
-  await expect(title).toHaveText('The post');await expect(panel).toContainText('nobody remarks on it');await g.beside('longtable',0,.6,0);await g.press('Turn it over')
+  await expect(title).toHaveText('Five past seven');await expect(panel).toContainText('Then somebody asks for the butter');await g.beside('calendar',...CLOCK)
+  await expect.poll(async()=>(await g.marks()).lanterns).toBe(12);await g.press('Pass the butter')
+  await expect(title).toHaveText('The post');await expect(panel).toContainText('nobody remarks on it');await g.beside('longtable',0,.6,0)
+  await expect.poll(async()=>(await g.marks()).lanterns).toBe(left(5,7));await g.press('Turn it over')
   await expect(panel).toContainText('Bring the bird.');await expect(panel).toContainText('The End')
   for(const name of ['longtable','emptychair','yourchair','sqRosa','sqWilf','sqNils','sqOtto'])await g.beside(name,0,.7,0)
-  await g.beside('calendar',-.36,3.09,0);await expect.poll(async()=>(await g.marks()).lanterns).toBe(left(5,7))
+  await g.beside('calendar',...CLOCK);await expect.poll(async()=>(await g.marks()).lanterns).toBe(12)
   await expect(panel).toContainText('You found 1 of '+pages+' story pages');await expect(panel).toContainText('You never asked for a hint.')
   await g.capture('The End')
   await g.press('Stay a while')
