@@ -198,7 +198,7 @@ test('doors open as you walk, and a locked one stays shut',async({page,baseURL},
   await page.emulateMedia({reducedMotion:'no-preference'})
   const g=driver(page,info)
   await seed(page,{room:1,done:before('pipes')})
-  await page.goto(baseURL)
+  await page.goto(baseURL);await g.idle()
   const go=async name=>{let p=null;await expect.poll(async()=>(p=await page.evaluate(n=>window.bellweather.find(n),name))).not.toBeNull();await g.at(p.x,p.y)}
   await go('Living room')
   await expect(page.locator('h1')).toHaveText('Living room')

@@ -27,7 +27,7 @@ const stops={
 const covered=[
  [-28.5,6.3,5.4,4.6,.95],[-28.5,10,1.7,3.6,.4],                                // the house and its path
  [-30,30.5,8.2,5,.7],                                                          // the platform
- [-28.75,-33.95,3.6,3.2,.95],[-25.8,-33.75,3.4,3.2,.95],[-29,-31.2,2.2,2.6,.95], // the mill
+ [-28.75,-33.95,3.6,3.2,.95],[-25.8,-33.75,3.4,3.2,.95],[-29,-31.2,2.2,2.6,.95],[-27,-30.2,9,4.8,.33], // the mill and its yard
  [0,-4.2,12.2,3,.95],[-6.2,2,3,9.8,.95],[6.2,-1.75,3,2.3,.95],[6.2,4,3,5.6,.95] // the houses round the square
 ]
 const NOWHERE=-99
@@ -105,7 +105,7 @@ export function outdoors(k){
   far(i,x,z){const [a,,b]=places[i];return hypot(a-x,b-z)},
   // The two banks of the river. They meet at the bridge.
   north:(x,z)=>z<-16.5&&x<26.4,
-  get tide(){return tide},set tide(y){if(abs(y-tide)>.001){tide=y;known.fill(0);l.surface.position.y=y;common.tide=[y,0]}},
+  get tide(){return tide},set tide(y){if(abs(y-tide)>.001){tide=y;known.fill(0);feet.low=null;l.surface.position.y=y;common.tide=[y,0]}},
   weather(to,at_once){if(to===name&&have)return;name=to;want=list(moods[to]||moods['']);if(at_once||!have)have=want.slice();since=0},
   // Out of the door, or back in.
   show(on){

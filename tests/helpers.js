@@ -56,15 +56,16 @@ export function driver(page,info){
   const at=(x,y)=>mobile?page.touchscreen.tap(x,y):page.mouse.click(x,y)
   const idle=()=>expect.poll(()=>page.evaluate(()=>window.bellweather?.idle()),{message:'scene settles',timeout:45000*patience}).toBe(true)
   // Tap something in the scene by its name, turning the room until it comes into view. Out of doors nothing turns:
-  // Pip goes up to the thing and the camera looks at it, from another side each time.
+  // Pip goes up to the thing and the camera looks at it, from another side each time. In the end Pip also steps aside,
+  // because on a narrow screen something small can hide behind them.
   const look=async name=>{
-    for(let turn=0;turn<7;turn++){
+    for(let turn=0;turn<13;turn++){
       const p=await page.evaluate(n=>window.bellweather.find(n),name)
       if(p){await at(p.x,p.y);await idle();return}
       // Out of sight from a close-up: step back first, then walk round the room.
       // A solved puzzle steps back by itself, so the button may be gone by the time it is pressed.
       const near=await where();if(near.view||near.focus){await button('Back')[mobile?'tap':'click']({timeout:3000}).catch(()=>{});await idle();continue}
-      if(near.wild){if(!await page.evaluate(([n,a])=>window.bellweather.face(n,a),[name,[.6,-.6,0,1.3,-1.3,2.4,3.1][turn]]))break;await idle();continue}
+      if(near.wild){if(!await page.evaluate(([n,a])=>window.bellweather.face(n,...a),[name,[[.6],[-.6],[0],[1.3],[-1.3],[2.4],[3.1],[0,1],[0,-1],[-1.3,1],[1.3,-1],[2.4,2],[-2.4,-2]][turn]||[0]]))break;await idle();continue}
       if(turn>4)break
       await click(button('Rotate right'));await idle()
     }

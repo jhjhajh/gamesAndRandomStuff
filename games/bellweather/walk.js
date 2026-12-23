@@ -1,6 +1,6 @@
 // Where Pip can stand, how to get from one place to another, and what Pip looks like on the way.
 const {sin,cos,abs,min,max,hypot,floor,ceil,PI:pi}=Math
-const STEP=.46,HEAD=1.15,WIDE=.19
+const STEP=.46,HEAD=1.15,WIDE=.19,STEPS=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
 const wrap=a=>Math.atan2(sin(a),cos(a))
 // A floor is a sheet of small squares. Each one lists what is solid above it, from how low to how high.
 // `base` gives the height of the bare ground, or something far below where there is only water.
@@ -42,9 +42,9 @@ export class Floor{
  }
  // How high the feet are here for somebody who comes from height `y`, or null where there is no room.
  // Nobody steps down further than they could climb back up, so there is no place that lets Pip in but not out.
- stand(x,z,y,drop=STEP){
-  const k=this.at(x,z);if(k<0)return null
-  const list=this.cells.get(k),b=this.base(x,z),fits=h=>h<=y+STEP&&h>=y-drop;if(!list)return fits(b)?b:null
+ stand(x,z,y,drop=STEP){const k=this.at(x,z);return k<0?null:this.on(k,this.base(x,z),y,drop)}
+ on(k,b,y,drop=STEP){
+  const list=this.cells.get(k),fits=h=>h<=y+STEP&&h>=y-drop;if(!list)return fits(b)?b:null
   let best=null
   for(const h of [b,...list.map(s=>s[1])])if(fits(h)&&(best===null||h>best)&&!list.some(([lo,hi,when])=>lo<h+HEAD&&hi>h+.05&&(!when||when())))if(h===b||list.some(s=>s[1]===h&&(!s[2]||s[2]())))best=h
   return best
@@ -68,22 +68,27 @@ export class Floor{
  }
  // The way to within `near` of a point: a list of corners, or null. Lanes are easier walking than grass.
  route(a,b,y,near=.3,ease=()=>1){
-  const {nx,cell}=this,n=nx*this.nz,start=this.at(...a),mid=k=>[this.x+(k%nx+.5)*cell,this.z+(floor(k/nx)+.5)*cell],{cost,from,tall,done}=this.maze??={cost:new Float32Array(n),from:new Int32Array(n),tall:new Float32Array(n),done:new Uint8Array(n)},heap=[]
+  const {nx,cell}=this,n=nx*this.nz,start=this.at(...a),mid=k=>[this.x+(k%nx+.5)*cell,this.z+(floor(k/nx)+.5)*cell],{cost,from,tall,done}=this.maze??={cost:new Float32Array(n),from:new Int32Array(n),tall:new Float32Array(n),done:new Uint8Array(n)}
   cost.fill(Infinity);done.fill(0);cost[start]=0;from[start]=-1;tall[start]=y
-  const push=(k,f)=>{let i=heap.push([f,k])-1;while(i){const p=(i-1)>>1;if(heap[p][0]<=f)break;[heap[i],heap[p]]=[heap[p],heap[i]];i=p}}
-  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;for(let i=0;;){let s=i;for(const c of [2*i+1,2*i+2])if(c<heap.length&&heap[c][0]<heap[s][0])s=c;if(s===i)break;[heap[i],heap[s]]=[heap[s],heap[i]];i=s}}return top[1]}
-  // Where there is no way at all, the search would look at the whole island. It gives up after a third of it.
-  push(start,0);let best=start,least=Infinity
-  for(let more=5e4;heap.length&&more--;){
-   const k=pop();if(done[k])continue;done[k]=1
+  // The bare ground in the middle of a square is worked out once.
+  const low=this.low??=new Float32Array(n).fill(NaN)
+  // What is still to be looked at waits in rows, by how long the whole way would be through there.
+  const rows=[[start]];let row=0,best=start,least=Infinity
+  while(row<rows.length){
+   const k=rows[row]?.pop();if(k===undefined){row++;continue}
+   if(done[k])continue;done[k]=1
    const p=mid(k),left=hypot(p[0]-b[0],p[1]-b[1]);if(left<least){least=left;best=k}
    if(left<=near)break
-   for(let u=-1;u<2;u++)for(let v=-1;v<2;v++){
-    if(!u&&!v)continue
-    const q=[p[0]+u*cell,p[1]+v*cell],n=this.at(...q);if(n<0||done[n])continue
-    const h=this.stand(q[0],q[1],tall[k]);if(h===null)continue
-    if(u&&v&&(this.stand(q[0],p[1],tall[k])===null||this.stand(p[0],q[1],tall[k])===null))continue
-    const c=cost[k]+hypot(u,v)*cell*ease(q[0],q[1]);if(c<cost[n]-1e-4){cost[n]=c;from[n]=k;tall[n]=h;push(n,c+hypot(q[0]-b[0],q[1]-b[1]))}
+   // The four sides first: a slanting step needs both sides free.
+   const free=[];for(const [u,v] of STEPS){
+    if(u&&v&&!(free[u]&&free[v*2]))continue
+    const x=p[0]+u*cell,z=p[1]+v*cell,n=this.at(x,z);if(n<0)continue
+    if(low[n]!==low[n])low[n]=this.base(x,z)
+    const h=this.on(n,low[n],tall[k]);if(h===null)continue
+    if(!u||!v)free[u||v*2]=true
+    if(done[n])continue
+    const c=cost[k]+hypot(u,v)*cell*ease(x,z)
+    if(c<cost[n]-1e-4){cost[n]=c;from[n]=k;tall[n]=h;const f=floor((c+hypot(x-b[0],z-b[1]))*8);(rows[f]??=[]).push(n);row=min(row,f)}
    }
   }
   // Cut the corners that do not need turning.

@@ -190,7 +190,7 @@ test('the numbers on the beams and the sails can be tapped and move no gear',()=
 })
 
 // ── Words ──
-const stages=[0,1,2,3,4].map(n=>Object.fromEntries(F.ids.slice(0,n).map(k=>[k,true])))
+const stages=[{},...[0,1,2,3,4].map(n=>Object.fromEntries(['name',...F.ids.slice(0,n)].map(k=>[k,true])))]
 const said=x=>typeof x==='function'?stages.flatMap(D=>said(x(D))):typeof x==='string'?[x]:Array.isArray(x)?x.flatMap(said):x&&typeof x==='object'?Object.values(x).flatMap(said):[]
 const spoken=()=>[F.rooms.map(r=>[r.name,r.part,r.locked,r.arrive]),F.chapters.map(c=>[c.name,c.title]),F.clues,F.stories,F.games,F.tips,F.whys,F.objectives,F.quests,F.lookFor,F.useful,F.prizes,F.names,F.scenes].flatMap(said)
 
