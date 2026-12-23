@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {melody} from '../../games/bellweather/puzzles.js'
 import * as R from '../../games/bellweather/spareday-rules.js'
+import * as C from '../../games/bellweather/spareday.js'
 
 const orders=a=>a.length<2?[a]:a.flatMap((x,i)=>orders([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]))
 const [Wilf,Rosa,Edda,Nils]=[0,1,2,3]
@@ -104,4 +105,13 @@ test('the calendar opens on three blanks and nothing else',()=>{
   assert.deepEqual(a,R.calendarAnswer)
   assert.ok(R.isThursday(R.calendarStart)&&!R.isThursday(R.calendarAnswer))
   const b=[0,0,0];R.calendarTap(b,0);R.calendarTap(b,3);assert.deepEqual(b,[7,1,0],'both ways, round and round')
+})
+
+test('every puzzle has a place to look, two clues, an answer and a reason, and no page is long',()=>{
+  for(const id of C.ids){
+    assert.ok(C.lookFor[C.related[id]],id+' says where to look')
+    assert.equal(C.tips[id].length,3,id);assert.ok(C.whys[id],id+' says why')
+  }
+  const words=body=>(typeof body==='function'?body({state:{},pages:0,total:0}):body).replace(/<[^>]*>/g,' ').trim().split(/\s+/).length
+  for(const [title,body] of [...C.rooms.flatMap(r=>r.arrive||[]),...Object.values(C.scenes).flat()])assert.ok(words(body)<=60,title+' has '+words(body)+' words')
 })

@@ -13,7 +13,8 @@ export const rooms=[
   tick(tone){tone(1750,.02,0,.008);tone(1320,.02,.5,.008)},
   arrive:[
    [titled('Chapter VI','The Spare Day'),'On Saturday night the tower strikes twelve, thinks about it, and strikes again. In the morning it is not Sunday.<br><br>Edda says she expected that. Nils has lost his key and found it again. Rosa comes up the stairs last, with her letter open in her hand.','Ask what it says'],
-   ['The woman who is usually right','<i>“There is one day left in the tower. I never used it. I was afraid of what I would use it for. It takes four keys, and I have given them to the four people I would trust with it. One of you will say no. Listen to that one.<br><br>I never asked you about Ines. I knew what you would say, and then I would have had to do it. W.”</i><br><br><i>“I was going to say no,”</i> says Rosa. <i>“Now I’ll have to think about it. Typical.”</i>','Look for the day']
+   ['The woman who is usually right','<i>“There is one day left in the tower. I never used it. I was afraid of what I would use it for. It takes four keys, and I have given them to the four people I would trust with it. One of you will say no. Listen to that one.”</i>','Read on'],
+   ['About Ines','<i>“I never asked you about Ines. I knew what you would say, and then I would have had to do it. W.”</i><br><br><i>“I was going to say no,”</i> says Rosa. <i>“Now I’ll have to think about it. Typical.”</i>','Look for the day']
   ]},
  {name:'The square',part:'Chapter VI',open:true,angle:.6,shown:'keys',needs:'keys',locked:'The stairs go down to the square. You have only just come up.',sky:D=>D.lanterns?'night':'spare',bed:['lowpass',520,.4,.03]}
 ]
@@ -62,21 +63,21 @@ export const games={
 export const tips={
  drum:['The plate under the drum wants the tune the way he hummed it. Your clue book has it the way the music box plays it.','Think of the lid of the music box. It said how to turn one into the other.','Set the pins to '+tune.join(', ')+' from the left. Row 1 is at the bottom. Then pull the lever.'],
  keys:['Each of your four friends says one thing about the order. Rosa is the easiest to place.','Two of the others will not start, so only one person is left to go first. Listen again to what that person said.','Turn the keys in this order. '+turns+'.'],
- lanterns:['Nils is by the ladder and knows the rules. The number on a post is how many strings it has to hold.','Suppose no string hangs over the table. The 4 on the right would use up both of its corners, and the 4 at the front would use up the rest. The 3 on the left would come up short. So something does hang over the table.','Hang them like this.<br><br>'+plan()],
- calendar:['The leaf from the cabinet is pinned up beside the windows. Match it.','Look at the leaf again. It says nothing at all. See whether the windows can say that too.','Turn all three windows until they are blank, then pull the handle. The blank comes after Sunday, after 31 and after December.']
+ lanterns:['The number on a post is how many strings it has to hold. Every string has to join up with the rest.','Suppose no string hangs over the table. The 4 on the right would use up both of its corners, and the 4 at the front would use up the rest. The 3 on the left would come up short. So something does hang over the table.','Hang them like this.<br><br>'+plan()],
+ calendar:['The leaf from the cabinet is the day to set. The windows have to match it.','Look at the leaf again. It says nothing at all. See whether the windows can say that too.','Turn all three windows until they are blank, then pull the handle. The blank comes after Sunday, after 31 and after December.']
 }
 // How the clues lead to each answer, said once it is solved.
 export const whys={
- drum:'The music box plays his tune backwards. Turned round, it starts on the note it used to end on.',
+ drum:'The music box plays '+tune.slice().reverse().join(' ')+'. He hummed it the other way round, so start with the last note.',
  keys:'Rosa goes last. Wilf and Nils will not start, so Edda does. Nobody comes between her and Nils, which leaves Wilf third.',
  lanterns:'One string has to cross the table, or the 3 on the left comes up short. Nothing can cross that string, and then the numbers only work one way.',
  calendar:'The leaf from the cabinet was the spare day. There was nothing on it.'
 }
 export const links={drum:['drumplate','music'],keys:says,lanterns:['oneplug'],calendar:['keys']}
-export const related={drum:'drumplate',keys:says[0],lanterns:'oneplug'}
+export const related={drum:'drumplate',keys:says[0],lanterns:'oneplug',calendar:'keys'}
 export const objectives={drum:'Set the chime drum',keys:'Turn the four keys',lanterns:'Hang the lanterns',calendar:'Set the town calendar'}
 export const quests={drum:'Find the last day in the tower',keys:'Open the cabinet',lanterns:'Light the square',calendar:'Decide what day it is'}
-export const lookFor={drumplate:'Read the plate under the drum',oneplug:'Ask Nils about the lanterns',...table(says,(_,i)=>'Ask '+friends[i])}
+export const lookFor={drumplate:'Read the plate under the drum',keys:'Open the cabinet',oneplug:'Ask Nils about the lanterns',...table(says,(_,i)=>'Ask '+friends[i])}
 export const locations=table(ids,(_,i)=>i<2?CLOCKWORKS:SQUARE)
 export const foundAt={drumplate:CLOCKWORKS,ear:CLOCKWORKS,oneplug:SQUARE,bill:SQUARE,...table(says,()=>CLOCKWORKS)}
 export const useful={drumplate:'Chime drum',oneplug:'Lanterns',...table(says,()=>'Four keys')}
@@ -120,11 +121,12 @@ const last=(n,words)=>o=>{stage=n;return (o.state.room===SQUARE?'<i id="last6"><
 export const scenes={
  keys:[['The spare day','Inside is one leaf from a tear-off calendar. Nothing is printed on it.<br><br>Nobody says anything. He would be in the kitchen. The kettle would be on.<br><br><i>“Well,”</i> says Wilf, after a while. <i>“I’ve made far too much bread.”</i>','Go down to the square',SQUARE]],
  calendar:[
-  ['Lunch',last(1,'All three windows are blank. Wilf hangs his coat on the handle and goes back for the rest of the bread.<br><br>He says Grandpa owed him for about nine hundred loaves. Edda says three hundred and sixty-five. Nils shows Otto a knot. Otto asks who the empty chair is for.<br><br><i>“Wren,”</i> says Rosa. <i>“I’m still cross with him.”</i> She puts a plate down in front of it.'),'Sit down'],
-  ['Five past seven',last(2,'At five past seven nothing happens. Everyone stops talking to listen to it.<br><br>Then somebody asks for the butter.'),'Pass the butter'],
-  ['The post',last(3,'The next day is Sunday, and the one after that is Monday, and nobody remarks on it.<br><br>On Thursday there is a card on the mat. It is not in Grandpa’s writing, and it is not in yours.'),'Turn it over'],
+  ['Lunch',last(1,'All three windows are blank. Wilf hangs his coat on the handle and goes back for the rest of the bread.<br><br>He says Grandpa owed him for about nine hundred loaves. Edda says three hundred and sixty-five. Nils shows Otto a knot.'),'Sit down'],
+  ['The empty chair',last(2,'Otto asks who the empty chair is for.<br><br><i>“Wren,”</i> says Rosa. <i>“I’m still cross with him.”</i> She puts a plate down in front of it.'),'Look at the clock'],
+  ['Five past seven',last(3,'At five past seven nothing happens. Everyone stops talking to listen to it.<br><br>Then somebody asks for the butter.'),'Pass the butter'],
+  ['The post',last(4,'The next day is Sunday, and the one after that is Monday, and nobody remarks on it.<br><br>On Thursday there is a card on the mat. It is not in Grandpa’s writing, and it is not in yours.'),'Turn it over'],
   ['<div style="position:relative;padding:18px 20px;transform:rotate(-1.5deg);background:#fffdf4;border:7px solid;border-image:repeating-linear-gradient(135deg,#b94024 0 9px,#f8ecd0 0 18px,#315677 0 27px,#f8ecd0 0 36px) 7;box-shadow:0 4px 14px #0003;font-style:italic"><svg viewBox="0 0 24 24" style="position:absolute;right:14px;top:14px;width:46px;height:54px;padding:6px;background:#168883;outline:3px dotted #fffdf4;fill:#fffdf4;stroke:none"><path d="'+signShapes.acorn[0]+'"/></svg>Lunch is at one.<br>Bring the bird.<br><br>Rosa</div>',
-   last(4,({state,pages,total})=>'<h2 style="text-align:center;margin:22px 0 8px">The End</h2><small style="display:block;text-align:center">You found '+pages+' of '+total+' story pages'+(state.delivered?' and the secret delivery':'')+'.'+(state.hints?'':' You never asked for a hint.')+'</small>'),'Stay a while']
+   last(5,({state,pages,total})=>'<h2 style="text-align:center;margin:22px 0 8px">The End</h2><small style="display:block;text-align:center">You found '+pages+' of '+total+' story pages'+(state.delivered?' and the secret delivery':'')+'.'+(state.hints?'':' You never asked for a hint.')+'</small>'),'Stay a while']
  ]
 }
 
@@ -134,7 +136,7 @@ const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,paint,fill,line,label,mesh,parts,mat,zones,cliff,c:C}=k
- const [works,square]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g},V=(...a)=>new T.Vector3(...a)
+ const [works,square]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g},mend=(o,what)=>{o.userData.mend=what;return o},V=(...a)=>new T.Vector3(...a)
  const {plate,person,friend}=props(k)
  const sign=(c,name,x,y,size,color,cut)=>{const [d,lines]=signShapes[name];c.save();c.translate(x-size/2,y-size/2);c.scale(size/24,size/24);c.fillStyle=color;c.fill(new Path2D(d));c.strokeStyle=cut;c.lineWidth=1.5;c.lineCap='round';c.stroke(new Path2D(lines));c.restore()}
  const arrow=(p,right,r)=>{disk(p,C.gold,0,0,0,r,.05);cyl(p,C.navy,0,0,.03,r*.56,.02,r*.56,3).rotation.set(pi/2,right?pi/2:-pi/2,0)}
@@ -239,7 +241,7 @@ export function build(k){
  const HOOK=[-.85,1.3],from=[-.26,-.84],reach=Math.hypot(HOOK[0]-from[0],HOOK[1]-from[1])
  const jib=keep(group(works,from[0],4.3,from[1],Math.atan2(from[1]-HOOK[1],HOOK[0]-from[0])))
  box(jib,C.navy,reach/2,0,0,reach+.2,.18,.18);rod(jib,C.navy,[.05,-1,0],[reach*.6,-.05,0],.06);for(const z of [-.14,.14])disk(jib,C.gold,reach,-.04,z,.2,.06);disk(jib,C.navy,reach,-.04,0,.15,.24)
- const HIGH=3.02,LOW=1.42,links=count(15,i=>keep(box(works,C.steel,HOOK[0],4.14-i*.14,HOOK[1],i%2?.04:.1,.17,i%2?.1:.04)))
+ const HIGH=3.02,LOW=1.42,links=count(15,i=>mend(keep(box(works,C.steel,HOOK[0],4.14-i*.14,HOOK[1],i%2?.04:.1,.17,i%2?.1:.04)),'chain'))
  const cabinet=keep(group(works,HOOK[0],HIGH,HOOK[1],0,'keys')),spin=keep(group(cabinet))
  box(spin,C.navy,0,-.5,0,1.04,.1,1.04);box(spin,C.gold,0,-.44,0,.98,.04,.98);box(spin,C.navy,0,.48,0,1,.08,1);for(const x of [-.43,.43])for(const z of [-.43,.43])box(spin,C.gold,x,0,z,.07,.9,.07)
  cyl(spin,C.navy,0,.74,0,.05,.46,.8,4).rotation.y=pi/4;ball(spin,C.gold,0,1,0,.09);mesh(spin,new T.TorusGeometry(.08,.025,6,12),C.steel,0,1.12,0)
@@ -452,7 +454,7 @@ export function build(k){
  for(const [x,z,c] of [[.3,.34,0xa8324a],[.52,.3,0xe08a3a],[1.02,-.3,0xa8324a]]){cyl(feast,c,x,T0+.06,z,.055,.1,.055,10);cyl(feast,CREAM,x,T0+.12,z,.06,.03,.06,10)}
  const CANDLES=[[-.73,-.27],[.82,.2]],flames=CANDLES.map(([x,z])=>{cyl(feast,C.gold,x,T0+.03,z,.05,.05,.08,10);cyl(feast,0xfffdf6,x,T0+.16,z,.028,.24,.03,8);const f=keep(ball(feast,0xffc65c,x,T0+.33,z,.03,.06,.03));return f})
  const butter=keep(group(feast,-.86,T0,.3,.2));box(butter,0x6f97b8,0,.015,0,.3,.03,.2);box(butter,0xffe07a,-.02,.065,0,.19,.08,.1);box(butter,C.steel,.12,.045,0,.02,.015,.18)
- const wrenPlate=keep(group(feast,-1.62,T0,0));plateAt(wrenPlate,0,0,0)
+ const wrenPlate=mend(keep(group(feast,-1.62,T0,0)),'plate');plateAt(wrenPlate,0,0,0)
 
  // No two chairs match.
  const chair=(x,z,a,c,kind=0,name='')=>{
@@ -490,10 +492,12 @@ export function build(k){
  const ines=guest('Ines',person(square,0,0,0,0xd9a13b,null,.93),[1.75,1.85,.25],[1.2,.76,pi+.2]);ball(ines,0x4a3226,0,1.08,-.06,.235,.215,.2);ball(ines,0x4a3226,0,1.2,-.2,.1)
  const otto=guest('Otto',person(square,0,0,0,0x5b8fb0,null,.62),[1.15,2.25,-.75],[2.12,0,-pi/2]);cyl(otto,C.red,0,1.16,.02,.4,.05,.4,16);cyl(otto,C.red,0,1.28,0,.24,.22,.31,14)
  let scene=square;while(scene.parent)scene=scene.parent
- const finch=scene.getObjectByName('bird').clone(true);finch.remove(...finch.children.filter(o=>o.material?.vertexColors));square.add(finch);finch.scale.setScalar(.72);finch.userData.own=true;k.people?.push(finch);guest('Mica',finch,[.45,2.15,.45],[0,.8,pi])
+ const bird=scene.getObjectByName('bird'),finch=bird.clone(true);finch.remove(...finch.children.filter(o=>o.material?.vertexColors));square.add(finch);finch.scale.setScalar(.72);finch.userData.own=true;k.people?.push(finch);guest('Mica',finch,[.45,2.15,.45],[0,.8,pi])
+ // The blue feather is only there if it has been earned.
+ const [plume,earned]=[finch,bird].map(g=>g.children.find(o=>o.userData.mend==='feather'));if(plume)keep(plume)
  const bag=group(yard,2.2,0,1.2,-.3,'sqInes');box(bag,0x9a6a3c,0,.27,0,.56,.46,.24);for(const x of [-.16,.16])box(bag,C.dark,x,.27,0,.05,.48,.26);box(bag,C.gold,0,.52,0,.2,.05,.04)
  // Wilf's coat, once he has hung it on the handle.
- const coat=keep(group(handle,.02,.12,.24));cyl(coat,k.luggage[0],0,-.36,0,.1,.66,.22,10).scale.z=.55;for(const s of [-1,1])ball(coat,k.luggage[0],s*.16,-.2,.02,.06,.2,.07);ball(coat,k.luggage[0],0,-.02,0,.1,.06,.07)
+ const coat=mend(keep(group(handle,.02,.12,.24)),'coat');cyl(coat,k.luggage[0],0,-.36,0,.1,.66,.22,10).scale.z=.55;for(const s of [-1,1])ball(coat,k.luggage[0],s*.16,-.2,.02,.06,.2,.07);ball(coat,k.luggage[0],0,-.02,0,.1,.06,.07)
 
  // Light from the lanterns: five lamps the scene can feel, and a soft halo round each one you can see.
  const glows=[[0,2.3,0,9],[-2.3,2.4,-2.1,6],[2.2,2.4,-1.9,6],[-2.3,2.4,1.7,6],[2.1,2.4,2,6]].map(([x,y,z,power])=>{const l=new T.PointLight(0xffb662,0,0,1.8);l.position.set(x,y,z);square.add(l);l.power0=power;return l})
@@ -504,7 +508,9 @@ export function build(k){
   const m=new T.Points(g,new T.PointsMaterial({map:haloMap,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xffffff}));m.raycast=()=>{};m.visible=false;p.add(m)
   m.onBeforeRender=(r,_,cam,_g,mat)=>{mat.size=size*square.scale.x*r.domElement.clientHeight/(cam.top-cam.bottom)};return m
  }
- strings.forEach((pair,n)=>pair.forEach((s,side)=>{s.g.traverse(o=>{o.raycast=()=>{}});if(lanternAnswer[n]>side)s.halo=halo(s.g,lamps3.filter(l=>l[0]===s.g).map(([,x,y])=>[x,y,0]),1)}))
+ strings.forEach((pair,n)=>pair.forEach((s,side)=>{s.g.traverse(o=>{o.raycast=()=>{}});if(lanternAnswer[n]>side)s.halo=mend(halo(s.g,lamps3.filter(l=>l[0]===s.g).map(([,x,y])=>[x,y,0]),1),'lanterns')}))
+ // The cabinet keeps a light on once it is open.
+ const within=mend(halo(spin,[[0,.1,0]],3.2),'open cabinet')
  const sparks=[halo(feast,CANDLES.map(([x,z])=>[x,.93,z]),.8),shine(clock,new T.PlaneGeometry(4.6,4.6),{map:haloMap})];sparks[1].position.z=.104
  // A few stars, kept in front of the camera and behind everything else.
  const stars=[.05,.08].map(size=>{
@@ -603,7 +609,7 @@ export function build(k){
   }else spring=0
   keys.forEach((g,i)=>g.rotation.z=ease(g.rotation.z,turned.includes(i)?-pi/2:0));lamps.forEach((m,i)=>m.material=mat(i<turned.length?C.light:C.dim))
   const o=D.keys?(hush?9:(now-opened)/1000):0;if(D.keys&&o<2)s.again()
-  sides.forEach((g,i)=>{const u=Math.max(0,Math.min(1,o*2.4-i*.6));g.rotation.x=1.95*u*u*(3-2*u)});leaf.visible=leafHere
+  sides.forEach((g,i)=>{const u=Math.max(0,Math.min(1,o*2.4-i*.6));g.rotation.x=1.95*u*u*(3-2*u)});leaf.visible=leafHere;within.visible=o>.4
   // Four friends, who come and stand round it.
   people.forEach((g,i)=>{
    const [x,z,a]=(focus==='keys'?gathered:stood)[i],gap=Math.hypot(x-g.position.x,z-g.position.z)
@@ -636,21 +642,23 @@ export function build(k){
  scene.onAfterRender=function(...a){borrowed?.forEach(([l,i,c])=>{l.intensity=i;l.color.set(c)});borrowed=null;after.apply(this,a)}
 
  // ── The last pages: the picture moves to what the words are about ──
- // How wide and how tall a piece of the square to show, and the point in the middle of it.
- const SHOTS=[0,[5.6,3.7,-.25,.75,-.1],[4.6,4.4,-1.4,2.75,-3.3],[5.6,3.7,-.25,.75,-.1],[13,10.4,0,1.75,0]]
- let lens=null,shown=0,shotAt=-1e9,shot=[1,0,0,0],shotFrom=shot,moved=false
+ // How wide and how tall a piece of the square to show, the point in the middle of it, and how far to walk round it.
+ const SHOTS=[0,[5.6,3.7,-.25,.75,-.1],[3.2,2.4,-1.75,.8,0,.3],[4.6,4.4,-1.4,2.75,-3.3],[5.6,3.7,-.25,.75,-.1],[13,10.4,0,1.75,0]]
+ let lens=null,shown=0,shotAt=-1e9,shot=[1,0,0,0,0],shotFrom=shot,moved=false
  const pageNow=()=>dlg.open&&document.getElementById('last6')?stage:0
  // It goes in the largest space the words leave: over them, or to one side.
- function frame([w,h,...f]){
+ function frame([w,h,x0,y0,z0,round=0]){
+  // Without it, the top of a lamp post would hide the plate in front of the empty chair.
+  if(!west.g.visible)round=0
   lens.updateMatrixWorld();const b=dlg.getBoundingClientRect(),e=lens.matrixWorld.elements,W=innerWidth,H=innerHeight,px=(lens.top-lens.bottom)/H
   const [zoom,x,y]=[[W,b.top,W,b.top],[b.left,H,b.left,H],[W-b.right,H,W+b.right,H]].map(([r,t,...at])=>[Math.min(r/w,t/h)*px,...at]).sort((a,b)=>b[0]-a[0])[0]
-  return [zoom,...f.map((v,i)=>e[12+i]-23*e[8+i]+((x-W)*e[i]+(H-y)*e[4+i])*px/2-zoom*v)]
+  return [zoom,...V(x0,y0,z0).applyAxisAngle(V(0,1,0),round).toArray().map((v,i)=>e[12+i]-23*e[8+i]+((x-W)*e[i]+(H-y)*e[4+i])*px/2-zoom*v),round]
  }
  function moveCamera(now,s,hush){
   const page=pageNow();if(page!==shown){shotFrom=shot;shotAt=now;shown=page}
-  const t=hush?1:Math.min(1,(now-shotAt)/1700),u=t*t*(3-2*t),goal=page&&lens?frame(SHOTS[page]):[1,0,0,0]
+  const t=hush?1:Math.min(1,(now-shotAt)/1700),u=t*t*(3-2*t),goal=page&&lens?frame(SHOTS[page]):[1,0,0,0,0]
   shot=shotFrom.map((v,i)=>v+(goal[i]-v)*u);if(t<1)s.again()
-  square.scale.setScalar(shot[0]);square.position.set(...shot.slice(1))
+  square.scale.setScalar(shot[0]);square.position.set(...shot.slice(1,4));square.rotation.y=shot[4]
  }
 
  function paintSquare(ease,now,s,dt,since,P,hush){
@@ -700,7 +708,8 @@ export function build(k){
   }
   guests.Nils.g.name=D.lanterns?'sqNils':'oneplug';tags.sqNils.visible=!!D.lanterns;tags.oneplug.visible=!D.lanterns
   // The small things on the last pages: a plate, a minute and the butter. Each happens once the picture has got there.
-  coat.visible=hung;wrenPlate.visible=happened(1,2600);const minute=happened(2,1800),pass=happened(3,1300)
+  if(plume)plume.visible=earned.visible
+  coat.visible=hung;wrenPlate.visible=happened(2,2000);const minute=happened(3,1800),pass=happened(4,1300)
   butter.position.x=ease(butter.position.x,pass?-.42:-.86);seat.position.y=.36+since('yourchair')
   const q=Math.min(1,S/3);handsTo(frontHands,D.calendar?19*60+4*q*q-420*(1-q)**2+minute:0)
   const cue=hung+wrenPlate.visible+minute;if(cue>heard)cue===1?sing(110,.12,0,.06):cue===2?sing(1760,.12,0,.03):sing(196,.16,0,.06);heard=cue
@@ -746,8 +755,7 @@ export function build(k){
     if(n<0){if(n<-1)shookAt[inTheWay(a,spanOf(start,to))]=performance.now();if(pulled)api.pick(-1);sing(110,.22,0,.12);sing(104,.22,.02,.1);return false}
     api.pick(-1);lead.visible=false;if(a[n])for(let j=0;j<4;j++)sing([392,494,587,784][j]*(a[n]===2?1.122:1),.18,j*.045,.04);else{sing(392,.14,0,.05);sing(262,.2,.08,.05)}
     // There is one way to fill every post that is not the answer. The strings end up in two halves.
-    const right=lanternsDone(a);if(!right&&posts.every((p,i)=>held(a,i)===p[2]))note='“Every post is full,” says Nils. “It would need two plugs, though.”'
-    return right
+    return lanternsDone(a)||posts.every((p,i)=>held(a,i)===p[2])&&'“Every post is full,” says Nils. “It would need two plugs, though.”'
    }
    if(i<HANDLE){calendarTap(a,i);sing(i%2?520:470,.05,0,.05);sing(i%2?390:350,.08,.06,.05);return false}
    if(spent())return false
