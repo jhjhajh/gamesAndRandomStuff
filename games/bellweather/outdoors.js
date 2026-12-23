@@ -11,7 +11,7 @@ export const places={
  12:[24,2.76,-21.9,6.4], // the bridge
  14:[-27,2.98,-32,6.4],  // the mill
  15:[22,.15,-48,6.6],    // the harbour
- 18:[0,1.55,2,9]         // the square
+ 18:[0,1.7,2,9]          // the square
 }
 export const wild=i=>i in places
 // Where Pip stands on coming to one of them from far away, which way Pip looks, and about how high that is.
@@ -27,7 +27,8 @@ const stops={
 const covered=[
  [-28.5,6.3,5.4,4.6,.95],[-28.5,10,1.7,3.6,.4],                                // the house and its path
  [-30,30.5,8.2,5,.7],                                                          // the platform
- [-28.75,-33.95,3.6,3.2,.95],[-25.8,-33.75,3.4,3.2,.95],[-29,-31.2,2.2,2.6,.95] // the mill
+ [-28.75,-33.95,3.6,3.2,.95],[-25.8,-33.75,3.4,3.2,.95],[-29,-31.2,2.2,2.6,.95], // the mill
+ [0,-4.2,12.2,3,.95],[-6.2,2,3,9.8,.95],[6.2,-1.75,3,2.3,.95],[6.2,4,3,5.6,.95] // the houses round the square
 ]
 const NOWHERE=-99
 
