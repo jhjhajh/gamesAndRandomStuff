@@ -88,11 +88,12 @@ export const isThursday=a=>windows[0][a[0]]==='Thursday'
 
 // ── One known way through each, as taps ────────────────────────────
 const round=(from,to)=>Array((to-from+4)%4).fill(TURN_RIGHT)
-export const solutions={
+// Only the tests use these. The mark lets the build leave them out of the page.
+export const solutions=/* @__PURE__ */(()=>({
  drum:[...drumAnswer.map((row,column)=>column*5+row),LEVER],
  // Walk the cabinet round to each keyhole before turning its key.
  keys:keyOrder.flatMap((who,n)=>[...round(n?keySides.indexOf(keyOrder[n-1]):0,keySides.indexOf(who)),who]),
  lanterns:spans.flatMap((pair,k)=>Array(lanternAnswer[k]).fill(pair).flat()),
  // Forward for the day and the number, back for the month, whichever is the shorter way to the blank.
  calendar:[...calendarStart.flatMap((from,w)=>{const n=windows[w].length,on=(calendarAnswer[w]-from+n)%n;return Array(Math.min(on,n-on)).fill(w*2+(on<=n-on?1:0))}),HANDLE]
-}
+}))()

@@ -65,8 +65,9 @@ test('the lanterns hang one way out of 177,147',()=>{
 })
 
 test('the first step on the lanterns can be reasoned out, not guessed',()=>{
-  // Without a string along the table the post at its east end uses both its other neighbours twice,
-  // and the post at its west end has two strings at most from each of two neighbours.
+  // Suppose nothing hangs along the table, between posts 3 and 4. Post 4 holds four, so it takes two strings from
+  // each of its corners, 2 and 8, and fills them. Post 7 holds four as well, and now has only 5 and 6 left, two each.
+  // That fills them too. Post 3 holds three and is left with post 0 alone, which can give it two at most.
   const table=R.spanOf(3,4),answers=[]
   for(let n=0;n<3**11;n++){const a=Array.from({length:11},(_,i)=>Math.floor(n/3**i)%3);if(a[table]===0&&R.posts.every((p,i)=>R.held(a,i)===p[2])&&a.every((v,k)=>!v||R.inTheWay(a,k)<0))answers.push(a)}
   assert.equal(answers.length,0)

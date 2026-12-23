@@ -28,16 +28,18 @@ const signShapes={
 }
 
 // ── Words ──────────────────────────────────────────────────────────
-const said=[
+const lines=[
  '“Somebody else start. I’ve got flour on my hands.”',
  '“I’ll go last. I want to see that the rest of you have done it properly.”',
  '“Nobody turns a key between Nils and me. I have counted.”',
  '“Don’t start with mine. I’ve only just found it.”'
 ]
 const says=friends.map(n=>'key'+n),idle=friends.map(n=>'idle'+n)
+// These are spoken where they stand, and go in the clue book as well.
+export const said=[...says,'oneplug']
 export const clues={
  drumplate:['Plate under the drum','“First note at the left. The way he hummed it, not the way the box plays it.”<br><br>The numbers beside the drum run from 1 at the bottom to 5 at the top, like the keys of the music box.'],
- ...table(says,(_,i)=>[friends[i],said[i]]),
+ ...table(says,(_,i)=>[friends[i],lines[i]]),
  oneplug:['Nils, by the ladder','“They all run off one plug, so every string has to join up with the others somewhere. Keep them straight and don’t cross them. Two between the same pair of posts is plenty.”<br><br>He looks at the sky. “It’ll be dark before anyone’s finished eating.”']
 }
 export const stories={
@@ -45,17 +47,16 @@ export const stories={
  bill:['Town meeting, Friday','1. The bridge.<br>2. The clock.<br>3. Any other business.<br><br>Seven years of other business has been added underneath in pencil.']
 }
 const tune=drumAnswer.map(r=>r+1),turns=keyOrder.map(i=>friends[i]+' ('+signs[i]+')').join(', ')
-// The answer to the lanterns, drawn from the rules.
-const plan=()=>{
- const p=i=>[posts[i][0]*24+12,posts[i][1]*24+12]
- return '<svg viewBox="0 0 120 120" style="width:210px;height:210px;display:block;margin:auto" role="img" aria-label="Where the strings go">'
-  +spans.map(([i,j],k)=>{const [a,b]=p(i),[c,d]=p(j);return count(lanternAnswer[k],n=>{const o=lanternAnswer[k]>1?n*6-3:0,[u,v]=a===c?[o,0]:[0,o];return '<path d="M'+(a+u)+' '+(b+v)+'L'+(c+u)+' '+(d+v)+'"/>'}).join('')}).join('')
-  +posts.map(([,,n],i)=>'<circle fill="#1c3650" stroke="none" cx="'+p(i)[0]+'" cy="'+p(i)[1]+'" r="9"/><text fill="#ffedbe" stroke="none" text-anchor="middle" font-size="11" x="'+p(i)[0]+'" y="'+(p(i)[1]+4)+'">'+n+'</text>').join('')+'</svg>'
-}
+// The answer to the lanterns, drawn from the rules with nothing but a typewriter.
+const plan=()=>'<pre role="img" aria-label="Where the strings go" style="font:19px/1 monospace;text-align:center">'+count(9,Y=>count(17,X=>{
+ const x=X/4,y=Y/2;let c=' '
+ spans.forEach(([i,j],k)=>{const [a,b]=posts[i],[e,f]=posts[j],n=lanternAnswer[k];if(b===f?y===b&&x>a&&x<e:x===a&&y>b&&y<f)c=(b===f?' ─═':' │║')[n]})
+ return posts.find(p=>p[0]===x&&p[1]===y)?.[2]||c
+}).join('')).join('\n')+'</pre>'
 export const games={
- drum:['Chime drum','Tap a hole to move that column’s pin. Pull the red lever to hear it.',null,null,null,'The drum plays it the way he hummed it. '+tune.join(' ')+'.'],
- keys:['Four keys','Turn the cabinet. Tap a side to turn the key in it.',null,null,null,'Inside was one leaf from a tear-off calendar. Nothing is printed on it.'],
- lanterns:['Lanterns','Tap one post, then another in line with it. The number is how many strings a post holds.',null,null,null,'Nine posts and twelve strings, all on one plug.'],
+ drum:['Chime drum','Slide the pins up and down. Pull the red lever to hear them.',null,null,null,'The drum plays it the way he hummed it. '+tune.join(' ')+'.'],
+ keys:['Four keys','Turn all four keys, in the right order. The cabinet turns as well.',null,null,null,'Inside was one leaf from a tear-off calendar. Nothing is printed on it.'],
+ lanterns:['Lanterns','Pull a string from one post to the next. The number is how many strings a post holds.',null,null,null,'Nine posts and twelve strings, all on one plug.'],
  calendar:['Town calendar','Turn each window, then pull the handle.',null,null,null,'No day, no number and no month. Everybody stayed for lunch.']
 }
 export const tips={
@@ -66,7 +67,6 @@ export const tips={
 }
 export const links={drum:['drumplate','music'],keys:says,lanterns:['oneplug'],calendar:['keys']}
 export const related={drum:'drumplate',keys:says[0],lanterns:'oneplug'}
-export const actions={drum:'Set the pins',keys:'Try the keys',lanterns:'Hang the lanterns',calendar:'Turn the windows',drumplate:'Read',bill:'Read',oneplug:'Listen',...table(says,()=>'Listen')}
 export const objectives={drum:'Set the chime drum',keys:'Turn the four keys',lanterns:'Hang the lanterns',calendar:'Set the town calendar'}
 export const quests={drum:'Find the last day in the tower',keys:'Open the cabinet',lanterns:'Light the square',calendar:'Decide what day it is'}
 export const lookFor={drumplate:'Read the plate under the drum',oneplug:'Ask Nils about the lanterns',...table(says,(_,i)=>'Ask '+friends[i])}
@@ -82,11 +82,9 @@ export const motifs={drum:'M10 10H38V38H10ZM10 10Q24 4 38 10M10 38Q24 44 38 38M1
  oneplug:face,...table(says,()=>face)}
 export const fresh={drum:()=>drumStart.slice(),keys:()=>[],lanterns:()=>lanternStart.slice(),calendar:()=>calendarStart.slice()}
 
-// Things that only have something to say. They jump a little when they do.
-// Each is [name, picture, words], with other words once the calendar is blank.
-let known={}                                  // the solved puzzles, as of the last frame
-const touched={}
-for(const [id,[name,art,words,later]] of Object.entries({
+// Things that only have something to say.
+// Each is [name, picture, words], then the words once the calendar is blank, then the ones while the lamps are lit and it is not.
+for(const [id,[name,art,words,later,lit]] of Object.entries({
  glassdial:['Tower dial',dialArt,'From in here the numbers run the wrong way round. He must have been used to it.'],
  tallyboard:['Chalk marks','M9 10v28M16 10v28M23 10v28M30 10v28M4 32L36 15','Chalk marks, in bundles of five. Edda has counted them. She has not said how many there are.'],
  sevenclocks:['Clocks',dialArt,'Seven clocks. They all say five past seven.','Seven clocks. No two of them agree.'],
@@ -96,17 +94,17 @@ for(const [id,[name,art,words,later]] of Object.entries({
  idleRosa:['Rosa',face,'“It’s a good letter,” says Rosa. “That’s what annoys me.”'],
  idleEdda:['Edda',face,'“Two hundred and eleven steps,” says Edda. “I counted the landings separately.”'],
  idleNils:['Nils',face,'“I’ve got it,” says Nils. “It’s in the other pocket.” It is not in the other pocket.'],
- sqWilf:['Wilf',face,'“There’s more in the cart,” says Wilf.','Wilf is asleep in his chair. There is a roll in his hand.'],
- sqRosa:['Rosa',face,'“Nine chairs,” says Rosa. “I can count, thank you.”','“I haven’t forgiven him,” says Rosa. “I’ve given him a plate.”'],
- sqEdda:['Edda',face,'“Nine posts and twelve strings,” says Edda. “It comes out even. I checked.”','“Two hundred and eleven steps down,” says Edda. “The same as up. It never feels it.”'],
+ sqWilf:['Wilf',face,'“There’s more in the cart,” says Wilf.','Wilf is asleep in his chair. There is a roll in his hand.','“That’s lovely, that is,” says Wilf. “Now nobody can say they didn’t see the bread.”'],
+ sqRosa:['Rosa',face,'“Nine chairs,” says Rosa. “I can count, thank you.”','“I haven’t forgiven him,” says Rosa. “I’ve given him a plate.”','“Take your time,” says Rosa. “I’ve had seven years.”'],
+ sqEdda:['Edda',face,'“Nine posts and twelve strings,” says Edda. “It comes out even. I checked.”','“Two hundred and eleven steps down,” says Edda. “The same as up. It never feels it.”','“The calendar’s still on Thursday,” says Edda. “I haven’t touched it. I didn’t like to.”'],
  sqNils:['Nils',face,'“I only fell off the once,” says Nils.','Nils has shown Otto a bowline. The butter dish is now tied to the table.'],
- sqInes:['Ines',face,'“It’s smaller than I remember,” says Ines. “Good.”','“She kept my room exactly as it was,” says Ines. “It’s a bit much. I slept very well.”'],
- sqOtto:['Otto',face,'Otto wants to know if the bird is a postman. Then he wants to know who posts the bird.','Otto has eaten four rolls. He asks what day it is. Nobody can tell him.'],
- sqMica:['Mica',face,'“There is no post today,” says Mica. “I looked. There is no today.”','“I have never sat down before,” says Mica. “How long do you do it for?”'],
+ sqInes:['Ines',face,'“It’s smaller than I remember,” says Ines. “Good.”','“She kept my room exactly as it was,” says Ines. “It’s a bit much. I slept very well.”','“We’d have found you a lot quicker with this lot on,” says Ines.'],
+ sqOtto:['Otto',face,'Otto wants to know if the bird is a postman. Then he wants to know who posts the bird.','Otto has eaten four rolls. He asks what day it is. Nobody can tell him.','Otto is counting the lanterns. He has started again twice.'],
+ sqMica:['Mica',face,'“There is no post today,” says Mica. “I looked. There is no today.”','“I have never sat down before,” says Mica. “How long do you do it for?”','“It has gone dark,” says Mica. “I am usually asleep for this part.”'],
  emptychair:['Empty chair',seat,'Nobody has sat in it. Nobody has moved it either.','Rosa has given it a plate and a roll. She has buttered the roll.'],
  yourchair:['Your chair',seat,'Yours. Your case has been saving it for you.','Yours. People keep passing you the bread.'],
  longtable:['Table','M4 16H44V22H4ZM9 22V42M39 22V42M14 16Q24 4 34 16','There is a table under the bread.','There is still a table under the bread.']
-})){names[id]=name;motifs[id]=art;clues[id]={*[Symbol.iterator](){touched[id]=performance.now();yield name;yield later&&known.calendar?later:words}}}
+})){names[id]=name;motifs[id]=art;clues[id]=[name,D=>D.calendar&&later||D.lanterns&&lit||words]}
 
 // ── Scenes ─────────────────────────────────────────────────────────
 // The last pages sit low and clear, so the lit square stays in the picture behind them.
@@ -132,6 +130,7 @@ export function build(k){
  const [works,square]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g},V=(...a)=>new T.Vector3(...a)
  const {plate,person,friend}=props(k)
  const sign=(c,name,x,y,size,color,cut)=>{const [d,lines]=signShapes[name];c.save();c.translate(x-size/2,y-size/2);c.scale(size/24,size/24);c.fillStyle=color;c.fill(new Path2D(d));c.strokeStyle=cut;c.lineWidth=1.5;c.lineCap='round';c.stroke(new Path2D(lines));c.restore()}
+ const arrow=(p,right,r)=>{disk(p,C.gold,0,0,0,r,.05);cyl(p,C.navy,0,0,.03,r*.56,.02,r*.56,3).rotation.set(pi/2,right?pi/2:-pi/2,0)}
  // A clock wheel, cut from one sheet: square teeth round the rim, air between the spokes.
  function wheel(p,c,x,y,z,r,{teeth=Math.round(r*20),spokes=5,depth=.12}={}){
   const g=group(p,x,y,z),s=new T.Shape(),step=2*pi/teeth
@@ -173,8 +172,6 @@ export function build(k){
  const face=back=>c=>{
   if(back){c.translate(100,0);c.scale(-1,1)}
   const g=c.createRadialGradient(50,46,4,50,50,52);g.addColorStop(0,'#fffef2');g.addColorStop(.55,'#fff0c4');g.addColorStop(1,'#f4cd86');fill(c,g)
-  // The roofs of the town, on the other side of the glass.
-  if(back){c.fillStyle='#ecca8c';c.beginPath();c.moveTo(0,100);for(const [x,y] of [[0,74],[14,68],[26,75],[26,69],[33,63],[40,69],[40,75],[50,78],[54,72],[54,66],[62,58],[70,66],[70,74],[84,69],[100,76],[100,100]])c.lineTo(x,y);c.fill()}
   c.strokeStyle=ink;for(const [r,w] of [[48.6,2.6],[33,1.1],[9,1]]){c.lineWidth=w;c.beginPath();c.arc(50,50,r,0,pi*2);c.stroke()}
   for(let i=0;i<12;i++){const a=i*pi/6,b=a+pi/12;line(c,ink,.8,50+33*sin(b),50+33*cos(b),50+48*sin(b),50+48*cos(b));if(i%2)line(c,ink,.6,50+9*sin(b),50+9*cos(b),50+33*sin(b),50+33*cos(b));label(c,i||12,50+40.5*sin(a),50.6-40.5*cos(a),12.5,ink)}
  }
@@ -240,25 +237,26 @@ export function build(k){
  box(spin,C.navy,0,-.5,0,1.04,.1,1.04);box(spin,C.gold,0,-.44,0,.98,.04,.98);box(spin,C.navy,0,.48,0,1,.08,1);for(const x of [-.43,.43])for(const z of [-.43,.43])box(spin,C.gold,x,0,z,.07,.9,.07)
  cyl(spin,C.navy,0,.74,0,.05,.46,.8,4).rotation.y=pi/4;ball(spin,C.gold,0,1,0,.09);mesh(spin,new T.TorusGeometry(.08,.025,6,12),C.steel,0,1.12,0)
  const lamps=count(4,i=>keep(ball(spin,C.dim,.47*(i%3?1:-1),.55,.47*(i>1?1:-1),.075)))
- const keys=[],sideParts=[]
+ const keys=[],locks=[],sideParts=[]
  const sides=keySides.map((who,s)=>{
   const hinge=keep(group(group(spin,0,0,0,s*pi/2),0,-.43,.42)),side=parts(hinge,'keys',who,0,.43,0)
   box(side,k.luggage[who],0,0,0,.8,.86,.06);box(side,C.gold,0,.39,.02,.8,.05,.05);box(side,C.gold,0,-.39,.02,.8,.05,.05)
   art(side,0,.17,.035,.4,.4,c=>{fill(c,'#fbf1d8');sign(c,signs[who],50,50,64,ink,'#fbf1d8')},false,true)
-  disk(side,C.gold,0,-.19,.03,.16,.03)
-  const key=keep(group(side,0,-.19,.05));rod(key,C.steel,[0,0,0],[0,0,.13],.028);mesh(key,new T.TorusGeometry(.085,.028,6,14),C.steel,0,.08,.15);box(key,C.steel,0,-.01,.15,.03,.08,.03)
+  const lock=keep(group(side,0,-.19,0));disk(lock,C.gold,0,0,.03,.16,.03);locks[who]=lock
+  const key=keep(group(lock,0,0,.05));rod(key,C.steel,[0,0,0],[0,0,.13],.028);mesh(key,new T.TorusGeometry(.085,.028,6,14),C.steel,0,.08,.15);box(key,C.steel,0,-.01,.15,.03,.08,.03)
   keys[who]=key;sideParts.push(side);return hinge
  })
  const leaf=keep(group(spin,0,-.4,0,.75));box(leaf,C.oak,0,.03,0,.5,.06,.2);box(leaf,0xfff8e8,0,.36,0,.46,.6,.02).rotation.x=-.12
  // The handle under it, which turns the cabinet to its next side.
  const turner=keep(group(cabinet,0,-.86,0,.75));rod(turner,C.steel,[0,.34,0],[0,0,0],.03);rod(turner,C.steel,[-.6,0,0],[.6,0,0],.03)
- for(const i of [0,1]){const g=parts(turner,'keys',i?TURN_RIGHT:TURN_LEFT,i?.68:-.68,0,.05);disk(g,C.gold,0,0,0,.25,.07);art(g,0,0,.04,.4,.4,c=>{fill(c,'#1c3650');if(!i){c.translate(100,0);c.scale(-1,1)}c.translate(14,14);c.scale(3,3);c.strokeStyle='#ffdf92';c.lineWidth=2.4;c.stroke(new Path2D('M20 5v5h-5M19.4 10A8 8 0 1 0 18 16.5'))},false,true);hits.push([g,0,0,.1,.6,.46,.02])}
+ for(const i of [0,1]){const g=parts(turner,'keys',i?TURN_RIGHT:TURN_LEFT,i?.68:-.68,0,.05);arrow(g,i,.24);hits.push([g,0,0,.1,.6,.46,.02])}
 
  // The great brass ear comes down through a corner of the roof. Somebody has stuffed a scarf in it.
  const loft=group(works),ear=group(loft,-2.95,3.05,-2.62,0,'ear'),axis=V(.62,.06,.78).normalize(),aim=new T.Quaternion().setFromUnitVectors(V(0,1,0),axis)
  const flare=[[.17,-1.2],[.2,-.95],[.27,-.68],[.4,-.4],[.6,-.17],[.84,-.03],[.94,0]]
- const horn=(c,list)=>{mesh(ear,new T.LatheGeometry(list.map(q=>new T.Vector2(...q)),14),c,0,0,0).quaternion.copy(aim)}
- horn(brass,flare.slice().reverse());horn(C.gold,flare.map(([r,y])=>[Math.max(.02,r-.035),y+.015]))
+ // Brass outside and gold inside, opening upwards until it is turned to where it listens.
+ const horn=g=>{for(const [c,list] of [[brass,flare.slice().reverse()],[C.gold,flare.map(([r,y])=>[Math.max(.02,r-.035),y+.015])]])mesh(g,new T.LatheGeometry(list.map(q=>new T.Vector2(...q)),14),c,0,0,0)}
+ const mouth=group(ear);mouth.quaternion.copy(aim);horn(mouth)
  mesh(ear,new T.TubeGeometry(new T.CatmullRomCurve3([axis.clone().multiplyScalar(-1.14),V(-.82,.06,-1.02),V(-.8,.5,-1.12),V(-.8,1.75,-1.12)]),14,.17,10),C.gold,0,0,0);cyl(ear,C.navy,-.8,.75,-1.12,.22,.1,.22,14)
  const corner=new T.Shape([[0,0],[2,0],[0,2]].map(q=>new T.Vector2(...q)));for(const [c,y,h] of [[0x182c43,4.54,.12],[C.gold,4.5,.05]])mesh(loft,new T.ExtrudeGeometry(corner,{depth:h,bevelEnabled:false}),c,-4.2,y,-4.2).rotation.x=pi/2
  cyl(loft,C.gold,-3.75,4.62,-3.74,.3,.14,.36,14);cyl(loft,C.gold,-3.75,4.78,-3.74,.2,.2,.2,14)
@@ -314,6 +312,7 @@ export function build(k){
    const u=(i+.5)/4*L,o=.05-i*.008,m=g?box(p,roof[(i+s+4)%4],x+s*(u*cos(tilt)+o*sin(tilt)),h+rise-u*sin(tilt)+o*cos(tilt),-.4,L/4+.05,.09,1.04):box(p,roof[(i+s+4)%4],x,h+rise-u*sin(tilt)+o*cos(tilt),-.42+s*(u*cos(tilt)+o*sin(tilt)),w+.12,.09,L/4+.05)
    if(g)m.rotation.z=-s*(tilt-.05);else m.rotation.x=s*(tilt-.05)
   }
+  if(g){rod(p,C.navy,[x,h+rise,-.4],[x,h+rise+.5,-.4],.02);box(p,C.gold,x,h+rise+.44,-.4,.3,.07,.02).rotation.y=x}
   g?box(p,roof[2],x,h+rise+.07,-.4,.16,.1,1.06):box(p,roof[2],x,h+rise+.07,-.42,w+.14,.1,.16)
   const chimney=x+w*.28;if(!g){box(p,shingle[1],chimney,h+rise+.05,-.6,.26,.7,.26);box(p,CREAM,chimney,h+rise+.42,-.6,.34,.08,.34)}
   const window=(cx,cy,ww=.32,hh=.46)=>{
@@ -369,19 +368,20 @@ export function build(k){
  box(top,C.navy,0,4.36,-.45,1.92,.14,1.2);box(top,C.gold,0,4.27,-.45,1.84,.05,1.12)
  for(const x of [-.62,.62])for(const z of [0,-.9])box(top,C.navy,x,4.66,z,.14,.5,.14);cyl(top,C.gold,0,4.68,-.45,.14,.36,.3,12);ball(top,C.navy,0,4.48,-.45,.07)
  box(top,C.gold,0,4.93,-.45,1.6,.07,1.2);const spire=cyl(top,SLATE,0,5.4,-.45,.04,.9,1.12,4);spire.rotation.y=pi/4;spire.scale.z=.8;ball(top,C.gold,0,5.85,-.45,.09);rod(top,C.gold,[0,5.8,-.45],[0,6.12,-.45],.025)
- const vane=group(top,0,6.06,-.45,.7);box(vane,C.gold,0,0,0,.6,.03,.03);cyl(vane,C.gold,.34,0,0,0,.14,.08,4).rotation.z=-pi/2;ball(vane,C.teal,-.04,.14,0,.13,.11,.08);ball(vane,C.navy,.08,.24,0,.075)
+ // Every other rooftop has a weather vane. The tower has a great brass ear.
+ const out=group(top,-.74,5.42,.02);out.quaternion.setFromUnitVectors(V(0,1,0),V(-.5,.3,.8).normalize());out.scale.setScalar(.62);horn(out);rod(top,C.gold,[-.62,4.9,-.42],[-.62,5.32,-.42],.09);rod(top,C.gold,[-.62,5.3,-.44],[-.5,5.22,-.36],.09)
  const clock=group(tower,0,3.09,.03);disk(clock,C.navy,0,0,.02,.8,.1);disk(clock,C.gold,0,0,.05,.74,.1);art(clock,0,0,.11,1.34,1.34,face(false),false,true)
  const frontHands=[pointer(clock,C.navy,.36,.06,.13),pointer(clock,C.navy,.54,.04,.15)]
  const gate=group(tower,-.88,0,.16,0,'to'+CLOCKWORKS);box(gate,C.navy,0,.76,0,.74,1.52,.08);disk(gate,C.navy,0,1.5,0,.37,.08);box(gate,0xb9b2ae,0,.05,.1,.86,.1,.34)
- const door=keep(group(gate,-.28,0,.03));box(door,C.teal,.28,.72,0,.56,1.44,.06);disk(door,C.teal,.28,1.44,0,.28,.06);for(const y of [.45,1.15])box(door,C.gold,.28,y,.035,.54,.05,.02);ball(door,C.gold,.46,.75,.06,.04)
+ const door=keep(group(gate,-.28,0,.03));box(door,C.teal,.28,.72,0,.56,1.44,.06);disk(door,C.teal,.28,1.44,0,.28,.06);for(const y of [.45,1.15])box(door,C.gold,.28,y,.035,.54,.05,.02);ball(door,C.gold,.46,.75,.06,.04);k.doors?.push({leaf:door,to:CLOCKWORKS,turn:1.2})
 
  // The town calendar at the foot of it. TODAY IS, and then three windows that turn.
  const cal=group(tower,.36,0,.15,0,'calendar')
  box(cal,C.gold,-.12,1.06,.01,1.48,1.82,.06);box(cal,C.navy,-.12,1.06,.03,1.4,1.74,.06);plate(cal,'TODAY IS',-.12,1.77,.065,1.02,.22,false,'#ffdf92','#1c3650')
  const flaps=count(3,w=>{
   const y=1.42-w*.42;for(const s of [-1,1]){box(cal,C.gold,-.12,y+s*.17,.08,.8,.045,.1);box(cal,C.gold,-.12+s*.385,y,.08,.045,.34,.1)}
-  const g=keep(group(cal,-.12,y,.08));box(g,C.cream,0,0,0,.71,.28,.05)
-  for(const s of [0,1]){const a=parts(cal,'calendar',w*2+s,s?.42:-.66,y,.07);disk(a,C.gold,0,0,0,.135,.05);const v=cyl(a,C.navy,0,0,.03,.075,.02,.075,3);v.rotation.set(pi/2,s?pi/2:-pi/2,0);hits.push([a,s?-.24:.24,0,.12,.68,.4,.03])}
+  const g=keep(parts(cal,'calendar',w*2+1,-.12,y,.08));box(g,C.cream,0,0,0,.71,.28,.05)
+  for(const s of [0,1]){const a=parts(cal,'calendar',w*2+s,s?.42:-.66,y,.07);arrow(a,s,.135);hits.push([a,s?.03:-.03,0,.1,.36,.4,.03])}
   // Two sides to each one. The hidden side gets the next word, then it turns round.
   return {g,at:0,sides:[0,1].map(i=>{const m=keep(new T.Mesh(new T.PlaneGeometry(.68,.26),new T.MeshBasicMaterial)),f=group(g);f.rotation.x=i*pi;m.position.z=.027;f.add(m);dimmed.push(m.material);return m})}
  })
@@ -390,15 +390,15 @@ export function build(k){
  const bar=keep(group(handle,0,-.12,.02));rod(bar,C.steel,[0,0,0],[0,.4,.16],.035);ball(bar,C.red,0,.44,.18,.09)
  const nail=group(cal,.78,1.55,.03);dimmed.push(art(nail,0,0,.02,.28,.38,c=>{fill(c,'#fffaf0');line(c,'#d9cdb4',2,0,12,100,12)}).material);nail.children[0].rotation.z=-.06;ball(nail,C.gold,0,.16,.03,.02)
 
- // Everything that has to step aside when you look at the calendar.
+ // Everything that has to step aside when you look at the calendar or the notice board.
  const yard=keep(group(square))
  // Nine posts. The number on top is how many strings each one holds.
  const digits={},digit=(state,n)=>digits[state+'/'+n]??=paint(c=>{fill(c,['#1c3650','#ffdf92','#b94024'][state]);label(c,n,50,55,74,['#ffedbe','#1c3650','#ffedbe'][state])})
  const caps=posts.map(([,,n],i)=>{
-  const [x,z]=at(i),p=parts(i<3?square:yard,'lanterns',i,x,0,z)
+  const [x,z]=at(i),q=parts(i<3?square:yard,'lanterns',i,x,TOP,z),p=group(q,0,-TOP,0)
   cyl(p,C.navy,0,.11,0,.13,.2,.2,10);cyl(p,C.gold,0,.25,0,.1,.06,.12,10);cyl(p,C.navy,0,1.5,0,.045,2.8,.065,10);cyl(p,C.gold,0,2.72,0,.075,.06,.055,10)
   const g=keep(group(p,0,TOP,0));cyl(g,C.gold,0,-.02,0,.4,.07,.3,24);cyl(g,C.navy,0,.03,0,.36,.07,.36,24)
-  const f=mesh(g,new T.CircleGeometry(.345,40),digit(0,n),0,.07,0);f.rotation.x=-pi/2;hits.push([p,0,TOP-.02,0,.98,.34,.98]);return {g,f}
+  const f=mesh(g,new T.CircleGeometry(.345,40),digit(0,n),0,.07,0);f.rotation.x=-pi/2;hits.push([q,0,-.02,0,.98,.34,.98]);return {g,f}
  })
  // Two possible strings between every pair of posts in line. Each hangs from its own axis, so it can swing.
  const glowing=new T.MeshBasicMaterial({vertexColors:true}),lamps3=[]
@@ -412,6 +412,14 @@ export function build(k){
    g.visible=false;return {g,inner,len}
   })
  })
+
+ const lead=keep(group(square)),rope=keep(group(lead)),wire=keep(box(rope,C.navy,0,0,0,1,.035,.035)),anchor=V(),aimed=V(1,0,0)
+ ball(lead,0xffd36e,0,-.04,0,.17,.19,.17);cyl(lead,C.gold,0,.14,0,.06,.09,.09,8)
+ const paid=count(12,i=>{const g=keep(group(rope,(i+1)*.46));ball(g,[0xf08360,0xfff0c8,0xffd36e][i%3],0,-.17,0,.125,.14,.125);cyl(g,C.navy,0,-.03,0,.05,.06,.05,6);return g})
+ lead.visible=false;lead.updateMatrixWorld=function(force){
+  const v=anchor.clone().sub(this.position),len=v.length();rope.quaternion.setFromUnitVectors(aimed,len?v.divideScalar(len):aimed)
+  wire.position.x=len/2;wire.scale.x=len;paid.forEach((g,i)=>g.visible=(i+1.3)*.46<len);T.Object3D.prototype.updateMatrixWorld.call(this,force)
+ }
 
  // One long table with a white cloth, and far too much bread.
  const feast=group(yard,0,0,0,0,'longtable'),D0=.56
@@ -451,7 +459,7 @@ export function build(k){
  chair(1.2,.84,pi+.06,0xdda550,1);chair(0,.84,pi-.05,C.wood,2)
  const high=chair(2.16,0,-pi/2,C.teal,0);for(const [y,c] of [[.41,C.red],[.5,C.blue]])box(high,c,0,y,.02,.36,.08,.32)
  // Your chair. The orange case from seat five is keeping it for you.
- const mine=chair(-1.2,.9,pi+.22,CREAM,0,'yourchair');const seat=keep(group(mine,0,.36,.02));box(seat,k.luggage[4],0,.17,0,.42,.32,.2);box(seat,C.gold,0,.18,.105,.08,.09,.02);box(seat,C.gold,0,.35,0,.14,.03,.03);dimmed.push(art(seat,0,.18,-.102,.2,.14,c=>{fill(c,'#fbf1d8');line(c,ink,5,14,30,60,30);line(c,ink,5,14,52,74,52);c.fillStyle='#b94024';c.fillRect(76,12,14,26)}).material);seat.children.at(-1).rotation.y=pi
+ const mine=chair(-1.2,.9,pi+.22,CREAM,0,'yourchair');const seat=keep(group(mine,0,.36,.02));box(seat,k.luggage[4],0,.17,0,.42,.32,.2);box(seat,C.gold,0,.18,.105,.08,.09,.02);box(seat,C.gold,0,.35,0,.14,.03,.03)
  // The empty one, with arms and a cushion.
  const wren=group(yard,-2.2,0,0,pi/2,'emptychair')
  box(wren,C.oak,0,.34,0,.6,.08,.52);box(wren,C.blue,0,.42,.02,.5,.09,.44);for(const x of [-.27,.27]){for(const z of [-.22,.22])box(wren,C.oak,x,.16,z,.07,.34,.07);box(wren,C.oak,x,.82,-.23,.07,.96,.07);box(wren,C.oak,x,.64,0,.08,.06,.5);box(wren,C.oak,x,.5,.21,.06,.26,.06);ball(wren,C.gold,x,1.33,-.23,.055)}
@@ -465,8 +473,8 @@ export function build(k){
  const crate=group(yard,1.02,0,-1.95,.2,'lanterns');box(crate,C.wood,0,.06,0,.8,.1,.6);for(const s of [-1,1]){box(crate,C.oak,0,.26,s*.28,.8,.34,.05);box(crate,C.oak,s*.38,.26,0,.05,.34,.6)}
  const spare=keep(group(crate));for(let i=0;i<9;i++){const x=(i%3-1)*.23,z=(Math.floor(i/3)-1)*.17;ball(spare,[0xffd36e,0xf08360,0xfff0c8][i%3],x,.42+(i%2)*.05,z,.125,.14,.125)}
  // The notice board.
- const board=group(square,-3.12,0,1.42,1.18,'bill');for(const x of [-.5,.5]){box(board,C.navy,x,.8,0,.09,1.6,.09);ball(board,C.gold,x,1.64,0,.065)}box(board,C.wood,0,1.08,0,1.16,.86,.07);box(board,C.navy,0,1.56,0,1.3,.07,.22);dimmed.push(art(board,-.12,1.08,.045,.64,.74,c=>{fill(c,'#f8ecd0');label(c,'TOWN MEETING',50,12,11,'#a2402c');line(c,'#a2402c',1,14,20,86,20);['1. The bridge.','2. The clock.','3. Any other','business.'].forEach((t,i)=>label(c,t,48,29+i*8.6,9,ink));for(let i=0;i<9;i++)line(c,'#8d929c',.8,9+(i*7)%5,65+i*3.7,70+(i*17)%22,65+i*3.7+(i%2?-.8:.6))}).material);dimmed.push(art(board,.36,1.16,.045,.24,.32,c=>{fill(c,'#cfe0dc');c.fillStyle='#168883';c.fillRect(20,20,60,30);line(c,ink,4,20,66,80,66);line(c,ink,4,20,80,60,80)}).material)
- for(const [x,y] of [[-.12,1.42],[.36,1.29]])ball(board,C.red,x,y,.06,.025)
+ const board=group(square,-3.12,0,1.42,1.18,'bill');for(const x of [-.5,.5]){box(board,C.navy,x,.8,0,.09,1.6,.09);ball(board,C.gold,x,1.64,0,.065)}box(board,C.wood,0,1.08,0,1.16,.86,.07);box(board,C.navy,0,1.56,0,1.3,.07,.22);dimmed.push(art(board,0,1.08,.045,.7,.76,c=>{fill(c,'#f8ecd0');label(c,'TOWN MEETING',50,12,11,'#a2402c');line(c,'#a2402c',1,14,20,86,20);['1. The bridge.','2. The clock.','3. Any other','business.'].forEach((t,i)=>label(c,t,48,29+i*8.6,9,ink));for(let i=0;i<9;i++)line(c,'#8d929c',.8,9+(i*7)%5,65+i*3.7,70+(i*17)%22,65+i*3.7+(i%2?-.8:.6))}).material)
+ ball(board,C.red,0,1.42,.06,.025)
 
  // Everyone. They stand about until there is something to sit down for.
  const guests={},guest=(name,g,before,after)=>{keep(g);g.name='sq'+name;guests[name]={g,before,after};return g}
@@ -483,7 +491,7 @@ export function build(k){
  // Light from the lanterns: five lamps the scene can feel, and a soft halo round each one you can see.
  const glows=[[0,2.3,0,9],[-2.3,2.4,-2.1,6],[2.2,2.4,-1.9,6],[-2.3,2.4,1.7,6],[2.1,2.4,2,6]].map(([x,y,z,power])=>{const l=new T.PointLight(0xffb662,0,0,1.8);l.position.set(x,y,z);square.add(l);l.power0=power;return l})
  // A halo is one point for every lantern on a string, sized by hand because this camera has no distance.
- const haloMap=new T.CanvasTexture((()=>{const el=document.createElement('canvas');el.width=el.height=64;const c=el.getContext('2d'),g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,214,130,.5)');g.addColorStop(.25,'rgba(255,184,90,.16)');g.addColorStop(1,'rgba(255,170,80,0)');c.fillStyle=g;c.fillRect(0,0,64,64);return el})())
+ const haloMap=paint(c=>{const g=c.createRadialGradient(50,50,0,50,50,50);g.addColorStop(0,'#ffecbd80');g.addColorStop(.25,'#ffdda029');g.addColorStop(1,'#ffd59800');fill(c,g)})
  const halo=(p,list,size)=>{
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(list.flat(),3))
   const m=new T.Points(g,new T.PointsMaterial({map:haloMap,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:0xffffff}));m.raycast=()=>{};m.visible=false;p.add(m)
@@ -508,7 +516,7 @@ export function build(k){
  look(engine,'drum',0,1.9,0,.5,.3,4.8,2.6);look(table0,'drumplate',0,.46,1.06,.45,.1,2.6,.1);look(ear,'ear',.3,-.4,.3,.36,.1,3.8,1);look(cabinet,'keys',0,-.1,0,.75,.2,3.4,1.2);look(cabinet,'highcabinet',0,-.1,0,.75,.1,3.6,1.2)
  look(glass,'glassdial',0,0,.5,1.2,.12,5.8);look(tally,'tallyboard',0,0,0,pi+.35,.1,5.6);look(wallE,'sevenclocks',1.7,2.75,.1,-.95,.1,4.6);look(engine,'longpendulum',PEN[0],1.4,PEN[1],.75,.25,3.6)
  people.forEach((g,i)=>{look(g,idle[i],0,.7,0,.75,.15,2.5);look(g,says[i],0,.7,0,.75,.15,2.5)})
- look(feast,'lanterns',0,1.6,0,.5,.6,8.6,1.4);look(cal,'calendar',0,1.1,0,.12,.25,3,1);look(board,'bill',0,1.05,0,.75,.35,2)
+ look(feast,'lanterns',0,1.6,0,.5,.6,8.6,1.4);look(cal,'calendar',0,1.1,0,.12,.25,3,1);look(board,'bill',0,1,0,1.12,.22,2.3)
  look(feast,'longtable',0,.6,0,.4,.6,4.4,.5);look(wren,'emptychair',0,.7,0,1.25,.45,2.6);look(mine,'yourchair',0,.45,0,.35,.5,2.4)
  for(const n of [...friends,'Ines','Otto','Mica'])look(guests[n].g,'sq'+n,0,.7,0,.5,.5,2.7)
  look(guests.Nils.g,'oneplug',0,.7,0,.5,.5,2.7)
@@ -519,20 +527,38 @@ export function build(k){
  // The drum turns once. Each pin meets its hammer as it comes round to the bells.
  const BEAT=.4,OMEGA=STAVE/BEAT,meets=c=>(angleOf(c)+1.08)/OMEGA,ROUND=meets(5)+1.5
  const turnAt=t=>{const u=Math.max(0,Math.min(1,(t-meets(5)-.2)/1.3));return -OMEGA*t-(2*pi-OMEGA*ROUND)*u*u*(3-2*u)}
- let leafHere=false,playing=null,lowerAt=-Infinity,clockwork=0,last=0,spring=0,turn=0,opened=-Infinity,drag=null,lastTick=0
+ let known={}                                 // the solved puzzles, as of the last frame
+ const touched={}
+ let leafHere=false,playing=null,lowerAt=-Infinity,clockwork=0,last=0,spring=0,turn=0,opened=-Infinity,lastTick=0
  const struck=Array(5).fill(-1e9),knew={}
  const canvas=document.querySelector('#world'),dlg=document.querySelector('dialog')
  let now9={view:'',pieces:{}}                 // what the last frame was given
- canvas.addEventListener('pointerdown',e=>{if(now9.view==='keys')drag={x:e.clientX,from:turn}})
- canvas.addEventListener('pointermove',e=>{if(drag)turn=drag.from-(e.clientX-drag.x)/110})
- for(const type of ['pointerup','pointercancel'])canvas.addEventListener(type,()=>{if(!drag)return;const by=turn-drag.from;turn=drag.from+(Math.abs(by)>.3?Math.sign(by)*Math.max(1,Math.round(Math.abs(by))):0);drag=null;if(by)sing(110,.12,0,.05)})
+
+ // ── By hand ────────────────────────────────────────────────────────
+ // `hand` is the finger. Over the cabinet it swings the whole thing round, unless it has hold of a key.
+ let hand={}
+ // Keys and the handle only go once for each time you take hold of them, however far you pull.
+ const spent=()=>hand.down&&(hand.spent||!(hand.spent=true))
+ const drags={
+  // A pin comes to the finger, then keeps to its own column.
+  drum:{carry(i,a){if(i>=LEVER)return null;const c=Math.floor(i/5);a[c]=i%5;hand.column=c;pins[c].position.y=rowY(i%5);return pins[c]},axis:()=>[0,1,0],stops:i=>count(5,r=>[(r-i%5)*.37,i-i%5+r])},
+  keys:{steps:7,turn(i,o){for(;o;o=o.parent)if(o===locks[i]){hand.key=true;return [o,0,0,0]}}},
+  lanterns:{carry(i){if(i>=posts.length)return null;hand.held=i;const [x,z]=at(i);anchor.set(x,TOP,z);lead.position.copy(anchor);lead.visible=true;return lead}},
+  calendar:{roll:i=>i<HANDLE?windows[i>>1].length:1}
+ }
+ window.addEventListener('pointerdown',e=>{hand={down:e.target===canvas,x:e.clientX,from:turn}},true)
+ window.addEventListener('pointermove',e=>{const by=e.clientX-hand.x;if(now9.view==='keys'&&hand.down&&!hand.key&&(hand.by||Math.abs(by)>8)){hand.by=by/110;turn=hand.from-hand.by}},true)
+ for(const type of ['pointerup','pointercancel'])window.addEventListener(type,()=>{
+  const {by,down}=hand;hand.down=false;setTimeout(()=>{hand.column=-1})
+  if(by&&down){turn=hand.from-(Math.abs(by)>.3?Math.sign(by)*Math.max(1,Math.round(Math.abs(by))):0);sing(110,.12,0,.05)}
+ },true)
  const wheels=a=>{train[0].rotation.z=a*1.5;train[1].rotation.z=-a*2.4+.2;train[2].rotation.z=a*3;dialWheels[0].rotation.z=-a;dialWheels[1].rotation.z=a*2+.1;dialWheels[2].rotation.z=a*2.25}
  const solved={drum:drumAnswer,keys:keyOrder,lanterns:lanternAnswer,calendar:calendarAnswer}
  const handsTo=([h,m],minutes,way=-1)=>{h.rotation.z=way*minutes/720*2*pi;m.rotation.z=way*minutes/60*2*pi}
  const today=()=>{const d=new Date;return d.getHours()*60+d.getMinutes()}
 
  function paintWorks(ease,now,s,dt,since,P,hush){
-  const {D,view,focus,az}=s
+  const {D,focus,az}=s
   loft.visible=cos(az)>-.02||sin(az)>-.02;haze.visible=wallW.parent.visible
   crowd.visible=!D.keys&&!['drum','drumplate','ear','glassdial','tallyboard'].includes(focus)
   jib.visible=cabinet.visible=!['ear','tallyboard'].includes(focus)
@@ -541,7 +567,7 @@ export function build(k){
   if(knew.keys===false&&D.keys){opened=now;leafHere=true}
   knew.drum=!!D.drum;knew.keys=!!D.keys
   const rows=P('drum')
-  pins.forEach((g,c)=>{const to=rowY(rows[c]);g.position.y=ease(g.position.y,to);g.position.z=ease(g.position.z,Math.abs(g.position.y-to)>.04?DR+.2:DR)})
+  pins.forEach((g,c)=>{const to=rowY(rows[c]);g.position.y=ease(g.position.y,to);g.position.z=ease(g.position.z,hand.down&&c===hand.column||Math.abs(g.position.y-to)>.04?DR+.2:DR)})
   let pulled=false
   if(playing){
    const t=(now-playing.from)/1000,n=playing.next;s.again()
@@ -558,7 +584,8 @@ export function build(k){
   if(low&&y>LOW){cabinet.position.y=hush||lowerAt<0?LOW:Math.max(LOW,y-dt*.8);if(Math.floor(y*7)!==Math.floor(cabinet.position.y*7))sing(1250,.025,0,.02);if(cabinet.position.y===LOW)sing(131,.35,0,.05);s.again()}
   links.forEach((m,i)=>m.visible=jib.visible&&4.14-i*.14>cabinet.position.y+1.12)
   if(!D.drum)turn=0
-  spin.rotation.y=ease(spin.rotation.y,1.02-turn*pi/2);if(drag)s.again()
+  const face=1.02-turn*pi/2;while(spin.rotation.y>face+pi)spin.rotation.y-=2*pi;while(spin.rotation.y<face-pi)spin.rotation.y+=2*pi
+  spin.rotation.y=hand.down&&hand.by?face:ease(spin.rotation.y,face)
   cabinet.name=D.drum?'keys':'highcabinet';sideParts.forEach((g,i)=>g.name=D.drum?'part/keys/tile'+keySides[i]:'');tags.keys.visible=!!D.drum;tags.highcabinet.visible=!D.drum
   turner.visible=focus==='keys'&&!D.keys
   const turned=P('keys')
@@ -575,7 +602,7 @@ export function build(k){
    const [x,z,a]=(focus==='keys'?gathered:stood)[i],gap=Math.hypot(x-g.position.x,z-g.position.z)
    g.position.x=ease(g.position.x,x);g.position.z=ease(g.position.z,z);g.rotation.y=ease(g.rotation.y,a)
    g.position.y=.03+(gap>.05?.14*Math.abs(sin(gap*5)):0)+Math.max(since(idle[i]),since(says[i]))
-   g.name=!D.drum?idle[i]:view==='keys'?'part/keys/tile'+(6+i):says[i];tags[says[i]].visible=!!D.drum;tags[idle[i]].visible=!D.drum
+   g.name=(D.drum?says:idle)[i];tags[says[i]].visible=!!D.drum;tags[idle[i]].visible=!D.drum
   })
   const spun=since('sevenclocks',1100,1),day=today()
   clocks.forEach((hands,i)=>handsTo(hands,D.calendar?day+[-3,0,2,5,-1,1,-6][i]:19*60+5+spun*720))
@@ -640,6 +667,8 @@ export function build(k){
    n++
   }))
   caps.forEach(({g,f},i)=>{const got=held(a,i),want=posts[i][2];f.material=mat(digit(got===want?1:got>want?2:0,night>.5?'':want));g.position.y=ease(g.position.y,TOP+(pick===i&&view==='lanterns'?.3:0));g.rotation.y=az})
+  // A string that was let go of goes back into its post.
+  if(lead.visible){s.again();if(!hand.down&&anchor.distanceTo(V().setFromMatrixPosition(lead.matrixWorld))<.2)lead.visible=false}
   // Night comes down as the lanterns come up.
   glows.forEach(l=>l.intensity=l.power0*night*shot[0]**1.8);for(const m of [...sparks,...stars])m.visible=night>.4;veil.style.opacity=D.lanterns?1-night:0;flames.forEach(f=>f.visible=night>.4)
   mix(lit,0x7d9fb4,0xffc661,night);mix(unlit,0x6f90a8,0x2c3b5e,night);dimmed.forEach(m=>m.color.setRGB(1-.12*night,1-.28*night,1-.5*night))
@@ -650,7 +679,7 @@ export function build(k){
    f.g.rotation.x=ease(f.g.rotation.x,f.at*pi)
   })
   const h=(now-pulledAt)/1000;if(h<1)s.again();bar.rotation.x=D.calendar?1.5:h<1?1.3*sin(pi*Math.min(1,h*1.4)):ease(bar.rotation.x,0)
-  yard.visible=focus!=='calendar';spare.visible=!D.lanterns
+  yard.visible=!['calendar','bill'].includes(focus);spare.visible=!D.lanterns
   moveCamera(now,s,hush)
   // While you were busy with the windows, everybody sat down. Only Wilf is still up, looking for somewhere to hang his coat.
   const S=D.calendar?(now-satAt)/1000:0,walk=Math.max(0,Math.min(1,(S-1.5)/1.3)),hung=S>1.3,happened=(n,ms)=>!!D.calendar&&(!stage||stage>n||shown===n&&now-shotAt>ms)
@@ -672,49 +701,50 @@ export function build(k){
   spots,targets,
   machines:{drum:[engine,-.08,1.7,.3,.45,.12,3.55,3.5],keys:[cabinet,0,-.14,0,.75,.15,2.7,3.6],lanterns:[square,0,2.55,0,0,1.15,6.1,6.7],calendar:[cal,.08,1.02,.1,0,.2,2.15,1.98]},
   gates:[{parent:stairs,point:[0,1.15,0],from:CLOCKWORKS,to:SQUARE},{parent:gate,point:[0,1.95,.1],from:SQUARE,to:CLOCKWORKS}],
-  busy:view=>view==='keys'&&!!drag||now9.room===SQUARE&&(pageNow()!==shown||!!shown&&performance.now()-shotAt<2900),
-  start(id){
+  drags,
+  busy:()=>hand.down&&!!hand.by||now9.room===SQUARE&&(pageNow()!==shown||!!shown&&performance.now()-shotAt<2900),
+  start(id,{tell}){
    if(id==='keys')turn=0
    if(id==='lanterns')veil.style.backgroundImage=getComputedStyle(document.body).backgroundImage
    // The first time anyone touches the calendar, there is something to read before it opens.
-   if(id==='calendar'&&!now9.pieces.thursday){
-    now9.pieces.thursday=true
-    dlg.innerHTML='<h2>The town calendar</h2><div class="words">It still says Thursday. The handle is not stiff. You could.<br><br>He would be at the kitchen table. He would not know you until you told him, and then it would be evening, and then it would be five past seven.<br><br>He had three hundred and sixty-five of them. You take your hand off the handle.</div><div class="choices"><button autofocus><span>Look at the leaf</span></button></div>'
-    dlg.querySelector('button').onclick=()=>dlg.close();dlg.showModal()
-   }
+   if(id==='calendar'&&!now9.pieces.thursday){now9.pieces.thursday=true;tell([['The town calendar','It still says Thursday. The handle is not stiff. You could.<br><br>He would be at the kitchen table. He would not know you until you told him, and then it would be evening, and then it would be five past seven.<br><br>He had three hundred and sixty-five of them. You take your hand off the handle.','Look at the leaf']])}
   },
   operate(id,i,a,api){
    sing=api.tone
    if(id==='drum'){
     // The bells can be rung by hand.
     if(i>LEVER){struck[i-LEVER-1]=performance.now();chimeAt(i-LEVER-1,0);return false}
-    const right=drumTap(a,i)
+    // The first tap after a pin was carried only picks it up. The second says where it went.
+    if(hand.column>=0&&api.pick()<0&&i<LEVER){hand.column=-1;api.pick(i);return false}
+    api.pick(-1);const right=drumTap(a,i)
     if(i<LEVER){playing=null;sing(620,.03,0,.04);sing(drumNotes[i%5],.5,.03,.05)}
     else{sing(150,.09);sing(95,.16,.05);if(!right){if(calm())a.forEach((r,c)=>chimeAt(r,.3+c*BEAT));else playing={from:performance.now()+200,next:0}}}
     return right
    }
    if(id==='keys'){
+    // A swipe that starts on a side swings the cabinet. It does not turn the key.
+    if(hand.down&&(!hand.key||spent()))return false
     if(i===TURN_LEFT||i===TURN_RIGHT){turn+=i===TURN_RIGHT?1:-1;sing(110,.12,0,.05);sing(147,.1,.09,.03);return false}
-    // Listening to a friend from here puts it in the clue book too.
-    if(i>5){api.tell([[friends[i-6],({state})=>{state.notes[says[i-6]]=clues[says[i-6]];return said[i-6]},'Close']]);return false}
     if(keysWrong(a))return false
     const right=keysTap(a,i),on=a.includes(i);sing(on?294:220,.09);sing(on?440:165,.14,.07);return right
    }
    if(id==='lanterns'){
     // A string that is already up answers for the two posts it hangs from.
-    const [from,to]=i<posts.length?[api.pick(),i]:spans[i-posts.length]
-    if(from<0||from===to){api.pick(from===i?-1:i);sing(from===i?330:494,.12,0,.06);return false}
-    const n=hang(a,from,to)
-    if(n===-1){api.pick(i);sing(494,.12,0,.06);return false}
-    if(n===-2){shookAt[inTheWay(a,spanOf(from,to))]=performance.now();sing(110,.22,0,.12);sing(104,.22,.02,.1);return false}
-    api.pick(-1);if(a[n])for(let j=0;j<4;j++)sing([392,494,587,784][j]*(a[n]===2?1.122:1),.18,j*.045,.04);else{sing(392,.14,0,.05);sing(262,.2,.08,.05)}
+    const [start,to]=i<posts.length?[api.pick(),i]:spans[i-posts.length],pulled=hand.held===start
+    if(start<0||start===to){api.pick(start===i?-1:i);sing(start===i?330:494,.12,0,.06);return false}
+    const n=hang(a,start,to);hand.held=-1
+    if(n===-1&&!pulled){api.pick(i);sing(494,.12,0,.06);return false}
+    if(n<0){if(n<-1)shookAt[inTheWay(a,spanOf(start,to))]=performance.now();if(pulled)api.pick(-1);sing(110,.22,0,.12);sing(104,.22,.02,.1);return false}
+    api.pick(-1);lead.visible=false;if(a[n])for(let j=0;j<4;j++)sing([392,494,587,784][j]*(a[n]===2?1.122:1),.18,j*.045,.04);else{sing(392,.14,0,.05);sing(262,.2,.08,.05)}
     return lanternsDone(a)
    }
    if(i<HANDLE){calendarTap(a,i);sing(i%2?520:470,.05,0,.05);sing(i%2?390:350,.08,.06,.05);return false}
+   if(spent())return false
    const right=calendarTap(a,i);pulledAt=performance.now();sing(98,.2,.12,.14);sing(65,.3,.16,.12);refused=isThursday(a)
    return right&&!known.lanterns?'“Not yet,” says Nils. “We’d be eating in the dark.”':right
   },
   progress(){if(refused){refused=false;return 'No.'}return ''},
+  touch(id){touched[id]=performance.now()},
   film(id){if(id==='keys')return {time:1500,draw(){}};if(id==='calendar'){stage=1;return {time:3300,draw(){}}}},
   ambient(t,s){
    if(s.room!==CLOCKWORKS)return
