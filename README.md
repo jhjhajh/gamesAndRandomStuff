@@ -72,7 +72,7 @@ npm run test:live
 
 Hooks are opt-in per clone. Pre-commit checks whitespace, catalog paths and JavaScript syntax. Pre-push builds the gallery and runs Playwright against the standalone files using the software renderer. To remove the local hook setting, run `git config --local --unset core.hooksPath`.
 
-`npm run check` lints the code for real bugs (ESLint), checks syntax and runs the puzzle unit tests in tests/unit. The unit tests prove that each answer is the only one that works, and that hints are built from the puzzle data and never copied in.
+`npm run check` lints the code for real bugs (ESLint), checks syntax and runs the puzzle unit tests in tests/unit. The unit tests prove that the clues for each puzzle lead to its answer, that the hints agree with the rules, and that no two chapters use the same name for a thing.
 
 The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 × 844 with touch. Through a small test hook (`window.bellweather`, on only in tests) they wait for the scene to settle and tap parts by name at points the scene confirms are uncovered, so they do not depend on pixel guesses.
 

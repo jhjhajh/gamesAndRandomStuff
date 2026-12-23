@@ -172,3 +172,23 @@ test('zooming out leaves a close-up and a puzzle',async({page,baseURL},info)=>{
   // The rest of the same scroll does not also shrink the room.
   expect(await g.where()).toMatchObject({view:'',focus:'',zoom:1})
 })
+
+test('nobody is in two places at once',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','who is where does not depend on the screen')
+  test.setTimeout(300000)
+  const g=driver(page,info),town=[0,...J.rooms.map((_,i)=>i+FIRST).filter(i=>i>12)],twice=[]
+  await page.goto(baseURL)
+  // The friends come home with the first morning of part two.
+  for(const goal of [...J.ids.slice(J.ids.indexOf('name')+1),'']){
+    const done=goal?before(goal):Object.fromEntries(order.map(k=>[k,true])),at={}
+    await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({room:13,done,pieces:{},items:[],notes:{},physical:true,v8:true,linked:true,fitted:{},started:true,turned:true,dusk:true,seen:everySeen}))
+    await page.reload();await g.idle()
+    for(const room of town){
+      if(!await page.evaluate(i=>window.bellweather.visit(i),room))continue
+      await g.idle()
+      for(const who of await g.who())(at[who]??=[]).push(room)
+    }
+    for(const [who,rooms] of Object.entries(at))if(rooms.length>1)twice.push((goal?'before '+goal:'at the end')+': '+who+' in '+rooms.map(i=>J.rooms[i-FIRST]?.name||'Front garden').join(' and '))
+  }
+  expect(twice).toEqual([])
+})
