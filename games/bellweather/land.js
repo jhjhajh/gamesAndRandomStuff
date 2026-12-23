@@ -9,7 +9,7 @@ const TALL=256,FINE=1024
 // Where each open-air room stands. The rooms themselves are built round their own middle and moved here.
 export const spots={garden:[-28,8],station:[-30,30],square:[0,2],bridge:[24,-21.9],mill:[-27,-32],harbour:[22,-48]}
 // Water, as one shape: the bay in the north-east and the river that runs into it.
-const water=[26,-96,31,-76,37,-64,37,-55,31,-52.6,15,-52.2,9,-47,8,-38,9,-30,6.5,-24,8,-19.5,-6,-20.5,-20,-19,-36,-20.5,-52,-19.5,-72,-20,-72,-13,-52,-14.5,-34,-13.5,-18,-14.6,-4,-14.2,6,-14,14,-11.5,26,-12.5,36,-15,40.5,-20,41,-27,45,-32,53,-34,72,-32,72,-96]
+export const water=[26,-96,31,-76,37,-64,37,-55,31,-52.6,15,-52.2,9,-47,8,-38,9,-30,6.5,-24,8,-19.5,-6,-20.5,-20,-19,-36,-20.5,-52,-19.5,-72,-20,-72,-13,-52,-14.5,-34,-13.5,-18,-14.6,-4,-14.2,6,-14,14,-11.5,26,-12.5,36,-15,40.5,-20,41,-27,45,-32,53,-34,72,-32,72,-96]
 // Hills: middle, reach, height. The last few stand along the coast and hide the open sea.
 const hills=[[-10,-70,22,10.5],[-27,-33,12,2.1],[2,-1,20,.9],[-29,8,13,.7],[-62,-50,20,9],[-63,-2,12,7],[-62,30,20,8],[62,2,16,8],[58,30,20,9],[-36,-88,24,9],[14,-88,16,6],[-6,46,16,4],[-40,48,18,6],[30,46,18,5]]
 // Level ground to build on: middle, half its width and depth, height.
@@ -25,6 +25,10 @@ export const paths=[
  [1.5,5,-57,6,-63,1,-65,-5,-62.6,-9.2,-61.4,-10.6,-63,-10,-65.8],[1.4,5,9.3,6,15,8.4,20,12,23.4]
 ]
 
+const bump=(x,z)=>sin(x*.31+1)*cos(z*.27)+.5*sin(x*.73-z*.61+2)+.25*sin(x*1.7+z*1.3)
+// Bellweather is an island. This is how far a point lies inside the coast.
+export const inland=(x,z)=>26-hypot(max(0,abs(x)-38),max(0,abs(z-Z0-SIZE/2)-38))-max(.5,2.2+1.2*bump(x*.8,z*.8))
+
 export function land(k){
  const {T,scene,renderer,group}=k,N=TALL,cell=SIZE/N
  // Shapes are drawn on a canvas in units of the world, and read back as numbers.
@@ -37,7 +41,6 @@ export function land(k){
   const b=new Float32Array(a.length),pass=(from,to,step,row)=>{for(let j=0;j<n;j++){let sum=0;const at=i=>from[j*row+clamp(i,0,n-1)*step];for(let i=-r;i<=r;i++)sum+=at(i);for(let i=0;i<n;i++){to[j*row+i*step]=sum/(2*r+1);sum+=at(i+r+1)-at(i-r)}}}
   for(let i=0;i<3;i++){pass(a,b,1,n);pass(b,a,n,1)}return a
  }
- const bump=(x,z)=>sin(x*.31+1)*cos(z*.27)+.5*sin(x*.73-z*.61+2)+.25*sin(x*1.7+z*1.3)
  const track=curve(line,true)
 
  // ── Heights ──
@@ -47,9 +50,8 @@ export function land(k){
   const x=X0+(i+.5)*cell,z=Z0+(j+.5)*cell,w=wet[j*N+i];let h=1.15+.16*bump(x,z)
   for(const [a,b,r,t] of hills){const d=hypot(x-a,z-b)/r;if(d<1)h+=t*(1-smooth(.1,1,d))*(1+.06*bump(x*1.4,z*1.4))}
   h=mix(h,.55,smooth(.06,.4,w));h=mix(h,-2.7,smooth(.36,.86,w))
-  // Bellweather is an island: all round, the land ends in cliffs and beaches.
-  const rim=26-hypot(max(0,abs(x)-38),max(0,abs(z-Z0-SIZE/2)-38))-max(.5,2.2+1.2*bump(x*.8,z*.8))
-  tall[j*N+i]=mix(-2.7,h,smooth(0,5.5,rim))
+  // All round, the land ends in cliffs and beaches.
+  tall[j*N+i]=mix(-2.7,h,smooth(0,5.5,inland(x,z)))
  }
  const level=(x,z,v,k)=>{const i=floor((x-X0)/cell),j=floor((z-Z0)/cell);if(i>=0&&j>=0&&i<N&&j<N){const n=j*N+i;tall[n]=mix(tall[n],v,k)}}
  const each=(x0,x1,z0,z1,f)=>{for(let j=floor((z0-Z0)/cell);j<=(z1-Z0)/cell;j++)for(let i=floor((x0-X0)/cell);i<=(x1-X0)/cell;i++)f(X0+(i+.5)*cell,Z0+(j+.5)*cell)}

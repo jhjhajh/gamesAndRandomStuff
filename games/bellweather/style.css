@@ -313,7 +313,10 @@ body:has(dialog.tale[open]) :is(nav,header,footer,.bar,#note,#message,#tracker,#
 .map>svg{display:block;width:100%;height:auto;stroke:none;stroke-width:1}
 .map .far{opacity:.28;filter:saturate(.15)}
 .map button{position:absolute;display:flex;align-items:flex-end;justify-content:center;min-height:0;padding:0;border-radius:10px;background:none}
-.map [data-room="17"]{align-items:center;justify-content:flex-end}
+.map [data-room="17"],.map [data-room="8"]{align-items:center;justify-content:flex-end}
+.map [data-room="8"]{justify-content:flex-start}
+.map .me{position:absolute;width:max(18px,6.2%);transform:translate(-50%,-94%);pointer-events:none}
+.map .goal span:before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.36em;border-radius:50%;background:var(--brass);vertical-align:.08em}
 .map span{position:relative;padding:0 .35em .05em;border-radius:7px;font:italic 400 15px/1.3 var(--serif);font-size:clamp(13px,4.6cqw,18px);white-space:nowrap;color:var(--ink);text-shadow:0 0 3px #f3f1d6,0 0 3px #f3f1d6,0 0 5px #f3f1d6,0 0 6px #f3f1d6}
 .map [aria-current] span{background:var(--ink);color:var(--paper);text-shadow:none}
 .map span svg{position:absolute;right:-9px;top:-17px;width:26px;height:24px;stroke:none}

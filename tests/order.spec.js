@@ -16,7 +16,7 @@ test('the game can be finished in any order',async({page,baseURL},info)=>{
   await seed(page,{room:1,done:{mail:true,enter:true},seen:Object.fromEntries(J.rooms.map((_,i)=>[i+9,true]))})
   await page.goto(baseURL);await g.idle()
 
-  const shown=async name=>{if((await g.where()).wild)return page.evaluate(n=>window.bellweather.face(n),name);for(let side=0;side<4;side++){if(await page.evaluate(n=>window.bellweather.find(n),name))return true;await g.press('Rotate right')}return false}
+  const shown=async name=>{if((await g.where()).wild){const there=await page.evaluate(n=>window.bellweather.face(n),name);await g.idle();return there}for(let side=0;side<4;side++){if(await page.evaluate(n=>window.bellweather.find(n),name))return true;await g.press('Rotate right')}return false}
   // Walks up to one puzzle and works it, with the last story read. False when the game says not yet.
   const works=async id=>{
     const [name,room,taps]=puzzles[id]

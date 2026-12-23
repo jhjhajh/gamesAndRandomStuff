@@ -1,8 +1,18 @@
 // What stands on the land between the rooms: houses, trees, the railway and the things along the lanes.
 import {DECK} from './land.js'
+import {tints as C} from './kit.js'
 const {sin,cos,abs,max,hypot,floor,atan2,PI:pi}=Math
+// Who lives where: x, z, which way the front looks, and what the house is like.
+export const homes=[
+ [-15.5,19.6,pi,{wall:0xe3a13f,tiles:'blue',door:C.red}],[-13.2,9.4,.25,{wall:0xe2ab93,tiles:'red',shut:C.navy,n:2}],[-6.5,16.8,pi,{wall:0x7fb3ab,tiles:'brown',w:3.8}],
+ [9.5,14.2,-pi/2,{wall:C.cream,tiles:'red',shut:C.teal}],[17,13.2,pi,{wall:0x4a7aa0,tiles:'brown',n:2,door:C.red}],[31.5,11,pi+.2,{wall:0xd07a58,tiles:'blue'}],
+ [-9.5,-6.5,2.6,{wall:0x7fb3ab,tiles:'red',n:2,door:C.wood}],[0,-8.6,pi,{wall:C.cream,tiles:'blue',shut:C.red}],[10.5,-6.4,-2.7,{wall:0xdda550,tiles:'red',door:C.navy}],
+ [45.5,2,-pi/2,{wall:0xe2ab93,tiles:'brown',shut:C.teal}],[36.4,-7.6,.9,{wall:C.cream,tiles:'blue',door:C.red,w:3.8}],
+ [-13.5,-30.8,.2,{wall:C.cream,tiles:'straw',door:C.navy}],[-12.4,-43.4,1.3,{wall:0xb0483a,tiles:'straw',door:C.gold}]
+]
+
 export function town(k,land){
- const {T,scene,group,box,cyl,ball,rod,mesh,batch,art,fill,caption,c:C}=k,{ground,free,rnd,rails,shade}=land,V=T.Vector3
+ const {T,scene,group,box,cyl,ball,rod,mesh,batch,art,fill,caption}=k,{ground,free,rnd,rails,shade}=land,V=T.Vector3
  const pick=list=>list[floor(rnd()*list.length)],between=(a,b)=>a+rnd()*(b-a)
  const trunks=[]   // round things to walk round: [x, z, half its width]
 
@@ -104,13 +114,6 @@ export function town(k,land){
  batch(T,[arches],[])
 
  // ── Who lives where ──
- const homes=[
-  [-15.5,19.6,pi,{wall:0xe3a13f,tiles:'blue',door:C.red}],[-13.2,9.4,.25,{wall:0xe2ab93,tiles:'red',shut:C.navy,n:2}],[-6.5,16.8,pi,{wall:0x7fb3ab,tiles:'brown',w:3.8}],
-  [9.5,14.2,-pi/2,{wall:C.cream,tiles:'red',shut:C.teal}],[17,13.2,pi,{wall:0x4a7aa0,tiles:'brown',n:2,door:C.red}],[31.5,11,pi+.2,{wall:0xd07a58,tiles:'blue'}],
-  [-9.5,-6.5,2.6,{wall:0x7fb3ab,tiles:'red',n:2,door:C.wood}],[0,-8.6,pi,{wall:C.cream,tiles:'blue',shut:C.red}],[10.5,-6.4,-2.7,{wall:0xdda550,tiles:'red',door:C.navy}],
-  [45.5,2,-pi/2,{wall:0xe2ab93,tiles:'brown',shut:C.teal}],[36.4,-7.6,.9,{wall:C.cream,tiles:'blue',door:C.red,w:3.8}],
-  [-13.5,-30.8,.2,{wall:C.cream,tiles:'straw',door:C.navy}],[-12.4,-43.4,1.3,{wall:0xb0483a,tiles:'straw',door:C.gold}]
- ]
  for(const [x,z,a,o] of homes)house(x,z,a,o)
 
  // ── Landmarks ──
