@@ -2,7 +2,7 @@
 // [room, left, top, width, height] in the drawing's own units (330 by 424).
 export const places=[
  [16,22,8,104,82],[15,210,52,112,90],[14,34,126,104,88],[12,204,168,108,68],
- [17,42,234,140,34],[8,118,268,92,56],[13,214,258,100,74],[0,6,253,108,66],[9,10,334,112,71],[18,146,328,108,70]
+ [17,147,238,157,30],[8,118,268,92,56],[13,214,258,100,74],[0,6,253,108,66],[9,10,334,112,71],[18,146,328,108,70]
 ]
 const roof='#c4573c',wall='#f7ead0',navy='#1d3d49',gold='#d6983f',teal='#2f7a76',wood='#8a5a40'
 const tree=(x,y,s=1)=>`<path d="M${x} ${y}v-${5*s}" stroke="${wood}" stroke-width="2"/><circle cx="${x}" cy="${y-9*s}" r="${6*s}" fill="#7fa05c"/>`
@@ -43,8 +43,9 @@ const train=`<path d="M184 402h22v9h-22ZM209 402h22v9h-22Z" fill="${teal}"/><pat
 const mica=`<svg viewBox="0 0 26 24" aria-hidden="true"><path d="M3 9l6 5-1 4Z" fill="#23595a"/><ellipse cx="14" cy="13.5" rx="7.6" ry="7.2" fill="${teal}"/><path d="M10 14q5 6 10 1-1 6-6 5.6T10 14Z" fill="#f3d9a4"/><path d="M20.6 10.6l4.6 1.8-4.8 1.7Z" fill="${gold}"/><circle cx="17.4" cy="10.8" r="1.2" fill="#fff6e2"/><path d="M9.4 7.6q4.6-5.6 9.8-1l-.4 1.6q-5-1.4-9.2.8Z" fill="${navy}"/><path d="M12.5 20.4v3M15.5 20.4v3" stroke="${gold}" stroke-width="1.3"/></svg>`
 
 // `name(room)` is the label, `shut(room)` leaves a place as a faint drawing with no button.
+// The tower is one building with two rooms, so it is in colour as soon as the lower one is open.
 export function drawMap(here,name,shut){
  const pct=(v,of)=>(v/of*100).toFixed(1)+'%'
- return `<div class="map"><svg viewBox="0 0 330 424" aria-hidden="true">${land}${rail}${stops}${train}${places.map(([i])=>`<g${shut(i)?' class="far"':''}>${art[i]}</g>`).join('')}</svg>${
+ return `<div class="map"><svg viewBox="0 0 330 424" aria-hidden="true">${land}${rail}${stops}${train}${places.map(([i])=>`<g${shut(i===17?8:i)?' class="far"':''}>${art[i]}</g>`).join('')}</svg>${
   places.filter(([i])=>!shut(i)).map(([i,x,y,w,h])=>`<button data-room="${i}"${i===here?' aria-current="location"':''} style="left:${pct(x,330)};top:${pct(y,424)};width:${pct(w,330)};height:${pct(h,424)}"><span>${name(i)}${i===here?mica:''}</span></button>`).join('')}</div>`
 }

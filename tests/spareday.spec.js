@@ -16,7 +16,7 @@ async function play(page,baseURL,info,state){
   return {...g,title:page.locator('dialog h2').first(),panel:page.locator('dialog'),
     now:async id=>(await g.save()).pieces[id],done:async id=>!!(await g.save()).done[id],
     start:async(name,view)=>{await g.open(name);expect((await g.where()).view).toBe(view)},
-    solved:async(n,text)=>{await expect(page.locator('#message.reward')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 4'));await expect.poll(async()=>(await g.where()).view,'it steps back out').toBe('');await g.idle()},
+    solved:async(n,text)=>{await expect(page.locator('#note .prize')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 4'));await expect.poll(async()=>(await g.where()).view,'it steps back out').toBe('');await g.idle()},
     // The last tap of a try, and what is said about it before the words fade.
     hears:async(tile,text)=>{await g.at(...await middle(page,'tile'+tile));await expect(g.status()).toContainText(text);await g.idle()},
     walk:async room=>{await g.press(room);await expect(page.locator('h1')).toHaveText(room)},
@@ -63,10 +63,10 @@ test('Chapter VI, from the keeper’s hatch to the open cabinet',async({page,bas
   await g.press('Rosa');await expect(g.status()).toContainText('I’ll go last')
   expect((await g.where()).focus,'the camera stays where it is').toBe('')
   await g.start('Cabinet','keys')
-  await expect(g.note).toContainText('I’ll go last');await expect(g.note).toContainText('3 clues still to find')
+  await expect(g.note).toContainText('I’ll go last');await expect(g.note).toContainText('Three clues still to find')
   await g.press('Wilf');await expect(g.status()).toContainText('flour on my hands')
   expect((await g.where()).view,'still at the cabinet').toBe('keys')
-  await expect(g.note).toContainText('2 clues still to find')
+  await expect(g.note).toContainText('Two clues still to find')
   await g.press('Edda');await g.press('Nils')
   await expect(g.note).toContainText('Nobody turns a key between Nils and me');await expect(g.note).not.toContainText('still to find')
   // Three keys stay turned. A wrong fourth one lets all of them go.
@@ -218,7 +218,7 @@ test('full motion: night comes down, everyone sits, and a tap skips ahead',async
   const g=await play(page,baseURL,info,save(SQUARE,'lanterns')),body=page.locator('body')
   await g.start('Lanterns','lanterns');await g.tiles(...S.lanterns.slice(0,-1))
   const p=await middle(page,'tile'+S.lanterns.at(-1));await g.at(...p)
-  await expect(page.locator('#message.reward')).toContainText('Every lamp is lit')
+  await expect(page.locator('#note .prize')).toContainText('Every lamp is lit')
   await expect(body).toHaveClass(/night/);await g.idle();await g.capture('Lamps lit')
   await g.press('Town calendar');await g.press('Look at the leaf')
   await g.tiles(...S.calendar.slice(0,-1))

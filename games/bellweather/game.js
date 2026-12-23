@@ -922,7 +922,7 @@ function speak(id){
 function bench(){
  const id=view,[found,missing]=[true,false].map(k=>(links[id]||[]).filter(i=>!!(D[i]||N[i])===k)),open=!state.folded
  sheet('<button class="fold" aria-expanded="'+open+'">'+games[id][0]+'</button>',!open?'':'<div class="instruction">'+games[id][1]+'</div>'+helpList(id)+found.map(evidence).join('')
-  +(missing.length?'<div class="missing10">'+(missing.length>1?missing.length+' clues':'One clue')+' still to find.</div>':''),open&&state.help?.[id]?helpMore(id):[])
+  +(missing.length?'<div class="missing10">'+['One clue','Two clues','Three clues','Four clues','Five clues'][missing.length-1]+' still to find.</div>':''),open&&state.help?.[id]?helpMore(id):[])
  aside.querySelector('.fold').onclick=fold
 }
 function fold(){state.folded=!state.folded;save();bench()}
@@ -1122,7 +1122,8 @@ let coasting=0
 canvas.onwheel=e=>{
  e.preventDefault()
  // A trackpad keeps scrolling after the fingers lift. Leaving a close-up uses up that whole gesture.
- const now=performance.now(),near=!!(view||focus)
+ // What counts is when the wheel turned. On a slow machine a frame can come between that and this.
+ const now=e.timeStamp,near=!!(view||focus)
  if(now<coasting){coasting=Math.max(coasting,now+160);return}
  setZoom(zoom*Math.exp(-e.deltaY*.0014))
  if(near&&!view&&!focus)coasting=now+400
@@ -2480,7 +2481,7 @@ if(window.__BW_TEST__)window.bellweather={
  point:(name,x=0,y=0,z=0)=>onScreen([scene.getObjectByName(name),x,y,z]),
  // The scene's outline on screen: [left, top, right, bottom].
  frame:()=>{const p=new V,box=new T.Box3,f=[1e9,1e9,-1e9,-1e9];for(const m of pickable){if(within(m,viaduct))continue;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();box.copy(m.geometry.boundingBox);for(let i=0;i<8;i++){p.set(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z).applyMatrix4(m.matrixWorld).project(cam);const x=(1+p.x)*w/2,y=(1-p.y)*h/2;f[0]=Math.min(f[0],x);f[1]=Math.min(f[1],y);f[2]=Math.max(f[2],x);f[3]=Math.max(f[3],y)}}return f.map(Math.round)},
- pokes:(x,y)=>{const o=loose(x,y);return o&&o.userData.poke.sound+o.id},shaking:()=>shaken.length,
+ pokes:(x,y)=>{const o=!identify(x,y)&&loose(x,y);return o&&o.userData.poke.sound+o.id},shaking:()=>shaken.length,
  // What the repairs have changed for good, as it can be seen in the room right now.
  mended:()=>{const out={};scene.traverse(o=>{const k=o.userData.mend;if(k&&shows(o))out[k]=(out[k]||0)+1});return out},
  // Anything recoloured after its shape was merged into the scenery, which nobody would see.

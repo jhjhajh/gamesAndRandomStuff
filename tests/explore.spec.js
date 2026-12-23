@@ -111,9 +111,8 @@ test('a finger on the furniture never opens the door beside it',async({page,base
     await page.reload();await g.idle()
     for(let turn=0;turn<4;turn++){
       const {wrong,n}=await page.evaluate(touch=>{
-        // Squarely on it: the light from a door may fall across its foot, and that belongs to the door.
         const {reach,pokes,means}=window.bellweather,doors=new Set(reach(touch).filter(p=>p.leads!==undefined).map(p=>p.key)),wrong=[];let n=0
-        for(let y=70;y<innerHeight-80;y+=12)for(let x=6;x<innerWidth;x+=12)if([[0,0],[5,0],[-5,0],[0,5],[0,-5]].every(([a,b])=>pokes(x+a,y+b))){n++;const key=means(x,y,touch);if(doors.has(key))wrong.push(key+' at '+x+', '+y)}
+        for(let y=70;y<innerHeight-80;y+=12)for(let x=6;x<innerWidth;x+=12)if(pokes(x,y)){n++;const key=means(x,y,touch);if(doors.has(key))wrong.push(key+' at '+x+', '+y)}
         return {wrong:wrong.slice(0,3),n}
       },!!g.mobile)
       expect(wrong,'room '+room+', side '+turn).toEqual([]);tried+=n

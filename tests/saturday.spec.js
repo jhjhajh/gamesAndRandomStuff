@@ -17,7 +17,7 @@ const jump=async(page,g,state)=>{
 test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>{
   const g=driver(page,info),title=page.locator('dialog h2')
   const start=async(name,view)=>{await g.open(name);expect((await g.where()).view).toBe(view)}
-  const solved=async(n,text)=>{await expect(page.locator('#message.reward')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 4'));await expect.poll(async()=>(await g.where()).view).toBe('');await g.idle()}
+  const solved=async(n,text)=>{await expect(page.locator('#note .prize')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 4'));await expect.poll(async()=>(await g.where()).view).toBe('');await g.idle()}
   const says=async(who,text)=>{await g.press(who);await expect(g.status()).toContainText(text)}
   // Closing a story page moves the camera a frame later, so wait for that before tapping anything.
   const turn=async name=>{await g.press(name);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await g.idle()}
@@ -36,6 +36,9 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await expect(g.status()).toContainText('until the boat is afloat')
   await expect(page.locator('h1')).toHaveText('The harbour')
   await says('Nils','I’d only lost the sea')
+
+  // A floating boat brings the tide up over the stakes, so the rocks come before the ropes.
+  await g.read('Moorings','find the rocks before I do');expect((await g.where()).view).toBe('')
 
   await g.read('Sounding notes','There are seven rocks')
   await start('Channel','buoys')
@@ -71,10 +74,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   await g.capture('Dome');expect(await mended()).toEqual({})
   await says('Edda','the old chart is no use')
   // Edda has not found north yet, so the lamp can wait.
-  await start('Harbour lamp','shadow');await g.tiles(0)
-  await expect(g.status()).toContainText('North first')
-  expect(await pieces(g,'shadow')).toEqual(brassStart)
-  await g.press('Back')
+  await g.read('Harbour lamp','North first')
 
   await g.read('Almanac','The brightest star rises first')
   await start('Star chart','stars')
@@ -139,7 +139,7 @@ test('the buoys and the ropes can be moved by hand',async({page,baseURL},info)=>
   await g.tiles(5);await g.drag('tile6','tile27');expect(await on()).toEqual([])
   // Six by tapping, and the last one left on the plank by hand.
   await g.tiles(...rocks.slice(1));await g.drag('tile31','tile'+rocks[0])
-  await expect(page.locator('#message.reward')).toContainText('The rocks are marked')
+  await expect(page.locator('#note .prize')).toContainText('The rocks are marked')
 
   // Each knot takes its ropes along to the ring it is dropped on.
   await g.idle();await g.open('Moorings')
@@ -155,7 +155,7 @@ test('the Finch can be drawn and the brass turned by hand',async({page,baseURL},
   await g.drag(...[6,7,8,7].map(i=>'tile'+i));expect(await pieces(g,'stars')).toEqual([6,7])
   await g.press('Reset')
   await g.drag(...S.stars.map(i=>'tile'+i))
-  await expect(page.locator('#message.reward')).toContainText('North is found')
+  await expect(page.locator('#note .prize')).toContainText('North is found')
 
   // Brass turns about its pin, by the plate itself or by its shadow, either way round.
   await g.idle();await g.open('Harbour lamp')

@@ -33,6 +33,8 @@ Part one ends when Pip lets Grandpa go. Part two is about the days after that. G
 
 **Each chapter is a day.** A town that had one day gets three more, then an ordinary week.
 
+**Each room has two puzzles.** The second waits for the first. The puzzles are described here by what a tap does, and every one of them can also be worked by dragging.
+
 ### The line
 
 The railway is a loop. It leaves from the station beside Pip's garden, which is Start, and comes back over the bridge to the post office, which is Home. In between it calls at Well, Hill, Pine, Pier, Oak, Mill and Barn, in that order. The bridge is between Barn and Home.
@@ -66,7 +68,7 @@ Signs, on keyholes and anywhere else a friend needs a mark: Wilf a loaf, Rosa an
 
 ## Chapter IV · Friday's Post
 
-Rooms: **13 Post office** (indoors, clear morning), **14 The mill** (open air, clear morning).
+Rooms: **13 Post office** (indoors, clear morning), **14 The mill** (open air, clear morning, with the bread oven outside in the yard).
 
 **On arriving at the post office**
 
@@ -124,11 +126,11 @@ The way in: 11 can only be 4 and 7.
 
 > The stone turns and the dough winds round it like wool. Wilf cuts it into loaves until he runs out of tins, and puts every one of them in the oven.
 >
-> *"That was a mistake," he says."*
+> *"That was a mistake," he says.*
 
 ### 4. `oven`, The oven
 
-Sliding loaves. The tray is jammed with loaves of different shapes. Slide them until the long one can come out of the door. Tap a loaf, then the space it should slide to. Loaves only slide along their length, and nothing slides through another loaf. A slide of any length is one move. Five squares by five, eight loaves, fifteen moves at best, and every loaf has to move. A loaf with only one place to go slides on the first tap.
+Sliding loaves. The oven is clear once the dough has gone. The tray is jammed with loaves of different shapes. Slide them until the long one can come out of the door. Tap a loaf, then the space it should slide to. Loaves only slide along their length, and nothing slides through another loaf. A slide of any length is one move. Five squares by five, eight loaves, fifteen moves at best, and every loaf has to move. A loaf with only one place to go slides on the first tap.
 
 **After, "The man who snores":**
 

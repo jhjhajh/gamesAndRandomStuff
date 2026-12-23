@@ -82,6 +82,12 @@ export const whys={
 }
 export const links={buoys:['soundings'],ropes:[],stars:['almanac'],shadow:['lights']}
 export const related={buoys:'soundings',stars:'almanac',shadow:'lights'}
+// What has to happen first, and what they say until then. The boat brings the tide up over the stakes,
+// so nobody can be left counting rocks they no longer see.
+export const waits={
+ ropes:[['buoys'],'“Not yet,” says Nils. “If she floats off now, she’ll find the rocks before I do.”'],
+ shadow:[['stars'],'“North first,” says Edda.']
+}
 export const objectives={buoys:'Mark the rocks in the channel',ropes:'Untangle the moorings',stars:'Redraw the star chart',shadow:'Set the light'}
 export const lookFor={soundings:'Read Nils’s sounding notes',almanac:'Read the almanac',lights:'Look up the harbour light'}
 export const locations={buoys:HARBOUR,ropes:HARBOUR,stars:DOME,shadow:DOME}
@@ -454,7 +460,7 @@ export function build(k){
  // Everyone turns to face whoever speaks to them, the shorter way round.
  const people={nilsPier:nils,eddaLight:edda,rosaQuay:rosa,inesQuay:ines,ottoQuay:otto},facing={}
  const turn=(ease,id,rest)=>{const g=people[id],a=(facing[id]??rest)-g.rotation.y;g.rotation.y=ease(g.rotation.y,g.rotation.y+Math.atan2(sin(a),cos(a)))}
- const jolts=stars.map(()=>0),knocks=[0,0,0],spin=brassStart.slice(),still=new Set
+ const jolts=stars.map(()=>0),spin=brassStart.slice(),still=new Set
  lineOf[0].onBeforeRender=eye.onBeforeRender=(r,_,c)=>{gl=r;lens=c}
  // Slower than the engine's own easing, for things with some weight. Settles at once with reduced motion.
  const heavy=(ease,a,b,share)=>{const n=ease(a,b);return n===b?b:a+(n-a)*share}
@@ -533,8 +539,8 @@ export function build(k){
   // The brass and its shadow turn together, always the shorter way round.
   const a=D.shadow?[0,0,0]:pieces.shadow||fresh.shadow()
   a.forEach((v,n)=>{
-   spin[n]=ease(spin[n],spin[n]+((v-spin[n])%8+12)%8-4);knocks[n]=ease(knocks[n],0)
-   const turn=-spin[n]*pi/4+.09*sin(knocks[n]*20)*knocks[n],mine=view==='shadow'&&last===n&&!D.shadow
+   spin[n]=ease(spin[n],spin[n]+((v-spin[n])%8+12)%8-4)
+   const turn=-spin[n]*pi/4,mine=view==='shadow'&&last===n&&!D.shadow
    plates3[n].rotation.z=cast[n].rotation.z=turn;plates3[n].position.z=ease(plates3[n].position.z,mine?.07:0)
    cast[n].material=mine?tints[n]:dark;cast[n].position.z=mine?.014:n*.004
    if(Math.abs(v-spin[n])%8>.01)reshade()
@@ -587,8 +593,7 @@ export function build(k){
     tone(a.length>n?220*2**([0,2,4,5,7,9,11,12,14,16,17,19,21,23,24,26,28][n]/12):185,.24)
     return chartOk(a)
    }
-   i%=3;if(!still.has('north')){knocks[i]=1;tone(140,.12);return '“North first,” says Edda.'}
-   a[i]=(a[i]+1)%8;last=i;tone(208,.07);tone([311,277,233][i],.16,.05)
+   i%=3;a[i]=(a[i]+1)%8;last=i;tone(208,.07);tone([311,277,233][i],.16,.05)
    if(!shadowOk(a))return false
    film='shadow';reel=0;return true
   },
@@ -610,7 +615,7 @@ export function build(k){
    }}
   },
   paint(ease,now,s){
-   again=s.again;done=s.D;az=s.az;if(s.D.stars)still.add('north');else still.delete('north')
+   again=s.again;done=s.D;az=s.az;
    // After the film the harbour stays in view behind the words, until the last page is closed.
    if(s.room===HARBOUR||abroad&&!film&&!dialog.open)abroad=false
    const away=s.room===DOME&&abroad
