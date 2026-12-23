@@ -65,3 +65,11 @@ test('the game runs when storage is blocked',async({page,baseURL},info)=>{
   await g.idle()
   await expect(page.locator('#tracker')).toHaveAttribute('aria-label',/0 of 9/)
 })
+
+test('a browser too old for the game says so',async({page,baseURL})=>{
+  await page.addInitScript(()=>{delete window.DecompressionStream})
+  await page.goto(baseURL)
+  await expect(page.getByRole('alert')).toBeInViewport({ratio:1})
+  await expect(page.getByRole('alert')).toContainText('too old')
+  await expect(page.getByRole('button')).toHaveCount(0)
+})

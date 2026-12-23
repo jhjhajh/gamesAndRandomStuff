@@ -239,8 +239,9 @@ function cameraMoving(value=true){
  if(value)hover.hidden=true
 }
 let lastInput=performance.now()
-// For something that keeps going by itself. It rests with everything else once nobody has touched the game for a while.
-const stir=now=>{if(now-lastInput<45000)dirty=true}
+// For something that keeps going by itself. It does not count as unsettled, and it rests once nobody has touched the game for a while.
+let restless=false
+const stir=now=>{if(now-lastInput<45000)restless=true}
 for(const type of ['pointerdown','keydown','wheel'])window.addEventListener(type,()=>{lastInput=performance.now()},{capture:true,passive:true})
 // What is left of the screen for the thing itself: below the buttons, above the bag, beside the aside.
 const aside=$('#note'),dlg=$('dialog'),overlay=()=>!aside.hidden?aside:dlg.open&&dlg.className?dlg:null
@@ -275,7 +276,7 @@ function frameLoop(now=performance.now()){
 }
 function redraw(now){
  // Ambient motion runs at a low frame rate and rests after 45 s without input, to spare batteries.
- if(!dirty&&!arrival&&!show&&!(here()?.busy?.(view,D)&&now-ambientTime>45)&&(reduce||focus||dlg.open||now-ambientTime<(gpu?48:105)||now-lastInput>45000))return
+ if(!dirty&&!restless&&!arrival&&!show&&!(here()?.busy?.(view,D)&&now-ambientTime>45)&&(reduce||focus||dlg.open||now-ambientTime<(gpu?48:105)||now-lastInput>45000))return
  ambientTime=now
  breeze(now)
  const dt=now-lastFrame;lastFrame=now
@@ -284,7 +285,7 @@ function redraw(now){
  if(!dlg.open)gaze=null
  // The camera takes its time over a story.
  const eye=gaze||focus,pan=gaze&&!reduce?1-Math.exp(-step/380):blend
- dirty=false
+ dirty=restless=false
  if(show){
   dirty=true;show.start??=now
   const t=show.skip?1:Math.min(1,(now-show.start)/show.time)
@@ -415,7 +416,7 @@ document.addEventListener('visibilitychange',()=>{catchUp();audio?.[document.hid
 function tone(f,d=.19,lag=0,volume=.085){
  if(muted||!window.AudioContext)return
  audio??=new AudioContext()
- if(audio.state==='suspended'&&window.navigator?.userActivation?.isActive)audio.resume().catch(()=>{})
+ if(audio.state!=='running'&&window.navigator?.userActivation?.isActive)audio.resume().catch(()=>{})
  let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+lag
  const voice={o,g};voices.add(voice);o.onended=()=>{voices.delete(voice);g.disconnect()}
  o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+d)

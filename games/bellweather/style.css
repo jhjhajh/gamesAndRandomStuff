@@ -28,6 +28,8 @@
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* Two quick taps on a button are two taps, never a zoom. */
+html{touch-action:manipulation}
 html,body{height:100%}
 body{
  margin:0;overflow:hidden;user-select:none;-webkit-user-select:none;

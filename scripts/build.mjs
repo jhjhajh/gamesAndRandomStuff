@@ -17,7 +17,7 @@ for (const game of games){
     script.textContent=await new Response(stream).text()
     document.body.append(script)
     script.remove()
-  }catch(e){document.body.append('Please open in a modern browser with gzip support.');console.error(e)}})()`
+  }catch(e){document.body.innerHTML='<p role="alert" style="position:fixed;inset:0;margin:auto;height:fit-content;max-width:19em;padding:24px;font-size:19px;line-height:1.5;text-align:center">This browser is too old for the game. Update it, or open this page in another one.</p>';console.error(e)}})()`
   let html=read('index.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>')
     .replace(/url\(([^()]+\.(webp|woff2))\)/g,(_,name,ext)=>'url(data:'+(ext==='webp'?'image/webp':'font/woff2')+';base64,'+readFileSync(dir+name).toString('base64')+')')
     .replace(tag,()=>'<script>'+loader+'</script>')
