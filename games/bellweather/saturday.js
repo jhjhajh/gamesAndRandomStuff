@@ -371,7 +371,7 @@ float r=spot.x+q.x;at=model[3].xyz+vec3(u.x*r+u.y*q.z,spot.y+q.y+abs(q.x)*(f*.7+
  }
  bay(west,1,south,north);bay(north,-1,west,east);bay(south,0,east,west);bay(east,0,north,south)
  // The sign over the door hangs from the rim.
- const hung=keep(group(north,1.3,4.15,1.25));box(hung,C.gold,0,0,0,1.4,.44,.05);plate(hung,'HARBOUR',0,0,.03,1.32,.36,false,'#1f3b4d','#fbf1da');rod(hung,C.gold,[-.5,.2,0],[-.5,1,-.38],.022);rod(hung,C.gold,[.5,.2,0],[.5,1,.06],.022)
+ const hung=keep(group(north,1.3,4.15,1.25));box(hung,C.gold,0,0,0,1.4,.44,.05);plate(hung,'TOWN',0,0,.03,1.32,.36,false,'#1f3b4d','#fbf1da');rod(hung,C.gold,[-.5,.2,0],[-.5,1,-.38],.022);rod(hung,C.gold,[.5,.2,0],[.5,1,.06],.022)
  // Gold stars on the inside of the vault, and a moon out in the gap.
  const heavens=[[-28,46],[-18,50],[-8,49],[6,51],[16,48],[26,40],[32,50],[-37,34],[-41,15],[-34,51],[33,31],[38,40],[-24,38],[-32,25]]
  for(const [i,g] of shells.entries())for(const [a,e] of heavens)star4(g,C.light,vault((i%2?-a:a)*pi/180,e*pi/180,R-.05),.075+e%4*.018,g.localToWorld(new V(0,.5,4)))

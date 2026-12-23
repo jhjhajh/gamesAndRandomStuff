@@ -206,7 +206,7 @@ test('a book gives when it is touched, and the page stays open',async({page,base
   await expect(g.note).toContainText('Maintenance log')
 })
 
-// The first thing anyone sees, and every room after it, must not be cut off by the window.
+// Nothing may be cut off by the window: indoors the whole room, and out of doors Pip.
 const windows=[[1440,900],[1333,636],[1000,477],[844,390],[820,1180],[600,900],[390,844],[360,640],[320,568]]
 test('every room fits the window',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='laptop','this test sets its own sizes')
@@ -229,21 +229,20 @@ test('every room fits the window',async({page,baseURL},info)=>{
   }
 })
 
-test('the opening shows the whole house, from the first frame',async({page,baseURL},info)=>{
+test('the opening flight ends behind Pip, with the door and the postbox in sight',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='laptop','this test sets its own sizes')
   await page.emulateMedia({reducedMotion:'no-preference'})
   for(const [width,height] of [[1333,636],[1000,477],[390,844]]){
     await page.setViewportSize({width,height})
     await page.goto(baseURL)
-    // The ride takes six seconds. The outline must stay on the screen all the way.
-    const worst=await page.evaluate(async()=>{
-      let over=0;const end=performance.now()+6600
-      while(performance.now()<end){
-        const f=window.bellweather?.frame();if(f&&f[2]>f[0])over=Math.max(over,-f[0],-f[1],f[2]-innerWidth,f[3]-innerHeight)
-        await new Promise(r=>setTimeout(r,60))
-      }
-      return Math.round(over)
-    })
-    expect(worst,`${width}×${height}`).toBeLessThanOrEqual(2)
+    // From the first frame on there is a town to look at, and the way in stands beside it.
+    await expect(page.getByRole('button',{name:'Open postcard'})).toBeVisible()
+    await expect(page.locator('dialog h2')).toHaveText('A Letter for Nobody',{timeout:30000})
+    await page.keyboard.press('Escape')
+    await expect.poll(()=>page.evaluate(()=>window.bellweather.idle()),{timeout:15000}).toBe(true)
+    const seen=await page.evaluate(()=>({pip:window.bellweather.frame(),names:['Postbox','Entrance hall'].filter(n=>window.bellweather.find(n)),room:window.bellweather.where().room}))
+    expect(seen.room).toBe(0)
+    expect(seen.names,`${width}×${height}`).toEqual(['Postbox','Entrance hall'])
+    const [l,top,r,bottom]=seen.pip;expect(Math.max(-l,-top,r-width,bottom-height),`Pip at ${width}×${height}`).toBeLessThanOrEqual(0)
   }
 })
