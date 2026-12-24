@@ -1,12 +1,14 @@
 import {test as base,expect} from '@playwright/test'
 import {patience} from '../playwright.config.js'
 
-// Every test gets a page that serves the built game and exposes the test hook.
+// The game comes from the file that was just built, unless the tests play one that is on a website already.
+export const built=baseURL=>new URL(baseURL).hostname==='games.invalid'
+export const serve=async(page,baseURL)=>{if(built(baseURL))await page.route(baseURL,r=>r.fulfill({path:process.env.GAME_HTML||'dist/bellweather.html',contentType:'text/html'}))}
+
+// Every test gets a page that serves the game and exposes the test hook.
 export const test=base.extend({
   page:async({page,baseURL},use,info)=>{
-    if(new URL(baseURL).hostname==='games.invalid'){
-      await page.route(baseURL,r=>r.fulfill({path:process.env.GAME_HTML||'dist/bellweather.html',contentType:'text/html'}))
-    }
+    await serve(page,baseURL)
     // A page that notices a newer save opens itself again. If that happens during a reload, Firefox gives up on it. Then ask again, once the page is there.
     const reload=page.reload.bind(page)
     page.reload=async o=>{

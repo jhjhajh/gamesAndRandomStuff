@@ -6,13 +6,15 @@ on:
   workflow_dispatch:
     inputs:
       live:
-        description: 'Also test the published game'
+        description: 'Play the published game instead'
         type: boolean
         default: false
 permissions:
   contents: read
 jobs:
+  # Everything but the published game starts from here.
   build:
+    if: ${{ !inputs.live }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
