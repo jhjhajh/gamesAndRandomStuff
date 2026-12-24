@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,atRest} from './helpers.js'
 import {J,FIRST} from '../games/bellweather/chapters.js'
 
 // The rooms behave like an escape room: nothing is pointed out, everything in
@@ -62,12 +62,12 @@ for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['t
       for(let n=0;n<14;n++){
         const from=await g.where(),all=await page.evaluate(t=>window.bellweather.reach(t),!!g.mobile),next=all.find(p=>p.acts&&!p.own&&p.leads===undefined&&!tried.has(p.key))
         if(!next)break
-        tried.add(next.key);await g.at(next.x,next.y);await g.idle()
+        tried.add(next.key);const words=await g.hear(()=>g.at(next.x,next.y))
         // The town calendar has a page to read before it opens.
         for(const leaf=page.locator('dialog[open] button');await leaf.count();await g.idle())await g.click(leaf.first())
         const now=await g.where()
         // Someone with a word to say is heard from where you are, and a clue is noted beside the puzzle it belongs to. Anything else brings you close.
-        if(next.says)await expect(page.locator('#message.speech'),next.key+' answers').toBeVisible()
+        if(next.says)expect(words,next.key+' answers').toBeTruthy()
         if(next.aids)expect((await g.save()).notes[next.is],next.key+' is noted').toBeTruthy()
         expect(now.focus,'room '+room+': '+next.key+' from '+(from.focus||'the room')).toBe(next.says||next.aids?from.focus:next.is)
         looks++
@@ -80,7 +80,7 @@ for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['t
 })
 
 test('every place a puzzle needs can be walked to at every stage',async({page,baseURL},info)=>{
-  test.skip(info.project.name!=='laptop','the routes are the same on every screen')
+  test.skip(info.project.name!=='laptop','the routes are the same on every screen');test.skip(...atRest)
   const g=driver(page,info)
   await seed(page,{room:0,done:{mail:true,enter:true},seen:everySeen})
   await page.goto(baseURL);await g.idle()
@@ -103,7 +103,7 @@ test('every place a puzzle needs can be walked to at every stage',async({page,ba
 })
 
 test('everything out of doors can be walked up to',async({page,baseURL},info)=>{
-  test.skip(info.project.name!=='laptop','the ground is the same on every screen')
+  test.skip(info.project.name!=='laptop','the ground is the same on every screen');test.skip(...atRest)
   const g=driver(page,info)
   await page.goto(baseURL)
   // One stage in each chapter, and the town as it is at the very end. On the far side of the water before the bridge is mended, too.
@@ -139,6 +139,7 @@ for(const [from,goal,where,...way] of [[6,'register','clock tower','Entrance hal
 })
 
 test('a finger on the furniture never opens the door beside it',async({page,baseURL},info)=>{
+  test.skip(...atRest)
   const g=driver(page,info)
   await seed(page,{room:1,done:{},seen:everySeen,dusk:true})
   await page.goto(baseURL)
@@ -231,7 +232,7 @@ test('one pinch leaves a puzzle in Safari too, and does nothing more',async({pag
 })
 
 test('nobody is in two places at once',async({page,baseURL},info)=>{
-  test.skip(info.project.name!=='laptop','who is where does not depend on the screen')
+  test.skip(info.project.name!=='laptop','who is where does not depend on the screen');test.skip(...atRest)
   const g=driver(page,info),town=[0,...J.rooms.map((_,i)=>i+FIRST).filter(i=>i>12)],twice=[]
   await page.goto(baseURL)
   // The friends come home with the first morning of part two.

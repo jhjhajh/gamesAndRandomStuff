@@ -217,9 +217,8 @@ test('Mica comes along, and has a word for whatever is next',async({page,baseURL
   for(const [room,id] of [[1,'photos'],[2,'train'],[3,'pipes'],[4,'light'],[5,'music'],[6,'film'],[7,'final'],[8,'register'],[9,'ticket'],[10,'seats'],[11,'levers'],[12,'weights']]){
     await page.evaluate(([room,done])=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),room,done})),[room,before(id)])
     await page.reload();await g.idle()
-    await g.press('Mica')
-    await expect(page.locator('#message.speech')).toBeVisible()
-    said.add(await page.locator('#message').textContent())
+    const words=await g.hear(()=>g.press('Mica'))
+    expect(words,'in room '+room).toBeTruthy();said.add(words)
     expect((await g.where()).focus,'the camera stays put in room '+room).toBe('')
   }
   expect(said.size).toBe(12)

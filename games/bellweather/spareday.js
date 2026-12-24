@@ -756,7 +756,8 @@ export function build(k){
   // It stands where Pip put it, or at twelve. Five past seven lasts until Friday comes. After Saturday night it is twelve again, and the afternoon goes by in one go when the lamps come on.
   const q=Math.min(1,S/3),[hour,five]=s.pieces.dial||[0,0]
   const time=!D.dial?hour*60+five*5:!D.name?19*60+5:!D.shadow?today():!D.lanterns?0:!D.calendar?LIT*dusk:nap?today():LIT+14*q*(2-q)+minute
-  clockAt??=time;if(time<clockAt-1)clockAt-=720;clockAt=ease(clockAt,time,pace);for(const h of frontHands)handsTo(h,clockAt)
+  // An ordinary minute passes in one jump, as at a station. Only the one in the last pages is there to be watched.
+  clockAt??=time;if(time<clockAt-1)clockAt-=720;clockAt=!page&&Math.abs(time-clockAt)<1.5?time:ease(clockAt,time,pace);for(const h of frontHands)handsTo(h,clockAt)
   const cue=hung+wrenPlate.visible+minute;if(cue>heard)cue===1?sing(110,.12,0,.06):cue===2?sing(1760,.12,0,.03):sing(196,.16,0,.06);heard=cue
  }
 

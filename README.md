@@ -113,7 +113,7 @@ Update snapshots on purpose with `npx playwright test --project=visual --update-
 
 Use `MOTION=1 npm test` to exercise full motion, or `BROWSER=webkit npm test` and `BROWSER=firefox npm test` for the engines of Safari and Firefox (run `npx playwright install --with-deps webkit firefox` once). Default runs request reduced motion. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
 
-The Game checks workflow builds the game once on pull requests and pushes to main, then runs all browser tests side by side: on a laptop and a phone, on a phone in Safari's engine and on a laptop in Firefox. The stories, and everything about getting around, run once more with full motion, which is how nearly everybody plays. Run it manually with the live option to check the current public game too. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
+The Game checks workflow builds the game once on pull requests and pushes to main, then runs all browser tests side by side: on a laptop and a phone, on a phone in Safari's engine and on a laptop in Firefox. The stories, and everything about getting around, run once more with full motion, which is how nearly everybody plays. Tests that only look at things at rest are left out there. Run it manually with the live option to check the current public game too. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
 
 ## Feature the games on a website
 

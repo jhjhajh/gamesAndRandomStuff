@@ -7,8 +7,14 @@ export const test=base.extend({
     if(new URL(baseURL).hostname==='games.invalid'){
       await page.route(baseURL,r=>r.fulfill({path:process.env.GAME_HTML||'dist/bellweather.html',contentType:'text/html'}))
     }
-    // Firefox now and then drops a reload halfway. Asking again is all it takes.
-    const reload=page.reload.bind(page);page.reload=o=>reload(o).catch(e=>{if(!/NS_BINDING_ABORTED|NS_ERROR_FAILURE/.test(e.message))throw e;return reload(o)})
+    // A page that notices a newer save opens itself again. If that happens during a reload, Firefox gives up on it. Then ask again, once the page is there.
+    const reload=page.reload.bind(page)
+    page.reload=async o=>{
+      for(let n=0;;n++)try{return await reload(o)}catch(e){
+        if(n>2||!/NS_BINDING_ABORTED|NS_ERROR_FAILURE/.test(e.message))throw e
+        await page.waitForLoadState().catch(()=>{});await page.waitForTimeout(500)
+      }
+    }
     const errors=[],lost=[]
     page.on('pageerror',e=>errors.push(e.message))
     await page.exposeFunction('__lost',text=>lost.push(text))
@@ -16,10 +22,13 @@ export const test=base.extend({
       window.__BW_TEST__=true
       // Whatever a test is about, a message that shows has to be somewhere it can be read.
       addEventListener('DOMContentLoaded',()=>{
-        const box=document.querySelector('#message'),look=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
-          const {left,top,right,bottom,width}=box.getBoundingClientRect()
-          if(width&&(left<-1||top<-1||right>innerWidth+1||bottom>innerHeight+1))window.__lost(box.textContent+' at '+[left,top,right,bottom].map(Math.round))
-        }))
+        const box=document.querySelector('#message'),look=()=>{
+          if(!box.hidden&&box.className==='speech')window.__heard=box.textContent
+          requestAnimationFrame(()=>requestAnimationFrame(()=>{
+            const {left,top,right,bottom,width}=box.getBoundingClientRect()
+            if(width&&(left<-1||top<-1||right>innerWidth+1||bottom>innerHeight+1))window.__lost(box.textContent+' at '+[left,top,right,bottom].map(Math.round))
+          }))
+        }
         if(box)new MutationObserver(look).observe(box,{attributes:true,childList:true,characterData:true,subtree:true})
       })
     })
@@ -35,6 +44,8 @@ export const test=base.extend({
     expect(stale,'parts recoloured where nobody can see it').toEqual([])
   }
 })
+// What only depends on how things are at rest is not looked at once more with full motion.
+export const atRest=[patience>1,'nothing in here moves']
 export {expect,patience}
 
 export const chapterOne=['mail','enter','photos','pipes','music','train','light','drawers','film','final']
@@ -54,7 +65,8 @@ export function driver(page,info){
   const button=name=>page.getByRole('button',{name,exact:typeof name==='string'})
   const click=target=>mobile?target.tap():target.click()
   const at=(x,y)=>mobile?page.touchscreen.tap(x,y):page.mouse.click(x,y)
-  const idle=()=>expect.poll(()=>page.evaluate(()=>window.bellweather?.idle()),{message:'scene settles',timeout:45000*patience}).toBe(true)
+  // Some tests switch to full motion by themselves, and without a graphics card a single picture can take a second or two.
+  const idle=()=>expect.poll(()=>page.evaluate(()=>window.bellweather?.idle()),{message:'scene settles',timeout:135000}).toBe(true)
   // Tap something in the scene by its name, turning the room until it comes into view. Out of doors nothing turns:
   // Pip goes up to the thing and the camera looks at it, from another side each time. In the end Pip also steps aside,
   // because on a narrow screen something small can hide behind them.
@@ -123,6 +135,8 @@ export function driver(page,info){
   const out=async()=>{await expect.poll(async()=>(await where()).view,{message:'the camera steps back'}).toBe('');await idle()}
   const save=()=>page.evaluate(()=>window.bellweather.save())
   const status=()=>page.getByRole('status')
+  // What somebody says to this, once everything has come to rest. By then the words can be gone again on a slow machine.
+  const hear=async act=>{await page.evaluate(()=>{window.__heard=''});await act();await idle();return page.evaluate(()=>window.__heard)}
   const capture=async name=>info.attach(name,{body:await page.screenshot(),contentType:'image/png'})
   // Turn a page of the story. The camera is on the thing it is about, and the page leaves that in sight.
   const about=async(what,words,next)=>{
@@ -148,17 +162,20 @@ export function driver(page,info){
     await idle()
   }
   // Walk this far with a key or with the ring. The page itself lets go: from a slow machine the word comes too late, and Pip walks on meanwhile.
+  // It is already watching when the key goes down, or Pip would be off before it starts to measure.
   const walk=async(far,press,release)=>{
-    const done=page.evaluate(far=>new Promise(done=>{
+    await page.evaluate(far=>{
       const {pip}=window.bellweather,{x,z}=pip.at;let gone=0,still=0
-      const look=()=>{
-        const now=Math.hypot(pip.at.x-x,pip.at.z-z);still=now>gone+.001||!pip.busy()?0:still+1;gone=now
-        if(gone<far&&still<12)return requestAnimationFrame(look)
-        const {run}=pip;pip.keys.clear();pip.stick.fill(0);done({gone,run})
-      }
-      look()
-    }),far)
-    await press();const result=await done;await release();await idle();return result
+      window.walked=new Promise(done=>{
+        const look=()=>{
+          const now=Math.hypot(pip.at.x-x,pip.at.z-z);still=now>gone+.001||!pip.busy()?0:still+1;gone=now
+          if(gone<far&&still<12)return requestAnimationFrame(look)
+          const {run}=pip;pip.keys.clear();pip.stick.fill(0);done({gone,run})
+        }
+        look()
+      })
+    },far)
+    await press();const result=await page.evaluate(()=>window.walked);await release();await idle();return result
   }
-  return {poke,walk,mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
+  return {poke,walk,hear,mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
 }

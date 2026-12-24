@@ -259,7 +259,7 @@ test('Low Water with the keyboard only',async({page,baseURL},info)=>{
     await jump(page,g,save(room,id))
     await g.button(name).focus();await key('Enter');expect((await g.where()).view).toBe(id)
     for(const i of S[id]){await goTo('tile'+i);await key('Enter')}
-    await expect.poll(async()=>(await g.save()).done[id],{message:id+' is solved'}).toBe(true)
+    await expect.poll(async()=>(await g.save()).done[id],{message:id+' is solved'}).toBe(true);await g.out()
   }
 })
 
