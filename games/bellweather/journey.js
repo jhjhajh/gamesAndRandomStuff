@@ -28,7 +28,7 @@ const word=w=>strip([...w])
 export const clues={
  notice:['Notice to passengers','<b>The evening local</b><br>Board at Start. Leave at Home. In between, the train calls wherever the railway map carries a stamp.<br><br><i>Punch every stop on your ticket. The conductor cannot see you otherwise.</i>'],
  seating:['The conductor’s clipboard','“They have forgotten where they sit, and we cannot leave until they are settled.<br><br>Rosa and Nils always keep one seat between them, Rosa in the lower number. Edda takes that seat, so they can all talk.<br><br>Wilf snores. Never put him beside the child.<br><br>The child has seat five, next to the door.”'],
- codecard:['Lamp code','Pinned beside the repeater.<div class="ticket9">'+[...letters].map(c=>'<span><b>'+c+'</b><br>'+code(c)+'</span>').join('')+'</div>'],
+ codecard:['Lamp code','Pinned beside the repeater.<div class="ticket9 four">'+[...letters].map(c=>'<span><b>'+c+'</b><br>'+code(c)+'</span>').join('')+'</div>'],
  signalplan:['The signalman’s orders','“Pull a lever for every place the train will stop. Leave the rest standing.<br><br>Look at the brass plate before you pull. It names the levers that hold this one, and which way each must lean. '+glyph('up')+' is standing, '+glyph('down')+' is pulled.”'],
  tally:['Chalked on the scale','“The span weighs nine. Balance it and it will come down.<br><br>Every case goes on one tray or the other. Nobody’s things are left behind.”<br><br><i>The child’s satchel weighs eleven. It is full of postcards.</i>'],
  grandpa:['The driver','He has soot on his cuffs and the same way of standing. He looks at you for a long time.<br><br>“I know you kept my clock. I don’t know what they called me. I said my own name out loud in the tower, once, to see what would happen.”<br><br>He nods at the engine. There is a plate on her side with nothing on it. “She was named for me. I used to ride with four friends, and they had a joke about it. You could read me along the seats.”']
@@ -245,7 +245,7 @@ export function build(k){
   for(const day of [0,1])(day?days:nights).push(keep(answers(art(p,x,2.62,.15,w,2.06,c=>{
    const g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,day?'#7fbfdd':'#3d4266');g.addColorStop(.75,day?'#ffe9b8':'#b7838d');fill(c,g)
    if(!day)for(let i=0;i<26;i++)dot(c,(i*37+9)%100,(i*23)%52,.28+i%3*.12,'#fbeedd')
-   for(let i=0;i<2;i++){c.fillStyle=(day?['#8fb0a8','#5d8f7a']:['#5b5279','#34385c'])[i];c.beginPath();c.moveTo(0,100);for(let j=0;j<=12;j++)c.lineTo(j*8.4,62+i*17+9*Math.sin(j*(1.7+i)+x));c.lineTo(100,100);c.fill()}
+   for(let i=0;i<2;i++){c.fillStyle=(day?['#a3bd7c','#6f9f60']:['#5b5279','#34385c'])[i];c.beginPath();c.moveTo(0,100);for(let j=0;j<=12;j++)c.lineTo(j*8.4,62+i*17+9*Math.sin(j*(1.7+i)+x));c.lineTo(100,100);c.fill()}
    if(!day)lamps.forEach(([a,b,s])=>{c.fillStyle=s;c.beginPath();c.ellipse(a,b,1.7/Math.max(1,c.shape),1.7,0,0,pi*2);c.fill()})}),'glass',words)))
   for(let i=1;i<panes;i++)box(p,C.wood,x-w/2+i*w/panes,2.62,.18,.09,2.06,.06)
   box(p,C.wood,x,2.62,.18,w,.08,.06)
@@ -336,7 +336,9 @@ export function build(k){
 
  // ── Machines in motion ────────────────────────────────────────────
  let watch=0,beepOn=false,down=-Infinity,green=true,turned=null,turnAt=0
- const slot=(tray,i,a)=>{const n=a.slice(0,i).filter(t=>t===tray).length;return tray?[(n%2?.29:-.29),(tray===1?.31:.05)+(n>>1)*.34]:[(i-2)*.74,0]}
+ // A case that is already on a tray stays where it is. The next one goes beside it, or on top.
+ const order=[0,1,2,3,4],lies=[]
+ const slot=(tray,i,a)=>{const n=order.filter(j=>a[j]===tray).indexOf(i);return tray?[(n%2?.29:-.29),(tray===1?.31:.05)+(n>>1)*.34]:[(i-2)*.74,0]}
  // What a finger can do besides tapping.
  const drags={
   seats:{carry:i=>riders[seated[i]]},lamp:{roll:8},name:{roll:8},rings:{turn:()=>[table,0,.15,0],steps:6},
@@ -376,12 +378,12 @@ export function build(k){
   paint(ease,now,s){
    const {room,D,view:open,focus,pieces,pick,az}=s,P=id=>D[id]?solved[id]:pieces[id]||freshPieces(id)
    allClear.visible=!!D.levers&&green;allClear.scale.setScalar(D.name?.5:1)
-   if(room===STATION){packed.visible=!D.seats;const a=P('ticket');holes.forEach((m,i)=>m.material=mat(a[i]?C.light:C.navy))}
+   if(room===STATION){packed.visible=!D.seats;const a=P('ticket');holes.forEach((m,i)=>m.material=mat(a[i]?C.navy:C.cream))}
    if(room===CARRIAGE){
     if(focus&&!s.still)roll(now*.001,s)
     const {x,y,z}=s.eye||{};far.visible=s.eye?z>-2.1:Math.cos(az)>-.02;near.visible=s.eye?z<2.1:!far.visible;shell.visible=!!s.eye&&y<3.4&&Math.abs(x)<4.4;spare.visible=!!s.eye&&Math.abs(z)>2.1
     repeater.visible=!['seats','codecard'].includes(focus);cardFace.visible=focus!=='seats'&&focus!=='lamp';clip.visible=focus!=='seats'
-    const a=seated=P('seats');a.forEach((who,i)=>{const g=riders[who];g.position.x=ease(g.position.x,(i-2)*1.66);g.position.y=ease(g.position.y,open==='seats'&&pick===i?.78:.6)})
+    const a=seated=P('seats');a.forEach((who,i)=>{const g=riders[who];g.visible=!D.name||who>3;g.position.x=ease(g.position.x,(i-2)*1.66);g.position.y=ease(g.position.y,open==='seats'&&pick===i?.78:.6)})
     const w=P('lamp');lampWheels.forEach((m,i)=>m.material=faces[shown(w[i])+1])
     let lit=!!D.lamp,letter=-1
     if(open==='lamp'&&!D.lamp){
@@ -400,6 +402,7 @@ export function build(k){
     trays.forEach((g,i)=>{g.position.y=ease(g.position.y,.5+(i?-1:1)*Math.sin(tip)*1.4)})
     // The child’s satchel is needed once more, in the square.
     bags[4].visible=!D.keys
+    a.forEach((t,i)=>{if(lies[i]!==t){lies[i]=t;order.push(...order.splice(order.indexOf(i),1))}})
     bags.forEach((g,i)=>{const t=a[i],[x,y]=slot(t,i,a);g.position.x=ease(g.position.x,t?(t===1?-1.4:1.4)+x:x);g.position.y=ease(g.position.y,t?trays[t-1].position.y+y:0);g.position.z=ease(g.position.z,t?-.42:.62)})
     const r=P('rings');rings.forEach((g,i)=>{const want=-r[i]*pi/3;g.rotation.y=ease(g.rotation.y,g.rotation.y+Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y)))})
     draw.rotation.z=ease(draw.rotation.z,D.weights?0:-1.05)

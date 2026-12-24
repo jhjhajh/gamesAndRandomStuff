@@ -346,6 +346,7 @@ body:has(dialog.tale[open]) :is(nav,header,footer,.bar,#note,#message,#tracker,#
 .draw10 span{height:18px;border-radius:4px;background:var(--paper-2);border:1px solid var(--line)}
 .draw10 .open10{background:var(--brass);border-color:var(--brass)}
 .ticket9{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:12px 0;font-size:14px;text-align:center}
+.ticket9.four{grid-template-columns:repeat(4,1fr)}
 .ticket9 span{padding:7px 4px;border-radius:6px;background:var(--paper-2)}
 .ticket9 b{color:var(--brass-ink)}
 .ticket9 em{font-size:12.5px;font-style:normal;color:var(--ink-2)}

@@ -5,9 +5,9 @@ const STEP=.46,HEAD=1.15,WIDE=.19
 const ACROSS=[1,-1,0,0,1,1,-1,-1],ALONG=[0,0,1,-1,1,-1,1,-1],gap=(u,v)=>Math.sqrt(u*u+v*v)
 const wrap=a=>Math.atan2(sin(a),cos(a))
 // A floor is a sheet of small squares. Each one lists what is solid above it, from how low to how high.
-// `base` gives the height of the bare ground, or something far below where there is only water.
+// `base` gives the height of the bare ground, or something far below where there is only water. `head` is how much room somebody needs above the feet.
 export class Floor{
- constructor({x,z,w,d,cell,base}){Object.assign(this,{x,z,cell,base,nx:ceil(w/cell),nz:ceil(d/cell),cells:new Map})}
+ constructor({x,z,w,d,cell,base,head=HEAD}){Object.assign(this,{x,z,cell,base,head,nx:ceil(w/cell),nz:ceil(d/cell),cells:new Map})}
  at(x,z){const i=floor((x-this.x)/this.cell),j=floor((z-this.z)/this.cell);return i<0||j<0||i>=this.nx||j>=this.nz?-1:j*this.nx+i}
  // `shape` is a round-cornered outline seen from above. `when` can switch the thing off for as long as it is away.
  // Something `thin` stops the feet but not the view.
@@ -52,7 +52,7 @@ export class Floor{
   for(let i=-1;i<list.length;i++){
    // The bare ground first, then the top of each thing that is there.
    const own=i<0?null:list[i],h=own?own[1]:b;if(h>top||h<low||best!==null&&h<=best||own?.[2]&&!own[2]())continue
-   let free=true;for(const s of list)if(s[0]<h+HEAD&&s[1]>h+.05&&(!s[2]||s[2]())){free=false;break}
+   let free=true;for(const s of list)if(s[0]<h+this.head&&s[1]>h+.05&&(!s[2]||s[2]())){free=false;break}
    if(free)best=h
   }
   return best
@@ -82,7 +82,7 @@ export class Floor{
   return y===null?null:this.stand(b[0],b[1],y)
  }
  // How far above the feet the head can be here, `top` at most. Under a branch or a shelf one ducks.
- over(x,z,y,top){let best=top;for(const [lo,,when] of this.cells.get(this.at(x,z))||[])if(lo>y+HEAD-.01&&lo-y-.16<best&&(!when||when()))best=max(1,lo-y-.16);return best}
+ over(x,z,y,top){let best=top;for(const [lo,,when] of this.cells.get(this.at(x,z))||[])if(lo>y+this.head-.01&&lo-y-.16<best&&(!when||when()))best=max(1,lo-y-.16);return best}
  // How far one can see along a line before something solid is in the way.
  sight(from,way,far){
   for(let t=.3;t<far;t+=.18){const x=from.x+way.x*t,y=from.y+way.y*t,z=from.z+way.z*t,list=this.cells.get(this.at(x,z));if(this.base(x,z)>y-.12||list?.some(([lo,hi,when,thin])=>!thin&&y>lo-.1&&y<hi+.1&&hi-lo>.5&&(!when||when())))return max(.6,t-.3)}
@@ -173,14 +173,14 @@ export function stroll(k){
  const {T,reduce,sound}=k,V=T.Vector3,{pip,move,body,crown}=traveller(k),keys=new Set,stick=[0,0],head=new V,back=new V
  pip.traverse(o=>{o.keep=true})
  const me={figure:pip,crown,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null,eyes:0,aim:null}
- let speed=0,path=[],then=null,later=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0,nod=0,since=0,tall=0
+ let speed=0,path=[],then=null,later=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0,nod=0,since=0,tall=0,rush=0
  // Put Pip somewhere at once. `y` is about how high the ground is there.
  me.put=(floor,x,z,yaw=me.yaw,y=max(-1,floor.base(x,z))+.4)=>{
   const [X,Z,h]=floor.nearest(x,z,y);Object.assign(me,{floor,yaw,foot:h});me.at.set(X,h,Z);speed=0;path=[];then=later=null;me.quiet=false;me.seat=null;near=me.far;tall=0;pip.position.copy(me.at);pip.rotation.y=yaw
  }
  // What comes at the end of a walk waits for as long as somebody is talking. If that has led somewhere else, it is forgotten.
  const finish=()=>{const f=then;then=null;if(f&&me.waits())later=f;else f?.()}
- // Walk to within `close` of a point, then do something. False when there is no way there, and 'part' when it ends short of it. A `quiet` walk goes through no doors, not even with the last of its swing.
+ // Walk to within `close` of a point, then do something. `after.at` is what there is to see. False when there is no way there, and 'part' when it ends short of it. A `quiet` walk goes through no doors, not even with the last of its swing.
  me.walk=(x,z,after,close=.3,ease,quiet,tries=2)=>{
   const {path:p,left}=me.floor.route([me.at.x,me.at.z],[x,z],me.foot,close,ease)
   // Where there is no way all through, nobody goes far round to be only a little nearer.
@@ -189,12 +189,14 @@ export function stroll(k){
   if(reduce){
    const q=p.at(-1),[a,b]=p.at(-2)||[me.at.x,me.at.z],long=q&&hypot(q[0]-me.at.x,q[1]-me.at.z)>5
    // After a long way the camera would have come round behind Pip.
-   if(q){if(hypot(q[0]-a,q[1]-b)>.05)me.yaw=Math.atan2(q[0]-a,q[1]-b);me.at.set(q[0],q[2],q[1]);me.foot=q[2];if(long||me.eyes)me.az=me.yaw+pi}
+   if(q){me.seat=null;if(hypot(q[0]-a,q[1]-b)>.05)me.yaw=Math.atan2(q[0]-a,q[1]-b);me.at.set(q[0],q[2],q[1]);me.foot=q[2];if(long||me.eyes)me.az=me.yaw+pi}
    path=[];if(q)me.landed?.();finish()
   }
   return left>close+.7?'part':true
  }
  me.halt=()=>{path=[];then=later=null;me.quiet=false;stick[0]=stick[1]=0;keys.clear()}
+ // Whether somebody has looked about since that walk began.
+ me.looked=()=>looked!==since
  // Whether Pip is on the way somewhere by themself.
  me.led=()=>path.length>0
  me.busy=()=>path.length>0||keys.size>0||hypot(...stick)>.12||speed>.05
@@ -249,10 +251,13 @@ export function stroll(k){
   if(step!==steps){steps=step;if(speed>1)sound?.(step,at)}
   let still=!speed&&abs(drop)<.004&&turned===null;me.pace=speed
   if(me.eyes){
-   // The view turns the way the feet are led, unless somebody has looked about meanwhile.
-   if(path.length&&want&&left>.3&&looked===since){sweep=0;me.az+=wrap(Math.atan2(dx,dz)+pi-me.az)*min(1,dt*3.2);me.pitch+=(.06-me.pitch)*min(1,dt*2)}
+   // The view turns the way the feet are led, unless somebody has looked about meanwhile. By itself it gathers speed gently and never whirls round, or it would make people dizzy.
+   // Not far from what the walk is for it stays on that, also on the way round to its front.
+   const goal=then?.at,to=goal&&[goal.x-at.x,goal.z-at.z],led=path.length&&want&&looked===since&&(to&&hypot(...to)<6?to:left>.3?[dx,dz]:path[1]&&[path[1][0]-at.x,path[1][1]-at.z])
+   const turn=led?wrap(Math.atan2(...led)+pi-me.az)*3.2:0,all=hypot(sweep,nod);rush=turn||all?min(4,rush+dt*26):0
+   if(led){sweep=0;me.az+=max(-rush,min(rush,turn))*dt;me.pitch+=(.06-me.pitch)*min(1,dt*2)}
    else if(want&&now-looked>700)me.pitch+=(.06-me.pitch)*min(1,dt*1.2)
-   if(sweep||nod){const by=reduce||!follow||abs(sweep)+abs(nod)<.004?1:min(1,dt*7);me.az+=sweep*by;sweep*=1-by;me.pitch+=nod*by;nod*=1-by;still=false}
+   if(sweep||nod){const by=reduce||!follow||all<.003?1:min(1,dt*min(7,rush/all));me.az+=sweep*by;sweep*=1-by;me.pitch+=nod*by;nod*=1-by;still=false}
    // Whoever stands still faces what they see.
    if(want<.05)me.yaw=wrap(me.az+pi)
    const {x,y,z}=me.seat?pip.position:at,up=me.seat?1:min(floor.over(x,z,me.foot,me.eyes),floor.over(x+dx*.4,z+dz*.4,me.foot,me.eyes)),by=tall&&follow&&abs(up-tall)>.004?min(1,dt*9):1

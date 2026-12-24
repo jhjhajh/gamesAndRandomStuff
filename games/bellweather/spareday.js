@@ -78,9 +78,11 @@ export const whys={
 }
 export const links={drum:['drumplate','music'],keys:says,lanterns:['oneplug'],calendar:['keys']}
 // The box played his tune backwards, which is why its numbers are on the card.
-export const recalls={drum:{music:['The music box plays','']}}
+export const recalls={drum:{music:['The music box plays','On the inside of its lid it says: play backwards.']}}
+// The plate hangs under the drum, so whoever bends over the drum has read it.
+export const legible={drum:'drumplate'}
 // The light on the Hill brings the evening, the drum the spare day, the lamps the night, and the calendar a new morning.
-export const sky=D=>D.calendar?'':D.lanterns?'night':D.drum?'spare':D.shadow?'evening':''
+export const sky=D=>D.calendar?'evening':D.lanterns?'night':D.drum?'spare':D.shadow?'evening':''
 export const related={drum:'drumplate',keys:says[0],lanterns:'oneplug',calendar:'keys'}
 export const objectives={drum:'Set the chime drum',keys:'Turn the four keys',lanterns:'Hang the lanterns',calendar:'Set the town calendar'}
 export const quests={drum:'Find the last day in the tower',keys:'Open the cabinet',lanterns:'Light the square',calendar:'Decide what day it is'}
@@ -293,7 +295,7 @@ export function build(k){
  const scarf=group(ear,0,.06,0,.67),knit=i=>i%2?C.cream:C.red
  for(let i=0;i<4;i++){for(let j=0;j<5;j++)box(scarf,knit(j),(j-2)*.15,.27-i*.15,-.05,.15,.13,.24);if(i<3)cyl(scarf,C.red,i%2?-.37:.37,.195-i*.15,-.05,.143,.236,.143,12).rotation.x=pi/2}
  for(let i=0;i<4;i++)box(scarf,knit(i),-.2,-.14-i*.11,.1,.3,.11,.05);for(let i=0;i<6;i++)rod(scarf,C.cream,[-.325+i*.05,-.52,.1],[-.325+i*.05,-.64,.1],.012)
- const bucket=group(works,-3.04,.03,-2.42,0,'ear');cyl(bucket,C.steel,0,.2,0,.27,.4,.2,14);cyl(bucket,0x6fa3b8,0,.37,0,.24,.03,.24,14);mesh(bucket,new T.TorusGeometry(.27,.02,6,16),C.steel,0,.4,0).rotation.x=pi/2
+ const bucket=can(group(works,-3.04,.03,-2.42),'metal',.012,'It catches what drips out of the scarf.');cyl(bucket,C.steel,0,.2,0,.27,.4,.2,14);cyl(bucket,0x6fa3b8,0,.37,0,.24,.03,.24,14);mesh(bucket,new T.TorusGeometry(.27,.02,6,16),C.steel,0,.4,0).rotation.x=pi/2
  const drop=keep(ball(works,0x8fc4d8,-3.04,1,-2.42,.045,.08,.045))
 
  // What Grandpa left up here, on the two walls you find by turning round.
@@ -329,7 +331,9 @@ export function build(k){
  // `u` is how far along its row it stands. `gable` turns its narrow side to the square, and `free` lists the ends without a neighbour.
  // At the corners there is a hand's breadth of air between two rows, so that each of them can step aside by itself.
  const DEEP=2.7,rows=[[0,-5.13,0],[-4.83,0,pi/2],[4.83,0,-pi/2]]
- const knock=D=>D.calendar?'They have got to the sixth year of their post. It is mostly bills.':D.lanterns?'The lights are on. They have got to the fourth year of their post.':D.shadow?'You knock. “In a minute,” says somebody. They have seven years of post to read.':'You knock. A curtain moves. Then it moves back.'
+ // Once the lamps are lit, only every fourth house is still at its post.
+ const neighbours=['','“Save us a chair,” says somebody. “We are looking for the other shoe.”','“Is there any bread left?” says somebody. There is a great deal of bread left.','“We can hear you all from here,” says somebody. “Do go on.”'];let doors=0
+ const knock=(D,n)=>D.lanterns&&neighbours[n%4]?neighbours[n%4]:D.calendar?'They have got to the sixth year of their post. It is mostly bills.':D.lanterns?'The lights are on. They have got to the fourth year of their post.':D.shadow?'You knock. “In a minute,” says somebody. They have seven years of post to read.':'You knock. A curtain moves. Then it moves back.'
  // One curtain serves all of them: it hangs in the window beside the door that somebody has just knocked at.
  const veil=keep(box(square,C.red,0,0,0,1,1,.01));let peeped=-1e9,peep
  function house([X,Z,a],u,w,h,c,roofs,{gable,door=0,colour=C.teal,awning,mark,shut,free=[]}={}){
@@ -340,7 +344,7 @@ export function build(k){
   if(!gable){const t=group(mid,w*.27,h+1,-.4);box(t,0x9a5a44,0,0,0,.44,1.5,.44);box(t,C.dark,0,.76,0,.56,.12,.56);cyl(t,0xc0623f,0,.94,0,.1,.26,.13,8)}
   // Upstairs, then the gable, then a shop window beside the door.
   const up=w>1.7?[[-w*.24,hi,.62,.84],[w*.24,hi,.62,.84]]:[[0,hi,.62,.84]],shop=door&&wide>.5&&[-door*(w/2-.2-wide/2),1.25,wide,.95]
-  const home=(o,more)=>answers(o,'knock',D=>{peeped=performance.now();peep=[g,...shop||up.at(door>0?-1:0)];return knock(D)},more),leaf=home(group(home(g),d,0,0),{name:'Knock',close:2.1})
+  const n=doors++,home=(o,more)=>answers(o,'knock',D=>{peeped=performance.now();peep=[g,...shop||up.at(door>0?-1:0)];return knock(D,n)},more),leaf=home(group(home(g),d,0,0),{name:'Knock',close:2.1})
   glaze(g,up,trim,{shut,sill:true});if(gable)glaze(g,[[0,h+rise*.34,.4,.5]],trim)
   glaze(group(mid,0,0,-DEEP/2,pi),[up[0],[up.at(-1)[0],1.4,.62,.84]],trim,{shut});for(const s of free)glaze(group(mid,s*w/2,0,0,s*pi/2),[[-.55,hi,.62,.84],[.55,1.4,.62,.84]],trim,{shut,sill:true})
   box(g,trim,d,1.04,.02,1.06,2.08,.14);box(leaf,colour,0,1,.07,.86,1.94,.1);pane(leaf,0,1.52,.13,.46,.42,true);ball(leaf,C.gold,.3,.95,.15,.05);box(g,0xb9b2ae,d,.07,.27,1.2,.14,.5)
@@ -401,7 +405,7 @@ export function build(k){
  const door=keep(group(gate,-.28,.1,.1));box(door,C.teal,.28,.67,0,.56,1.34,.06);disk(door,C.teal,.28,1.34,0,.28,.06);for(const y of [.35,1.05])box(door,C.gold,.28,y,.035,.54,.05,.02);ball(door,C.gold,.46,.65,.06,.04);k.doors?.push({leaf:door,to:CLOCKWORKS,turn:-1.2,arch:true,view:1.2})
 
  // The town calendar at the foot of it. TODAY IS, and then three windows that turn.
- const cal=answers(group(square,-1.42,.3,-4.62,0,'calendar'),'wood','It says Thursday. Nobody likes to touch it.')
+ const cal=answers(group(square,-1.42,.3,-4.62,0,'calendar'),'wood','It says Thursday. Nobody likes to touch it. The note beside it is blank.')
  box(cal,C.gold,-.12,1.06,.01,1.48,1.82,.06);box(cal,C.navy,-.12,1.06,.03,1.4,1.74,.06);box(cal,C.gold,-.12,1.77,.06,1.1,.28,.02);plate(cal,'TODAY IS',-.12,1.77,.075,1.04,.22,false,'#ffdf92','#1c3650')
  const flaps=count(3,w=>{
   const y=1.42-w*.42,frame=parts(cal,'calendar',w*2+1,-.12,y,.08);for(const s of [-1,1]){box(frame,C.gold,0,s*.17,0,.8,.045,.1);box(frame,C.gold,s*.385,0,0,.045,.34,.1)}
@@ -769,7 +773,7 @@ export function build(k){
 
  return {
   spots,targets,
-  looks:{lowering:[works,.1,2.3,.4,.75,.2,4.6,5],rosa:[works,-2.5,.75,3.4,.75,.3,2.9],leaf:[works,HOOK[0]-.1,LOW,HOOK[1],.75,.2,1.4,2.5],supper:[feast,-.2,.9,-1.2,.05,.62,4.1,5.6],chair:[feast,-.2,.6,0,.45,.5,3,5],minute:[square,-.9,4,-2.2,.06,.1,9.4,6],post:[feast,-.1,.7,-.1,.12,.58,2.5,3.9],whole:[square,0,4.3,-1,-.02,.3,12,10]},
+  looks:{lowering:[works,.1,2.3,.4,.75,.2,4.6,5],rosa:[works,-2.5,.75,3.4,.75,.3,2.9],leaf:[works,HOOK[0]-.1,LOW,HOOK[1],.75,.2,1.4,2.5],supper:[feast,-.2,.9,-1.2,.05,.62,4.1,5.6,.7],chair:[feast,-.2,.6,0,.45,.5,3,5],minute:[square,-.9,4,-2.2,.06,.1,9.4,6],post:[feast,-.1,.7,-.1,.12,.58,2.5,3.9],whole:[square,0,4.3,-1,-.02,.3,12,10]},
   machines:{drum:[engine,-.08,1.7,.3,.45,.12,3.55,3.8],keys:[cabinet,0,-.14,0,.75,.15,2.7,3.6],lanterns:[square,0,2.55,0,0,1.15,6.1,7.3],calendar:closeUp},
   gates:[[stairs,0,1.15,0],[gate,0,1.95,.1]],
   drags,

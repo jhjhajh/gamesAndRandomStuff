@@ -56,7 +56,8 @@ jobs:
           - {name: full motion, size: laptop, motion: 1, tests: chapter1 prologue journey friday saturday spareday}
           - {name: full motion on foot, size: laptop --project=phone, motion: 1, tests: town hands explore feedback keyboard}
           - {name: full motion in first person, size: laptop, motion: 1, eyes: 1, tests: chapter1 prologue journey friday saturday spareday}
-          - {name: full motion on foot in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: town hands explore feedback keyboard eyes}
+          - {name: full motion on foot in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: town hands feedback keyboard}
+          - {name: full motion looking about in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: explore eyes}
         part: [1, 2, 3, 4]
     name: ${{ matrix.run.name }}, part ${{ matrix.part }}
     env:

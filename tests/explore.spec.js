@@ -48,7 +48,7 @@ test('nothing is marked until the player asks',async({page,baseURL},info)=>{
 })
 
 const last={0:'mail',1:'photos',2:'train',3:'pipes',4:'light',5:'music',6:'film',7:'final',8:'register'}
-for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['the railway',[9,10,11,12]],['the town',[13,14,15,16,17,18]]])test('one look leads to the next without stepping back · '+part,async({page,baseURL},info)=>{
+for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['the railway',[9,10,11,12]],['the town',[13,14,15]],['the hill and the square',[16,17,18]]])test('one look leads to the next without stepping back · '+part,async({page,baseURL},info)=>{
   const g=driver(page,info)
   await page.goto(baseURL)
   for(const room of rooms){
@@ -232,6 +232,24 @@ test('one pinch leaves a puzzle in Safari too, and does nothing more',async({pag
   })
   await g.idle()
   expect(await g.where()).toMatchObject({view:'',focus:'',zoom:1})
+})
+
+test('the camera glides, however long it has been at rest',async({page,baseURL},info)=>{
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  const g=driver(page,info);await seed(page,{room:1,done:before('pipes'),seen:everySeen});await page.goto(baseURL);await g.idle()
+  // Where the camera is in every picture from here on, and how much of its whole way it comes in the first one that moves.
+  const first=async act=>{
+    await page.waitForTimeout(700)
+    await page.evaluate(()=>{const all=window.track=[],look=t=>{all.push([t,...window.bellweather.camera().at]);window.tracking=requestAnimationFrame(look)};window.tracking=requestAnimationFrame(look)})
+    await page.waitForTimeout(100);await act();await g.idle()
+    return page.evaluate(()=>{
+      cancelAnimationFrame(window.tracking);const all=window.track,far=(a,b)=>Math.hypot(...[1,2,3].map(i=>a[i]-b[i])),i=all.findIndex(a=>far(a,all[0])>1e-4)
+      // A slow computer shows fewer pictures, and comes further with each.
+      return {way:far(all[0],all.at(-1)),part:far(all[i],all[0])/far(all[0],all.at(-1)),fair:1-Math.exp(-Math.max(12,all[i][0]-all[i-1][0])/59)}
+    })
+  }
+  await g.press('Wall clock')
+  for(const act of [()=>page.keyboard.press('Escape'),()=>g.press('Wall clock')]){const {way,part,fair}=await first(act);expect(way).toBeGreaterThan(.5);expect(part).toBeLessThan(fair+.06)}
 })
 
 test('nobody is in two places at once',async({page,baseURL},info)=>{

@@ -122,7 +122,7 @@ test('the house lights a window for every repair',async({page,baseURL},info)=>{
 test('the pile in the post office goes down as the town gets its letters',async({page,baseURL},info)=>{
   const g=await begin(page,baseURL,info,{room:13,done:{}})
   const pile='Seven years of letters',inSight=()=>page.evaluate(n=>!!window.bellweather.find(n),pile)
-  for(const [id,sky,words] of [['shadow','morning','leans a little further'],['drum','evening','You can see the door again'],['calendar','night','You can see the door again'],['','morning','']]){
+  for(const [id,sky,words] of [['shadow','morning','leans a little further'],['drum','evening','You can see the door again'],['calendar','night','You can see the door again'],['','evening','']]){
     const done=id?before(id):{...before('calendar'),calendar:true}
     await page.evaluate(done=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),room:13,done})),done)
     await page.reload();await g.idle()

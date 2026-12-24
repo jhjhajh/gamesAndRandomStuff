@@ -66,6 +66,19 @@ test('the head turns with the keyboard',async({page,baseURL},info)=>{
   const album=g.button(/^Family album/);await album.focus();await expect(album).toHaveCSS('opacity','1');await page.keyboard.press('Enter');await g.idle();expect((await g.where()).focus).toBe('photos')
 })
 
+test('the view never whirls round by itself',async({page,baseURL},info)=>{
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  const g=await begin(page,baseURL,info)
+  // What there is to see is right behind Pip.
+  await page.evaluate(()=>window.bellweather.stand(0,.6,0));await g.idle();const from=await way(page)
+  const quickest=await page.evaluate(async()=>{
+    const {pip}=window.bellweather;let last=0,az=pip.az,most=0,still=0
+    pip.face(pip.at.x+.1,pip.at.z-9)
+    return new Promise(done=>{const look=t=>{if(last)most=Math.max(most,Math.abs(pip.az-az)/(t-last)*1000);still=Math.abs(pip.az-az)<1e-4&&last?still+1:0;last=t;az=pip.az;if(still>20)done(most);else requestAnimationFrame(look)};requestAnimationFrame(look)})
+  })
+  expect(Math.abs(turn((await way(page)).to,from.to))).toBeGreaterThan(3);expect(quickest).toBeGreaterThan(1);expect(quickest).toBeLessThan(4.4)
+})
+
 test('what a hint points at waits at the edge, on the side to turn to',async({page,baseURL},info)=>{
   const g=await begin(page,baseURL,info,{room:3,done:all(order.slice(0,3))})
   await page.evaluate(()=>{const {pip}=window.bellweather;pip.put(pip.floor,2.4,2.6,2.4);pip.az=2.4+Math.PI;window.dispatchEvent(new Event('resize'))});await g.idle()

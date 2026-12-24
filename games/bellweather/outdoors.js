@@ -65,10 +65,15 @@ const moods={
 
 export function outdoors(k){
  const {T,scene,renderer,group,hemi,sun}=k,wilds=group(scene),kit={...k,scene:wilds}
- const l=land({...kit,paved:[[-7,-4,-2,-6,7,-4,8,4,8,9,2,11,-7,9.4],[-29.5,8,-27.5,8,-27.5,12,-29.5,12]]}),{ground,common,tone}=l
+ const l=land({...kit,paved:[[-7,-4,-2,-6,7,-4,8,4,8,9,2,11,-7,9.4],[-29.5,8,-27.5,8,-27.5,12,-29.5,12],[-27.6,8.9,-25.9,8.9,-25.9,2.9,-29.3,2.9,-29.3,2,-25,2,-25,9.7,-27.6,9.7]]}),{ground,common,tone}=l
  for(const c of covered)l.shade(...c)
  // The station and the bridge bring their own piece of the line.
  const t=town({...kit,gap:p=>abs(p.z-27)<.7&&abs(p.x+30)<4.3||abs(p.z+24)<.7&&p.x>19.8&&p.x<28.2},l);l.seal()
+
+ // ── Rain ──
+ // It falls for as long as the storm hangs over the bridge.
+ const wet=new T.MeshLambertMaterial({vertexColors:true});wet.look={name:'rain',firm:true,bend:'at.y+=mod(spot.y-time*13.,12.)-spot.y;at.x+=at.y*.13;',skin:'thin(smoothstep(.4,2.4,length(near))*.7);'}
+ const rain=t.strew(t.form(g=>k.mesh(g,new T.ConeGeometry(.012,.7,3),0xd4e2f4,0,0,0)),Array.from({length:2600},()=>[7+34*l.rnd(),12*l.rnd(),-39+34*l.rnd()]),{cell:400,cast:false,look:wet,reach:12})
 
  // ── What one can walk on ──
  const cell=.25,n=SIZE/cell,known=new Int8Array(n*n);let tide=0
@@ -77,7 +82,8 @@ export function outdoors(k){
   if(!known[j*n+i]){const X=X0+(i+.5)*cell,Z=Z0+(j+.5)*cell;known[j*n+i]=ground(X,Z)<tide-.2||hypot(ground(X+.3,Z)-ground(X-.3,Z),ground(X,Z+.3)-ground(X,Z-.3))>.62?2:1}
   return known[j*n+i]>1?NOWHERE:ground(x,z)
  }
- const feet=new Floor({x:X0,z:Z0,w:SIZE,d:SIZE,cell,base})
+ // Nobody walks where a signboard or a bough hangs right in front of the eyes.
+ const feet=new Floor({x:X0,z:Z0,w:SIZE,d:SIZE,cell,base,head:1.62})
  const turned=(x,z,w,d,a)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+u*w*cos(a)+v*d*sin(a),z-u*w*sin(a)+v*d*cos(a)]),ring=(x,z,r)=>Array.from({length:8},(_,i)=>[x+r*sin(i*pi/4),z+r*cos(i*pi/4)])
  // From where to where a line runs inside a house. It is measured along the walls, and it can also come in or go out through the roof.
  const through=([x,z,w,d,a,round,high],from,way,far)=>{
@@ -145,7 +151,7 @@ export function outdoors(k){
   // The two banks of the river. They meet at the bridge.
   north:(x,z)=>z<-16.5&&x<26.4,
   get tide(){return tide},set tide(y){if(abs(y-tide)>.001){tide=y;known.fill(0);feet.low=null;l.surface.position.y=y;common.tide=[y,0];for(const b of t.boats)b.position.y=y}},
-  weather(to,at_once){if(to===name&&have)return;name=to;want=list(moods[to]||moods['']);if(at_once||!have)have=want.slice();since=0},
+  weather(to,at_once){if(to===name&&have)return;name=to;for(const m of rain)m.visible=to==='storm';want=list(moods[to]||moods['']);if(at_once||!have)have=want.slice();since=0},
   // Out of the door, or back in.
   show(on){
    if(seen===on)return;seen=wilds.visible=on;this.beside=[];const [a,b]=sun.shades

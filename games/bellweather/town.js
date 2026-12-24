@@ -221,10 +221,10 @@ export function town(k,land){
 
  // A field of wheat beside the mill, and hay for the winter.
  {const stalks=[];for(let i=0;i<520;i++){const x=between(-41,-35.4),z=between(-36.6,-27.6);if(open(x,z,.2))stalks.push([x,ground(x,z)-.03,z,rnd()*6.3,between(.85,1.15),between(.8,1.15),between(.88,1.12)])}
- strew(form(g=>{for(let i=0;i<5;i++){const a=i*1.26,x=.13*cos(a),z=.13*sin(a);mesh(g,new T.ConeGeometry(.016,.8,3),0xc99a3c,x,.4,z).rotation.z=.12*cos(a);const e=mesh(g,new T.ConeGeometry(.05,.24,4),0xe8bf5a,x*1.4,.84,z*1.4);e.rotation.z=.2*cos(a)}}),stalks,{cast:false})}
+ strew(form(g=>{for(let i=0;i<5;i++){const a=i*1.26,x=.13*cos(a),z=.13*sin(a);mesh(g,new T.ConeGeometry(.016,.8,3),0xc99a3c,x,.4,z).rotation.z=-.12*cos(a);const e=mesh(g,new T.ConeGeometry(.05,.24,4),0xe8bf5a,x*1.4,.84,z);e.rotation.z=-.2*cos(a)}}),stalks,{cast:false})}
  // Reeds along the river.
  {const list=[];for(let i=0;i<900&&list.length<150;i++){const x=between(-62,30),z=between(-22,-11),y=ground(x,z);if(y>.1&&y<.62&&!plots.some(([u,v,w,d])=>abs(x-u)<w+1.4&&abs(z-v)<d+1.4)&&abs(x+48)>3)list.push([x,y-.05,z,rnd()*6.3,between(.8,1.3)])}
- strew(form(g=>{for(let i=0;i<6;i++){const a=i*1.05,x=.16*cos(a),z=.16*sin(a);mesh(g,new T.ConeGeometry(.022,1.1,3),i%2?0x5d8f4a:0x7ba65a,x,.55,z).rotation.z=.14*cos(a);if(i%2)cyl(g,0x7a4a2c,x*1.2,1,z*1.2,.035,.22,.035,5)}}),list,{cast:false})}
+ strew(form(g=>{for(let i=0;i<6;i++){const a=i*1.05,x=.16*cos(a),z=.16*sin(a);mesh(g,new T.ConeGeometry(.022,1.1,3),i%2?0x5d8f4a:0x7ba65a,x,.55,z).rotation.z=-.07*cos(a);if(i%2)cyl(g,0x7a4a2c,x*1.2,1,z,.035,.22,.035,5)}}),list,{cast:false})}
  // Small boats at anchor.
  const boats=[[17,-34,.6,C.red],[28,-39,2.2,C.blue],[33,-31,-.5,C.teal]].map(([x,z,a,c])=>{const g=keep(can(group(scene,x,0,z,a),'splash',.07,D=>D.name?'The paint is dry at last.':'Freshly painted on Thursday. It has not had the time to dry.'));g.userData.boat=true
   for(let i=0;i<5;i++)box(g,i%2?C.cream:c,0,.12+i*.09,0,.9+i*.09,.1,2+i*.1);for(const s of [-1,1]){const b=box(g,c,0,.34,s*1.2,.7,.42,.5);b.rotation.y=pi/4;b.scale.set(.7,.42,.7)}box(g,C.oak,0,.5,.3,1.1,.06,.3);rod(g,C.wood,[0,.4,-.3],[0,2.6,-.3],.05);const sail=mesh(g,new T.BufferGeometry([0,2.5,-.3,0,.8,-.3,0,.8,.8]),C.cream,.02,0,0);sail.material=new T.MeshLambertMaterial({color:0xf6ecd6,side:T.DoubleSide});return g})
