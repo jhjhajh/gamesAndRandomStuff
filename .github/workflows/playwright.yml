@@ -35,8 +35,8 @@ jobs:
           path: dist/
 
   # Every test on both screens, on a phone in Safari's engine and in Firefox.
-  # Each run is in parts, so nobody waits for one long job. They all ask for reduced motion,
-  # so the stories are played once more with everything moving.
+  # Each run is in parts, so nobody waits for one long job. They all ask for reduced motion, where a tapped
+  # walk is a jump. So the stories, and everything about getting around, run once more with everything moving.
   play:
     needs: build
     runs-on: ubuntu-latest
@@ -50,6 +50,7 @@ jobs:
           - {name: phone in Safari, size: phone, browser: webkit}
           - {name: laptop in Firefox, size: laptop, browser: firefox}
           - {name: full motion, size: laptop, motion: 1, tests: chapter1 prologue journey friday saturday spareday}
+          - {name: full motion on foot, size: laptop --project=phone, motion: 1, tests: town hands explore feedback keyboard}
         part: [1, 2, 3, 4]
     name: ${{ matrix.run.name }}, part ${{ matrix.part }}
     env:

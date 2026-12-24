@@ -109,11 +109,11 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | monkey.spec.js | Seeded random play: no errors, and the save stays valid and loads (`MONKEY_SEED`, `MONKEY_STEPS`) |
 | visual.spec.js | Pixel snapshots of key screens |
 
-Update snapshots on purpose with `npx playwright test --project=visual --update-snapshots`. CI runs them as an advisory step, since its Chromium can draw text slightly differently. `npm run shots` saves every puzzle close-up at both sizes to screenshots/ for a quick visual review. The build fails if the single-file game grows past its size budget in `games.json`. The limit is 410 kB. The whole island with its six chapters is 389 kB, about 60 kB of it fonts. A web server that compresses files sends the split version on angjiahui.com as about 285 kB.
+Update snapshots on purpose with `npx playwright test --project=visual --update-snapshots`. CI runs them as an advisory step, since its Chromium can draw text slightly differently. `npm run shots` saves every puzzle close-up at both sizes to screenshots/ for a quick visual review. The build fails if the single-file game grows past its size budget in `games.json`. The limit is 410 kB. The whole island with its six chapters is 398 kB, about 60 kB of it fonts. A web server that compresses files sends the split version on angjiahui.com as about 295 kB.
 
 Use `MOTION=1 npm test` to exercise full motion, or `BROWSER=webkit npm test` and `BROWSER=firefox npm test` for the engines of Safari and Firefox (run `npx playwright install --with-deps webkit firefox` once). Default runs request reduced motion. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
 
-The Game checks workflow builds the game once on pull requests and pushes to main, then runs all browser tests side by side: on a laptop and a phone, on a phone in Safari's engine and on a laptop in Firefox. It also plays the stories with full motion. Run it manually with the live option to check the current public game too. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
+The Game checks workflow builds the game once on pull requests and pushes to main, then runs all browser tests side by side: on a laptop and a phone, on a phone in Safari's engine and on a laptop in Firefox. The stories, and everything about getting around, run once more with full motion, which is how nearly everybody plays. Run it manually with the live option to check the current public game too. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
 
 ## Feature the games on a website
 
@@ -124,7 +124,7 @@ Upload the contents of dist/ under /games/ on your host. Link to /games/ for the
   style="width:100%;height:90dvh;border:0" allowfullscreen></iframe>
 ```
 
-For a custom layout, fetch /games/games.json. Each entry has a title, description, inline cover image, relative file name and public URL. Use file for self-hosted games or url for the published version. Use a modern browser with DecompressionStream support. The standalone file needs inline scripts and styles, plus data URLs for images and fonts. It carries its own Content-Security-Policy: only the scripts it was built with can run, and it cannot ask the network for anything.
+For a custom layout, fetch /games/games.json. Each entry has a title, description, inline cover image, relative file name and public URL. Use file for self-hosted games or url for the published version. Use a modern browser with DecompressionStream support. The standalone file needs inline scripts and styles, plus data URLs for its fonts. It carries its own Content-Security-Policy: only the scripts it was built with can run, and it cannot ask the network for anything.
 
 Progress lives in browser storage on the game origin. A different browser or host starts separately. Players sharing a browser profile and origin share a save. With two tabs open, the older one never writes over the newer game and catches up as soon as it is used. The game requires no backend.
 
