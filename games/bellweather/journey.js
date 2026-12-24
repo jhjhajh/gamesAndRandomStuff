@@ -2,14 +2,14 @@
 // This file holds their words, their scenery and how their machines move. The
 // rules and answers live in puzzles.js, and game.js runs taps, saves and panels.
 import {props,symbol,glyph} from './props.js'
-import {trainNames,stamped,ticketHoles,passengers,letters,morse,signalWord,leverLocks,leverStops,leverFree,cases,span,lean,turnRing,journeyOk,freshPieces,keeperName,shown} from './puzzles.js'
+import {routeOrder,trainNames,stamped,ticketHoles,passengers,letters,morse,signalWord,leverLocks,leverStops,leverFree,cases,span,lean,turnRing,journeyOk,freshPieces,keeperName,shown} from './puzzles.js'
 
 export const STATION=9,CARRIAGE=10,BOX=11,BRIDGE=12
 export const ids=['ticket','seats','lamp','levers','weights','rings','name']
 // See chapters.js for what each field means.
 export const rooms=[
  {name:'Station',part:'Chapter II',open:true,angle:.5,shown:'dial',needs:'dial',locked:'No trains today. The timetable goes by the tower clock, and the tower clock has stopped.',bed:['lowpass',420,.4,.026]},
- {name:'Carriage',cosy:true,deep:1.86,part:'Chapter II',open:true,angle:.42,needs:'ticket',locked:'The carriage door is locked. You need a punched ticket.',bed:['lowpass',170,.8,.050]},
+ {name:'Carriage',cosy:true,deep:1.8,part:'Chapter II',open:true,angle:.42,needs:'ticket',locked:'The carriage door is locked. You need a punched ticket.',bed:['lowpass',170,.8,.050]},
  {name:'Signal box',part:'Chapter II',angle:.75,props:['floor','win'],wall:0x7a3f37,exits:D=>[D.levers?BRIDGE:CARRIAGE],needs:'lamp',locked:'Nothing out there but dark, and a light that keeps blinking.',bed:['bandpass',380,.9,.024]},
  {name:'The bridge',part:'Chapter III',open:true,angle:.5,needs:'levers',bed:['lowpass',640,.5,.058]}
 ]
@@ -45,7 +45,7 @@ export const games={
  lamp:['The signal repeater','Somebody down the line keeps sending four letters. The small light under a wheel shows which one is coming.',null,null,null,'You send the word back. A long pause, then one short flash. The brakes sigh and the train stops beside a signal box.'],
  levers:['The lever frame','Set the road for this train. The plate on each lever shows what is holding it.',null,null,null,'The last signal drops to green, all the way to the bridge.'],
  weights:['The bridge scale','Move the cases between the trays. Balance the span with every case aboard.',null,null,null,'The span comes down as gently as a lid.'],
- rings:['The turntable','Join the rails from the engine to the bridge. Each ring carries the next one in with it.',null,null,null,'The table locks. The engine rolls round to face the water.'],
+ rings:['The turntable','Join the rails from the engine to the bridge. Turn a ring, and the one just inside it turns too.',null,null,null,'The table locks. The engine rolls round to face the water.'],
  name:['The nameplate','Give the engine back its name.',null,null,null,'It says Wren. The plate was always the right length.']
 }
 export const tips={
@@ -78,7 +78,7 @@ export const objectives={ticket:'Punch your ticket',seats:'Settle the passengers
 // What things out of doors say before their chapter has come. A number stands for everything in that place.
 export const early={
  notice:'It is about the evening train. There is no evening train today.',ticket:'No train, no tickets. It has switched itself off.',paper:'Thursday’s paper. It will do for the next time you have to wait for a train.',
- grandpa:'Somebody is standing by the engine. He is too far off to hear you.',[BRIDGE]:'It is on the far side of the barrier.'
+ grandpa:'Somebody is standing by the engine. He does not look round.',[BRIDGE]:'It is on the far side of the barrier.'
 }
 export const lookFor={notice:'Read the station notice',seating:'Find the conductor’s clipboard',codecard:'Find the lamp code',signalplan:'Read the signalman’s orders',tally:'Read the chalk on the scale',grandpa:'Talk to the driver'}
 export const locations={ticket:STATION,seats:CARRIAGE,lamp:CARRIAGE,levers:BOX,weights:BRIDGE,rings:BRIDGE,name:BRIDGE}
@@ -98,7 +98,7 @@ export const motifs={
 }
 
 export function evidence(id){
- if(id==='ticket')return strip(ticketHoles.map(i=>trainNames[i]))
+ if(id==='ticket')return strip(routeOrder.filter(i=>ticketHoles.includes(i)).map(i=>trainNames[i]))
  if(id==='seats')return strip(passengers.map((n,i)=>(i+1)+' '+n))
  if(id==='lamp')return word(signalWord)
  if(id==='name')return word(keeperName)
@@ -179,6 +179,8 @@ export function build(k){
  // Its roof and its ends are there for whoever stands inside.
  const shell=group(carriage);box(shell,0xefe0c0,0,3.56,0,9,.1,4.4);for(let i=-3;i<4;i++)box(shell,C.oak,i*1.44,3.47,0,.14,.12,4.2)
  for(const x of [-4.46,4.46])for(const [z,d] of [[-1.8,.62],[1.2,1.86],[-.62,1.8]]){const low=z===-.62;box(shell,C.teal,x,low?3:2.4,z,.12,low?1.1:2.2,d);if(!low){box(shell,0x23595a,x,.7,z,.12,1.4,d);box(shell,C.wood,x,1.43,z,.2,.1,d)}}
+ // A carriage is too narrow to step back in. Its floor goes on as far as the eye has to.
+ const spare=keep(group(carriage));for(const z of [-6.2,6.2])box(spare,0x8c3f36,0,.02,z,18,.04,8)
  // The gates at each end of the carriage say where they lead. Once the line is clear the train stands at the bridge.
  const before=D=>!D.levers,after=D=>!!D.levers
  for(const [side,to,when] of [[1,STATION],[-1,BOX,before],[-1,BRIDGE,after]]){
@@ -292,7 +294,7 @@ export function build(k){
  const scale=group(bridge,2,.12,1.7,0,'weights')
  box(scale,C.wood,0,.08,-.5,1.1,.16,.7);box(scale,C.wood,0,1.35,-.5,.2,2.5,.2);disk(scale,C.gold,0,2.55,-.36,.16,.08)
  const arm=keep(group(scale,0,2.55,-.5));box(arm,C.gold,0,0,0,3.1,.11,.13)
- const trays=[-1,1].map(s=>{const g=keep(group(scale,s*1.4,.5,-.5));box(g,C.navy,0,0,0,1.26,.08,.86);for(const x of [-.58,.58])rod(g,C.steel,[x,0,0],[0,2.05,0],.014);return g})
+ const trays=[-1,1].map(s=>{const g=keep(group(scale,s*1.4,.5,-.5));box(g,C.navy,0,0,0,1.26,.08,.86);box(g,C.gold,0,1.92,0,1.26,.05,.06);for(const x of [-.6,.6])rod(g,C.steel,[x,0,0],[x,1.92,0],.014);rod(g,C.steel,[0,1.92,0],[0,2.05,0],.02);return g})
  box(trays[0],0x7d8493,0,.17,0,1.1,.26,.6);plate(trays[0],'SPAN '+span,0,.17,.31,.9,.2)
  const bags=cases.map((n,i)=>{const g=parts(scale,'weights',i,0,0,0);box(g,k.luggage[i],0,.15,0,.5,.3,.36);box(g,C.gold,0,.31,0,.16,.04,.05);plate(g,String(n),0,.15,.185,.3,.24);return keep(g)})
  const chalk=group(bridge,3.8,.12,.35,.4,'tally');for(const j of [-1,1])rod(chalk,C.wood,[j*.36,0,0],[j*.3,1.3,0],.03);box(chalk,C.wood,0,.85,.03,.86,.94,.05);art(chalk,0,.85,.06,.76,.84,c=>{fill(c,'#26343a');label(c,'SPAN '+span,50,24,15,'#eef0e6');for(let j=0;j<4;j++)line(c,'#c9d0c8',2,24+j*12,46,24+j*12,76);line(c,'#c9d0c8',2,16,70,68,50)})
@@ -335,13 +337,18 @@ export function build(k){
   seats:{carry:i=>riders[seated[i]]},lamp:{roll:8},name:{roll:8},rings:{turn:()=>[table,0,.15,0],steps:6},
   weights:{carry:i=>bags[i],places:[[scale,0,.2,.62],[trays[0],0,.25,0],[trays[1],0,.25,0]],at:(a,i)=>a[i]}
  }
+ // The signal box is at the far left, so that is the way she goes, from whichever side you look.
+ function roll(t,{room,D}){if(room===CARRIAGE&&D.seats&&!D.lamp){views.forEach((v,i)=>{v.offset.x=(i?t:-t)*.09%1});for(const g of running)g.rotation.z=t*1.6}}
  return {
   spots,targets,machines,gates,drags,looks:{driver:[driver,.5,.95,0,.34,.2,4.4]},
   start(id){if(id==='lamp'){watch=performance.now()+700;beepOn=false}},
+  // What is different after a repair, where that is not the thing itself.
+  shows:{weights:[draw,-1.2,0,0],rings:[engine,0,.9,0]},
   // She leaves the turntable for good once she has her name.
   engine,
   signal:{at:allClear,yaw:pi,tilt:.1,width:4.4,clear(v){green=v}},
-  busy:(view,D)=>view==='lamp'&&!D.lamp,
+  // The hills go by while somebody is bent over the lamp or the code.
+  busy:(view,D,still)=>!D.lamp&&(view==='lamp'||D.seats&&!still),
   // Returns true when solved, false when not, or a message to refuse the move.
   operate(id,i,a,api){
    if(id==='ticket'){a[i]^=1;api.tone(a[i]?160:240,.07)}
@@ -360,16 +367,14 @@ export function build(k){
    if(id==='ticket')return a.filter(Boolean).length+' punched'
    return ''
   },
-  ambient(t,s){
-   // The signal box is at the far left, so that is the way she goes, from whichever side you look.
-  if(s.room===CARRIAGE&&s.D.seats&&!s.D.lamp){views.forEach((v,i)=>{v.offset.x=(i?t:-t)*.09%1});for(const g of running)g.rotation.z=t*1.6}
-  },
+  ambient:roll,
   paint(ease,now,s){
    const {room,D,view:open,focus,pieces,pick,az}=s,P=id=>D[id]?solved[id]:pieces[id]||freshPieces(id)
    allClear.visible=!!D.levers&&green;allClear.scale.setScalar(D.name?.5:1)
    if(room===STATION){packed.visible=!D.seats;const a=P('ticket');holes.forEach((m,i)=>m.material=mat(a[i]?C.light:C.navy))}
    if(room===CARRIAGE){
-    const {x,y,z}=s.eye||{};far.visible=s.eye?z>-2.1:Math.cos(az)>-.02;near.visible=s.eye?z<2.1:!far.visible;shell.visible=!!s.eye&&y<3.4&&Math.abs(x)<4.4
+    if(focus&&!s.still)roll(now*.001,s)
+    const {x,y,z}=s.eye||{};far.visible=s.eye?z>-2.1:Math.cos(az)>-.02;near.visible=s.eye?z<2.1:!far.visible;shell.visible=!!s.eye&&y<3.4&&Math.abs(x)<4.4;spare.visible=!!s.eye&&Math.abs(z)>2.1
     repeater.visible=!['seats','codecard'].includes(focus);cardFace.visible=focus!=='seats'&&focus!=='lamp';clip.visible=focus!=='seats'
     const a=seated=P('seats');a.forEach((who,i)=>{const g=riders[who];g.position.x=ease(g.position.x,(i-2)*1.66);g.position.y=ease(g.position.y,open==='seats'&&pick===i?.78:.6)})
     const w=P('lamp');lampWheels.forEach((m,i)=>m.material=faces[shown(w[i])+1])

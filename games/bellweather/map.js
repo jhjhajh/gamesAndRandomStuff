@@ -65,8 +65,9 @@ const pip='<svg class="me" viewBox="0 0 20 26" aria-hidden="true"><g stroke="#ff
 // and `goal` the place to go next, as long as nobody has been there.
 // The tower is one building with two rooms, so it is in colour as soon as the lower one is open.
 export function drawMap(here,name,shut,spot,goal){
- const pct=(v,of)=>(v/of*100).toFixed(1)+'%'
+ const pct=(v,of)=>(v/of*100).toFixed(1)+'%',[px,py]=spot?[X(spot[0]),Y(spot[1])]:[]
+ const dodge=(i,x,y)=>i===here&&Math.abs(px-x)<name(i).length*4+8&&Math.abs(py-y+6)<20?` style="translate:0 ${((py-y+(y>390?-30:23))/3.3).toFixed(1)}cqw"`:''
  return `<div class="map"><svg viewBox="0 0 330 424" aria-hidden="true">${land}${rail}${small}${train}${places.map(([i])=>`<g${shut(i===17?8:i)?' class="far"':''}>${art[i]}</g>`).join('')}</svg>${
-  places.filter(([i])=>!shut(i)).map(([i,x,y,w,h])=>`<button data-room="${i}"${i===here?' aria-current="location"':''}${i===goal?' class="goal"':''} style="left:${pct(x,330)};top:${pct(y,424)};width:${pct(w,330)};height:${pct(h,424)}"><span>${name(i)}${i===here&&!spot?mica:''}</span></button>`).join('')}${
+  places.filter(([i])=>!shut(i)).map(([i,x,y,w,h])=>`<button data-room="${i}"${i===here?' aria-current="location"':''}${i===goal?' class="goal"':''} style="left:${pct(x,330)};top:${pct(y,424)};width:${pct(w,330)};height:${pct(h,424)}"><span${dodge(i,x+w/2,y+h)}>${name(i)}${i===here&&!spot?mica:''}</span></button>`).join('')}${
   spot?pip.replace('aria',`style="left:${pct(X(spot[0]),330)};top:${pct(Y(spot[1]),424)}" aria`):''}</div>`
 }

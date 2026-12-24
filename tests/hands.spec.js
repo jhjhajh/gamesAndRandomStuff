@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,eyes,fromOutside} from './helpers.js'
 import {solutions as S,freshPieces} from '../games/bellweather/puzzles.js'
 import {J} from '../games/bellweather/chapters.js'
 
@@ -202,6 +202,12 @@ for(const [name,room,next] of [['kitchen',3,'photos'],['carriage',10,'seats'],['
     }
     return found
   }),still=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
+  // Pip's own eyes only see part of a room. Pip looks round first, for the side with the most in it.
+  if(eyes){
+    const turn=i=>page.evaluate(yaw=>{const {at}=window.bellweather.pip;window.bellweather.stand(at.x,at.z,yaw,at.y)},i*Math.PI/4).then(()=>g.idle()),seen=[]
+    for(let i=0;i<8;i++){await turn(i);seen.push(Object.keys(await spots()).length)}
+    await turn(seen.indexOf(Math.max(...seen)))
+  }
   const kinds=Object.keys(await spots()),home=await page.evaluate(()=>{const {at,yaw}=window.bellweather.pip;return [at.x,at.z,yaw,at.y]})
   expect(kinds.length).toBeGreaterThan(1)
   for(const kind of kinds){
@@ -235,7 +241,7 @@ test('a book gives when it is touched, and the page stays open',async({page,base
 // Nothing may be cut off by the window: indoors the whole room, and out of doors Pip.
 const windows=[[1440,900],[1333,636],[1000,477],[844,390],[820,1180],[600,900],[390,844],[360,640],[320,568]]
 test('every room fits the window',async({page,baseURL},info)=>{
-  test.skip(info.project.name!=='laptop','this test sets its own sizes')
+  test.skip(info.project.name!=='laptop','this test sets its own sizes');test.skip(...fromOutside)
   const g=driver(page,info),seen=Object.fromEntries(J.rooms.map((_,i)=>[i+9,true]))
   // How far the room reaches past each side, once the camera has settled after a resize.
   const outside=()=>page.evaluate(()=>{const [l,t,r,b]=window.bellweather.frame();return Object.entries({left:-l,top:-t,right:r-innerWidth,bottom:b-innerHeight}).filter(([,over])=>over>1).map(([side,over])=>side+' '+Math.round(over)).join(', ')})

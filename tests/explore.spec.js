@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne,atRest} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,atRest,eyes} from './helpers.js'
 import {J,FIRST} from '../games/bellweather/chapters.js'
 
 // The rooms behave like an escape room: nothing is pointed out, everything in
@@ -38,7 +38,8 @@ test('nothing is marked until the player asks',async({page,baseURL},info)=>{
   expect(await page.locator(markers).count(),'the marks exist for the keyboard').toBeGreaterThan(3)
   expect(await showing(page)).toBe(0)
   await g.press('Menu');await g.press(/Show clues and puzzles/)
-  expect(await showing(page)).toBeGreaterThan(3)
+  // Through Pip's own eyes that is only what is in the picture.
+  expect(await showing(page)).toBeGreaterThan(eyes?0:3)
   await g.press('Menu');await g.press(/Show clues and puzzles/)
   expect(await showing(page)).toBe(0)
   // A hint marks one thing and leaves the rest alone.
@@ -56,11 +57,11 @@ for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['t
     await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({room,done,pieces:{},items:[],notes:{},physical:true,v8:true,linked:true,fitted:{},started:true,turned:true,dusk:true,seen:everySeen}))
     await page.reload();await g.idle()
     let looks=0
-    for(let turn=0;turn<2;turn++){
+    for(let turn=0;turn<(eyes?4:2);turn++){
       const tried=new Set
-      // From each close-up pick something else in sight that has not been tried.
+      // From each close-up pick something else in sight that has not been tried. Through Pip's own eyes a thing can be a sliver behind a button.
       for(let n=0;n<14;n++){
-        const from=await g.where(),all=await page.evaluate(t=>window.bellweather.reach(t),!!g.mobile),next=all.find(p=>p.acts&&!p.own&&p.leads===undefined&&!tried.has(p.key))
+        const from=await g.where(),all=await page.evaluate(t=>window.bellweather.reach(t),!!g.mobile),next=all.find(p=>p.acts&&!p.own&&p.leads===undefined&&(p.clean||!eyes)&&!tried.has(p.key))
         if(!next)break
         tried.add(next.key);const words=await g.hear(()=>g.at(next.x,next.y))
         // The town calendar has a page to read before it opens.
@@ -73,7 +74,7 @@ for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['t
         looks++
       }
       if((await g.where()).focus)await g.press('Back')
-      await g.press('Rotate right');await g.press('Rotate right')
+      await g.press('Rotate right');if(!eyes)await g.press('Rotate right')
     }
     expect(looks,'things to look at in room '+room).toBeGreaterThan(1)
   }
@@ -126,12 +127,14 @@ for(const [from,goal,where,...way] of [[6,'register','clock tower','Entrance hal
   if(order.indexOf(goal)>order.indexOf('dial')){await g.press('Town map');await expect(page.locator('dialog h2')).toHaveText('Town map');await g.press('Stay here')}
   for(const next of way){
     for(let side=0;side<4&&!await sign.count();side++)await g.press('Rotate right')
+    // Through Pip's own eyes the sign waits at the edge until Pip has turned that way.
+    if(eyes&&next==='Workshop'){await page.evaluate(()=>window.bellweather.toward('clock'));await g.idle()}
     await expect(sign,'one sign on the way to '+next).toHaveCount(1)
     if(next==='Workshop'){
       // The way on is the clock on the wall. The sign stands right by it, whatever else could be marked in the hall.
       const pin=await sign.boundingBox(),clock=await page.evaluate(()=>window.bellweather.locate('clock'))
       expect(Math.abs(pin.x+pin.width/2-clock.x),'to the side of the clock').toBeLessThan(40)
-      expect(clock.y-pin.y-pin.height/2,'above the clock').toBeGreaterThan(20);expect(clock.y-pin.y-pin.height/2).toBeLessThan(140)
+      expect(clock.y-pin.y-pin.height/2,'above the clock').toBeGreaterThan(20);expect(clock.y-pin.y-pin.height/2).toBeLessThan(eyes?300:140)
     }
     await g.click(sign);await g.idle()
     await expect(heading).toHaveText(next)

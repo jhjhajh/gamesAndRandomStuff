@@ -21,8 +21,8 @@ export function town(k,land){
  // ── Things there are many of ──
  // One shape is built once and drawn wherever it stands, in squares, so that what lies behind you costs nothing.
  const form=f=>{const g=new T.Group;f(g);batch(T,[g],[]);return g.children.at(-1).geometry}
- // Leaves right in front of the camera thin out, so nobody ends up looking at the inside of a tree.
- const sway=new T.MeshLambertMaterial({vertexColors:true});sway.look={name:'sway',skin:'{float d=length(near);if(d<4.4)thin(smoothstep(2.2,4.4,d));}',bend:'tint*=grow.w;{float h=p.y-spot.y;at.xz+=h*h*.0045*vec2(sin(time*1.2+spot.x*.4),cos(time*.9+spot.z*.5));}'}
+ // Leaves right in front of the camera thin out, so nobody ends up looking at the inside of a tree. Pip's own eyes may come much closer.
+ const sway=new T.MeshLambertMaterial({vertexColors:true});sway.look={name:'sway',lib:'uniform float own;',skin:'{float d=length(near)*(1.+5.*own);if(d<4.4)thin(smoothstep(2.2,4.4,d));}',bend:'tint*=grow.w;{float h=p.y-spot.y;at.xz+=h*h*.0045*vec2(sin(time*1.2+spot.x*.4),cos(time*.9+spot.z*.5));}'}
  // `list` holds [x, y, z, turn, size, height, brightness].
  // `reach` is how far a moving thing gets from its spot.
  function strew(shape,list,{cell=34,cast=true,look=sway,reach=0}={}){
@@ -165,7 +165,7 @@ export function town(k,land){
  const domeDoor=group(dome,0,0,3.42)
  {const f=domeDoor;frame(f,C.navy,1.5,2.5,.3);box(f,0xb9b2ae,0,.1,.5,1.8,.4,1);box(f,0xa59fa6,0,-.05,1.1,2.1,.3,1)}
  // The well.
- const well=can(stand(-46,-9,.3,2.2,2.2,3,true),'splash',0,D=>D.name?'Only the penny now. Somebody has come back for the hat.':'There is a penny at the bottom, and somebody’s hat.'),bucket=can(group(well,0,1.9,0),'splash',.16)
+ const deep=D=>D.name?'Only the penny now. Somebody has come back for the hat.':'There is a penny at the bottom, and somebody’s hat.',well=can(stand(-46,-9,.3,2.2,2.2,3,true),'splash',0,deep),bucket=can(group(well,0,1.9,0),'splash',.16,deep)
  Object.assign(well.userData.poke,{name:'Well',mates:[bucket]})
  cyl(well,0x8d8791,0,.42,0,.95,.9,1.02,14);cyl(well,0xa9a3a8,0,.9,0,1.06,.14,1.06,14);cyl(well,0x14303c,0,.96,0,.78,.05,.78,14);for(const s of [-1,1])rod(well,C.wood,[s*.86,.8,0],[s*.86,2.5,0],.08);rod(well,C.oak,[-.95,1.9,0],[.95,1.9,0],.07);rod(bucket,C.cream,[0,0,0],[0,-.55,0],.02);cyl(bucket,C.oak,0,-.7,0,.2,.32,.16,10)
  for(const s of [-1,1]){const b=box(well,s>0?0xa64037:0xc44d35,0,2.72,s*.42,2.3,.1,1.05);b.rotation.x=s*.62}
@@ -203,7 +203,7 @@ export function town(k,land){
   const g=keep(group(scene));let last
   for(let i=1;i<points.length;i++){const [a,b]=points[i-1],[c,d]=points[i],n=Math.round(hypot(c-a,d-b)/1.3);for(let j=i>1?1:0;j<=n;j++){const x=a+(c-a)*j/n,z=b+(d-b)*j/n,y=ground(x,z);box(g,C.cream,x,y+.4,z,.12,1,.12);if(last){for(const h of [.36,.7])rod(g,C.cream,[last[0],last[1]+h,last[2]],[x,y+h,z],.04);walls.push([[last[0],last[2]],[x,z],y])}last=[x,y,z]}}
  }
- fence([-19.4,30.5],[-19.4,28.3],[-14,28.6]);fence([-46.4,-5],[-44,-12]);fence([32,8.2],[38.6,3.6],[41.7,-2]);fence([-34,-38.6],[-41,-37],[-42,-27],[-36.6,-26.6])
+ fence([-19.4,30.5],[-19.4,28.3],[-14,28.6]);fence([-43.2,-7.2],[-42,-13]);fence([32,8.2],[38.6,3.6],[41.7,-2]);fence([-34,-38.6],[-41,-37],[-42,-27],[-36.6,-26.6])
  // Telegraph poles run beside the line, and the wires hang between them.
  const poles=[];{const wires=[];for(let i=6;i<n;i+=22){const {p}=rails[i],[a,b]=side[i],x=p.x-a*2.1,z=p.z-b*2.1;if(ground(x,z)>.8&&!(z>20&&z<32&&(abs(x+29)<11||abs(x-12)<5))&&!plots.some(([u,v,w,d])=>abs(x-u)<w+1.4&&abs(z-v)<d+1.4))poles.push([x,ground(x,z),z,atan2(a,b)+pi/2,1,1,i])}
  strew(form(g=>{cyl(g,C.wood,0,2.3,0,.07,4.6,.1,6);for(const y of [3.9,4.3]){box(g,C.wood,0,y,0,1.2,.08,.08);for(const x of [-.5,.5])cyl(g,C.cream,x,y+.1,0,.04,.12,.05,6)}}),poles.map(v=>v.slice(0,6)));for(const [x,,z] of poles)trunks.push([x,z,.15])

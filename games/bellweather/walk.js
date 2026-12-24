@@ -166,7 +166,7 @@ export function traveller({group,cyl,ball,box,c:C}){
 export function stroll(k){
  const {T,reduce,sound}=k,V=T.Vector3,{pip,move,body,crown}=traveller(k),keys=new Set,stick=[0,0],head=new V,back=new V
  pip.traverse(o=>{o.keep=true})
- const me={figure:pip,crown,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null,eyes:0}
+ const me={figure:pip,crown,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null,eyes:0,aim:null}
  let speed=0,path=[],then=null,later=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0,nod=0,since=0,tall=0
  // Put Pip somewhere at once. `y` is about how high the ground is there.
  me.put=(floor,x,z,yaw=me.yaw,y=max(-1,floor.base(x,z))+.4)=>{
@@ -195,12 +195,15 @@ export function stroll(k){
  me.look=(x,y,now)=>{me.az-=x;me.pitch=max(me.eyes?-1.15:-.12,min(1.15,me.pitch+y));looked=now;if(me.eyes)sweep=nod=0}
  // The camera goes behind Pip, or round to the front of somebody who has just come out of a door.
  me.behind=(turn=pi)=>{me.az=me.yaw+(me.eyes?pi:turn);looked=-1e9;sweep=nod=0;me.tight=0;if(me.eyes)me.pitch=.05}
+ // With a wall at Pip's back the camera stands on the nearest side that has room for it.
+ me.clear=()=>{const {x,y,z}=me.at,from=me.az;head.set(x,y+1.25,z);for(let i=0;i<13;i++){me.az=from+(i%2?.5:-.5)*ceil(i/2);if(room(me.az)>=min(5.4,me.far))return}me.az=from}
+ const room=a=>{back.set(sin(a)*cos(me.pitch),sin(me.pitch),cos(a)*cos(me.pitch));return me.floor.sight(head,back,me.far)}
  // Bring the camera round by an angle.
  me.swing=a=>{if(reduce)me.az+=a;else sweep+=a}
- // Pip turns to a point. Through Pip's own eyes that is a look at it, and `y` says how high it is.
- me.face=(x,z,y)=>{
+ // Pip turns to a point. Through Pip's own eyes that is a look at it. `y` says how high it is, and `off` how far above or below the middle of the picture it may stay.
+ me.face=(x,z,y,off=0)=>{
   const to=Math.atan2(x-me.at.x,z-me.at.z)
-  if(me.eyes){sweep=wrap(to+pi-me.az);nod=(y===undefined?.05:max(-.6,min(.7,Math.atan2(me.at.y+me.eyes-y,hypot(x-me.at.x,z-me.at.z)))))-me.pitch}
+  if(me.eyes){me.aim=[x,z];sweep=wrap(to+pi-me.az);const by=y===undefined?.05:Math.atan2(me.at.y+me.eyes-y,hypot(x-me.at.x,z-me.at.z));nod=(by<0?max(-.42,min(0,by+off)):min(.55,max(0,by-off)))-me.pitch}
   else if(reduce)me.yaw=to
   else turned=to
  }
@@ -242,6 +245,7 @@ export function stroll(k){
   if(me.eyes){
    // The view turns the way the feet are led, unless somebody has looked about meanwhile.
    if(path.length&&want&&left>.3&&looked===since){sweep=0;me.az+=wrap(Math.atan2(dx,dz)+pi-me.az)*min(1,dt*3.2);me.pitch+=(.06-me.pitch)*min(1,dt*2)}
+   else if(want&&now-looked>700)me.pitch+=(.06-me.pitch)*min(1,dt*1.2)
    if(sweep||nod){const by=reduce||!follow||abs(sweep)+abs(nod)<.004?1:min(1,dt*7);me.az+=sweep*by;sweep*=1-by;me.pitch+=nod*by;nod*=1-by;still=false}
    // Whoever stands still faces what they see.
    if(want<.05)me.yaw=wrap(me.az+pi)
@@ -251,7 +255,7 @@ export function stroll(k){
   }
   if(follow){
    if(sweep){const by=abs(sweep)<.004?sweep:sweep*min(1,dt*9);me.az+=by;sweep-=by;looked=now;still=false}
-   const {x,y,z}=me.seat?pip.position:at,least=min(3.7,me.far),room=a=>{back.set(sin(a)*cos(me.pitch),sin(me.pitch),cos(a)*cos(me.pitch));return floor.sight(head,back,me.far)};head.set(x,y+1.25,z)
+   const {x,y,z}=me.seat?pip.position:at,least=min(3.7,me.far);head.set(x,y+1.25,z)
    // The camera swings round behind by itself, but never while somebody is using it to look around, and not into a wall.
    if(speed>.4&&now-looked>800){const by=sin(wrap(me.yaw+pi-me.az))*dt*min(1.5,speed*.32);if(room(me.az+by+(by<0?-.1:.1))>=least||room(me.az)<least)me.az+=by;me.pitch+=(.27-me.pitch)*min(1,dt*.7)}
    // Otherwise a wall in the way brings it closer, but never so close that Pip fills the picture. The rest of the wall is seen through.

@@ -49,6 +49,8 @@ export const test=base.extend({
     expect(stale,'parts recoloured where nobody can see it').toEqual([])
   }
 })
+// What only the camera outside can get wrong.
+export const fromOutside=[eyes,'this is about the view from outside']
 // What only depends on how things are at rest is not looked at once more with full motion.
 export const atRest=[patience>1,'nothing in here moves']
 export {expect,patience}
@@ -191,5 +193,7 @@ export function driver(page,info){
     },far)
     await press();const result=await page.evaluate(()=>window.walked);await release();await idle();return result
   }
-  return {poke,walk,hear,sound,muted,mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
+  // Through Pip's own eyes a thing can be out of the picture. Pip turns to it first.
+  const turnTo=async name=>{if(eyes&&!await page.evaluate(n=>window.bellweather.find(n),name)){await page.evaluate(n=>window.bellweather.face(n),name);await idle()}}
+  return {turnTo,poke,walk,hear,sound,muted,mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
 }

@@ -540,7 +540,11 @@ export function build(k){
   if(film==='ropes')reshade()
   stow(D.ropes)
   // What Pip goes up to when the sand is under water is seen from the quay.
-  if(tidal!==!!D.ropes){tidal=!!D.ropes;for(const id in shores)targets[id].splice(0,7,...shores[id][+tidal])}
+  if(tidal!==!!D.ropes){
+   // Whoever is down there when the sea comes in is up on the quay again.
+   if(D.ropes&&tidal===false&&k.pip.at.y<harbour.position.y+LEVEL[2]-.2)k.ashore()
+   tidal=!!D.ropes;for(const id in shores)targets[id].splice(0,7,...shores[id][+tidal])
+  }
   // The channel: buoys fly from the raft to their squares and back.
   channel.position.y=sea();net.visible=raft.visible=pools.visible=!D.ropes
   squares.forEach((m,i)=>{m.visible=s.view==='buoys'&&look>=0&&around(look).includes(i)})

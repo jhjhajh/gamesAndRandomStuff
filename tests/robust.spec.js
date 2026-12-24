@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne,serve} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,serve,eyes} from './helpers.js'
 import {puzzles,story} from './answers.js'
 
 // Nothing a player does by accident may cost them their place: a double tap,
@@ -151,9 +151,10 @@ test('leaving a puzzle puts down what was being carried',async({page,baseURL},in
   const g=driver(page,info)
   await seed(page,{room:1,done:done('mail','enter')})
   await page.goto(baseURL);await g.idle()
-  // Where the room's outline is on the screen, which changes when the room is turned.
-  const outline=()=>page.evaluate(()=>window.bellweather.frame().map(Math.round)),stood=await outline()
-  await g.press('Family album')
+  // Where the room's outline is on the screen, which changes when the room is turned. Through Pip's own eyes it is the way Pip looks, once Pip has turned to the album.
+  const outline=()=>page.evaluate(()=>{const {frame,pip,where}=window.bellweather;return where().eyes?[pip.az,pip.pitch]:frame().map(Math.round)})
+  let stood=await outline()
+  await g.press('Family album');if(eyes)stood=await outline()
   const hung=(await g.save()).pieces.photos,[a,b]=await page.evaluate(()=>['tile0','tile2'].map(k=>window.bellweather.locate(k)))
   await page.evaluate(async([a,b,type])=>{
     const canvas=document.querySelector('canvas'),fire=(name,{x,y})=>canvas.dispatchEvent(new PointerEvent(name,{pointerId:1,pointerType:type,isPrimary:true,bubbles:true,clientX:x,clientY:y,buttons:name==='pointerup'?0:1}))

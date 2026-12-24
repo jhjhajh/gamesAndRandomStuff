@@ -211,7 +211,7 @@ export class Mesh extends Object3D{
   for(const k of ['x','y','z']){const p=(a[k]-1e-6-o[k])/d[k],q=(b[k]+1e-6-o[k])/d[k];if(p<=q||q<=p){near=max(near,min(p,q));end=min(end,max(p,q))}else if(o[k]<a[k]-1e-6||o[k]>b[k]+1e-6)return}
   if(near>end||end<0)return
   const p=g.attributes.position.array,index=g.index?.array,n=index?index.length:p.length/3,side=this.material.side,flip=m.elements[0]*(m.elements[5]*m.elements[10]-m.elements[6]*m.elements[9])-m.elements[4]*(m.elements[1]*m.elements[10]-m.elements[2]*m.elements[9])+m.elements[8]*(m.elements[1]*m.elements[6]-m.elements[2]*m.elements[5])<0?-1:1
-  let best=Infinity
+  let best=Infinity,face
   for(let i=0;i<n;i+=3){
    const A=3*(index?index[i]:i),B=3*(index?index[i+1]:i+1),C=3*(index?index[i+2]:i+2)
    const ux=p[B]-p[A],uy=p[B+1]-p[A+1],uz=p[B+2]-p[A+2],vx=p[C]-p[A],vy=p[C+1]-p[A+1],vz=p[C+2]-p[A+2]
@@ -219,9 +219,10 @@ export class Mesh extends Object3D{
    if(!det||!side&&det*flip<0)continue
    const sx=o.x-p[A],sy=o.y-p[A+1],sz=o.z-p[A+2],t=(sx*nx+sy*ny+sz*nz)/det;if(t<0||t>=best)continue
    const ex=sy*d.z-sz*d.y,ey=sz*d.x-sx*d.z,ez=sx*d.y-sy*d.x,U=(vx*ex+vy*ey+vz*ez)/det,W=-(ux*ex+uy*ey+uz*ez)/det
-   if(U>=0&&W>=0&&U+W<=1)best=t
+   if(U>=0&&W>=0&&U+W<=1){best=t;face=det>0?[nx,ny,nz]:[-nx,-ny,-nz]}
   }
-  if(best<Infinity)hits.push({object:this,distance:best})
+  // `face` is the way the side that was hit looks.
+  if(best<Infinity)hits.push({object:this,distance:best,face:new Vector3(...face).turn(m)})
  }
 }
 export class Points extends Object3D{constructor(geometry,material){super();this.geometry=geometry;this.material=material}}

@@ -164,7 +164,7 @@ footer{position:fixed;left:50%;bottom:var(--foot);translate:-50% 0;display:flex;
   rgba(250,246,238,.985);
 }
 /* The last line fades while there is more below it. */
-#note.more::after{content:"";position:sticky;bottom:-16px;display:block;height:46px;margin-top:-46px;pointer-events:none;background:linear-gradient(transparent,var(--paper) 80%)}
+#note.more::after{content:"↓";position:sticky;bottom:-16px;display:block;height:46px;margin-top:-46px;font:600 15px/60px var(--sans);text-align:center;color:var(--brass-ink);pointer-events:none;background:linear-gradient(transparent,var(--paper) 60%)}
 #note .kept{display:block;margin-top:10px}
 #note h2{font-size:21px;line-height:1.2;margin-bottom:8px}
 #note .over{font-size:15px;margin-bottom:1px}
@@ -241,13 +241,15 @@ body:not(.marks) :is(.spot,.destination):not([data-important=true],:focus-visibl
 #use{position:fixed;left:0;top:0;z-index:1;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px 0 6px;font-size:14px;font-weight:600;white-space:nowrap;background:var(--paper)}
 #use kbd{display:grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:7px;background:var(--ink);color:var(--paper);font:600 13px/1 var(--sans)}
 /* A ring to push with the thumb, where there is no keyboard. What Pip can reach is then a button for the other thumb. */
-#stick{display:none;position:fixed;left:var(--side);bottom:calc(var(--foot) + 2px);width:112px;height:112px;border:2px solid rgba(250,246,238,.62);border-radius:50%;background:rgba(250,246,238,.2);touch-action:none}
+#stick{display:none;position:fixed;left:var(--side);bottom:calc(var(--foot) + 2px);width:112px;height:112px;border:2px solid rgba(250,246,238,.8);border-radius:50%;background:rgba(31,43,51,.16);box-shadow:0 0 0 1px rgba(31,43,51,.24),inset 0 0 0 1px rgba(31,43,51,.24);touch-action:none}
 #stick i{position:absolute;inset:31px;border-radius:50%;background:var(--glass);box-shadow:var(--shadow);pointer-events:none}
 @media(pointer:coarse){
  :is(.wild,.eyes):not(.focused,.asking,.arriving,.cinema) #stick{display:block}
  body:has(dialog[open]) #stick{display:none!important}
- #use{left:auto;top:auto;right:var(--side-r);bottom:calc(var(--foot) + 30px);height:52px;padding:0 22px;font-size:16px;transform:none!important}
+ #use{left:auto;top:auto;right:var(--side-r);bottom:calc(var(--foot) + 62px);height:52px;padding:0 22px;font-size:16px;transform:none!important}
  #use kbd{display:none}
+ /* The tools make room for the thumb. */
+ :is(.wild,.eyes):not(.focused) footer{left:auto;right:var(--side-r);translate:none}
  :is(.wild,.eyes):not(.focused) #message:not(.speech){bottom:calc(var(--foot) + 128px)}
 }
 #cursor{position:fixed;left:-28px;top:-28px;z-index:3;width:56px;height:56px;border-radius:50%;border:4px solid #f2b65a;background:rgba(242,182,90,.18);box-shadow:0 0 0 2px #1f2b33,0 0 0 5px rgba(255,255,255,.9);pointer-events:none;transition:transform .12s ease-out}

@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,fromOutside} from './helpers.js'
 import {J} from '../games/bellweather/chapters.js'
 
 // Getting about in the open air: with the keys, with a thumb and by tapping.
@@ -116,6 +116,7 @@ for(const next of ['buoys','stars'])test('everything out of doors can be walked 
 })
 
 test('whoever comes into a room can be seen',async({page,baseURL},info)=>{
+  test.skip(...fromOutside)
   const g=driver(page,info),done=Object.fromEntries([...chapterOne,'register','dial',...J.ids].map(id=>[id,true]))
   await seed(page,{room:1,done});await page.goto(baseURL);await g.idle()
   const ways=await page.evaluate(()=>window.bellweather.doors()),hidden=[];expect(ways.length).toBeGreaterThan(20)
@@ -215,6 +216,7 @@ test('what matters later has something to say before that, to a tap and to a key
 })
 
 test('a house between the camera and Pip steps aside, and a tap goes past it',async({page,baseURL},info)=>{
+  test.skip(...fromOutside)
   const g=driver(page,info),done=Object.fromEntries([...chapterOne,'register','dial',...J.ids].map(id=>[id,true]))
   await seed(page,{room:18,done,dusk:true,seen:{18:true}});await page.goto(baseURL);await g.idle()
   const aside=()=>page.evaluate(()=>window.bellweather.world.beside.filter(([,share])=>share>.12).length)

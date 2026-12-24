@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,eyes,fromOutside} from './helpers.js'
 import {solutions as S} from '../games/bellweather/puzzles.js'
 import {J} from '../games/bellweather/chapters.js'
 
@@ -32,9 +32,16 @@ test('what a repair gave stays on the paper until it is put away',async({page,ba
   // The room comes back into view with the paper still beside it, clear of the turn buttons.
   await g.out()
   await expect(reward(page)).toContainText('Winder');await expect(g.note.locator('.why')).toBeVisible()
-  const paper=await g.note.boundingBox(),turn=await g.button('Rotate right').boundingBox()
-  expect(paper.x+paper.width<=turn.x||paper.y+paper.height<=turn.y,'the turn buttons stay clear').toBe(true)
-  await g.at(g.mobile?20:60,g.mobile?330:700)
+  if(!eyes){
+    const paper=await g.note.boundingBox(),turn=await g.button('Rotate right').boundingBox()
+    expect(paper.x+paper.width<=turn.x||paper.y+paper.height<=turn.y,'the turn buttons stay clear').toBe(true)
+  }
+  // A tap on nothing in particular puts it away. Pip's own eyes have the floor for that.
+  const beside=eyes?await page.evaluate(()=>{
+    const free=(x,y)=>document.elementFromPoint(x,y)?.id==='world'&&!window.bellweather.means(x,y)&&!window.bellweather.pokes(x,y)
+    for(let y=innerHeight-20;y>100;y-=20)for(let x=20;x<innerWidth-20;x+=20)if(free(x,y)&&free(x+8,y)&&free(x-8,y))return [x,y]
+  }):g.mobile?[20,330]:[60,700]
+  await g.at(...beside)
   await expect(g.note).toBeHidden()
 })
 
@@ -68,7 +75,7 @@ test('a part is carried out of the bag to the thing it fits',async({page,baseURL
     },[item,to.x,to.y,g.mobile])
     await g.idle()
   }
-  await carry('Reel','Mirror')
+  await g.turnTo('Mirror');await carry('Reel','Mirror')
   await expect(g.status()).toContainText('Fits the projector in the attic')
   expect((await g.where()).view).toBe('')
   await carry('Prism','Mirror')
@@ -185,6 +192,7 @@ test('the tower bells ring the name again when they are touched',async({page,bas
 })
 
 test('the turn button marks a room with a side not seen yet',async({page,baseURL},info)=>{
+  test.skip(...fromOutside)
   const g=await begin(page,baseURL,info,{room:3,done:before('music')})
   const unseen=()=>page.evaluate(()=>window.bellweather.unseen())
   expect(await unseen()).toBe(true)
@@ -199,7 +207,7 @@ test('doors open as you walk, and a locked one stays shut',async({page,baseURL},
   const g=driver(page,info)
   await seed(page,{room:1,done:before('pipes')})
   await page.goto(baseURL);await g.idle()
-  const go=async name=>{let p=null;await expect.poll(async()=>(p=await page.evaluate(n=>window.bellweather.find(n),name))).not.toBeNull();await g.at(p.x,p.y)}
+  const go=async name=>{let p=null;await g.turnTo(name);await expect.poll(async()=>(p=await page.evaluate(n=>window.bellweather.find(n),name))).not.toBeNull();await g.at(p.x,p.y)}
   await go('Living room')
   await expect(page.locator('h1')).toHaveText('Living room')
   // Coming in, the room settles at its usual angle.
