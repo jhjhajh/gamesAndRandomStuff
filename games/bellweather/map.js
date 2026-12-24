@@ -65,9 +65,16 @@ const pip='<svg class="me" viewBox="0 0 20 26" aria-hidden="true"><g stroke="#ff
 // and `goal` the place to go next, as long as nobody has been there.
 // The tower is one building with two rooms, so it is in colour as soon as the lower one is open.
 export function drawMap(here,name,shut,spot,goal){
- const pct=(v,of)=>(v/of*100).toFixed(1)+'%',[px,py]=spot?[X(spot[0]),Y(spot[1])]:[]
- const dodge=(i,x,y)=>i===here&&Math.abs(px-x)<name(i).length*4+8&&Math.abs(py-y+6)<20?` style="translate:0 ${((py-y+(y>390?-30:23))/3.3).toFixed(1)}cqw"`:''
+ const pct=(v,of)=>(v/of*100).toFixed(1)+'%',open=places.filter(([i])=>!shut(i)),[px,py]=spot?[X(spot[0]),Y(spot[1])]:[]
+ // The room each name takes up. One that Pip stands on moves the shortest way to where there is nothing else.
+ const boxes=new Map(open.map(([i,x,y,w,h])=>{const l=name(i).length*3.6+6,u=i===8?x+l:i===17?x+w-l:x+w/2,v=y+h-(i===17||i===8?5:0);return [i,[u-l,v-20,u+l,v]]})),hits=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3]
+ const aside=i=>{
+  const [a,b,c,d]=boxes.get(i);if(!spot||!hits([a,b,c,d],[px-10,py-23,px+10,py-1]))return ''
+  const ways=[[0,py+21-d],[0,py-25-d],[px+11-a,0],[px-11-c,0]].map(([u,v])=>[Math.abs(u)+Math.abs(v),u,v]).sort((a,b)=>a[0]-b[0])
+  for(const [,u,v] of ways){const to=[a+u,b+v,c+u,d+v];if(to[0]>0&&to[1]>0&&to[2]<330&&to[3]<424&&![...boxes].some(([j,o])=>j!==i&&hits(to,o))){boxes.set(i,to);return ` style="translate:${n(u/3.3)}cqw ${n(v/3.3)}cqw"`}}
+  return ''
+ }
  return `<div class="map"><svg viewBox="0 0 330 424" aria-hidden="true">${land}${rail}${small}${train}${places.map(([i])=>`<g${shut(i===17?8:i)?' class="far"':''}>${art[i]}</g>`).join('')}</svg>${
-  places.filter(([i])=>!shut(i)).map(([i,x,y,w,h])=>`<button data-room="${i}"${i===here?' aria-current="location"':''}${i===goal?' class="goal"':''} style="left:${pct(x,330)};top:${pct(y,424)};width:${pct(w,330)};height:${pct(h,424)}"><span${dodge(i,x+w/2,y+h)}>${name(i)}${i===here&&!spot?mica:''}</span></button>`).join('')}${
+  open.map(([i,x,y,w,h])=>`<button data-room="${i}"${i===here?' aria-current="location"':''}${i===goal?' class="goal"':''} style="left:${pct(x,330)};top:${pct(y,424)};width:${pct(w,330)};height:${pct(h,424)}"><span${aside(i)}>${name(i)}${i===here&&!spot?mica:''}</span></button>`).join('')}${
   spot?pip.replace('aria',`style="left:${pct(X(spot[0]),330)};top:${pct(Y(spot[1]),424)}" aria`):''}</div>`
 }

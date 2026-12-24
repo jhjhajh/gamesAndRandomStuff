@@ -155,7 +155,7 @@ test('Chapter VI, from the empty square to the last page',async({page,baseURL},i
   // over the posts, so there every string stays.
   const left=(...gone)=>lanternAnswer.reduce((sum,n,k)=>sum+(spans[k].some(i=>gone.includes(i))?0:n),0)
   await expect(title).toHaveText('Supper');await expect(panel).toContainText('nine hundred loaves');await expect.poll(g.marks).toEqual({lanterns:left(5,7),coat:1})
-  await g.beside('longtable',0,.6,0);await g.beside('calendar',.78,.8,.2);await g.beside('sqWilf',0,.9,0);expect(await chair(),'still at the calendar').toBeGreaterThan(3);await g.press('Sit down')
+  await g.beside('longtable',0,.6,0);await g.beside('calendar',.78,.8,.2);await g.beside('sqWilf',0,.9,0);expect(await chair(),'still at the calendar').toBeGreaterThan(eyes?2:3);await g.press('Sit down')
   await expect(title).toHaveText('The empty chair');await expect(panel).toContainText('still cross with him');await expect.poll(g.marks).toEqual({lanterns:left(5,7,8),coat:1,plate:1})
   await g.beside('emptychair',0,.7,0);await g.beside('sqRosa',0,.9,0);await g.beside('sqOtto',0,.9,0);expect(await chair(),'at the table').toBeLessThan(.2);await g.press('Look at the clock')
   await expect(title).toHaveText('Five past seven');await expect(panel).toContainText('Then somebody asks for the butter');await g.beside('calendar',...CLOCK)
@@ -230,7 +230,7 @@ const offers={
   // Until the drum is right the cabinet hangs under the roof, and there is nothing to turn.
   drum:[WORKS,[-.6,1.8,Math.PI,'Cabinet','right up to the top'],[1.8,1.6,Math.PI,'Chime drum']],
   // Then the four of them say what the keys are about, and not what they said before.
-  keys:[WORKS,[-1.8,3,-Math.PI/2,'Rosa','I’ll go last'],[-1.8,1.7,Math.PI,'Cabinet']],
+  keys:[WORKS,[-1.8,3,-Math.PI/2,'Rosa','I’ll go last'],[-1.8,1.7,2,'Cabinet']],
   // In the square Nils tells about the plug, and the lanterns are hung from the ladder.
   lanterns:[SQUARE,[3.2,.4,-Math.PI/2,'Nils','one plug'],[1.9,-1,0,'Lanterns']]
 }
@@ -238,7 +238,7 @@ for(const [id,[room,...spots]] of Object.entries(offers))test('the button at Pip
   test.skip(info.project.name!=='laptop','the keyboard is for desktop')
   const g=await play(page,baseURL,info,save(room,id))
   for(const [x,z,yaw,name,says] of spots){
-    await page.evaluate(([x,z,yaw,y])=>{const {pip}=window.bellweather;pip.put(pip.floor,x,z,yaw,y);dispatchEvent(new Event('resize'))},[x,z,yaw,room===SQUARE?1.7:.3]);await g.idle();await byKey(g,page,name)
+    await page.evaluate(at=>window.bellweather.stand(...at),[x,z,yaw,room===SQUARE?1.7:.3]);await g.idle();await byKey(g,page,name)
     if(says)await expect(g.status()).toContainText(says)
     expect((await g.where()).view).toBe(says?'':id)
   }

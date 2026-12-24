@@ -48,9 +48,13 @@ export class Floor{
  on(k,b,y,drop=STEP){
   // Something exactly one step high counts both ways, however the numbers are rounded.
   const list=this.cells.get(k),top=y+STEP+1e-4,low=y-drop-1e-4;if(!list)return b<=top&&b>=low?b:null
-  const fits=h=>h<=top&&h>=low
   let best=null
-  for(const h of [b,...list.map(s=>s[1])])if(fits(h)&&(best===null||h>best)&&!list.some(([lo,hi,when])=>lo<h+HEAD&&hi>h+.05&&(!when||when())))if(h===b||list.some(s=>s[1]===h&&(!s[2]||s[2]())))best=h
+  for(let i=-1;i<list.length;i++){
+   // The bare ground first, then the top of each thing that is there.
+   const own=i<0?null:list[i],h=own?own[1]:b;if(h>top||h<low||best!==null&&h<=best||own?.[2]&&!own[2]())continue
+   let free=true;for(const s of list)if(s[0]<h+HEAD&&s[1]>h+.05&&(!s[2]||s[2]())){free=false;break}
+   if(free)best=h
+  }
   return best
  }
  // The same for one step of somebody on their way from [u,v]. A plan judges every square by the ground in its middle.
@@ -86,8 +90,10 @@ export class Floor{
  }
  // The way to within `near` of a point: a list of corners, or null. Lanes are easier walking than grass.
  // It looks at tens of thousands of squares, so nothing in here makes a list for each of them.
+ // The middle of the right square can be this far from the point itself. Asked to come closer, it would look at the whole island in vain.
  route(a,b,y,near=.3,ease){
-  const {nx,cell}=this,n=nx*this.nz,start=this.at(...a),mid=k=>[this.x+(k%nx+.5)*cell,this.z+(floor(k/nx)+.5)*cell],{cost,from,tall,done}=this.maze??={cost:new Float32Array(n),from:new Int32Array(n),tall:new Float32Array(n),done:new Uint8Array(n)}
+  const {nx,cell}=this;near=max(near,cell*.71)
+  const n=nx*this.nz,start=this.at(...a),mid=k=>[this.x+(k%nx+.5)*cell,this.z+(floor(k/nx)+.5)*cell],{cost,from,tall,done}=this.maze??={cost:new Float32Array(n),from:new Int32Array(n),tall:new Float32Array(n),done:new Uint8Array(n)}
   cost.fill(Infinity);done.fill(0);cost[start]=0;from[start]=-1;tall[start]=y
   // The bare ground in the middle of a square, and how easy it is to walk on, are worked out once.
   const low=this.low??=new Float32Array(n).fill(NaN);if(this.ease!==ease){this.ease=ease;this.easy=new Float32Array(n)}

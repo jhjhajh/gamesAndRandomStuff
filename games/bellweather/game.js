@@ -1793,15 +1793,15 @@ function poke(x,y){
 }
 // Which way a surface looks that was hit there. One that lies flat is best seen from where Pip is.
 const frontOf=(at,face)=>face&&Math.hypot(face.x,face.z)>.6?Math.atan2(face.x,face.z):Math.atan2(pip.at.x-at.x,pip.at.z-at.z)
-// Pip goes to where that point of a thing can be seen well, and looks at it. False when there is no way there.
-function goSee(at,o,size,face,then){
- const look=()=>{pip.face(at.x,at.z,at.y,.3);then?.()},spot=outlook(at,frontOf(at,face),size,o)
+// Pip goes to where that point of a thing can be seen well, `most` away from it, and looks at it. False when there is no way there.
+function goSee(at,o,size,face,then,most=9){
+ const look=()=>{pip.face(at.x,at.z,at.y,.3);then?.()},spot=outlook(at,frontOf(at,face),size,o,most)
  if(spot&&Math.hypot(spot[0]-pip.at.x,spot[1]-pip.at.z)<.2){pip.halt();look();return true}
- return spot?pip.walk(...spot,look,.15,world.pull,true):pip.walk(at.x,at.z,look,2.2,world.pull,true)
+ return spot?pip.walk(...spot,look,.15,world.pull,true):pip.walk(at.x,at.z,look,Math.min(2.2,most-.3),world.pull,true)
 }
 // What is further off, or shows only its side, Pip walks up to first.
 function upTo(o,at,face){
- if(eyes&&at){if(at.distanceTo(pip.at)<(o.userData.poke.close||4.5)&&(!face||cos(frontOf(at,face)-Math.atan2(pip.at.x-at.x,pip.at.z-at.z))>.5)||!goSee(at,o,hull(o).size,face,()=>knock(o)))knock(o);return}
+ if(eyes&&at){if(at.distanceTo(pip.at)<(o.userData.poke.close||4.5)&&(!face||cos(frontOf(at,face)-Math.atan2(pip.at.x-at.x,pip.at.z-at.z))>.5)||!goSee(at,o,hull(o).size,face,()=>knock(o),o.userData.poke.close))knock(o);return}
  if(!at||at.distanceTo(pip.at)<(o.userData.poke.close||4.5)||!pip.walk(at.x,at.z,()=>{pip.face(at.x,at.z);knock(o)},1.1,world.pull,true))knock(o)
 }
 function knock(o){
@@ -2355,9 +2355,10 @@ function beside(id){
 }
 // Through Pip's eyes a thing is looked at from some way off, or stepping back from it would leave the nose against it.
 // The point `c` belongs to the thing `o`, which is about `size` across and faces `yaw`. What is high up needs more room.
-// Pip stays put where it can be seen well already. Nothing when there is no better place than right beside it.
-function outlook(c,yaw,size,o){
- const {at,floor}=pip,air=wild(state.room),tall=2*Math.tan(sees()*pi/360),want=Math.max(air?2.2:1.7,Math.min(3.4,.8*size/tall*Math.max(1,1.08*h/w)),(c.y-at.y-pip.eyes)/.7)
+// Pip stays put where it can be seen well already, but what has to be within reach may be `most` away.
+// Nothing when there is no better place than right beside it.
+function outlook(c,yaw,size,o,most=9){
+ const {at,floor}=pip,air=wild(state.room),tall=2*Math.tan(sees()*pi/360),want=Math.min(most,Math.max(air?2.2:1.7,Math.min(3.4,.8*size/tall*Math.max(1,1.08*h/w)),(c.y-at.y-pip.eyes)/.7))
  // How far one can see from the eyes, `turn` away from the middle of the thing. Whatever belongs to the thing itself is not in the way.
  const fine=(x,z,y)=>{
   const a=Math.atan2(c.x-x,c.z-z),clear=(X,Y,Z,need)=>{
@@ -2369,9 +2370,14 @@ function outlook(c,yaw,size,o){
   return [0,.25,-.25].every(k=>clear(c.x+k*size*cos(a),c.y,c.z-k*size*sin(a)))&&[.5,-.5].every(k=>clear(x+3*sin(a+k),peek.from.y-.6,z+3*cos(a+k),.8))
  }
  const off=(x,z)=>Math.hypot(x-c.x,z-c.z),here=off(at.x,at.z),side=Math.atan2(at.x-c.x,at.z-c.z)-yaw
- if(here>want-.7&&here<want+1.6&&cos(side)>.3&&fine(at.x,at.z,at.y))return [at.x,at.z]
- const spots=[];for(let r=Math.max(1.5,want-1.9);r<Math.max(4.6,want+1.2);r+=.3)for(let k=-5;k<6;k++){const x=c.x+sin(yaw+k*.24)*r,z=c.z+cos(yaw+k*.24)*r;spots.push([Math.abs(r-want)+Math.abs(k)*.22+.12*Math.hypot(x-at.x,z-at.z),x,z])}
- for(const [,x,z] of spots.sort((a,b)=>a[0]-b[0])){const y=floor.stand(x,z,floor.base(x,z)+.1,1.2);if(y!==null&&fine(x,z,y)&&floor.route([at.x,at.z],[x,z],pip.foot,.15,air?world.pull:undefined).left<.4)return [x,z]}
+ if(here>want-.7&&here<Math.min(want+1.6,most+.1)&&cos(side)>.3&&fine(at.x,at.z,at.y))return [at.x,at.z]
+ const spots=[];for(let r=Math.max(Math.min(1.5,most-.3),want-1.9);r<Math.min(most+.2,Math.max(4.6,want+1.2));r+=.3)for(let k=-5;k<6;k++){const x=c.x+sin(yaw+k*.24)*r,z=c.z+cos(yaw+k*.24)*r;spots.push([Math.abs(r-want)+Math.abs(k)*.22+.12*Math.hypot(x-at.x,z-at.z),x,z])}
+ // A search that finds no way has been everywhere one can get to, so the next spots need none of their own.
+ let been;for(const [,x,z] of spots.sort((a,b)=>a[0]-b[0])){
+  const y=floor.stand(x,z,floor.base(x,z)+.1,1.2);if(y===null||been&&!been[floor.at(x,z)]||!fine(x,z,y))continue
+  if(been||floor.route([at.x,at.z],[x,z],pip.foot,.15,air?world.pull:undefined).left<.4)return [x,z]
+  been=floor.maze.done
+ }
 }
 function reach(id,then){
  const c=beside(id)[2],far=Math.hypot(pip.at.x-c.x,pip.at.z-c.z),turn=()=>{pip.face(c.x,c.z,c.y);then()},[o,,,,yaw,,size]=targets[id],spot=eyes&&outlook(c,yaw,size,o);let [x,z]=spot||beside(id)

@@ -43,7 +43,7 @@ export function post(k,world,{D,state,fronts,pip,pal,bird,say,panel,save,tone,re
  // ── The letters ──
  const front=(p,x,y,z,tip=0)=>{const g=group(p,x,y,z);g.rotation.x=tip;box(g,0xfbf1d8,0,0,0,.44,.31,.03);box(g,C.red,.15,.085,.018,.08,.09,.01);for(const [y,w] of [[.03,.16],[-.03,.2],[-.09,.12]])box(g,0x6b7480,-.1+w/2-.1,y,.018,w,.014,.008);box(g,C.gold,0,0,-.018,.09,.09,.01)}
  const plain=form(g=>front(g,0,0,0)),chewed=form(g=>front(g,.05,.8,.98,-.15))
- const near=g=>{const c=g.getWorldPosition(new V);return hypot(c.x-pip.at.x,c.z-pip.at.z)<1.9}
+ const near=g=>{const c=g.getWorldPosition(new V);return hypot(c.x-pip.at.x,c.z-pip.at.z)<2.1}
  const found=[
   [scene,-25.42,ground(-25.6,17.2)+.17,17.02,2.5,-.3],                       // against the lamp post by the garden
   [herd[4],0,.95,.8],                                                      // sheep number five has it
