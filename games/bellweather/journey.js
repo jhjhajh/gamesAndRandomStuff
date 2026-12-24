@@ -185,7 +185,7 @@ export function build(k){
  const shell=group(carriage);box(shell,0xefe0c0,0,3.56,0,9,.1,4.4);for(let i=-3;i<4;i++)box(shell,C.oak,i*1.44,3.47,0,.14,.12,4.2)
  for(const x of [-3.6,-2.16,-.72,.72,2.16,3.6]){disk(shell,C.gold,x,3.49,0,.2,.03).rotation.x=0;ball(shell,C.light,x,3.4,0,.13,.11);cyl(shell,C.gold,x,3.45,0,.15,.03,.15,20)}
  for(const x of [-4.46,4.46])for(const [z,d] of [[-1.8,.62],[1.2,1.86],[-.62,1.8]]){const low=z===-.62;box(shell,C.teal,x,low?3:2.4,z,.12,low?1.1:2.2,d);if(!low){box(shell,0x23595a,x,.7,z,.12,1.4,d);box(shell,C.wood,x,1.43,z,.2,.1,d);const side=group(shell,x-Math.sign(x)*.06,0,z,-Math.sign(x)*pi/2);panel(side,0x23595a,0,.76,0,d-.2,1.06);panel(side,C.teal,0,2.42,0,d-.2,1.6)}}
- for(const x of [-2.5,0,2.5]){const l=new T.PointLight(0xffc88a,2.1,6,1.5);l.position.set(x,2.7,.3);carriage.add(l)}
+ for(const x of [-2.5,0,2.5]){const l=new T.PointLight(0xffc88a,2.1,6);l.position.set(x,2.7,.3);carriage.add(l)}
  // A carriage is too narrow to step back in. It goes on as far as the eye has to.
  const spare=keep(group(carriage))
  for(const z of [-6.22,6.22]){

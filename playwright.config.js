@@ -6,13 +6,14 @@ const browserName=process.env.BROWSER||'chromium',launch=arg=>browserName==='chr
 export const patience=process.env.MOTION?3:1
 export default defineConfig({
   testDir:'tests',testMatch:'**/*.spec.js',timeout:process.env.MOTION?1800000:900000,expect:{timeout:15000*patience},workers:2,
-  // Online a job is cut off after 40 minutes. Stopping a little earlier leaves time to write the report.
-  globalTimeout:process.env.CI?36*60000:0,
+  // Online a job is cut off after an hour. Stopping a little earlier leaves time to write the report.
+  globalTimeout:process.env.CI?54*60000:0,
   // Online the tests are dealt out one by one instead of file by file, so all parts take about as long.
   fullyParallel:!!process.env.CI,
   reporter:[['list'],['html',{open:'never'}]],
   use:{browserName,reducedMotion:process.env.MOTION?'no-preference':'reduce',
-    actionTimeout:15000*patience, navigationTimeout:45000,
+    // Some tests switch to full motion by themselves, and then a click can wait for several slow pictures.
+    actionTimeout:45000, navigationTimeout:45000,
     baseURL:'https://games.invalid/bellweather.html',
     screenshot:'only-on-failure',trace:{mode:'retain-on-failure',screenshots:false},
     launchOptions:launch('--enable-unsafe-swiftshader'),

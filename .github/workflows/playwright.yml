@@ -42,7 +42,7 @@ jobs:
   play:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -55,11 +55,12 @@ jobs:
           - {name: laptop in Firefox, size: laptop, browser: firefox}
           - {name: full motion in the old house, size: laptop, motion: 1, tests: chapter1 prologue journey spareday}
           - {name: full motion in the town, size: laptop, motion: 1, tests: friday saturday}
-          - {name: full motion on foot, size: laptop --project=phone, motion: 1, tests: town hands explore feedback keyboard}
+          - {name: full motion on foot, size: laptop --project=phone, motion: 1, tests: town hands feedback keyboard}
+          - {name: full motion looking about, size: laptop --project=phone, motion: 1, tests: explore}
           - {name: full motion in the old house in first person, size: laptop, motion: 1, eyes: 1, tests: chapter1 prologue journey spareday}
           - {name: full motion in the town in first person, size: laptop, motion: 1, eyes: 1, tests: friday saturday}
-          - {name: full motion on foot in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: town hands feedback keyboard}
-          - {name: full motion looking about in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: explore eyes}
+          - {name: full motion on foot in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: town hands feedback keyboard eyes}
+          - {name: full motion looking about in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: explore}
         part: [1, 2, 3, 4]
     name: ${{ matrix.run.name }}, part ${{ matrix.part }}
     env:

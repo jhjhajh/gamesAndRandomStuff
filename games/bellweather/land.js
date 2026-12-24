@@ -124,11 +124,13 @@ uniform highp sampler2D land;uniform sampler2D cover,speck;uniform vec3 grassA,g
 vec2 sheet(vec2 p){return (p-vec2(${X0}.,${Z0}.))/${SIZE}.;}
 float tall(vec2 p){return texture(land,sheet(p)).r;}
 vec4 grain(vec2 p){return texture(speck,p/128.);}
+// The same without asking the neighbours how far apart they are, for what jumps from stone to stone and for what only some dots need.
+vec4 pick(vec2 p){return textureLod(speck,p/128.,0.);}
 vec3 meadow(vec2 p,float dry){float big=grain(p*.7).r*.6+grain(p*2.1).g*.4;return mix(grassA,grassB,smoothstep(.2,.8,big*.6+dry*.5));}
 `
  const soil=new T.MeshLambertMaterial();soil.look={name:'soil',firm:true,lib,skin:`
 vec4 k=texture(cover,sheet(at.xz)),fine=grain(at.xz*22.),mid=grain(at.xz*5.);
-vec3 face=normalize(cross(dFdx(near),dFdy(near)));
+vec3 a=dFdx(near),b=dFdy(near),wide=abs(a)+abs(b);
 float edge=(mid.r-.5)*.34+(fine.g-.5)*.16;
 vec3 c=meadow(at.xz,k.a)*(.9+.2*fine.r);
 float way=smoothstep(.44,.52,k.r+edge*.7);
@@ -139,20 +141,20 @@ c=mix(c,mix(vec3(.84,.68,.42),vec3(.93,.79,.53),mid.b)*(.94+.12*fine.r),beach);
 c=mix(c,c*vec3(.62,.6,.62),1.-smoothstep(tide.x+.02,tide.x+.3,at.y+edge*.4));
 float bare=lean.y+edge*.22,rock=(1.-smoothstep(.63,.67,bare))*step(.4,at.y);
 c*=1.-.3*smoothstep(.76,.68,bare)*step(.4,at.y);
-vec4 big=grain(at.xz*.8);float side=abs(lean.x)>abs(lean.z)?at.z:at.x,s=at.y*1.7+side*.14+(big.r-.5)*1.1,l=floor(s),v=side*.5+(big.g-.5)*.6;
-vec4 bed=grain(vec2(l*3.+.5,7.5));v+=bed.r*9.;vec4 one=grain(vec2(floor(v)*5.+.5,l*3.+.5));
-if(rock>0.){vec2 q=vec2(fract(v),fract(s));float f=length(fwidth(at)),gap=min(min(q.x,1.-q.x)*1.9,min(q.y,1.-q.y)+.02*mid.b);
+if(rock>0.){vec4 big=pick(at.xz*.8);float side=abs(lean.x)>abs(lean.z)?at.z:at.x,s=at.y*1.7+side*.14+(big.r-.5)*1.1,l=floor(s),v=side*.5+(big.g-.5)*.6;
+vec4 bed=pick(vec2(l*3.+.5,7.5));v+=bed.r*9.;vec4 one=pick(vec2(floor(v)*5.+.5,l*3.+.5));
+vec2 q=vec2(fract(v),fract(s));float f=length(wide),gap=min(min(q.x,1.-q.x)*1.9,min(q.y,1.-q.y)+.02*mid.b);
 vec3 r=mix(vec3(.37,.33,.33),vec3(.60,.53,.47),one.r*.75+bed.g*.25)*(.8+.26*smoothstep(.3,.95,q.y))*(.9+.2*fine.a);
 r*=1.-.42*(1.-smoothstep(.02,.07+f*1.4,gap))*(1.-smoothstep(.25,1.,f));
 r=mix(r,c*.8,smoothstep(.62,.8,mid.r*.5+big.b*.5)*.55*smoothstep(.2,.55,lean.y));
-c=mix(c,r,rock);n=normalize(mix(n,face,rock*.45));}
-vec2 w=fwidth(at.xz)*1.55;
+c=mix(c,r,rock);n=normalize(mix(n,normalize(cross(a,b)),rock*.45));}
+vec2 w=wide.xz*1.55;
 if(k.g>.02){vec2 q=at.xz*1.55;q.x+=mod(floor(q.y),2.)*.5;
-float soft=max(max(w.x,w.y),.015),gap=smoothstep(-soft,soft,length(max(abs(fract(q)-.5)-vec2(.31,.32),0.))-.125);vec4 one=grain(floor(q)*7.+3.5);
+float soft=max(max(w.x,w.y),.015),gap=smoothstep(-soft,soft,length(max(abs(fract(q)-.5)-vec2(.31,.32),0.))-.125);vec4 one=pick(floor(q)*7.+3.5);
 c=mix(c,mix(mix(vec3(.60,.47,.40),vec3(.80,.66,.54),one.r)*(.94+.12*fine.r),vec3(.40,.31,.27),gap*(1.-smoothstep(.15,.7,soft)*.7)),smoothstep(.45,.55,k.g));}
 base.rgb=c;dim=k.b;`}
  {
-  // The land is drawn in 16 pieces, so what lies behind you costs nothing. Its corners lie on the points of the table
+  // The land is drawn in 16 pieces, so what lies behind you costs nothing, and after everything that stands on it, so neither does what a house hides. Its corners lie on the points of the table
   // the feet go by, so nobody floats above the ground or sinks into it.
   const Q=4,n=SIZE/Q/cell,step=cell,shape=group(scene);shape.name='land'
   for(let a=0;a<Q;a++)for(let b=0;b<Q;b++){
@@ -160,7 +162,7 @@ base.rgb=c;dim=k.b;`}
    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const u=x(i),v=z(j),e=.6;p.push(u,ground(u,v),v);const N=new T.Vector3(ground(u-e,v)-ground(u+e,v),2*e,ground(u,v-e)-ground(u,v+e)).normalize();q.push(N.x,N.y,N.z)
     if(i<n&&j<n){const o=j*(n+1)+i;(i+j)%2?index.push(o,o+n+1,o+1,o+1,o+n+1,o+n+2):index.push(o,o+n+1,o+n+2,o,o+n+2,o+1)}}
    const g=new T.BufferGeometry(p,null,index);g.setAttribute('normal',new T.Float32BufferAttribute(q,3))
-   const m=new T.Mesh(g,soil);m.castShadow=true;m.raycast=()=>{};shape.add(m)
+   const m=new T.Mesh(g,soil);m.castShadow=true;m.renderOrder=1;m.raycast=()=>{};shape.add(m)
   }
  }
 
@@ -234,12 +236,13 @@ c+=sunDisc*(pow(s,6.)*.10+pow(s,48.)*.16+pow(s,900.)*.5+smoothstep(.99945,.9998,
 if(h>0.){
 vec2 to=normalize(sunWay.xz+1e-4),p=d.xz/(h+.17),q=vec2(atan(d.x,d.z)*.159155,h);float turn=clamp(dot(normalize(d.xz+1e-4),vec2(-to.y,to.x)),-1.,1.);
 vec3 lit=cloudInk*(above*.9+sunInk*.34),dark=mix(cloudInk*above,skyTop,.45)*.92;
-float m=over(p),k=smoothstep(.0,.09,m-.66+cloudy*.3)*smoothstep(.05,.3,h),l=smoothstep(-.02,.075,m-over(p+(to-p*.35)*.16)+.012);
-c=mix(c,mix(dark,lit,l)+sunDisc*pow(s,12.)*(1.-k)*.6,k*.94);
-m=bank(q)-h*1.75;k=smoothstep(.0,.035,m-.4+cloudy*.22);l=smoothstep(-.05,.1,m-bank(q+vec2(turn*-.012,.03))+h*1.75+.02);
-c=mix(c,mix(mix(dark,skyLow,.35),lit,l),k*.92);}
+float m=over(p),k=smoothstep(.0,.09,m-.66+cloudy*.3)*smoothstep(.05,.3,h);
+if(k>0.)c=mix(c,mix(dark,lit,smoothstep(-.02,.075,m-over(p+(to-p*.35)*.16)+.012))+sunDisc*pow(s,12.)*(1.-k)*.6,k*.94);
+// The banks on the horizon end well below this height.
+if(h<.47){m=bank(q)-h*1.75;k=smoothstep(.0,.035,m-.4+cloudy*.22);
+if(k>0.)c=mix(c,mix(mix(dark,skyLow,.35),lit,smoothstep(-.05,.1,m-bank(q+vec2(turn*-.012,.03))+h*1.75+.02)),k*.92);}}
 c=mix(mist.rgb,c,smoothstep(0.,.11,h));
-if(stars>0.&&d.y>0.){vec2 p=d.xz/(d.y+.5)*46.;vec4 g=grain(floor(p)+.5);vec2 q=fract(p)-.5-(g.rg-.5)*.7;c+=step(.86,g.b)*stars*(1.-smoothstep(0.,.09,length(q)))*(.5+.5*sin(time*(1.+g.a*2.)+g.r*40.))*smoothstep(.0,.3,d.y);}
+if(stars>0.&&d.y>0.){vec2 p=d.xz/(d.y+.5)*46.;vec4 g=pick(floor(p)+.5);vec2 q=fract(p)-.5-(g.rg-.5)*.7;c+=step(.86,g.b)*stars*(1.-smoothstep(0.,.09,length(q)))*(.5+.5*sin(time*(1.+g.a*2.)+g.r*40.))*smoothstep(.0,.3,d.y);}
 base.rgb=c+(grain(gl_FragCoord.xy).r-.5)*.006;`}
  const sheet=new T.Mesh(new T.PlaneGeometry(2,2),air);sheet.raycast=()=>{};sheet.frustumCulled=false;sheet.renderOrder=90;scene.add(sheet)
  const corners=[[-1,1],[1,1],[-1,-1],[1,-1]],v=new T.Vector3

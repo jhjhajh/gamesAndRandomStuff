@@ -18,7 +18,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   const g=driver(page,info),title=page.locator('dialog h2')
   const start=async(name,view)=>{await g.open(name);expect((await g.where()).view).toBe(view)}
   const solved=async(n,text)=>{await expect(page.locator('#note .prize')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 4'));await g.out()}
-  const says=async(who,text)=>{await g.press(who);await expect(g.status()).toContainText(text)}
+  const says=async(who,text)=>expect(await g.hear(()=>g.press(who)),who+' says').toContain(text)
   // Closing a story page moves the camera a frame later, so wait for that before tapping anything.
   const turn=async name=>{await g.press(name);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await g.idle()}
   // What each repair leaves in the room, and the line that says why the answer was the answer.

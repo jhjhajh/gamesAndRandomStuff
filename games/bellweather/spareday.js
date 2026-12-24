@@ -539,7 +539,7 @@ export function build(k){
 
 
  // Light from the lanterns: two lamps the scene can feel (it has room for eight, and the lanes take six), and a soft halo round each one you can see.
- const GLOW=6,glows=[-1.5,1.5].map(x=>{const l=new T.PointLight(0xffb662,0,0,1.7);l.position.set(x,2.5,.2);square.add(l);return l})
+ const GLOW=4.6,glows=[-1.5,1.5].map(x=>{const l=new T.PointLight(0xffb662,0);l.position.set(x,2.5,.2);square.add(l);return l})
  const haloMap=paint(c=>{const g=c.createRadialGradient(50,50,0,50,50,50);g.addColorStop(0,'#ffecbd38');g.addColorStop(.25,'#ffdda014');g.addColorStop(1,'#ffd59800');fill(c,g)})
  const halo=(p,list,size)=>{
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(list.flat(),3))

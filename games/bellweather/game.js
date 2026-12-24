@@ -3039,8 +3039,8 @@ box(minHand,navy,0,.195,0,.022,.39,.04)
 function breeze(now){
  const t=now*.001;if(!reduce)renderer.time=t
  if(arrival){
-  // A picture that takes long to draw, as the first one can, uses up no more than a quarter of a second of the ride.
-  depart=depart?depart+Math.max(0,now-rode-250):now;rode=now
+  // The first picture can take many seconds to draw. None uses up more than a small part of the ride.
+  depart=depart?depart+Math.max(0,now-rode-700):now;rode=now
   const flown=Math.min(1,(now-depart)/FLIGHT)
   evening.put(evening.stops.start+4+flown**2*92)
   if(flown>=1)arrive()

@@ -110,7 +110,7 @@ export function outdoors(k){
   common.skyTop=next(3);common.skyLow=next(3);common.sunDisc=next(3);common.mist=next(4);common.deep=next(3);common.shallow=next(3);common.cloudInk=next(3);common.lights=next(1);common.stars=next(1);common.cloudy=next(1);haze=common.mist[3]
  }
  // The lamps along the lanes. Only the nearest few give light.
- const bulbs=Array.from({length:6},()=>{const p=new T.PointLight(0xffc06a,0,9,1.6);wilds.add(p);return p});let lit=null
+ const bulbs=Array.from({length:6},()=>{const p=new T.PointLight(0xffc06a,0,9);wilds.add(p);return p});let lit=null
  const near=new T.Vector3
 
  const me={
@@ -172,7 +172,7 @@ export function outdoors(k){
    common.feet=[at.x,at.z,at.y,0];l.grow(eye);renderer.focus=look
    if(!k.reduce){t.boats.forEach((g,i)=>{g.position.y=tide+.03*sin(s*1.1+i*2);g.rotation.z=.03*sin(s*.8+i)})}
    if(!lit||hypot(lit[0]-look.x,lit[1]-look.z)>2){lit=[look.x,look.z];t.lamps.map(([x,y,z])=>[hypot(x-look.x,z-look.z),x,y,z]).sort((a,b)=>a[0]-b[0]).slice(0,6).forEach(([,x,y,z],i)=>bulbs[i].position.set(x,y+2.75,z))}
-   for(const b of bulbs)b.intensity=common.lights[0]>.4?14*common.lights[0]:0
+   for(const b of bulbs)b.intensity=common.lights[0]>.4?12.4*common.lights[0]:0
    return !still
   }
  }

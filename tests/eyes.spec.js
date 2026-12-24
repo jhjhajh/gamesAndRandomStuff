@@ -199,9 +199,9 @@ test('words about a small thing keep off it',async({page,baseURL},info)=>{
   await page.evaluate(()=>window.bellweather.stand(.8,3.7,Math.PI,1.7));await g.idle()
   // The cat asleep on the table is the only soft thing in the square.
   const cat=await page.evaluate(()=>{const l=[];for(let y=100;y<innerHeight-6;y+=6)for(let x=6;x<innerWidth-6;x+=6)if(document.elementFromPoint(x,y)?.id==='world'&&String(window.bellweather.pokes(x,y)).startsWith('cloth'))l.push([x,y]);return l})
-  await g.at(...cat[cat.length>>1]);await expect(g.status()).toContainText('The cat opens one eye');await g.idle()
-  const b=await g.status().boundingBox(),under=cat.filter(([x,y])=>x>b.x&&x<b.x+b.width&&y>b.y&&y<b.y+b.height)
-  expect(under.length/cat.length).toBeLessThan(.2)
+  await g.at(...cat[cat.length>>1]);await expect(g.status()).toContainText('The cat opens one eye')
+  // Read at once: on a slow machine the words are gone again before everything has come to rest.
+  await expect.poll(async()=>{const b=await g.status().boundingBox();return b?cat.filter(([x,y])=>x>b.x&&x<b.x+b.width&&y>b.y&&y<b.y+b.height).length/cat.length:1},{message:'how much of the cat the words cover'}).toBeLessThan(.2)
 })
 
 test('after a repair Pip looks at what it has changed',async({page,baseURL},info)=>{

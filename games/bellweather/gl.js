@@ -238,7 +238,7 @@ export class Points extends Object3D{constructor(geometry,material){super();this
 const reach=({elements:e})=>sqrt(max(e[0]**2+e[1]**2+e[2]**2,e[4]**2+e[5]**2+e[6]**2,e[8]**2+e[9]**2+e[10]**2))
 class Light extends Object3D{constructor(color,intensity=1){super();this.color=new Color(color);this.intensity=intensity}}
 export class HemisphereLight extends Light{constructor(sky,ground,n){super(sky,n);this.groundColor=new Color(ground)}}
-export class PointLight extends Light{constructor(c,n,distance=0,decay=2){super(c,n);this.distance=distance;this.decay=decay}}
+export class PointLight extends Light{constructor(c,n,distance=0){super(c,n);this.distance=distance}}
 // The sun keeps two pictures of what it can see: a sharp one round `target`, and a wide one of everything, drawn once.
 // Each is `reach` units to every side of its middle, on a square of `size` dots.
 export class DirectionalLight extends Light{
@@ -549,7 +549,7 @@ gl_PointSize=size/gl_Position.w;
 const surface=({lib='',skin=''})=>`
 in vec3 near,tint,lean;in vec2 st;out vec4 result;
 uniform vec3 eye,ink,glow,above,below,sunWay,sunInk;uniform float opacity,time,ease;uniform mat4 toShade,toWide;
-uniform vec4 lampAt[8],lampInk[8],mist,hole,aim,home[4],yard[4];uniform float veil;uniform int lamps;
+uniform vec3 lampInk[8];uniform vec4 lampAt[8],mist,hole,aim,home[4],yard[4];uniform float veil;uniform int lamps;
 uniform sampler2D map;uniform highp sampler2DShadow shade,wide;
 #ifdef BONES
 in float stuff;
@@ -570,12 +570,16 @@ ${lib}
 float sunny(vec3 at,vec3 n){
 vec3 q=(toShade*vec4(at+n*ease,1.)).xyz;vec2 e=abs(q.xy-.5);float edge=smoothstep(.44,.49,max(e.x,e.y)),s=0.;
 if(edge<1.&&q.z<1.){vec2 px=1./vec2(textureSize(shade,0));
-for(int i=0;i<9;i++)s+=texture(shade,q+vec3(vec2(i%3-1,i/3-1)*px,0.));
-s/=9.;}else s=1.;
+#define TAP s+=texture(shade,q+vec3(vec2(i%3-1,i/3-1)*px,0.));
+// The four corners first. Where they agree, so does all that lies between them, and that is nearly everywhere.
+for(int i=0;i<9;i+=i==2?4:2)TAP
+if(s>0.&&s<4.){for(int i=1;i<8;i++)if(i%4!=2)TAP s/=9.;}else s/=4.;}else s=1.;
 #ifdef WIDE
 if(edge>0.){q=(toWide*vec4(at+n*ease*3.,1.)).xyz;vec3 e=abs(q-.5);float rim=max(e.x,e.y);s=mix(s,max(rim,e.z)<.5?max(texture(wide,q),smoothstep(.43,.5,rim)):1.,edge);}
 #endif
 return s;}
+// How much of a lamp's light gets this far. It fades with the distance and ends where the lamp's reach does.
+float fall(int i,float l){float k=l*lampAt[i].w;k*=k;k=max(0.,1.-k*k);return k*k/max(l*sqrt(l),.6);}
 #ifdef CEL
 // People are lit like drawings: a soft step from light to shade, a shade that keeps its colour, and a bright rim.
 vec3 figure(vec3 own,vec3 at,vec3 n){
@@ -593,9 +597,7 @@ float face=dot(n,sunWay),s=sunny(at+n*.02,n),lit=smoothstep(-.03,.14,face)*s;
 float face=dot(n,sunWay),s=sunny(at+n*.16,n),lit=smoothstep(-.12,.2,face)*s;
 #endif
 vec3 shine=mix(below,above,.5+.5*n.y)*mix(deep,vec3(1.),.3+.7*lit)+sunInk*lit*.82;
-for(int i=0;i<lamps;i++){vec3 d=lampAt[i].xyz-at;float l=length(d),f=1./max(pow(l,lampInk[i].w),.6),r=lampAt[i].w;
-if(r>0.){float k=clamp(1.-pow(l/r,4.),0.,1.);f*=k*k;}
-shine+=lampInk[i].rgb*f*smoothstep(-.1,.5,dot(n,d/l))*.9;}
+for(int i=0;i<lamps;i++){vec3 d=lampAt[i].xyz-at;float l=length(d);shine+=lampInk[i]*fall(i,l)*smoothstep(-.1,.5,dot(n,d)/l)*.9;}
 if(kind==3)own*=mix(vec3(1.),vec3(1.1,.9,.86),4.*lit*(1.-lit));
 vec3 c=own*shine,mirror=reflect(-v,n);
 if(kind==1&&st.y<1.){float jag=.05*sin(st.x*38.)+.03*sin(st.x*91.),ring=smoothstep(.0,.03,st.y-.3-jag)*smoothstep(.03,.0,st.y-.43+jag*.6);c+=(own*1.1+.05)*shine*ring*smoothstep(.15,.6,dot(n,v))*(.35+.65*lit);}
@@ -659,14 +661,12 @@ if(up>0.)
 #endif
 sun=sunInk*sunny(at,n);
 shine+=sun*up;
-for(int i=0;i<lamps;i++){vec3 d=lampAt[i].xyz-at;float l=length(d),f=1./max(pow(l,lampInk[i].w),.6),r=lampAt[i].w;
-if(r>0.){float k=clamp(1.-pow(l/r,4.),0.,1.);f*=k*k;}
-shine+=lampInk[i].rgb*f*max(dot(n,d/l),0.);}
+for(int i=0;i<lamps;i++){vec3 d=lampAt[i].xyz-at;float l=length(d);shine+=lampInk[i]*fall(i,l)*max(dot(n,d)/l,0.);}
 #ifdef PAINT
-vec3 to=normalize(near),back=reflect(to,n);
-if(kind==2)base.rgb=base.rgb*mix(.7,1.35,smoothstep(-.3,.45,back.y))+(base.rgb*.6+.3)*pow(max(dot(back,sunWay),0.),22.)*sun;
+vec3 to=normalize(near);float low=1.-max(-dot(to,n),0.);
+if(kind==2){vec3 back=reflect(to,n);base.rgb=base.rgb*mix(.7,1.35,smoothstep(-.3,.45,back.y))+(base.rgb*.6+.3)*pow(max(dot(back,sunWay),0.),22.)*sun;}
 if(part.z==0.)extra+=base.rgb*(base.rgb+.1)*sun*(1.3*pow(max(dot(to,sunWay),0.),5.)+.35*smoothstep(-.6,.3,dot(n,sunWay))*(1.-up));
-extra+=above*(base.rgb+.1)*.35*pow(1.-max(-dot(to,n),0.),3.);
+extra+=above*(base.rgb+.1)*.35*low*low*low;
 #endif
 base.rgb=base.rgb*shine+extra;
 #endif
@@ -829,10 +829,10 @@ export class WebGLRenderer{
   for(const p of young)this.use(p)
   sun?.shades.forEach((s,i)=>{if(s.reach&&(s.stale||this.fresh||!this.shades[i])){this.dim(sun.way,s,i,all);s.stale=false}});this.fresh=false
   // Light arrives as an amount of energy, and a matt surface sends back one part in pi of it.
-  const amount=(c,n)=>[c.r*n/pi,c.g*n/pi,c.b*n/pi],spots=new Float32Array(32),inks=new Float32Array(32)
+  const amount=(c,n)=>[c.r*n/pi,c.g*n/pi,c.b*n/pi],spots=new Float32Array(32),inks=new Float32Array(24)
   for(const l of lamps)l.far=tmpV.setFromMatrixPosition(l.matrixWorld).distanceTo(this.focus||eye)
   if(lamps.length>8)lamps.sort((a,b)=>a.far-b.far).length=8
-  lamps.forEach((l,i)=>{const p=tmpV.setFromMatrixPosition(l.matrixWorld);spots.set([p.x,p.y,p.z,l.distance],i*4);inks.set([...amount(l.color,l.intensity),l.decay],i*4)})
+  lamps.forEach((l,i)=>{const p=tmpV.setFromMatrixPosition(l.matrixWorld);spots.set([p.x,p.y,p.z,l.distance&&1/l.distance],i*4);inks.set(amount(l.color,l.intensity),i*3)})
   gl.viewport(0,0,width,height);this.put('write',true,write);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   this.shades.forEach((s,i)=>{gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,s.map)});Object.values(this.sheets).forEach((t,i)=>this.bind(t,units.length+i))
   solid.sort((a,b)=>a.renderOrder-b.renderOrder||a.far-b.far);clear.sort((a,b)=>a.renderOrder-b.renderOrder||b.far-a.far||a.id-b.id)
@@ -847,7 +847,7 @@ export class WebGLRenderer{
     begun.add(p);p.keep=false;p.had=null;this.share(p,lens);gl.uniform3f(u.eye,eye.x,eye.y,eye.z)
     if(u.above){
      const {way}=sun;gl.uniform3fv(u.above,amount(sky.color,sky.intensity));gl.uniform3fv(u.below,amount(sky.groundColor,sky.intensity));gl.uniform3f(u.sunWay,way.x,way.y,way.z);gl.uniform3fv(u.sunInk,amount(sun.color,sun.intensity))
-     gl.uniform1i(u.lamps,lamps.length);if(lamps.length){gl.uniform4fv(u['lampAt[0]'],spots);gl.uniform4fv(u['lampInk[0]'],inks)}
+     gl.uniform1i(u.lamps,lamps.length);if(lamps.length){gl.uniform4fv(u['lampAt[0]'],spots);gl.uniform3fv(u['lampInk[0]'],inks)}
      gl.uniform1f(u.ease,2.2*sun.shades[0].reach/sun.shades[0].size);gl.uniformMatrix4fv(u.toShade,false,this.shades[0].to.elements);if(u.toWide)gl.uniformMatrix4fv(u.toWide,false,this.shades[1].to.elements)
     }
    }
