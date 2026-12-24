@@ -17,12 +17,13 @@ export const framesShown=[2,3,5,7]
 const exposure=route=>route.map((_,i)=>Number(framesShown.includes(route.indexOf(i)+1)))
 export const goalWindows=exposure(routeOrder)
 export const dawnWindows=exposure(routeOrder.slice().reverse())
+export const bellFaces=['sun','star','circle','up','diamond','square'],bellLetters='PAMSIC'
 export const bellOrder=[2,4,5,1]             // M I C A on the tower bells
 // The evening local's timetable. The tower clock must show the moment it
-// reached the bridge, just past the Pier, which is the fifth stop of the route.
-export const timetable={start:[6,20],gap:10,bridge:5}
-const pierStop=routeOrder.indexOf(trainNames.indexOf('Pier'))
-const lost=timetable.start[0]*60+timetable.start[1]+pierStop*timetable.gap+timetable.bridge
+// reached the bridge, just past the Barn, which is the eighth stop of the route.
+export const timetable={start:[5,50],gap:10,bridge:5}
+const barnStop=routeOrder.indexOf(trainNames.indexOf('Barn'))
+const lost=timetable.start[0]*60+timetable.start[1]+barnStop*timetable.gap+timetable.bridge
 export const lostTime=[Math.floor(lost/60)%12,lost%60]   // [hour, minute] on a 12-hour dial
 export const dialAnswer=[lostTime[0],lostTime[1]/5]       // hour knob turns, five-minute turns
 
@@ -35,19 +36,22 @@ export const waterPath=[0,5,10,11,6,1,2,7,12,13,8,3,4,9,14]
 // Light a roof and its four neighbours.
 export function toggle(a,i){for(let j=0;j<9;j++)if(Math.abs(i%3-j%3)+Math.abs((i/3|0)-(j/3|0))<=1)a[j]^=1}
 
-export function freshPieces(id,dusk){
+// A letter wheel shows nothing until it is turned. 8 more than a letter is that letter with its face still blank.
+export const blank=v=>v+8,shown=v=>v>7?-1:v
+
+export function freshPieces(id){
  if(id==='photos')return [0,1,2,3]
  if(id==='pipes')return [0,0,0,3,3,1,3,0,0,0,0,0,3,0,3]
  if(id==='light')return [0,1,2,0,2,0,1,1,0]
- if(id==='final'){if(dusk)return goalWindows.slice();let a=goalWindows.slice();for(let i of [0,1,3,5,6,8])toggle(a,i);return a}
+ if(id==='final')return Array(9).fill(0)
  if(id==='train')return [0]
  if(id==='dial')return [0,0]
  if(id==='ticket')return Array(9).fill(0)
  if(id==='seats')return [3,4,0,1,2]
- if(id==='lamp')return [1,7,5,2]
+ if(id==='lamp')return [1,7,5,2].map(blank)
  if(id==='levers'||id==='weights')return [0,0,0,0,0]
  if(id==='rings')return [4,3,2]
- if(id==='name')return [5,3,6,1]
+ if(id==='name')return [5,3,6,1].map(blank)
  return []
 }
 
@@ -56,6 +60,8 @@ export function ports(i,a){
  return [n?d(waterPath[n-1]):3,n===14?1:d(waterPath[n+1])].map(k=>(k+a[i])%4)
 }
 
+// One tap on a facet. The diamond only turns the light down or splits it: upwards there is nothing.
+export function tilt(a,i){a[i]+=!i&&a[i]%3===0?2:1}
 export function sunTrace(a){
  const path=[],lines=[],entry=[],ends=[]
  function walk(i,d){
@@ -72,7 +78,7 @@ export function sunTrace(a){
  const branchStart=path.length
  if(split)walk(3,2)
  const follows=routeOrder.slice(1,5).every((v,i)=>path[branchStart+i]===v)
- return {path,lines,entry,split,ends,follows,ok:follows&&split&&path.length===9&&ends.includes(2)&&ends.includes(8)}
+ return {path,lines,entry,split,ends,follows,low:path.slice(branchStart),ok:follows&&split&&path.length===9&&ends.includes(2)&&ends.includes(8)}
 }
 
 export function trace(id,a){
@@ -134,22 +140,23 @@ export function journeyOk(id,a){
  if(id==='rings')return a.every(v=>v===0)
  if(id==='name')return a.join()===spell(keeperName).join()
 }
-const wheelTaps=(id,word)=>spell(word).flatMap((n,i)=>Array((n-freshPieces(id)[i]+8)%8).fill(i))
+const wheelTaps=(id,word)=>spell(word).flatMap((n,i)=>Array((n-freshPieces(id)[i]+16)%8).fill(i))
 
 // One known route through every puzzle, as taps. Shared by the unit tests and
 // the browser playthrough so neither can drift from the rules above.
-export const solutions={
+// Only the tests read these, so the build leaves them out.
+export const solutions=/* @__PURE__ */(()=>({
  mail:delivery,
  photos:[0,1,1,3,2,3],                       // swap pairs of frames
  pipeTurns:[0,0,0,1,1,3,1,0,0,0,0,0,1,0,1],  // quarter turns per joint
  valves:[0,0,1,1,1,1],                       // taps on valve 15+n
  music:melody,
  train:routeOrder.slice(1),
- light:[0,0,1,3,3,4,4,6,6],
+ light:[0,1,3,3,4,4,6,6],
  drawers:drawersOpen,
  film:weave,
- dusk:[0,1,3,5,6,8],
- dawn:[0,2,3,5,6,8],
+ dusk:[5,6,8],
+ dawn:[0,2,3],
  secret:secretCode.split('').map(Number),
  register:bellOrder,
  dial:[...Array(dialAnswer[0]).fill(0),...Array(dialAnswer[1]).fill(1),2],
@@ -160,4 +167,4 @@ export const solutions={
  weights:[0,1,1,2,2,3,4,4],                   // deck → span tray → far tray
  rings:[0,0,1,2,2,2],
  name:wheelTaps('name',keeperName)
-}
+}))()

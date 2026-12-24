@@ -12,43 +12,122 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Known holes in what the build uses
+        run: npm audit --audit-level=moderate
       - name: Lint, syntax and puzzle unit tests
         run: npm run check
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npm test
-      - name: Test without WebGL
-        run: SOFTWARE=1 npx playwright test --reporter=list
-      - name: Visual snapshots (advisory)
-        continue-on-error: true
-        run: VISUAL=1 npx playwright test --project=visual --reporter=list
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: offline-report
-          path: playwright-report/
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: portfolio-games
           path: dist/
-      - if: inputs.live
-        run: npm run test:live
-      - uses: actions/upload-artifact@v4
-        if: always() && inputs.live
+
+  # Every test on both screens, on a phone in Safari's engine and in Firefox.
+  # Each run is in parts, so nobody waits for one long job. They all ask for reduced motion, where a tapped
+  # walk is a jump. So the stories, and everything about getting around, run once more with everything moving.
+  play:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          - {name: laptop, size: laptop}
+          - {name: phone, size: phone}
+          - {name: phone in Safari, size: phone, browser: webkit}
+          - {name: laptop in Firefox, size: laptop, browser: firefox}
+          - {name: full motion, size: laptop, motion: 1, tests: chapter1 prologue journey friday saturday spareday}
+          - {name: full motion on foot, size: laptop --project=phone, motion: 1, tests: town hands explore feedback keyboard}
+        part: [1, 2, 3, 4]
+    name: ${{ matrix.run.name }}, part ${{ matrix.part }}
+    env:
+      MOTION: ${{ matrix.run.motion }}
+      BROWSER: ${{ matrix.run.browser }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: live-report
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.run.browser || 'chromium' }}
+      # Firefox on Linux has no WebGL without a display, so it gets a virtual one.
+      - if: matrix.run.browser == 'firefox'
+        run: sudo apt-get install -y xvfb libegl1 libgl1-mesa-dri libglx-mesa0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: portfolio-games
+          path: dist/
+      - run: ${{ matrix.run.browser == 'firefox' && 'xvfb-run -a' || '' }} npx playwright test --project=${{ matrix.run.size }} ${{ matrix.run.tests }} --shard=${{ matrix.part }}/4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report ${{ matrix.run.name }} ${{ matrix.part }}
+          path: playwright-report/
+          retention-days: 7
+
+  # Pictures can differ without the change being wrong.
+  extras:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: portfolio-games
+          path: dist/
+      - name: Visual snapshots (advisory)
+        continue-on-error: true
+        run: VISUAL=1 npx playwright test --project=visual --reporter=list
+
+  # The game as everybody gets it from the website. Only when asked for. A name with parts in it would show as it is written here whenever this is skipped.
+  published:
+    if: inputs.live
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [laptop, phone]
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:live -- --project=${{ matrix.size }} --shard=${{ matrix.part }}/4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report published ${{ matrix.size }} ${{ matrix.part }}
           path: playwright-report/
           retention-days: 7

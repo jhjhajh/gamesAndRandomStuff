@@ -3,7 +3,7 @@ import globals from 'globals'
 // Only rules that catch real bugs. The game code is compact on purpose,
 // so style rules stay off.
 export default [
-  {ignores:['dist/**','games/*/three.js','playwright-report/**','test-results/**']},
+  {ignores:['dist/**','playwright-report/**','test-results/**']},
   {
     files:['**/*.js','**/*.mjs'],
     languageOptions:{ecmaVersion:2024,sourceType:'module',globals:{...globals.browser,...globals.node}},

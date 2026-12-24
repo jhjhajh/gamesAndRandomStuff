@@ -1,4 +1,4 @@
 #!/bin/sh
 set -eu
 npm run build
-SOFTWARE=1 npm test
+npm test

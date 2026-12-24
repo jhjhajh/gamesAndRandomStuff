@@ -11,7 +11,6 @@ test('the postbox with the keyboard only',async({page,baseURL},info)=>{
   const key=async k=>{await page.keyboard.press(k);await g.idle()}
   const open=async name=>{
     await g.button(name).focus();await key('Enter')
-    await page.locator('#action').focus();await key('Enter')
     expect((await g.where()).view).not.toBe('')
   }
   // Walk the ring to a part by comparing where it is with where the target is.
@@ -33,7 +32,7 @@ test('the postbox with the keyboard only',async({page,baseURL},info)=>{
   await key('ArrowRight')
   await expect(page.locator('#cursor')).toBeVisible()
   await play(S.mail)
-  await expect(page.locator('#message.reward')).toContainText('House key')
+  await expect(page.locator('#note .prize')).toContainText('House key')
   await expect(page.locator('#cursor')).toBeHidden()
   expect((await g.save()).done.mail).toBe(true)
 })
@@ -43,7 +42,7 @@ test('arrow keys inside a puzzle no longer leave it',async({page,baseURL},info)=
   const g=driver(page,info)
   await seed(page,{room:1,done:{mail:true,enter:true},notes:{chair:['','']},items:['Reel']})
   await page.goto(baseURL);await g.idle()
-  await g.press('Family album');await g.click(page.locator('#action'));await g.idle()
+  await g.open('Family album')
   for(const k of ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'])await page.keyboard.press(k)
   await g.idle()
   expect((await g.where()).view).toBe('photos')

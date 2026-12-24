@@ -1,0 +1,28 @@
+version: 2
+updates:
+  # The game itself uses no packages. These only build and test it, so they come as one pull request.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # A bad release is usually found out within days. Security fixes do not wait.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      tools:
+        patterns:
+          - '*'
+    commit-message:
+      prefix: 'tools'
+
+  # The actions in .github/workflows are pinned to commits. This keeps them up to date.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: 'ci'

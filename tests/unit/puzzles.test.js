@@ -3,6 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {shapes} from '../../games/bellweather/props.js'
 import * as P from '../../games/bellweather/puzzles.js'
 
 const permutations=a=>a.length<2?[a]:a.flatMap((x,i)=>permutations([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]))
@@ -61,22 +62,27 @@ test('the pocket line offers eight ways home and accepts exactly one',()=>{
 
 test('sun relay taps split the beam along the route',()=>{
   const a=P.freshPieces('light')
-  for(const i of P.solutions.light)a[i]++
+  for(const i of P.solutions.light)P.tilt(a,i)
   const t=P.sunTrace(a)
   assert.equal(t.ok,true)
   assert.equal(P.sunTrace(P.freshPieces('light')).ok,false)
+  // The diamond never sends the light up and out, where there is nothing to see.
+  const d=P.freshPieces('light');for(let n=0;n<6;n++){P.tilt(d,0);assert.notEqual(d[0]%3,1)}
 })
 
 test('model town: dusk and dawn each have one set of presses',()=>{
-  for(const [dusk,goal,presses] of [[false,P.goalWindows,P.solutions.dusk],[true,P.dawnWindows,P.solutions.dawn]]){
+  for(const [goal,presses] of [[P.goalWindows,P.solutions.dusk],[P.dawnWindows,P.solutions.dawn]]){
     const works=[]
     for(let mask=0;mask<512;mask++){
-      const a=P.freshPieces('final',dusk)
+      const a=P.freshPieces('final')
       for(let i=0;i<9;i++)if(mask>>i&1)P.toggle(a,i)
       if(a.join('')===goal.join(''))works.push([...Array(9).keys()].filter(i=>mask>>i&1))
     }
     assert.deepEqual(works,[presses])
   }
+  // The last hint names the roofs by the numbers painted on them, counted from Start and then from Home.
+  const n=i=>P.routeOrder.indexOf(i)
+  assert.deepEqual(P.solutions.dusk.map(i=>n(i)+1).sort(),[3,8,9]);assert.deepEqual(P.solutions.dawn.map(i=>9-n(i)).sort(),[3,8,9])
 })
 
 test('secret postbox code follows the lullaby along the railway',()=>{
@@ -84,10 +90,9 @@ test('secret postbox code follows the lullaby along the railway',()=>{
 })
 
 test('tower bells spell the keeper’s name from the chart',()=>{
-  const letters='PAMSIC'
-  assert.equal(P.bellOrder.map(i=>letters[i]).join(''),'MICA')
-  assert.match(game,/chart:\['Bell-ringer’s chart'/)
-  for(const [i,l] of [...letters].entries())assert.ok(game.includes('<b>'+['☀','✦','●','▲','◆','■'][i]+'</b> '+l),'chart lists '+l)
+  assert.equal(P.bellOrder.map(i=>P.bellLetters[i]).join(''),'MICA')
+  assert.equal(new Set(P.bellFaces).size,P.bellLetters.length,'every bell has its own face and letter')
+  for(const f of P.bellFaces)assert.ok(shapes[f],'there is a shape for '+f)
 })
 
 test('drawers open one per row',()=>{
@@ -100,8 +105,8 @@ test('hints that quote answers are built from the answers',()=>{
 })
 
 test('tower clock shows when the evening local reached the bridge',()=>{
-  // Departs Start 6:20, ten minutes a stop, the Pier is the fifth stop, bridge five minutes on.
-  assert.equal(P.routeOrder.indexOf(P.trainNames.indexOf('Pier')),4)
+  // Departs Start 5:50, ten minutes a stop, the Barn is the eighth stop, bridge five minutes on.
+  assert.equal(P.routeOrder.indexOf(P.trainNames.indexOf('Barn')),7)
   assert.deepEqual(P.lostTime,[7,5])
   assert.deepEqual(P.dialAnswer,[7,1])
   const a=P.freshPieces('dial');for(const k of P.solutions.dial)if(k<2)a[k]=(a[k]+1)%12
@@ -139,6 +144,16 @@ test('levers: the road can be set, but never without a detour',()=>{
 })
 
 test('bridge scale: one way to hang every case',()=>assert.equal(every(5,3).filter(P.weightsOk).length,1))
+
+test('letter wheels start blank and only count once they are turned',()=>{
+  for(const id of ['lamp','name']){
+    const a=P.freshPieces(id)
+    assert.ok(a.every(v=>P.shown(v)===-1),id+' shows nothing at first')
+    // Left alone, a wheel is blank even where the letter under it would be right.
+    const word=P.solutions[id].reduce((b,i)=>{b[i]=(b[i]+1)%8;return b},a.slice())
+    for(let i=0;i<4;i++){const b=word.slice();b[i]=P.blank(b[i]);assert.ok(!P.journeyOk(id,b),id+' with wheel '+i+' blank')}
+  }
+})
 
 test('known routes solve the new machines and none starts solved',()=>{
   const move={ticket:(a,i)=>{a[i]^=1},lamp:(a,i)=>{a[i]=(a[i]+1)%8},name:(a,i)=>{a[i]=(a[i]+1)%8},weights:(a,i)=>{a[i]=(a[i]+1)%3},rings:P.turnRing}
