@@ -72,9 +72,14 @@ test('the view never whirls round by itself',async({page,baseURL},info)=>{
   // What there is to see is right behind Pip.
   await page.evaluate(()=>window.bellweather.stand(0,.6,0));await g.idle();const from=await way(page)
   const quickest=await page.evaluate(async()=>{
-    const {pip}=window.bellweather;let last=0,az=pip.az,most=0,still=0
+    // Over a tenth of a second at a time: some browsers give the time in whole milliseconds, which is too coarse for a single picture.
+    const {pip}=window.bellweather,trail=[];let most=0,still=0
     pip.face(pip.at.x+.1,pip.at.z-9)
-    return new Promise(done=>{const look=t=>{if(last)most=Math.max(most,Math.abs(pip.az-az)/(t-last)*1000);still=Math.abs(pip.az-az)<1e-4&&last?still+1:0;last=t;az=pip.az;if(still>20)done(most);else requestAnimationFrame(look)};requestAnimationFrame(look)})
+    return new Promise(done=>{const look=t=>{
+      still=trail.length&&Math.abs(pip.az-trail.at(-1)[1])<1e-4?still+1:0;trail.push([t,pip.az]);while(trail.length>2&&t-trail[1][0]>=100)trail.shift()
+      const [since,az]=trail[0];if(t-since>=100)most=Math.max(most,Math.abs(pip.az-az)/(t-since)*1000)
+      if(still>20)done(most);else requestAnimationFrame(look)
+    };requestAnimationFrame(look)})
   })
   expect(Math.abs(turn((await way(page)).to,from.to))).toBeGreaterThan(3);expect(quickest).toBeGreaterThan(1);expect(quickest).toBeLessThan(4.4)
 })
