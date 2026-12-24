@@ -221,10 +221,13 @@ for(const [name,more] of [['photographs that do not exist',{room:1,done:done('ma
 
 test('when nothing helps the page says so, and offers to start again',{annotation:{type:'may fail to draw'}},async({page,baseURL},info)=>{
   const g=driver(page,info),kept=()=>page.evaluate(()=>['bellweather-1','bellweather-1-before'].map(k=>JSON.parse(localStorage.getItem(k))?.done.mail))
-  await seed(page,{room:1,done:done('mail','enter')})
+  await seed(page,{room:1,done:done('mail','enter'),pieces:{photos:[3,1,0,2]}})
   await page.addInitScript(()=>{CanvasRenderingContext2D.prototype.fillText=()=>{throw Error('no letters today')}})
   await page.goto(baseURL)
   await expect(page.getByRole('alert')).toContainText('cannot go on');await expect(page.getByRole('alert')).toBeInViewport({ratio:1});expect(await kept()).toEqual([true,true])
+  // Trying again leaves the game as it was alone, with the puzzle that was half done.
+  await g.click(page.getByRole('button',{name:'Try again'}));await page.waitForLoadState();await expect(page.getByRole('alert')).toContainText('cannot go on')
+  expect(await kept()).toEqual([true,true]);expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('bellweather-1-before')).pieces.photos)).toEqual([3,1,0,2])
   // Starting again needs a tap of its own, and the old game is still there under its second name.
   await g.click(page.getByRole('button',{name:'Start from the beginning'}));await expect(page.getByRole('alert')).toContainText('cannot go on')
   expect(await kept()).toEqual([undefined,true])
@@ -242,13 +245,17 @@ test('a graphics card that refuses is told apart from a damaged save',{annotatio
 
 test('a drawing that is lost comes back, or the page opens again',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='laptop','the drawing is lost in the same way on every screen')
-  const g=driver(page,info),lose=back=>page.evaluate(back=>{const kill=document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context');window.old=true;kill.loseContext();if(back)setTimeout(()=>kill.restoreContext(),200)},back)
+  const g=driver(page,info),lose=back=>page.evaluate(back=>{const kill=window.kill=document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context');window.old=true;kill.loseContext();if(back)setTimeout(()=>kill.restoreContext(),200)},back)
   await seed(page,{room:1,done:done('mail','enter')});await page.goto(baseURL);await g.idle()
   await lose(true);await page.waitForTimeout(600);await g.idle()
   await solve(g,'photos');expect((await g.save()).done.photos).toBe(true);expect(await page.evaluate(()=>window.old)).toBe(true)
   await g.idle();await lose(false)
   await expect.poll(()=>page.evaluate(()=>window.old||window.bellweather?.idle()!==true).catch(()=>true),{message:'opens again',timeout:30000}).toBe(false)
   expect((await g.save()).done.photos).toBe(true)
+  // Where nothing can be saved, opening again would lose the whole game. Then it waits for the drawing, however long that takes.
+  await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')};window.bellweather.visit(2)});await g.idle()
+  await lose(false);await page.waitForTimeout(6000);expect(await page.evaluate(()=>window.old)).toBe(true)
+  await page.evaluate(()=>window.kill.restoreContext());await page.waitForTimeout(600);await g.idle();expect((await g.where()).room).toBe(2)
 })
 
 test('a window without a height does no harm',async({page,baseURL},info)=>{

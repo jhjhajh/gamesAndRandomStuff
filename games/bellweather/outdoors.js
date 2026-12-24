@@ -55,7 +55,7 @@ const NOWHERE=-99
 const moods={
  '':{way:[-.55,.72,.42],sun:[0xffedc8,2.9],air:[0xdfeeff,0xb9b48a,1.7],sky:[0x4b9fe0,0xd8ecf2,0xfff1c9],haze:[0xcfe6ee,.0075],sea:[0x1a6f95,0x54c4bd],cloud:0xffffff,lamps:0,stars:0},
  dusk:{way:[-.74,.34,.42],sun:[0xffb274,2.5],air:[0xa9b2de,0xa88374,1.35],sky:[0x46568c,0xeab98f,0xffc78f],haze:[0xcfa694,.0095],sea:[0x274f78,0x5f93a0],cloud:0xf3bda2,lamps:.9,stars:.2},
- storm:{way:[.3,.8,.35],sun:[0xb4c2da,.75],air:[0x93a4c2,0x626c78,1.5],sky:[0x2c3950,0x77849a,0x9fb0c8],haze:[0x74819a,.017],sea:[0x1f4258,0x4d7785],cloud:0x5b677c,lamps:.8,stars:0},
+ storm:{way:[.3,.8,.35],sun:[0xc0cbde,1.05],air:[0x9fadc8,0x707884,1.85],sky:[0x2c3950,0x77849a,0x9fb0c8],haze:[0x74819a,.017],sea:[0x1f4258,0x4d7785],cloud:0x5b677c,lamps:.8,stars:0},
  morning:{way:[.66,.5,.4],sun:[0xffe2ae,2.8],air:[0xd7ecff,0xc7b98e,1.65],sky:[0x68b2e4,0xfbeccd,0xfff0c4],haze:[0xf1e6d0,.0085],sea:[0x247d9c,0x6accc0],cloud:0xfff6e8,lamps:.12,stars:0},
  low:{way:[-.5,.6,.55],sun:[0xfff0d2,2.3],air:[0xd3e2e6,0xb7ae90,1.85],sky:[0x8db2c0,0xe6dcc3,0xfff4d6],haze:[0xd6dcd2,.0125],sea:[0x3f7f90,0x86c0b4],cloud:0xf2efe4,lamps:0,stars:0},
  evening:{way:[-.8,.26,.4],sun:[0xff9d68,1.7],air:[0x8790cc,0x806878,1.25],sky:[0x2a3868,0xbf8f86,0xffb080],haze:[0x94788a,.0105],sea:[0x203c66,0x56809a],cloud:0xa98795,lamps:1,stars:.55},
@@ -120,12 +120,12 @@ export function outdoors(k){
   pull:(x,z)=>l.free(x,z)?1:.7,
   // How far one can see from a point before a house or a hill is in the way.
   clear(from,way,far){
-   for(const plot of t.plots)if(!this.aside.includes(plot)){const [lo,hi]=through(plot,from,way,far);if(lo<hi)far=lo}
+   for(const plot of t.plots)if(!this.beside.some(([p,l])=>p===plot&&l>.12)){const [lo,hi]=through(plot,from,way,far);if(lo<hi)far=lo}
    for(let i=1;i<far;i+=.7)if(from.y+way.y*i<ground(from.x+way.x*i,from.z+way.z*i)-.25)return i
    return far
   },
-  // The houses and trees round the camera, with how much of the way to Pip leads through each of them, and from what height up signs hang out of it. One in the way steps `aside`, as if it were not there.
-  aside:[],
+  // The houses and trees round the camera, with how much of the way to Pip leads through each of them, and from what height up signs hang out of it. One in the way steps aside, as if it were not there.
+  beside:[],
   houses(from,way,far){
    const all=[]
    for(const list of [t.plots,company])for(const plot of list){
@@ -148,7 +148,7 @@ export function outdoors(k){
   weather(to,at_once){if(to===name&&have)return;name=to;want=list(moods[to]||moods['']);if(at_once||!have)have=want.slice();since=0},
   // Out of the door, or back in.
   show(on){
-   if(seen===on)return;seen=wilds.visible=on;const [a,b]=sun.shades
+   if(seen===on)return;seen=wilds.visible=on;this.beside=[];const [a,b]=sun.shades
    if(on){a.reach=17;b.reach=66;b.at.set(0,0,-24);b.stale=true;have=want.slice();set(have)}
    else{a.reach=8;a.at.set(0,0,0);b.reach=0;sun.way.copy(indoors.way);sun.color.set(indoors.sun[0]);sun.intensity=indoors.sun[1];hemi.color.set(indoors.air[0]);hemi.groundColor.set(indoors.air[1]);hemi.intensity=indoors.air[2];common.mist=[0,0,0,0];common.hole=[0,0,0,0];common.stars=[0];common.lights=[0]}
    a.stale=true

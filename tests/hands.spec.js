@@ -177,15 +177,21 @@ for(const [name,room,next] of [['kitchen',3,'photos'],['carriage',10,'seats'],['
   await seed(page,{room,done:before(next),dusk:room>7,seen:{[room]:true}})
   await page.goto(baseURL);await g.idle()
   expect((await g.where()).room).toBe(room)
-  const spots=await page.evaluate(()=>{
+  // One place on the screen for every kind of thing. A tap can make Pip walk, and then everything is somewhere else.
+  const spots=()=>page.evaluate(()=>{
     const found={};for(let y=90;y<innerHeight-90;y+=9)for(let x=9;x<innerWidth;x+=9)if(document.elementFromPoint(x,y)?.id==='world'&&!window.bellweather.means(x,y)){const k=window.bellweather.pokes(x,y);if(k)found[k.replace(/\d+$/,'')]??=[x,y]}
-    return Object.values(found)
-  })
-  expect(spots.length).toBeGreaterThan(1)
-  for(const spot of spots){
+    return found
+  }),still=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const kinds=Object.keys(await spots()),home=await page.evaluate(()=>{const {at,yaw}=window.bellweather.pip;return [at.x,at.z,yaw,at.y]})
+  expect(kinds.length).toBeGreaterThan(1)
+  for(const kind of kinds){
+    let spot=(await spots())[kind];if(!spot){await page.evaluate(h=>window.bellweather.stand(...h),home);await g.idle();spot=(await spots())[kind]}
+    // The shake is over in half a second, so the page itself has to look out for it.
+    await page.evaluate(()=>{document.querySelector('#message').textContent='';window.shook=0;const look=()=>{window.shook=Math.max(window.shook,window.bellweather.shaking());window.looking=requestAnimationFrame(look)};cancelAnimationFrame(window.looking);look()})
     await g.at(...spot)
-    await expect.poll(()=>page.evaluate(()=>window.bellweather.shaking()+(matchMedia('(prefers-reduced-motion: reduce)').matches?1:0))).toBeGreaterThan(0)
-    await expect(g.status(),'and there is something to say about it').not.toBeEmpty()
+    await expect(g.status(),'there is something to say about '+kind).not.toBeEmpty()
+    // Water splashes, everything else gives a little.
+    if(!still&&kind!=='splash')await expect.poll(()=>page.evaluate(()=>window.shook),{message:kind+' shakes'}).toBeGreaterThan(0)
     expect(await g.where()).toMatchObject({view:'',focus:''})
     await expect(page.locator('dialog')).toBeHidden()
     await g.idle()

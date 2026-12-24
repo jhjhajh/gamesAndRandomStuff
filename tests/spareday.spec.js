@@ -244,6 +244,13 @@ for(const [id,[room,...spots]] of Object.entries(offers))test('the button at Pip
   }
 })
 
+test('full motion: whoever goes up to the clocks does not walk out of the gate on the way',async({page,baseURL},info)=>{
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  const g=await play(page,baseURL,info,save(SQUARE,'nothing',{done:Object.fromEntries(order.map(k=>[k,true]))}))
+  await g.walk('The clockworks');await g.press('Clocks')
+  await expect(g.status()).toContainText('No two of them agree');expect((await g.save()).room).toBe(WORKS)
+})
+
 test('the strings and the windows are worked by hand',async({page,baseURL},info)=>{
   const g=await play(page,baseURL,info,save(SQUARE,'lanterns',{pieces:{thursday:true}}))
   // A string is pulled from one post to the next.

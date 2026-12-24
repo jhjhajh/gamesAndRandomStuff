@@ -210,6 +210,26 @@ test('zooming out leaves a close-up and a puzzle',async({page,baseURL},info)=>{
   expect(await g.where()).toMatchObject({view:'',focus:'',zoom:1})
 })
 
+test('one pinch leaves a puzzle in Safari too, and does nothing more',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='phone','a pinch takes two fingers')
+  const g=driver(page,info)
+  await seed(page,{room:1,done:{mail:true,enter:true},notes:{chair:['','']}})
+  await page.goto(baseURL);await g.idle()
+  await g.press('Family album')
+  expect((await g.where()).view).toBe('photos')
+  // Besides the two fingers, Safari sends events of its own about the pinch, and goes on with them until the fingers lift.
+  await page.evaluate(()=>{
+    const c=document.querySelector('#world');c.setPointerCapture=()=>{}
+    const finger=(type,id,x)=>c.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',isPrimary:id===11,clientX:x,clientY:420,buttons:1,bubbles:true,cancelable:true}))
+    const pinch=(type,scale)=>c.dispatchEvent(Object.assign(new Event(type,{bubbles:true,cancelable:true}),{scale}))
+    finger('pointerdown',11,100);finger('pointerdown',12,300);pinch('gesturestart',1)
+    for(const scale of [.85,.65,.45,.3]){finger('pointermove',11,200-100*scale);finger('pointermove',12,200+100*scale);pinch('gesturechange',scale)}
+    finger('pointerup',11,170);finger('pointerup',12,230);pinch('gestureend',.3)
+  })
+  await g.idle()
+  expect(await g.where()).toMatchObject({view:'',focus:'',zoom:1})
+})
+
 test('nobody is in two places at once',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='laptop','who is where does not depend on the screen')
   test.setTimeout(300000)

@@ -23,6 +23,13 @@ test('a fast computer with a screen of 60 pictures a second gets every dot',()=>
 test('three hitches do not make the picture coarse for good',()=>{
   assert.ok(run({w:1470,h:840,dpr:2,beat:hz60,fixed:2,per:1.2,hitch:[5000,30000,50000]}).share>.36)
 })
+test('two pictures asked for almost at once do not spoil the measure',()=>{
+  // That happens as the page opens, and now and then later on.
+  for(const which of [0,1,2400]){
+    const me=sharpness();let t=0;for(let i=0;i<7000;i++){const gap=i===which?3:hz60;t+=gap;me.tick(t);me.judge(gap,t,4.9e6)}
+    assert.ok(me.dots>=4.9e6,`picture ${which}: ${me.dots}`)
+  }
+})
 test('a phone saving its battery at 30 pictures a second stays sharp',()=>{
   assert.equal(run({w:390,h:760,dpr:3,beat:1000/30,fixed:2,per:2}).share,1)
 })

@@ -53,13 +53,25 @@ export class Floor{
   for(const h of [b,...list.map(s=>s[1])])if(fits(h)&&(best===null||h>best)&&!list.some(([lo,hi,when])=>lo<h+HEAD&&hi>h+.05&&(!when||when())))if(h===b||list.some(s=>s[1]===h&&(!s[2]||s[2]())))best=h
   return best
  }
+ // The same for one step of somebody on their way from [u,v]. A plan judges every square by the ground in its middle.
+ // Right here it can lie a little higher or lower, and a step that the plan counts on has to work all the same.
+ tread(u,v,x,z,y){
+  const h=this.stand(x,z,y),k=this.at(x,z);if(h!==null||k<0)return h
+  const {cell}=this,mid=(x,z)=>this.base(this.x+(floor((x-this.x)/cell)+.5)*cell,this.z+(floor((z-this.z)/cell)+.5)*cell),b=this.base(x,z),m=mid(x,z);if(abs(b-m)>.15)return null
+  const to=this.on(k,m,abs(y-this.base(u,v))<.01?mid(u,v):y);return to===m?b:to
+ }
  // The closest place to stand, searched for in rings.
  nearest(x,z,y,drop=2.5,far=5){
   for(let r=0;r<far;r+=this.cell)for(let i=0,n=r?ceil(6*r/this.cell):1;i<n;i++){const a=i/n*2*pi,X=x+sin(a)*r,Z=z+cos(a)*r,h=this.stand(X,Z,y,drop);if(h!==null)return [X,Z,h]}
   return [x,z,y]
  }
- // Whether one can walk straight from a to b, looking at every square on the way. Returns the height at the end.
+ // Whether one can walk straight from a to b. Nobody keeps to a line exactly, so it has to be free a little to the left and to the right of it.
  straight(a,b,y){
+  const u=b[0]-a[0],v=b[1]-a[1],l=gap(u,v)||1,p=v/l*.06,q=-u/l*.06
+  return this.line([a[0]+p,a[1]+q],[b[0]+p,b[1]+q],y)!==null&&this.line([a[0]-p,a[1]-q],[b[0]-p,b[1]-q],y)!==null
+ }
+ // Looks at every square on a line and returns the height at its end, or null.
+ line(a,b,y){
   const {cell}=this,u=b[0]-a[0],v=b[1]-a[1],side=(p,o,d)=>{const at=(p-o)/cell,i=floor(at);return [abs(floor((p+d-o)/cell)-i),d?abs(((d>0?i+1:i)-at)*cell/d):9,d?abs(cell/d):9]}
   let [m,s,p]=side(a[0],this.x,u),[n,t,q]=side(a[1],this.z,v)
   for(m+=n;m-->0&&y!==null;){let w;if(s<t){w=s;s+=p}else{w=t;t+=q}const mid=(w+min(s,t,1))/2;y=this.stand(a[0]+u*mid,a[1]+v*mid,y)}
@@ -85,22 +97,22 @@ export class Floor{
    if(done[k])continue;done[k]=1
    const i=k%nx,px=this.x+(i+.5)*cell,pz=this.z+((k-i)/nx+.5)*cell,left=gap(px-b[0],pz-b[1]);if(left<least){least=left;best=k}
    if(left<=near)break
-   // A slanting step needs both sides free. Where it has none, one can still squeeze through, but would sooner walk a little further.
-   let free=0
+   // A slanting step needs both sides free, and no higher or lower than one could step from there. Where they are not, one can still squeeze through, but would sooner walk a little further.
+   const side=[NaN,NaN,NaN,NaN]
    for(let d=0;d<8;d++){
     const u=ACROSS[d],v=ALONG[d],m=k+u+v*nx;if(i+u<0||i+u>=nx||m<0||m>=n)continue
     const x=px+u*cell,z=pz+v*cell;if(low[m]!==low[m])low[m]=this.base(x,z)
     const h=this.on(m,low[m],tall[k]);if(h===null)continue
-    if(d<4)free|=1<<d
+    if(d<4)side[d]=h
     if(done[m])continue
-    const c=cost[k]+gap(u,v)*cell*(ease?easy[m]||=ease(x,z):1)+(d>3&&!(free&(u>0?1:2)&&free&(v>0?4:8))?1.5:0)
+    const c=cost[k]+gap(u,v)*cell*(ease?easy[m]||=ease(x,z):1)+(d<4||abs(side[u>0?0:1]-h)<=STEP&&abs(side[v>0?2:3]-h)<=STEP?0:1.5)
     if(c<cost[m]-1e-4){cost[m]=c;from[m]=k;tall[m]=h;const f=floor((c+gap(x-b[0],z-b[1]))*8);(rows[f]??=[]).push(m);row=min(row,f)}
    }
   }
   // Cut the corners that do not need turning.
   const path=[];for(let k=best;k>=0;k=from[k])path.push([...mid(k),tall[k]]);path.reverse()
   const out=[];let i=0
-  while(i<path.length-1){let j=min(path.length-1,i+40);while(j>i+1&&this.straight(path[i],path[j],path[i][2])===null)j--;out.push(path[j]);i=j}
+  while(i<path.length-1){let j=min(path.length-1,i+40);while(j>i+1&&!this.straight(path[i],path[j],path[i][2]))j--;out.push(path[j]);i=j}
   // It starts in the middle of the cell the feet are in: only from there is the first line known to be free.
   return {path:out.length?[path[0],...out]:out,left:least}
  }
@@ -173,6 +185,8 @@ export function stroll(k){
   return left>close+.7?'part':true
  }
  me.halt=()=>{path=[];then=later=null;me.quiet=false;stick[0]=stick[1]=0;keys.clear()}
+ // Whether Pip is on the way somewhere by themself.
+ me.led=()=>path.length>0
  me.busy=()=>path.length>0||keys.size>0||hypot(...stick)>.12||speed>.05
  me.look=(x,y,now)=>{me.az-=x;me.pitch=max(-.12,min(1.15,me.pitch+y));looked=now}
  // The camera goes behind Pip, or round to the front of somebody who has just come out of a door.
@@ -187,9 +201,9 @@ export function stroll(k){
   if(!held){x=stick[0]+keys.has('right')-keys.has('left');y=stick[1]+keys.has('down')-keys.has('up')}
   const amount=min(1,hypot(x,y))
   if(amount>.12){path=[];then=later=null;me.quiet=false;dx=cos(az)*x+sin(az)*y;dz=cos(az)*y-sin(az)*x;const l=hypot(dx,dz);dx/=l;dz/=l;want=amount*me.fast*(me.run?1.6:1)}
-  else if(path.length){
+  else if(path.length||then){
    // A corner may be cut only where the next one can be walked to in a straight line.
-   while(path.length&&(left=hypot(path[0][0]-at.x,path[0][1]-at.z))<(path[1]?.3:.1)&&(!path[1]||left<.06||floor.straight([at.x,at.z],path[1],me.foot)!==null)){path.shift();least=99}
+   while(path.length&&(left=hypot(path[0][0]-at.x,path[0][1]-at.z))<(path[1]?.3:.1)&&(!path[1]||left<.06||floor.straight([at.x,at.z],path[1],me.foot))){path.shift();least=99}
    if(left<least-.02){least=left;stuck=0}
    if(path.length){dx=(path[0][0]-at.x)/left;dz=(path[0][1]-at.z)/left;const all=path.length>1?9:left;want=min(me.fast*(path.length>3?1.35:1.1),all*5+.7)}
    else finish()
@@ -202,7 +216,7 @@ export function stroll(k){
   else if(turned!==null){const by=wrap(turned-me.yaw);me.yaw+=by*min(1,dt*11);if(abs(by)<.02)turned=null}
   for(const n=ceil(way/.11),part=way/n;gone<n&&want;gone++){
    // Where the way is blocked, the feet find the nearest direction that is free.
-   const a=[0,.35,-.35,.7,-.7,1.05,-1.05,1.35,-1.35].find(a=>{const c=cos(a),s=sin(a),X=at.x+(dx*c+dz*s)*part*c,Z=at.z+(dz*c-dx*s)*part*c,h=floor.stand(X,Z,me.foot);if(h===null)return false;at.x=X;at.z=Z;me.foot=h;return true})
+   const a=[0,.35,-.35,.7,-.7,1.05,-1.05,1.35,-1.35].find(a=>{const c=cos(a),s=sin(a),X=at.x+(dx*c+dz*s)*part*c,Z=at.z+(dz*c-dx*s)*part*c,h=floor.tread(at.x,at.z,X,Z,me.foot);if(h===null)return false;at.x=X;at.z=Z;me.foot=h;return true})
    if(a===undefined){speed*=.4;break}
   }
   // Whoever has not come any closer for a while is stuck, however fast the legs go. Then the way is looked for again from here.

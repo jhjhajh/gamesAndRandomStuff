@@ -73,6 +73,8 @@ test('the gate on the footbridge opens from the far side and stays open',async({
 test('every walk through the town comes to an end',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='laptop','walking does not depend on the screen')
   const g=driver(page,info)
+  // With reduced motion a tapped walk is a jump, so this asks for the real thing.
+  await page.emulateMedia({reducedMotion:'no-preference'})
   await seed(page,{room:0,done:part2});await page.goto(baseURL);await g.idle()
   // From place to place, step by step but without drawing. The places are shuffled from a fixed seed.
   for(const rate of [60,24]){
@@ -91,6 +93,26 @@ test('every walk through the town comes to an end',async({page,baseURL},info)=>{
     },rate)
     expect(walks).toBe(120);expect(lost,rate+' steps a second').toEqual([])
   }
+})
+
+// The harbour changes three times in Chapter V, and its stones and steps are the hardest ground to walk on.
+for(const next of ['buoys','stars'])test('everything out of doors can be walked up to, before '+next,async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','walking does not depend on the screen')
+  const g=driver(page,info),order=[...chapterOne,'register','dial',...J.ids]
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await seed(page,{room:0,dusk:true,bolt:true,done:Object.fromEntries(order.slice(0,order.indexOf(next)).map(id=>[id,true]))});await page.goto(baseURL);await g.idle()
+  const {walks,short}=await page.evaluate(()=>{
+    const W=window.bellweather,{pip,world:{floor,pull,stops}}=W,short=[];let walks=0,now=1e7
+    for(const {id,x,z} of W.grounds())for(const [from,[a,b,,y]] of Object.entries(stops)){
+      pip.put(floor,a,b,0,y);let after=false;const way=pip.walk(x,z,()=>{after=true},.5,pull,true);walks++
+      for(let n=0;n<60*70&&!after&&way;n++)pip.step(1/60,now+=1000/60,pip.az,false,false)
+      const off=Math.hypot(pip.at.x-x,pip.at.z-z);if(!after||off>1.3)short.push(`${id} from ${from}: ${way?after?'':'never done, ':'no way, '}${off.toFixed(1)} off`);pip.halt()
+    }
+    // Whoever stands there already gets on with it as well.
+    let here=false;pip.walk(pip.at.x+.1,pip.at.z,()=>{here=true},.5,pull,true);for(let n=0;n<9;n++)pip.step(1/60,now+=1000/60,pip.az,false,false);if(!here)short.push('a walk of no steps never ends')
+    return {walks,short}
+  })
+  expect(walks).toBeGreaterThan(100);expect(short).toEqual([])
 })
 
 test('whoever comes into a room can be seen',async({page,baseURL},info)=>{
@@ -144,6 +166,10 @@ test('a key held down keeps turning the view',async({page,baseURL},info)=>{
   // Held, it goes on past the first step, the same way round, and stops when it is let go.
   const mid=await az();await page.keyboard.down('e');await expect.poll(async()=>(await az()-mid)/step,{message:'keeps turning'}).toBeGreaterThan(1.6);await page.keyboard.up('e');await g.idle()
   const end=await az();await page.waitForTimeout(400);expect(await az()).toBe(end)
+  // A Mac never says that a key was let go while Cmd was down, so letting go of Cmd ends the turn.
+  const key=(type,key)=>page.evaluate(([t,key])=>window.dispatchEvent(new KeyboardEvent(t,{key,bubbles:true})),[type,key])
+  await key('keydown','e');await expect.poll(async()=>(await az()-end)/step,{message:'turns again'}).toBeGreaterThan(1.6);await key('keydown','Meta');await key('keyup','Meta');await g.idle()
+  const last=await az();await page.waitForTimeout(400);expect(await az()).toBe(last)
 })
 
 test('the map names a place once somebody has been there, and leads back to it',async({page,baseURL},info)=>{
@@ -158,6 +184,14 @@ test('the map names a place once somebody has been there, and leads back to it',
   const [x,,z]=await at(page);expect(far([x,0,z],[0,0,2])).toBeLessThan(10)
   // It leads home just as well after a stroll, although that is where the game thinks Pip is all along.
   await map();await g.click(named('Front garden'));await g.idle();await expect(page.locator('h1')).toHaveText('Front garden')
+})
+
+test('the map also leads away from the closed bridge, and the train waits at the station then',async({page,baseURL},info)=>{
+  const g=driver(page,info),order=[...chapterOne,'register','dial',...J.ids],berth=()=>page.evaluate(()=>window.bellweather.evening.berth)
+  await seed(page,{room:12,dusk:true,done:Object.fromEntries(order.slice(0,order.indexOf('weights')).map(id=>[id,true])),seen:{12:true,w18:true}});await page.goto(baseURL);await g.idle()
+  expect(await berth()).toBe('bridge')
+  await g.press('Menu');await g.press('Town map');await g.click(page.locator('.map').getByRole('button',{name:'The square'}));await g.idle()
+  await expect(page.locator('h1')).toHaveText('The square');expect(await berth(),'the train is where Pip can get on').toBe('start')
 })
 
 test('what matters later has something to say before that, to a tap and to a key',async({page,baseURL},info)=>{
@@ -183,12 +217,14 @@ test('what matters later has something to say before that, to a tap and to a key
 test('a house between the camera and Pip steps aside, and a tap goes past it',async({page,baseURL},info)=>{
   const g=driver(page,info),done=Object.fromEntries([...chapterOne,'register','dial',...J.ids].map(id=>[id,true]))
   await seed(page,{room:18,done,dusk:true,seen:{18:true}});await page.goto(baseURL);await g.idle()
-  const aside=()=>page.evaluate(()=>window.bellweather.world.aside.length)
+  const aside=()=>page.evaluate(()=>window.bellweather.world.beside.filter(([,share])=>share>.12).length)
   await stand(page,1.2,3.4,Math.PI,1.7);await g.idle();expect(await aside(),'nothing in the way').toBe(0)
   // With the back to the houses on the west side, the camera looks out from between them.
   await stand(page,-4,1.4,Math.PI/2,1.7);await g.idle();expect(await aside()).toBeGreaterThan(0)
   expect(await page.evaluate(()=>window.bellweather.plain()),'Pip can be seen').toBe(true)
   expect(await page.evaluate(()=>window.bellweather.find('Mica')||window.bellweather.find('Rosa')||window.bellweather.find('Town calendar')),'so can the square').toBeTruthy()
+  // Indoors every house is whole again, or its walls would swallow taps in the rooms.
+  await page.evaluate(()=>window.bellweather.visit(8));await g.idle();expect(await aside()).toBe(0);await g.press('Timetable');expect((await g.where()).focus).toBe('timetable')
 })
 
 test('without WebGL 2 the page says so',async({page,baseURL})=>{

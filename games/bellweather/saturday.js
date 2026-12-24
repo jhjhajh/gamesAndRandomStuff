@@ -518,7 +518,7 @@ export function build(k){
  const jolts=stars.map(()=>0),spin=brassStart.slice()
  lineOf[0].onBeforeRender=eye.onBeforeRender=(r,_,c)=>{lens=c}
  // Slower than the engine's own easing, for things with some weight. Settles at once with reduced motion.
- const heavy=(ease,a,b,share)=>{const n=ease(a,b);return n===b?b:a+(n-a)*share}
+ const heavy=(ease,a,b,share)=>{const n=ease(a,b);return Math.abs(n-b)<1e-6?b:a+(n-a)*share}
  // `taken` is the square a buoy is being dragged from. A new touch or key starts clean.
  // `hand` is where the finger is while it is down, and whether it has moved.
  for(const type of ['pointerdown','keydown'])addEventListener(type,e=>{taken=-1;if(e.pointerType)hand={x:e.clientX,y:e.clientY}},true)

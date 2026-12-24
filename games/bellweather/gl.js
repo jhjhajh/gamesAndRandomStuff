@@ -651,12 +651,12 @@ export class WebGLRenderer{
   else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,t.width,t.height,0,gl.RGBA,gl.UNSIGNED_BYTE,t.data)
   gl.generateMipmap(gl.TEXTURE_2D)
  }
- // Paint one sign again if it is now seen larger than it was painted, or put one away that is out of sight.
- sharpen(){
-  let most,gain=1.15
-  for(const t of this.painted){const n=t.image.width,k=(t.want||0)/n;if(k>gain&&n<1536){gain=k;most=t}else if(!t.want&&n>384&&++t.idle>9){t.idle=0;t.draw(192)}t.want=0}
-  if(most){let n=most.image.width;while(n<1536&&n<gain*most.image.width/1.15)n*=2;most.idle=0;most.draw(n)}
-  return !!most
+ // Paint a few signs again that are now seen larger than they were painted, the worst first. Those out of sight are put away.
+ sharpen(few){
+  const small=[]
+  for(const t of this.painted){const n=t.image.width,k=(t.want||0)/n;if(k>1.15&&n<1536)small.push([k,n,t]);else if(!t.want&&n>384&&++t.idle>9){t.idle=0;t.draw(192)}t.want=0}
+  for(const [k,was,t] of small.sort((a,b)=>b[0]-a[0]).slice(0,few)){let n=was;while(n<1536&&n<k*was/1.15)n*=2;t.idle=0;t.draw(n)}
+  return small.length>0
  }
  // What the sun can see is drawn first, as distances only. The picture moves in whole dots, so edges do not crawl.
  dim(way,{at,reach,size},i,things){

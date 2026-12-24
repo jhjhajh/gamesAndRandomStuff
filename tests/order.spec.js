@@ -17,27 +17,30 @@ test('the game can be finished in any order',async({page,baseURL},info)=>{
   await page.goto(baseURL);await g.idle()
 
   const shown=async name=>{if((await g.where()).wild){const there=await page.evaluate(n=>window.bellweather.face(n),name);await g.idle();return there}for(let side=0;side<4;side++){if(await page.evaluate(n=>window.bellweather.find(n),name))return true;await g.press('Rotate right')}return false}
-  // Walks up to one puzzle and works it, with the last story read. False when the game says not yet.
-  const works=async id=>{
+  // Walks up to one puzzle and works it, with the last story read. Says why when that cannot be done yet, and nothing when it is solved.
+  const hitch=async id=>{
     const [name,room,taps]=puzzles[id]
     await g.idle()
     await page.evaluate(n=>{const s=JSON.parse(localStorage.getItem('bellweather-1'));localStorage.setItem('bellweather-1',JSON.stringify({...s,room:n,at:undefined,telling:''}))},room)
     await page.reload();await g.idle()
-    if((await g.save()).room!==room||!await shown(name))return false
+    if((await g.save()).room!==room)return 'its room is shut'
+    if(!await shown(name))return 'is nowhere in sight'
     await g.press(name)
     while(await close.isVisible()){await g.click(close);await g.idle()}
-    if((await g.where()).view!==id)return false
+    if((await g.where()).view!==id)return 'does not open'
     const reset=g.button('Reset');if(await reset.isVisible())await g.press('Reset')
     await g.hit(...taps)
-    return page.waitForFunction(k=>window.bellweather.save().done[k],id,{timeout:3000}).then(()=>true,()=>false)
+    await page.waitForFunction(k=>window.bellweather.save().done[k],id,{timeout:3000}).catch(()=>{})
+    // A slow machine can take longer than that over one picture. This waits until it has an answer.
+    const {done,pieces}=await g.save();return done[id]?'':'is still at '+JSON.stringify(pieces[id])
   }
   const order=[]
   for(let left;(left=Object.keys(puzzles).filter(k=>!order.includes(k))).length;){
     const roads=await page.evaluate(d=>window.bellweather.roads(d),(await g.save()).done),open=new Set([1])
     for(const room of open)for(const to of roads[room]?.stands||[])open.add(to)
-    let next
-    for(const id of shuffled(left.filter(k=>open.has(puzzles[k][1]))))if(await works(id)){next=id;break}
-    expect(next,'something can still be solved after '+order.join(', ')+'. Left: '+left.join(', ')).toBeTruthy()
+    let next;const not=[]
+    for(const id of shuffled(left.filter(k=>open.has(puzzles[k][1])))){const why=await hitch(id);if(!why){next=id;break}not.push(id+' '+why)}
+    expect(next,'something can still be solved after '+order.join(', ')+'. Tried: '+(not.join('; ')||'nothing')+'. Left: '+left.join(', ')).toBeTruthy()
     order.push(next)
   }
 })
