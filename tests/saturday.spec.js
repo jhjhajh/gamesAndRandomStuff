@@ -307,10 +307,12 @@ test('full motion: the boat rights itself and the Friday boat comes in',async({p
   await last('Harbour lamp',S.shadow)
   // The letter is read before the light goes round.
   await expect(title).toHaveText('The one who counts things',{timeout:30000*patience});await g.click(g.button('Continue'))
-  await expect(page.locator('dialog')).toContainText('He took Friday');await g.click(g.button('Turn the light'))
-  // Then it is played out down at the harbour, and a tap ends the scene early.
-  await expect(page.locator('h1')).toHaveText('The harbour');await expect(body).toHaveClass(/cinema/);await expect(page.locator('dialog')).not.toBeVisible()
-  await expect(async()=>{await g.at(200,300);await expect(title).toHaveText('The Friday boat',{timeout:900})}).toPass({timeout:20000*patience})
+  await expect(page.locator('dialog')).toContainText('He took Friday')
+  // Then it is played out down at the harbour, with nothing in front of it. The page itself takes note, because a slow computer may look too late.
+  await page.evaluate(()=>new MutationObserver(()=>{if(document.body.classList.contains('cinema')&&!document.querySelector('dialog[open]'))window.__played=true}).observe(document.body,{attributes:true,subtree:true}))
+  await g.click(g.button('Turn the light'));await expect.poll(()=>page.evaluate(()=>window.__played)).toBe(true);await expect(page.locator('h1')).toHaveText('The harbour')
+  // A tap ends the scene early.
+  await expect(async()=>{if(await body.evaluate(b=>b.classList.contains('cinema')))await g.at(200,300);await expect(title).toHaveText('The Friday boat',{timeout:900})}).toPass({timeout:20000*patience})
   await expect(body).not.toHaveClass(/cinema/)
   await expect(page.locator('dialog')).toContainText('one suitcase')
 })

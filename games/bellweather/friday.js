@@ -4,6 +4,7 @@ import {props,titled,talker,shapes,symbol} from './props.js'
 import {pecker} from './acting.js'
 import {trainNames} from './puzzles.js'
 import {addressed,homes,HOLE,sheet,LETTER,stampOwner,COLS,beside,held,worth,joined,gears,beams,pegs,TEETH,gearAnswer,gearsTouch,touching,gearTurns,driven,SIDE,loaves,ovenDone,nextSlide,reach,stops,slideTo,SQUARE,DOOR,press,done,fresh} from './friday-rules.js'
+import {joinery} from './joinery.js'
 export {fresh}
 
 export const POST=13,MILL=14,HARBOUR=15
@@ -276,7 +277,7 @@ export function build(k){
  each(7,i=>{const x=-1.29+i*.43,free=i===6;rod(caps,brass,[x,.1,.02],[x,.16,.24],.03);plate(caps,free?'FRI':'THU',x,-.15,.046,.34,.14,false,free?'#1c3650':'#ffdf92',free?'#ffd884':'#193b46');if(free)return
   // Each one hangs by its band, with the top to the room.
   const cap=group(caps,x,.12,.13);cap.rotation.x=1.2;cyl(cap,C.teal,0,.07,0,.15,.1,.19,14);cyl(cap,brass,0,.02,0,.185,.04,.185,14);ball(cap,brass,0,.125,0,.025)})
- const seat=can(group(south,-1.62,0,.6),'wood',.01,'A bench for people who are waiting for a letter.');box(seat,C.oak,0,.5,0,2.6,.1,.6);for(const x of [-1.1,1.1])box(seat,C.wood,x,.24,0,.12,.48,.5);cyl(seat,brass,.9,.63,0,.11,.16,.09,12);box(seat,C.navy,-.7,.6,0,.62,.1,.44)
+ const seat=can(group(south,-1.62,0,.6),'wood',.01,'A bench for people who are waiting for a letter.');joinery(k).board(seat,2.6,.6,.46,C.oak,C.wood,.07);cyl(seat,brass,.9,.63,0,.11,.16,.09,12);box(seat,C.navy,-.7,.6,0,.62,.1,.44)
 
  // The opening hours, with a correction.
  const hours=can(group(east,-1.9,2.75,0),'wood',.01,'The second line is Mica’s. The ink is still wet.')
@@ -344,7 +345,7 @@ export function build(k){
  const G=.22,plaster=0xf6e6c4,brick=0xa9573d,stone=0xa39a90,soot=0x2f2622,clay=[0xa64037,0xc44d35,0xdf6442,0xe47e46]
  // Wilf's house, built onto the side of the tower. Its roof runs from left to right.
  const home=group(mill,-1.75,G,-1.95)
- box(home,0x9fc0c9,0,1.45,0,3.7,2.9,2.3);box(home,stone,0,.1,0,3.8,.24,2.4)
+ box(home,0x9fc0c9,0,1.45,0,3.7,2.9,2.3).userData.laid=2;box(home,stone,0,.1,0,3.8,.24,2.4)
  const gable=new T.Shape();gable.moveTo(-1.15,0);gable.lineTo(1.15,0);gable.lineTo(0,1.02)
  mesh(home,new T.ExtrudeGeometry(gable,{depth:3.66,bevelEnabled:false}),0x9fc0c9,1.83,2.9,0).rotation.y=-pi/2
  for(const j of [-1,1]){
@@ -360,8 +361,8 @@ export function build(k){
  box(upstairs,C.navy,0,0,0,1.3,1.14,.12);const landing=keep(box(upstairs,soot,0,0,.04,1.12,.96,.08));box(upstairs,C.wood,0,-.59,.1,1.5,.09,.3);for(const j of [-1,1]){box(upstairs,C.teal,j*.92,0,.08,.5,1.08,.06);each(4,i=>box(upstairs,0x116961,j*.92,-.37+i*.24,.12,.38,.05,.03))}
  // The tower: eight sides, a red cap and four cloth sails.
  const tower=can(group(mill,1.2,G,-1.75,pi/8),'weight',.002,says('It is not turning today.','It has not turned since Thursday.',0,'You can feel it turning through the wall.'))
- cyl(tower,stone,0,.16,0,1.58,.32,1.62,8);cyl(tower,plaster,0,2.4,0,1.12,4.2,1.54,8);cyl(tower,C.wood,0,3.14,0,1.27,.1,1.28,8);cyl(tower,C.wood,0,4.5,0,1.34,.16,1.24,8)
- each(4,i=>cyl(tower,clay[i],0,4.72+i*.3,0,1.36-i*.34-.33,.33,1.36-i*.34,8));ball(tower,brass,0,5.88,0,.13)
+ cyl(tower,stone,0,.16,0,1.58,.32,1.62,8).userData.laid=3;cyl(tower,plaster,0,2.4,0,1.12,4.2,1.54,8).userData.laid=2;cyl(tower,C.wood,0,3.14,0,1.27,.1,1.28,8);cyl(tower,C.wood,0,4.5,0,1.34,.16,1.24,8)
+ each(4,i=>{cyl(tower,clay[i],0,4.72+i*.3,0,1.36-i*.34-.33,.33,1.36-i*.34,8).userData.laid=1});ball(tower,brass,0,5.88,0,.13)
  for(const at of [[1.2+1.17*sin(pi/4),3.95,-1.75+1.17*cos(pi/4),pi/4,.4,.56],[1.2,1.6,-3.2,pi,.5,.7],[1.2,3.9,-2.94,pi,.4,.56]])can(glass(mill,...at),'glass',.006,'Sacks of flour, all the way up.')
  const axle=[1.2,4.86],SAIL=.72;box(mill,C.wood,1.2,4.86,-.62,.5,.46,.7);rod(mill,C.wood,[1.2,4.86,-1],[1.2,4.86,SAIL+.14],.12);ball(mill,brass,1.2,4.86,SAIL+.16,.16)
  rod(mill,C.wood,[1.2,4.8,-.12],[1.2,2.8,.08],.07);for(const y of [4.4,3.5])cyl(mill,brass,1.2,y,-.01-(y-3.5)*.09,.1,.08,.1,10)

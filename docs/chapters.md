@@ -71,6 +71,7 @@ Everything can be seen through Pip's own eyes as well, and a room then stands al
 - The game closes a room by itself: all four walls, a ceiling, and plain walls further out when a close look has to step back through one. A room with walls of its own does that in `paint`. `s.eye` is where the camera is, and nothing in the other view. The carriage in `journey.js` is the example.
 - **Everything has a back.** Lettering, a clock face or a picture that hangs free needs something behind it, and so does a front door.
 - Pip stands on the floor and goes round the furniture. It is worked out from what is there, once, with nothing hidden. Leave a way of about half a unit between things, and a place to stand in front of each door and each target.
+- Whoever comes in stands a few steps inside the door they came by, and looks to where there is most room. The game finds that place by itself, so leave some free floor by each door. Eyes never come closer than an arm's length to a wall.
 - A close look is taken from where a person could stand. If something is in the way, hide it while `s.focus` is that target.
 - If the ground under Pip can go, as the sand does when the tide comes in, call `k.ashore()`. It puts Pip where people arrive.
 - `EYES=1 npm test` plays every chapter this way. `window.bellweather.empty()` says how much of the picture has nothing in it.
@@ -79,14 +80,16 @@ Everything can be seen through Pip's own eyes as well, and a room then stands al
 
 Everything is modelled in code. A new thing should look as if the same hands had made it, and most of that comes by itself.
 
-- **Built things** are boxes, cylinders and balls from `k`. The renderer paints them: strokes along the longer side, grain in wood, spots in stone, a shine on metal and edges worn light. `batch.js` tells what a thing is made of by its colour, so use the colours in `tints` and shades of them. `joinery.js` has turned legs, fielded panels and handles.
+- **Built things** are boxes, cylinders and balls from `k`. The renderer paints them: strokes along the longer side, grain in wood, spots in stone, a shine on metal and edges worn light. `batch.js` tells what a thing is made of by its colour, so use the colours in `tints` and shades of them. `userData.soft=true` on a mesh makes it cloth, whatever its colour. The renderer also rounds every edge, so a box needs no more corners than a box has.
+- **Shingles, bricks and blocks of stone** need no shapes of their own. Set `userData.laid` on a wall or a roof: 1 is shingles, 2 plaster with a few bricks showing, 3 blocks of stone, 4 bricks. Shingles run down along the local +z of a box.
+- **Ready-made parts** are in `joinery.js` (turned legs, raised panels, moulded table tops, handles) and `fittings.js` (wheels, suitcases, benches, hulls, sails, railway cars). They are all in `k`, but for `joinery`, which is imported.
 - **People and animals** are one skin over a few bones, facing +z, with the feet at 0. `plan` in `figures.js` holds the bones and sizes, `wear` the clothes and `looks` the face. Animals have the same three in `beasts.js`: `plans`, `coats` and `faces`. `sculpt.js` has the tools: a surface turned on a lathe, drawn along a line, or cut out of another surface and lifted a little. Clothes made that way always fit.
 - Something laid on a surface needs its corners in the same rows as that surface, or it sinks in between them. In the rough version there are fewer rows, so lift it more there.
 - Nobody is modelled before they are about to be seen, a few milliseconds at a time. Whoever is small on the screen gets the rough version, and the three who are largest get the fine one.
-- **Movement** is in `acting.js`. `friend(parent, name, x, y, z)` from `props.js` puts somebody up who breathes, blinks and looks at Pip, and `mood` changes the face. Whoever wears a skirt gets `skirt:1` in `plan`, and the legs then move together when they sit.
+- **Movement** is in `acting.js`. `friend(parent, name, x, y, z)` from `props.js` puts somebody up who breathes, blinks and looks at Pip, and `mood` changes the face. Whoever stands has their weight on one leg. In `act`, `f.look` is how far the head should turn towards Pip, and `f.called` is true for whoever has just been tapped, animals included. Whoever wears a skirt gets `skirt:1` in `plan`, and the legs then move together when they sit.
 - **Trees, bushes and flowers** come from `greens.js`. A crown is a few dark lumps with leaves over them like shingles, and all of them take the light as one round thing. Pip can walk in under it.
-- **Smoke, steam and flames** come from `k.wisp` and `k.vapour`, clouds from the sky in `land.js`. All of them are cut from one sheet of noise, which is worked out as the game starts.
-- **Paintings, signs and wallpaper** are kept as the lines that draw them. They are drawn when they come into view and again, larger, when somebody comes close.
+- **Smoke, steam and flames** come from `k.wisp` and `k.vapour`, clouds from the sky in `land.js`. All of them are cut from one sheet of noise, which is worked out as the game starts. A lamp or a lantern that shines from within gets `k.ember`.
+- **Paintings, signs and wallpaper** are kept as the lines that draw them. They are drawn when they come into view and again, larger, when somebody comes close. `pictures.js` has the album, the paintings, the film and what can be seen from each window by day and by night.
 - The game may be on a slow phone. A thing that stands about in numbers goes in as one shape with many places (`strew` in `town.js`), never as many shapes.
 
 ## Out in the town

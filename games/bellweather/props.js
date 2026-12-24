@@ -36,7 +36,7 @@ export function props(kit){
  function friend(p,name,x,y,z){const g=person(p,name.toLowerCase(),x,y,z);g.userData.who=name;return g}
  // Something flat in a person's hand. While it can be seen they hold it up to read.
  function letter(g,c){const f=g.userData.figure,o=f.on('handR');o.userData.own=true;box(o,c,-.21,.57,.1,.26,.012,.18);f.reads=o;return o}
- const lampPost=(p,x,z)=>{const g=kit.can(group(p,x,0,z),'metal',.008,'The moths have gone home.');cyl(g,C.navy,0,1.4,0,.05,2.8,.09,10);box(g,C.navy,0,2.86,0,.34,.06,.34);box(g,C.light,0,2.64,0,.24,.34,.24);cyl(g,C.navy,0,2.96,0,0,.18,.24,4)}
+ const lampPost=(p,x,z)=>{const g=kit.can(group(p,x,0,z),'metal',.008,'The moths have gone home.');kit.mast(g,2.5);box(g,C.light,0,2.68,0,.25,.32,.25)}
  // A wooden signpost with an arm for each way out, `[room, turn, side]`. Tap an arm to go there.
  // Side 1 points right and -1 points left when you face it.
  function fingerpost(p,x,y,z,...arms){

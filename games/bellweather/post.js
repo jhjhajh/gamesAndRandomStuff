@@ -59,7 +59,7 @@ export function post(k,world,{D,state,fronts,pip,pal,bird,say,panel,save,tone,re
  })
  function take(i){
   if(!near(found[i]))return 'A letter. You cannot reach it from here.'
-  mail[i]=1;save();redraw()
+  mail[i]=1;save();pip.level();redraw()
   const n=all(1)+all(2);panel('No name on it',card(letters[i][1]),[['Put it in the bag',()=>{const who=pal.visible?pal:!D.enter&&i===0?bird:null;if(who&&counts[n-1])say(counts[n-1],5200,who)}]])
  }
  const card=text=>'<p class="lost">'+text+'</p>'

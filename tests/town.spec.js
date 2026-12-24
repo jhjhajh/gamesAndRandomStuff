@@ -68,6 +68,9 @@ test('the gate on the footbridge opens from the far side and stays open',async({
   const through=()=>page.evaluate(([x,z,y])=>window.bellweather.world.floor.stand(x,z,y+.3)!==null,gate)
   await stand(page,x,z+1.2,Math.PI,y+.3);await g.idle();expect((await g.save()).bolt).toBeFalsy();expect(await through(),'bolted').toBe(false)
   await g.poke('wood','bolted from the other side')
+  // Walking against it says so as well.
+  await page.evaluate(()=>{document.querySelector('#message').textContent=''});await stand(page,x,z+1.9,Math.PI,y+.3);await g.idle()
+  await page.keyboard.down('ArrowUp');await expect(g.status()).toContainText('The gate is bolted from the other side');await page.keyboard.up('ArrowUp');await g.idle();expect((await at(page))[2]).toBeGreaterThan(z)
   await stand(page,x,z-4,0,y+.3);await g.idle();await g.poke('wood','slide the bolt back')
   expect((await g.save()).bolt).toBe(true);expect(await through(),'open').toBe(true)
   await page.reload();await g.idle();expect(await through(),'open after a reload').toBe(true)
@@ -225,6 +228,27 @@ test('what matters later has something to say before that, to a tap and to a key
     if(g.mobile)continue
     await page.evaluate(n=>window.bellweather.face(n,0),name);await g.idle();await g.walk(.05,()=>page.keyboard.down('w'),()=>page.keyboard.up('w'))
     await page.evaluate(()=>{document.querySelector('#message').textContent=''});await expect(page.locator('#use')).toBeVisible();await page.keyboard.press(' ');await expect(g.status(),name+' with a key').toContainText(words)
+  }
+})
+
+test('the train waiting at the platform says where the way in is, from any side',async({page,baseURL},info)=>{
+  const g=driver(page,info),order=[...chapterOne,'register','dial']
+  await seed(page,{room:9,dusk:true,done:Object.fromEntries(order.map(id=>[id,true]))});await page.goto(baseURL);await g.idle()
+  // From the far side of the rails, and from behind it.
+  for(const [x,z,to] of [[-37.5,27,Math.PI/2],[-35,33,2.7]]){
+    await stand(page,x,z,to,1.4);await g.idle();await g.poke('horn','The way in is from the platform')
+    expect((await g.where()).room).toBe(9)
+  }
+})
+
+test('a hint only calls a thing close by where it is',async({page,baseURL},info)=>{
+  // All the places out of doors are one place to the game, but not to whoever looks for something.
+  const g=driver(page,info),done=Object.fromEntries([...chapterOne,'register','dial'].map(id=>[id,true]))
+  await seed(page,{room:9,dusk:true,done});await page.goto(baseURL);await g.idle()
+  // What a hint has said once it says again, for wherever Pip is by then.
+  for(const [x,z,to,y,words] of [[0,9,Math.PI,1.7,'Go to the station'],[-29.1,29.5,.2,1.6,'It is close by, under the brass pin']]){
+    await stand(page,x,z,to,y);await g.idle();await g.press('Hint');if(!x)await g.press('Where is that?')
+    await expect(g.note).toContainText(words);await g.note.getByRole('button',{name:'Close'}).press('Enter');await g.idle()
   }
 })
 

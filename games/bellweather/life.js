@@ -74,7 +74,7 @@ export function life(k,land,{form,strew,open,trunks,taken,decks,plots,flues,buil
  // Each stands where there is something to look at.
  const benches=[]
  {
-  const seat=form(g=>{for(let i=0;i<3;i++){box(g,C.oak,0,.44,i*.17-.17,1.7,.06,.14);box(g,C.oak,0,.66+i*.17,-.3,1.7,.13,.05)}for(const s of [-1,1]){box(g,C.navy,s*.72,.21,0,.08,.42,.5);box(g,C.navy,s*.72,.74,-.27,.06,.62,.05)}}),oiled=new T.MeshLambertMaterial({vertexColors:true})
+  const seat=form(g=>k.bench(g,1.7)),oiled=new T.MeshLambertMaterial({vertexColors:true})
   for(const [x,z,turn,...words] of [
    [51.6,28,-pi/2-.3,'All of Bellweather. It fits in one look.'],
    [-15.4,37.2,.15,'There is nothing out there but sea. It does it very well.','There is nothing out there but sea. The boat came from there.'],

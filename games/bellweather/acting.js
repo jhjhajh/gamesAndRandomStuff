@@ -18,17 +18,18 @@ export function walker({bones:B,mood,group,of}){
   speed+=(v-speed)*min(1,dt*10);phase+=speed*dt*3.1;calm=speed>.1||still?0:calm+dt
   joy+=((now<glad&&!still&&speed<1?1:0)-joy)*min(1,dt*9)
   const k=ramp(0,2.4,speed),jog=ramp(1.8,4.4,speed),run=ramp(5,7.2,speed),s=sin(phase),c=cos(phase),t=still?0:now*.001,air=still?0:min(1.15,speed*.2)
-  const breath=still?0:sin(t*2)*(1-k),y=group.rotation.y;rate+=((dt?wrap(y-yaw)/dt:0)-rate)*min(1,dt*9);yaw=y
+  // Who only stands puts the weight on the right leg: the left one bends and turns out, the hip sinks a little on that side, and shoulders and head make up for it.
+  const ease=sits===undefined?1-k:0,free=of.skirt?0:ease,breath=still?0:sin(t*2)*(1-k),y=group.rotation.y;rate+=((dt?wrap(y-yaw)/dt:0)-rate)*min(1,dt*9);yaw=y
   lean+=((.05*k+.13*jog+.13*run)-lean)*min(1,dt*8)
   let least=9
   const legs=sides.map((n,i)=>{
-   const q=i?-1:1,a=phase+(i?pi:0),fore=-sin(a)*(.46+.22*jog+.2*run)*k-.08*jog-.1*run,bend=.02+(.1+max(0,cos(a+.4))*(.72+.5*jog+.4*run))*k
-   const foot=-(fore+bend)*(cos(a)<0?.92:.55)*k+.5*bell(wrap(a+1.75)/.55)*k-.22*bell(wrap(a-1.2)/.5)*k,flat=fore+bend+foot
+   const q=i?-1:1,a=phase+(i?pi:0),fore=-sin(a)*(.46+.22*jog+.2*run)*k-.08*jog-.1*run-i*.2*free,bend=.02+(.1+max(0,cos(a+.4))*(.72+.5*jog+.4*run))*k+i*.27*free
+   const foot=-(fore+bend)*(cos(a)<0?.92:.55)*k-i*.07*free+.5*bell(wrap(a+1.75)/.55)*k-.22*bell(wrap(a-1.2)/.5)*k,flat=fore+bend+foot
    least=min(least,-(up*cos(fore)+low*cos(fore+bend)+sole*cos(flat)+max(.11*sin(flat),-.05*sin(flat))));return [n,fore,bend,foot,q]
   })
   const tilt=sits===undefined?lean*.3:sits*.4
   if(sits===undefined){
-   for(const [n,fore,bend,foot] of legs){turn('leg'+n,fore-tilt,0,0);turn('shin'+n,bend);turn('foot'+n,foot)}
+   for(const [n,fore,bend,foot,q] of legs){const out=q>0?-.13:.3;turn('leg'+n,fore-tilt,out*free,.045*ease);turn('shin'+n,bend);turn('foot'+n,foot,out*(ease-free))}
    B.hip.position.y=hip+(-least-(up+low+sole+.01))*k+(.045*jog+.04*run)*s*s+.003*breath;B.hip.position.x=c*.012*k
   }else{
    // On a seat the thighs lie, and the feet dangle. Under a skirt both do the same, or it would come apart between them.
@@ -36,14 +37,14 @@ export function walker({bones:B,mood,group,of}){
    B.hip.position.y=hip;B.hip.position.x=0
   }
   const twist=s*(.07+.05*jog)*k,sway=c*.03*k,idle=still?0:(1-k)*sin(t*.45)
-  turn('hip',tilt,twist,-sway*.7);turn('chest',(sits===undefined?lean*.7:sits*.6)+.012*breath,-twist*2.2+.03*idle,sway*1.5+.012*idle)
+  turn('hip',tilt,twist,-sway*.7-.045*ease);turn('chest',(sits===undefined?lean*.7:sits*.6)+.012*breath,-twist*2.2+.03*idle,sway*1.5+.012*idle+.075*ease)
   sides.forEach((n,i)=>{
    const q=i?1:-1,w=q*s;if(sits!==undefined){turn('arm'+n,-.42-.9*joy,0,q*(.02+.9*joy));turn('fore'+n,-.62-.7*joy,0,-q*.22);turn('hand'+n,.2);return}
-   turn('arm'+n,-w*(.4+.3*jog+.2*run)*k+.26*jog+.12*run+.02*breath-.5*joy,0,q*(.02+.1*jog+.05*run+.012*breath+1.7*joy));turn('fore'+n,-.1*(1-k)-(.18+1.05*jog+.25*run)*k-max(0,w)*.25*k-.5*joy,-q*.25*jog,q*.5*joy);turn('hand'+n,-.05,0,-q*.06*jog)
+   turn('arm'+n,-w*(.4+.3*jog+.2*run)*k+.26*jog+.12*run+.02*breath-.5*joy,0,q*(.02-.1*ease+.1*jog+.05*run+.012*breath+1.7*joy));turn('fore'+n,-(i?.34:.22)*(1-k)-(.18+1.05*jog+.25*run)*k-max(0,w)*.25*k-.5*joy,-q*.25*jog,q*.5*joy);turn('hand'+n,-.05,0,-q*.06*jog)
   })
   // The head keeps to what it looks at. Who stands about for long enough looks round.
   const about=calm>5&&!look?.42*sin((calm-5)*.55)*ramp(5,7,calm):0,head=B.head.rotation
-  head.y+=(look+about+twist*1.2-head.y)*(still?1:min(1,dt*7));head.x=-(sits||lean)*.75+.012*breath+(look?.03:0);head.z=-sway*.6
+  head.y+=(look+about+twist*1.2-head.y)*(still?1:min(1,dt*7));head.x=-(sits||lean)*.75+.012*breath+(look?.03:0);head.z=-sway*.6-.05*ease
   const drag=max(-.5,min(.5,-rate*.055))
   tails.forEach(([n,x,z],i)=>{
    const deep=n==='braid'?.4:n==='cape'?.34:[.66,.22,.16,.6,.26][i],wave=still?0:sin(now*(.0017+.0055*k)-i*.9)*(n==='cape'?.018+.035*k:.035+(.07+.05*(i%3))*k)
@@ -99,22 +100,22 @@ const carried=f=>{let x,z,far=0;return dt=>{const e=f.group.matrixWorld.elements
 
 // A cat flicks an ear and the end of its tail, and watches whoever comes close. One that `naps` only breathes, and opens an eye when it `wakes`.
 export function purr(f){
- const {bones:B,n}=f,soon=eased(f);let head=0
+ const {bones:B,n}=f,soon=eased(f);let head=0,up=0
  return (dt,now)=>{
   now+=n*1310;const t=f.still?0:now*.001,flick=s=>f.still?0:.35*bell(((t+s)%6.1-1)/.08),[x,y,z]=f.rest.head||[0,0,0]
-  head+=((f.naps&&!f.wakes?0:.8*(f.look||0))-head)*soon(dt,5);B.head.rotation.set(x+.015*sin(t*1.6),y+head,z);B.earR.rotation.z=-flick(0);B.earL.rotation.z=flick(3.4)
+  head+=((f.naps&&!f.wakes?0:.8*(f.look||0))-head)*soon(dt,5);up+=((f.wakes?1:0)-up)*soon(dt,6);B.head.rotation.set(x+.015*sin(t*1.6)-.42*up,y+head,z*(1-.7*up));B.earR.rotation.z=-flick(0);B.earL.rotation.z=flick(3.4)
   B.tip.rotation.y=.16*sin(t*1.1)+.22*sin(t*3.7)*ramp(.5,1,sin(t*.4));if(B.back)B.back.position.y=.1+.006*sin(t*1.6)
   f.mood(f.wakes?3:f.naps||!f.still&&blinks(now)?1:0)
  }
 }
 
-// A sheep grazes, and looks up when somebody comes close. Either way it chews.
+// A sheep grazes, and looks up when somebody comes close or speaks to it. Then it says its one word. Either way it chews.
 export function grazer(f){
- const {bones:B,n}=f,{neck,head}=B,{y,z}=neck.position,soon=eased(f);let low=0,turn=0
+ const {bones:B,n}=f,{neck,head}=B,{y,z}=neck.position,soon=eased(f);let low=0,turn=0,was,cry=-9e3
  return (dt,now)=>{
-  now+=n*2311;const t=f.still?0:now*.001,flick=s=>f.still?0:.5*bell(((t+s)%4.7-1)/.09)
-  low+=((!f.still&&!f.look&&sin(t*.23+n*2)<.6?1:0)-low)*soon(dt,2.2);turn+=((f.look||0)-turn)*soon(dt,4)
-  neck.position.y=y-.4*low;neck.position.z=z+.13*low;neck.rotation.set(.6*low,turn*.4,0);head.rotation.set(.3*low+.03*sin(t*2.6)*low,turn*.5,.06*sin(t*.7)*(1-low));B.jaw.rotation.set(.05*sin(t*7),.1*sin(t*7+1),0)
+  now+=n*2311;const t=f.still?0:now*.001,flick=s=>f.still?0:.5*bell(((t+s)%4.7-1)/.09);if(f.called&&!was)cry=now;was=f.called;const baa=f.still?0:bell((now-cry-420)/260)
+  low+=((!f.still&&!f.look&&!f.called&&sin(t*.23+n*2)<.6?1:0)-low)*soon(dt,2.2);turn+=((f.look||0)-turn)*soon(dt,4)
+  neck.position.y=y-.4*low;neck.position.z=z+.13*low;neck.rotation.set(.6*low,turn*.4,0);head.rotation.set(.3*low+.03*sin(t*2.6)*low-.3*baa,turn*.5,.06*sin(t*.7)*(1-low));B.jaw.rotation.set(.05*sin(t*7)+(.45+.06*sin(now*.09))*baa,.1*sin(t*7+1),0)
   B.earR.rotation.z=.12+.2*low-flick(0);B.earL.rotation.z=-.12-.2*low+flick(2.2);B.tail.rotation.y=.5*sin(t*13)*bell((t%7-2)/.5);f.mood(!f.still&&blinks(now)?1:0)
  }
 }

@@ -89,6 +89,11 @@ export class Floor{
   for(let t=.3;t<far;t+=.18){const x=from.x+way.x*t,y=from.y+way.y*t,z=from.z+way.z*t,list=this.cells.get(this.at(x,z));if(this.base(x,z)>y-.12||list?.some(([lo,hi,when,thin])=>!thin&&y>lo-.1&&y<hi+.1&&hi-lo>.5&&(!when||when())))return max(.6,t-.3)}
   return far
  }
+ // How far it is from here, at the height of the eyes, to a wall or the end of the floor. What is thin does not count.
+ gape(x,y,z,u,v,far){
+  for(let t=.06;t<far;t+=.06){const k=this.at(x+u*t,z+v*t);if(k<0||this.cells.get(k)?.some(([lo,hi,when,thin])=>!thin&&lo<y+.1&&hi>y-.45&&(!when||when())))return t}
+  return far
+ }
  // The way to within `near` of a point: a list of corners, or null. Lanes are easier walking than grass.
  // It looks at tens of thousands of squares, so nothing in here makes a list for each of them.
  // The middle of the right square can be this far from the point itself. Asked to come closer, it would look at the whole island in vain.
@@ -140,11 +145,13 @@ function around(points){
 // they are, and `az` and `pitch` say which way they look: as if the camera stood just behind them.
 // How far below the top of a seat the feet of somebody would be who stood there.
 const SEAT=.47
+// How far Pip's own eyes stay from a wall, beyond the room the shoulders need.
+const ARM=.72
 export function stroll(k){
  const {T,scene,folk,reduce,sound}=k,V=T.Vector3,figure=folk.make('pip'),pip=figure.group,{move,cheer}=walker(figure),keys=new Set,stick=[0,0],head=new V,back=new V
  scene.add(pip);pip.traverse(o=>{o.keep=true})
  const me={figure:pip,change:figure.change,get wears(){return figure.of.who},cheer,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null,eyes:0,aim:null}
- let speed=0,path=[],then=null,later=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0,nod=0,since=0,tall=0,rush=0
+ let speed=0,path=[],then=null,later=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0,nod=0,since=0,tall=0,rush=0,off=0
  // Put Pip somewhere at once. `y` is about how high the ground is there.
  me.put=(floor,x,z,yaw=me.yaw,y=max(-1,floor.base(x,z))+.4)=>{
   const [X,Z,h]=floor.nearest(x,z,y);Object.assign(me,{floor,yaw,foot:h});me.at.set(X,h,Z);speed=0;path=[];then=later=null;me.quiet=false;me.seat=null;near=me.far;tall=0;pip.position.copy(me.at);pip.rotation.y=yaw
@@ -176,6 +183,8 @@ export function stroll(k){
  me.place=([x,y,z,turn,tip=0],now=0)=>{move(0,now,0,0,reduce,tip);pip.position.set(x,y-SEAT,z);pip.rotation.y=turn}
  // The camera goes behind Pip, or round to the front of somebody who has just come out of a door.
  me.behind=(turn=pi)=>{me.az=me.yaw+(me.eyes?pi:turn);looked=-1e9;sweep=nod=0;me.tight=0;if(me.eyes)me.pitch=.05}
+ // Whoever looked down at something looks ahead again.
+ me.level=()=>{if(me.eyes)nod=.05-me.pitch}
  // With a wall at Pip's back the camera stands on the nearest side that has room for it.
  me.clear=()=>{const {x,y,z}=me.at,from=me.az;head.set(x,y+1.25,z);for(let i=0;i<13;i++){me.az=from+(i%2?.5:-.5)*ceil(i/2);if(room(me.az)>=min(5.4,me.far))return}me.az=from}
  const room=a=>{back.set(sin(a)*cos(me.pitch),sin(me.pitch),cos(a)*cos(me.pitch));return me.floor.sight(head,back,me.far)}
@@ -235,7 +244,11 @@ export function stroll(k){
    if(want<.05)me.yaw=wrap(me.az+pi)
    const {x,y,z}=me.seat?pip.position:at,up=me.seat?SEAT+.76:min(floor.over(x,z,me.foot,me.eyes),floor.over(x+dx*.4,z+dz*.4,me.foot,me.eyes)),by=tall&&follow&&abs(up-tall)>.004?min(1,dt*9):1
    if(by<1)still=false
-   tall+=(up-tall)*by;head.set(x,y+tall,z);return !still
+   tall+=(up-tall)*by
+   // Nobody looks at a wall with the nose against it: the eyes keep an arm's length from it, as far as there is room behind them.
+   const s=sin(me.az),c=cos(me.az),room=me.seat?ARM:floor.gape(x,y+tall,z,-s,-c,ARM),back=room<ARM?max(0,min(ARM-room,floor.gape(x,y+tall,z,s,c,ARM)-.1)):0,late=back-off
+   if(!follow||reduce||abs(late)<.004)off=back;else{off+=late*min(1,dt*7);still=false}
+   head.set(x+s*off,y+tall,z+c*off);return !still
   }
   if(follow){
    if(sweep){const by=abs(sweep)<.004?sweep:sweep*min(1,dt*9);me.az+=by;sweep-=by;looked=now;still=false}

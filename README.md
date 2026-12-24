@@ -69,6 +69,8 @@ Everything about the game is in `games/bellweather`.
 | acting.js | How they stand, walk, look round, peck and fly |
 | greens.js | Trees, bushes and flowers |
 | paper.js, joinery.js | Wallpapers and boards, then turned legs, panels and handles |
+| fittings.js | Wheels, suitcases, benches, lamps, hulls and railway cars |
+| pictures.js | The family album, the paintings, the film and the view out of every window |
 | map.js | The town map |
 | ambience.js | Background sound and the theme, made in code with no audio files |
 | rescue.js | Opens a save the game cannot draw by putting its half-done puzzles away |
@@ -109,8 +111,8 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | friday.spec.js, saturday.spec.js, spareday.spec.js | Chapters IV, V and VI to the end, by tap, by hand and on a small phone |
 | explore.spec.js | One look leads to the next without stepping back, every puzzle can be walked to at every stage, and nobody is in two rooms at once |
 | order.spec.js | The whole game solved in a shuffled order: nothing stays shut for good (`ORDER_SEED`) |
-| town.spec.js | Getting about: keys, thumb and taps, the gate on the footbridge, and hundreds of walks that all have to arrive |
-| eyes.spec.js | The view through Pip's eyes: changing it, looking round, walking, walls on every side of a room and of each close-up, and what Pip looks at after a repair |
+| town.spec.js | Getting about: keys, thumb and taps, the gate on the footbridge, hints that know where Pip is, and hundreds of walks that all have to arrive |
+| eyes.spec.js | The view through Pip's eyes: changing it, looking round, walking, walls on every side of a room and of each close-up, room to look into at every door, and what Pip looks at after a repair |
 | post.spec.js | The lost letters, the doors they belong to, and sitting down |
 | hands.spec.js | Dragging, turning and threading, clues read in place, and furniture that answers |
 | feedback.spec.js | Repairs that last, parts that go into the bag, help one step at a time, doors and Mica |
@@ -122,7 +124,7 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | monkey.spec.js | Seeded random play: no errors, and the save stays valid and loads (`MONKEY_SEED`, `MONKEY_STEPS`) |
 | visual.spec.js | Pixel snapshots of key screens |
 
-Update snapshots on purpose with `npx playwright test --project=visual --update-snapshots`. CI runs them as an advisory step, since its Chromium can draw text slightly differently. `npm run shots` saves every puzzle close-up at both sizes to screenshots/ for a quick visual review, and `EYES=1 npm run shots` does so in first person. The build fails if the single-file game grows past its size budget in `games.json`. The limit is 410 kB. The whole island with its six chapters, seen both ways, is 388 kB, about 56 kB of it fonts. The version in separate files comes to about 355 kB when a web server compresses it.
+Update snapshots on purpose with `npx playwright test --project=visual --update-snapshots`. CI runs them as an advisory step, since its Chromium can draw text slightly differently. `npm run shots` saves every puzzle close-up at both sizes to screenshots/ for a quick visual review, and `EYES=1 npm run shots` does so in first person. The build fails if the single-file game grows past its size budget in `games.json`. The limit is 410 kB. The whole island with its six chapters, seen both ways, is 406 kB, about 56 kB of it fonts. The version in separate files comes to about 372 kB when a web server compresses it.
 
 Use `MOTION=1 npm test` to exercise full motion, or `BROWSER=webkit npm test` and `BROWSER=firefox npm test` for the engines of Safari and Firefox (run `npx playwright install --with-deps webkit firefox` once). Default runs request reduced motion. `EYES=1 npm test` plays everything through Pip's own eyes. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
 

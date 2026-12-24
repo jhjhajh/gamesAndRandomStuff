@@ -67,6 +67,14 @@ export function papers({fill,dot,line,rand}){
    fill(c,ink(h,1));each(10,i=>{c.fillStyle=ink(h,i%2?1.07:.965);c.fillRect(i*10,0,10,100)})
    all(c,()=>{for(const [x,y,a] of [[25,25,-.2],[75,75,.2]])put(c,x,y,a,1,()=>{for(const s of [-1,1])for(const k of [0,1,2])put(c,s*7,-1+k*2.4,s*(1.05+k*.32),.92-k*.16,()=>form(c,ink(h,1.42-k*.07),LEAF));c.fillStyle=ink(h,1.6);c.fillRect(-8.5,-5.6,17,11.6);line(c,ink(h,.78),.9,-8.5,-5.6,0,1,8.5,-5.6);dot(c,0,1.2,1.7,ink(0xb94024,1,.8))});for(const [x,y] of [[75,25],[25,75]])put(c,x,y,0,.62,()=>form(c,ink(h,.8),STAR))})
   },
+  // The clock tower: blocks of stone, some of them chipped.
+  stone(c,h){
+   fill(c,ink(h,.6));const rows=6,H=100/rows
+   for(let r=0;r<rows;r++){let x=-8-9*rand();while(x<100){const w=min(108-x>30?18+13*rand():108-x,40),k=.86+.26*rand(),y=r*H,q=.9+1.1*rand();for(const a of [0,100]){
+     c.fillStyle=ink(h,k*.8);c.beginPath();c.roundRect(x+a+.5,y+.5,w-1,H-1,1.8);c.fill();c.fillStyle=ink(h,k*1.12);c.beginPath();c.roundRect(x+a+.6,y+.6,w-1.9,H-2.1,1.7);c.fill();c.fillStyle=ink(h,k);c.beginPath();c.roundRect(x+a+1.3,y+1.4,w-2.9,H-3.3,1.4);c.fill()
+     line(c,ink(h,k*.86),.4,x+a+w*.3,y+H*.3,x+a+w*.3+4*q,y+H*.36);line(c,ink(h,k*1.12),.4,x+a+w*.55,y+H*.66,x+a+w*.55+3*q,y+H*.62);dot(c,x+a+w*.7,y+H*.4,.5*q,ink(h,k*.84));dot(c,x+a+w*.25,y+H*.72,.4*q,ink(h,k*.84))}
+    x+=w}}
+  },
   // Boards, for the rooms where somebody works.
   board(c,h){
    each(6,i=>{const w=100/6,x=i*w,k=.93+.13*rand();c.fillStyle=ink(h,k);c.fillRect(x,0,w+.3,100)
@@ -104,6 +112,6 @@ export function walls({T,box,mesh,paint,line,dot,c:C,...k}){
  }
  return {build,lining,wear(kind,color){
   const id=kind+color;if(!hung[id]){const map=paint(c=>paper[kind](c,color));map.wrapS=T.RepeatWrapping;map.repeat.set(6,3);hung[id]=new T.MeshLambertMaterial({map})}
-  for(const m of bands)m.visible=kind!=='board';return hung[id]
+  for(const m of bands)m.visible=!/board|stone/.test(kind);return hung[id]
  }}
 }

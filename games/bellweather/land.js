@@ -86,7 +86,7 @@ export function land(k){
  // Nothing grows where something is built.
  top.strokeStyle=top.fillStyle='#00f';top.lineWidth=2.6;top.beginPath();for(const {p} of rails)top.lineTo(p.x,p.z);top.closePath();top.stroke()
  for(const [x,z,w,d] of pads)if(x!==-28)top.fillRect(x-w,z-d,2*w,2*d)
- const drawn=read(top,FINE),red=blur(dots(drawn),FINE,3),green=blur(dots(drawn,1),FINE,1),built=dots(drawn,2),cover=new Uint8Array(FINE*FINE*4)
+ const drawn=read(top,FINE),red=blur(dots(drawn),FINE,3),green=blur(dots(drawn,1),FINE,1),paving=blur(dots(drawn,1),FINE,3),built=dots(drawn,2),cover=new Uint8Array(FINE*FINE*4)
  const free=(x,z)=>{const i=floor((x-X0)*8),j=floor((z-Z0)*8),n=j*FINE+i;return i>=0&&j>=0&&i<FINE&&j<FINE&&red[n]<.1&&green[n]<.1&&!built[n]}
  const dim=new Float32Array(N*N)   // how much of the sky is hidden
  const shade=(x,z,w,d,h=1)=>each(x-w/2,x+w/2-cell,z-d/2,z+d/2-cell,(a,b)=>{const i=floor((a-X0)/cell),j=floor((b-Z0)/cell);if(i>=0&&j>=0&&i<N&&j<N)dim[j*N+i]=max(dim[j*N+i],h)})
@@ -97,7 +97,7 @@ export function land(k){
    const v=clamp((j+.5)*s-.5,0,N-1.001),b=floor(v)
    for(let i=0;i<FINE;i++){
     const n=j*FINE+i,k=n*4,u=clamp((i+.5)*s-.5,0,N-1.001),a=floor(u),q=b*N+a,x=u-a,y=v-b,D=(1-x)*(1-y),E=x*(1-y),F=(1-x)*y,G=x*y
-    cover[k]=red[n]*255;cover[k+1]=green[n]*255;cover[k+2]=255-183.6*(d[q]*D+d[q+1]*E+d[q+N]*F+d[q+N+1]*G);cover[k+3]=255*(dark[q]*D+dark[q+1]*E+dark[q+N]*F+dark[q+N+1]*G)
+    cover[k]=red[n]*255;cover[k+1]=paving[n]*255;cover[k+2]=255-183.6*(d[q]*D+d[q+1]*E+d[q+N]*F+d[q+N+1]*G);cover[k+3]=255*(dark[q]*D+dark[q+1]*E+dark[q+N]*F+dark[q+N+1]*G)
    }
   }
   renderer.sheets.cover.needsUpdate=true
@@ -129,8 +129,9 @@ vec4 pick(vec2 p){return textureLod(speck,p/128.,0.);}
 vec3 meadow(vec2 p,float dry){float big=grain(p*.7).r*.6+grain(p*2.1).g*.4;return mix(grassA,grassB,smoothstep(.2,.8,big*.6+dry*.5));}
 `
  const soil=new T.MeshLambertMaterial();soil.look={name:'soil',firm:true,lib,skin:`
-vec4 k=texture(cover,sheet(at.xz)),fine=grain(at.xz*22.),mid=grain(at.xz*5.);
-vec3 a=dFdx(near),b=dFdy(near),wide=abs(a)+abs(b);
+// What is painted on the ground leans with the height, so that it does not run down a steep side in streaks.
+vec2 u=at.xz+at.y*vec2(.8,-.6);vec4 k=texture(cover,sheet(at.xz)),fine=grain(u*22.),mid=grain(u*5.);
+vec3 a=dFdx(near),b=dFdy(near),wide=abs(a)+abs(b);vec2 ux=a.xz+a.y*vec2(.8,-.6),uy=b.xz+b.y*vec2(.8,-.6);
 float edge=(mid.r-.5)*.34+(fine.g-.5)*.16;
 vec3 c=meadow(at.xz,k.a)*(.9+.2*fine.r);
 float way=smoothstep(.44,.52,k.r+edge*.7);
@@ -139,19 +140,26 @@ c=mix(c,mix(vec3(.66,.45,.25),vec3(.78,.58,.35),mid.g)*(.9+.2*fine.b),way);
 float beach=1.-smoothstep(.5,.78,at.y+edge*.6);
 c=mix(c,mix(vec3(.84,.68,.42),vec3(.93,.79,.53),mid.b)*(.94+.12*fine.r),beach);
 c=mix(c,c*vec3(.62,.6,.62),1.-smoothstep(tide.x+.02,tide.x+.3,at.y+edge*.4));
-float bare=lean.y+edge*.22,rock=(1.-smoothstep(.63,.67,bare))*step(.4,at.y);
+float bare=lean.y+edge*.26,rock=(1.-smoothstep(.63,.67,bare))*step(.4,at.y);
 c*=1.-.3*smoothstep(.76,.68,bare)*step(.4,at.y);
-if(rock>0.){vec4 big=pick(at.xz*.8);float side=abs(lean.x)>abs(lean.z)?at.z:at.x,s=at.y*1.7+side*.14+(big.r-.5)*1.1,l=floor(s),v=side*.5+(big.g-.5)*.6;
-vec4 bed=pick(vec2(l*3.+.5,7.5));v+=bed.r*9.;vec4 one=pick(vec2(floor(v)*5.+.5,l*3.+.5));
-vec2 q=vec2(fract(v),fract(s));float f=length(wide),gap=min(min(q.x,1.-q.x)*1.9,min(q.y,1.-q.y)+.02*mid.b);
-vec3 r=mix(vec3(.37,.33,.33),vec3(.60,.53,.47),one.r*.75+bed.g*.25)*(.8+.26*smoothstep(.3,.95,q.y))*(.9+.2*fine.a);
-r*=1.-.42*(1.-smoothstep(.02,.07+f*1.4,gap))*(1.-smoothstep(.25,1.,f));
-r=mix(r,c*.8,smoothstep(.62,.8,mid.r*.5+big.b*.5)*.55*smoothstep(.2,.55,lean.y));
-c=mix(c,r,rock);n=normalize(mix(n,normalize(cross(a,b)),rock*.45));}
-vec2 w=wide.xz*1.55;
-if(k.g>.02){vec2 q=at.xz*1.55;q.x+=mod(floor(q.y),2.)*.5;
-float soft=max(max(w.x,w.y),.015),gap=smoothstep(-soft,soft,length(max(abs(fract(q)-.5)-vec2(.31,.32),0.))-.125);vec4 one=pick(floor(q)*7.+3.5);
-c=mix(c,mix(mix(vec3(.60,.47,.40),vec3(.80,.66,.54),one.r)*(.94+.12*fine.r),vec3(.40,.31,.27),gap*(1.-smoothstep(.15,.7,soft)*.7)),smoothstep(.45,.55,k.g));}
+// Rock lies in beds, and each bed is broken into blocks. A block has a face of its own, a worn upper edge, and moss where it can hold on.
+if(rock>0.){vec4 big=pick(at.xz*.8);float s=at.y*1.45+(big.r-.5)*1.3+(mid.a-.5)*.14,l=floor(s),t=s-l,f=length(wide),near1=1.-smoothstep(.2,.9,f);
+vec2 p=at.xz*.6+vec2(l*3.7,l*1.9)+(mid.rg-.5)*.1,o=floor(p-.5),id=o;float d1=9.,d2=9.;
+for(int i=0;i<4;i++){vec2 q=o+vec2(i&1,i>>1);float d=length(q+.2+.6*pick(q*5.+.5).rg-p);if(d<d1){d2=d1;d1=d;id=q;}else d2=min(d2,d);}
+vec4 one=pick(id*7.+l*3.+.5),tiny=textureGrad(speck,u*.55,ux*.55,uy*.55);float crack=smoothstep(.02,.08+f,d2-d1),under=smoothstep(.0,.16+f,t);
+vec3 r=mix(vec3(.40,.35,.36),vec3(.69,.60,.51),one.r*.65+.35*pick(vec2(l*3.+.5,7.5)).g)*(.76+.18*fine.a+.14*mid.b+.18*tiny.r)*mix(.8,1.1,t);r*=1.-.3*step(.86,tiny.g)*near1;
+r*=mix(1.,.45+.55*min(crack,under),near1);r+=r*.3*smoothstep(.8,.93,t)*under*near1;
+r=mix(r,vec3(.33,.42,.17)*(.8+.4*fine.r),smoothstep(.45,.75,mid.g*.6+t*.5)*smoothstep(.12,.5,lean.y+.3*(big.g-.4))*.8);
+c=mix(c,r,rock);n=normalize(n+rock*((one.gba-.5)*vec3(.9,.5,.9)+vec3(0.,.45*smoothstep(.75,1.,t)-.35*smoothstep(.25,0.,t),0.)*near1));}
+if(k.g>.02){vec2 q=at.xz*vec2(1.5,1.85);float row=floor(q.y);q.x+=fract(row*.618)*3.;vec2 id=vec2(floor(q.x),row);vec4 one=pick(id*7.+3.5),tiny=textureGrad(speck,u*.62,ux*.62,uy*.62);
+vec2 f=vec2(q.x-id.x,q.y-row),z=vec2(1./1.5,1./1.85);if(one.g>.62){id.x+=.5*floor(f.x*2.);f.x=fract(f.x*2.);z.x*=.5;one=pick(id*vec2(14.,7.)+9.5);}
+vec2 m=(abs(f-.5)-.5)*z+.05;float soft=max(max(wide.x,wide.z)*.7,.008),far=1.-smoothstep(.12,.5,soft),out1=length(max(m,0.))+min(max(m.x,m.y),0.),gap=smoothstep(-soft,soft,out1-.03);
+vec3 r=mix(mix(vec3(.62,.50,.43),vec3(.84,.71,.58),one.r),vec3(.70,.66,.64),step(.8,one.b)*.8)*(.9+.12*fine.r+.14*tiny.r*far);
+r*=1.-.12*step(.82,tiny.g)*far;r*=1.+.16*smoothstep(-.05,.0,out1)*sign(.5-f.y)*far;
+r=mix(r,vec3(.38,.31,.24)*(.8+.4*tiny.b),gap*(.35+.5*far));
+// The kerb: one more row of stones, laid along the edge.
+float rim=smoothstep(.74,.70,k.g),line=smoothstep(.05,.0,abs(k.g-.72));r=mix(r,vec3(.66,.60,.55)*(.88+.14*fine.g+.14*tiny.r*far),rim);r*=1.-.45*line*far;
+float pave=smoothstep(.46,.52,k.g);c=mix(c*(1.-.35*smoothstep(.2,.46,k.g)),r,pave);n=normalize(n+pave*vec3(one.a-.5,0.,one.r-.5)*.16);}
 base.rgb=c;dim=k.b;`}
  {
   // The land is drawn in 16 pieces, so what lies behind you costs nothing, and after everything that stands on it, so neither does what a house hides. Its corners lie on the points of the table

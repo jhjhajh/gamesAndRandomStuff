@@ -1,7 +1,7 @@
 // Chapters II and III: the station, the carriage, the signal box and the bridge.
 // This file holds their words, their scenery and how their machines move. The
 // rules and answers live in puzzles.js, and game.js runs taps, saves and panels.
-import {joinery} from './joinery.js'
+import {joinery,tone} from './joinery.js'
 import {props,symbol,glyph} from './props.js'
 import {routeOrder,trainNames,stamped,ticketHoles,passengers,letters,morse,signalWord,leverLocks,leverStops,leverFree,cases,span,lean,turnRing,journeyOk,freshPieces,keeperName,shown} from './puzzles.js'
 
@@ -11,7 +11,7 @@ export const ids=['ticket','seats','lamp','levers','weights','rings','name']
 export const rooms=[
  {name:'Station',part:'Chapter II',open:true,angle:.5,shown:'dial',needs:'dial',locked:'No trains today. The timetable goes by the tower clock, and the tower clock has stopped.',bed:['lowpass',420,.4,.026]},
  {name:'Carriage',cosy:true,deep:1.8,part:'Chapter II',open:true,angle:.42,needs:'ticket',locked:'The carriage door is locked. You need a punched ticket.',bed:['lowpass',170,.8,.050]},
- {name:'Signal box',part:'Chapter II',angle:.75,props:['floor','win'],wall:0x7a3f37,exits:D=>[D.levers?BRIDGE:CARRIAGE],needs:'lamp',locked:'Nothing out there but dark, and a light that keeps blinking.',bed:['bandpass',380,.9,.024]},
+ {name:'Signal box',part:'Chapter II',angle:.75,props:['floor','win'],wall:0x7a3f37,exits:D=>[D.levers?BRIDGE:CARRIAGE],needs:'lamp',locked:D=>D.dial?'Nothing out there but dark, and a light that keeps blinking.':'It is shut. Nobody has pulled a lever in there since Thursday.',bed:['bandpass',380,.9,.024]},
  {name:'The bridge',part:'Chapter III',open:true,angle:.5,needs:'levers',bed:['lowpass',640,.5,.058]}
 ]
 // Where the signs lead. build() says where each of them stands, in the same order. Once the line is clear the train stands at the bridge.
@@ -118,7 +118,7 @@ const BEAT=300
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,zones,c:C}=k
  const pi=Math.PI,[station,carriage,cabin,bridge]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g}
- const {plate,board,written,person,friend,lampPost,fingerpost,letterFaces,wheels}=props(k),{can}=k
+ const {plate,board,written,person,friend,lampPost,fingerpost,letterFaces,wheels}=props(k),{can,vault,hoop,wheel,suitcase,bench:seat,hood}=k,{panel}=joinery(k)
  // Things that move together when one of them is touched.
  const together=list=>{for(const g of list)g.userData.poke.mates=list;return list}
  const answers=(m,sound,words)=>{m.userData.poke={sound,turn:0,words};return m}
@@ -130,11 +130,15 @@ export function build(k){
  for(let i=-9;i<=9;i++)box(station,C.wood,i*.45,.22,-3,.2,.07,1.6)
  for(const z of [-.5,.5])box(station,C.navy,0,.3,-3+z,8.4,.08,.1)
  for(const x of [-3.5,3.5])lampPost(station,x,-1.1)
- const sign=can(group(station,-2.3,.32,-1.35),'wood',.02,D=>D.name?'Wren Lane. It is named after your grandfather.':'Wren Lane. It is named after somebody. Nobody has ever said who.');for(const x of [-.95,.95])box(sign,C.wood,x,.85,0,.1,1.7,.1)
+ const sign=can(group(station,-2.3,.32,-1.35),'wood',.02,D=>D.name?'Wren Lane. It is named after your grandfather.':'Wren Lane. It is named after somebody. Nobody has ever said who.');for(const x of [-.95,.95]){box(sign,C.wood,x,.85,0,.1,1.7,.1);box(sign,C.dark,x,.06,0,.16,.12,.16);cyl(sign,C.gold,x,1.72,0,.05,.05,.07,10);ball(sign,C.gold,x,1.79,0,.07)}
  // The lane arrives from behind the platform, so what there is to read stands on both sides.
  box(sign,C.gold,0,1.55,0,2.24,.56,.09);for(const a of [0,pi])plate(group(sign,0,1.55,0,a),'WREN LANE',0,0,.05,2.14,.47)
  const machine=group(station,1.9,.32,.6,.12,'ticket')
- box(machine,C.red,0,.75,0,1.9,1.5,.7);box(machine,C.navy,0,1.53,0,2.02,.1,.82);cyl(machine,C.gold,0,1.66,0,.5,.2,.62,20)
+ box(machine,C.red,0,.75,0,1.86,1.5,.66);box(machine,C.navy,0,.06,0,2.02,.12,.8);box(machine,C.gold,0,.135,0,1.95,.03,.74);box(machine,C.gold,0,1.485,0,1.95,.03,.74);box(machine,C.navy,0,1.54,0,2.04,.09,.84);box(machine,tone(C.red,.85),0,1.61,0,1.8,.06,.6)
+ for(const x of [-.93,.93])for(const z of [-.33,.33]){cyl(machine,tone(C.red,.8),x,.8,z,.05,1.36,.05,12);for(const y of [.2,.5,1.42])cyl(machine,C.gold,x,y,z,.066,.045,.066,12);ball(machine,C.gold,x,1.64,z,.07)}
+ for(const s of [-1,1])panel(group(machine,s*.93,0,0,s*pi/2),C.red,0,.8,0,.5,1.1)
+ // A round crest, and a clock in it that waits for the evening local: five past seven.
+ const crest=group(machine,0,1.6,0);cyl(crest,C.red,0,.1,0,.6,.5,.6,28).rotation.x=pi/2;for(const s of [-1,1]){const f=group(crest,0,.1,s*.25,s>0?0:pi);hoop(f,C.gold,0,0,0,.57,.035,2*pi,36);const o=group(f,0,.23,0);disk(o,C.navy,0,0,.01,.3,.03);disk(o,C.gold,0,0,.02,.265,.03);disk(o,C.cream,0,0,.03,.235,.03);for(let i=0;i<12;i++){const m=box(o,C.navy,.195*Math.sin(i*pi/6),.195*Math.cos(i*pi/6),.048,.012,i%3?.02:.042,.01);m.rotation.z=-i*pi/6}rod(o,C.navy,[0,0,.052],[-.062,-.098,.052],.012);rod(o,C.navy,[0,0,.056],[.084,.146,.056],.008);disk(o,C.gold,0,0,.058,.02,.016)}
  plate(machine,'TICKETS',0,1.4,.36,.9,.15)
  box(machine,C.cream,0,.72,.36,1.62,1.14,.03)
  board(group(machine,0,.74,0,pi),0,0,.35,1.3,1,c=>{fill(c,'#f0b98a');['#8b7aa0','#4b5485'].forEach((h,i)=>{c.fillStyle=h;c.beginPath();c.moveTo(0,100);for(let x=0;x<=100;x+=4)c.lineTo(x,54+i*13+7*Math.sin(x*.06+i*2));c.lineTo(100,100);c.fill()});c.fillStyle='#a63a2c';for(const x of [16,40])c.fillRect(x,68,22,11);c.fillStyle='#24384a';c.fillRect(64,66,19,13);c.fillRect(76,58,4,9);for(const x of [21,33,45,57,69,79])dot(c,'#24384a',x,80,2.6);label(c,'THE EVENING LOCAL',50,20,9.5,'#4b3323');label(c,'Once a day, after tea.',50,35,8,'#4b3323')})
@@ -143,15 +147,14 @@ export function build(k){
   box(g,0xf3e4c0,0,0,0,.5,.34,.02);plate(g,n,0,.075,.012,.44,.15,false,'#5b3420','#f3e4c0')
   keep(g);return keep(disk(g,C.navy,0,-.075,.012,.07,.02))
  })
- const notice=group(station,-.3,.32,-1.1,0,'notice');for(const x of [-.5,.5])box(notice,C.wood,x,.6,0,.08,1.2,.08);board(notice,0,1.3,.04,1.2,.95,c=>written(c,'NOTICE'));art(group(notice,0,1.3,.04,pi),0,0,.05,1.2,.95,c=>written(c,'NOTICE'))
+ const notice=group(station,-.3,.32,-1.1,0,'notice');for(const x of [-.62,.62]){box(notice,C.wood,x,.95,0,.09,1.9,.09);box(notice,C.dark,x,.06,0,.15,.12,.15)}hood(notice,1.93,0,1.46);board(notice,0,1.3,.04,1.2,.95,c=>written(c,'NOTICE'));art(group(notice,0,1.3,.04,pi),0,0,.05,1.2,.95,c=>written(c,'NOTICE'))
  const bench=group(station,-2.2,.32,1.3,.35,'paper')
- for(let i=0;i<3;i++){box(bench,C.oak,0,.45,i*.17-.17,2,.06,.14);box(bench,C.oak,0,.66+i*.17,-.29,2,.13,.05)}
- for(const x of [-.85,.85])box(bench,C.navy,x,.22,0,.08,.44,.5)
+ seat(bench,2,.48)
  const news=group(bench,.35,.5,0,.3);box(news,C.cream,0,0,0,.52,.03,.4);art(news,0,.018,0,.5,.38,c=>written(c,'THE POST',7),true)
  // Luggage waiting to be loaded. The train takes it along, and the cases come back at the bridge.
- const trolley=can(group(station,-.7,.32,2.5,-.5),'wood',.03,D=>D.seats?'An empty trolley. Everything went on the train.':'Three cases, each packed for one night.');box(trolley,C.navy,0,.25,0,1.3,.08,.75);for(const x of [-.5,.5])disk(trolley,C.dark,x,.13,.38,.13,.06)
+ const trolley=can(group(station,-.7,.32,2.5,-.5),'wood',.03,D=>D.seats?'An empty trolley. Everything went on the train.':'Three cases, each packed for one night.');box(trolley,C.navy,0,.23,0,1.36,.05,.7);for(let i=0;i<5;i++)box(trolley,C.oak,0,.275,i*.15-.3,1.34,.035,.135);for(const x of [-.46,.46])for(const z of [-.39,.39])wheel(trolley,x,.15,z,.15);for(const z of [-.27,.27])rod(trolley,C.navy,[-.68,.27,z],[-.95,.98,z],.022);rod(trolley,C.gold,[-.95,.98,-.32],[-.95,.98,.32],.03)
  const packed=keep(group(trolley))
- for(const [i,x,y,w] of [[0,-.35,.47,.5],[1,.28,.45,.6],[2,-.05,.78,.7]])box(packed,k.luggage[i],x,y,0,w,.32,.5)
+ for(const [i,x,y,w] of [[0,-.35,.47,.5],[1,.28,.45,.6],[2,-.05,.78,.7]])suitcase(packed,k.luggage[i],x,y-.177,0,w,.31,.5)
 
  // Carriage: two long walls. From outside only the far one is drawn.
  box(carriage,C.dark,0,-.2,0,9,.34,4.5);box(carriage,C.gold,0,-.02,0,9.04,.05,4.54);box(carriage,0x8c3f36,0,.03,0,8.9,.06,4.4);box(carriage,0xb35a45,0,.065,.45,8.7,.02,1.1);for(const z of [-.04,.94])box(carriage,C.gold,0,.077,z,8.7,.006,.035)
@@ -177,10 +180,10 @@ export function build(k){
   // A thin gold frame round every window. Where nobody sits there are panels below, and a rack for the bags above.
   for(let i=0;i<5;i++){const x=(i-2)*1.66;for(const s of [-1,1])box(w,C.gold,x+s*.645,2.12,.03,.026,1.3,.03);box(w,C.gold,x,1.52,.03,1.3,.03,.03);box(w,C.wood,x,2.36,.025,1.3,.045,.03);if(!seats)panel(w,0x23595a,x,.76,.06,1.46,1.06)}
   if(!seats){for(const z of [.18,.32,.46])rod(w,C.gold,[-4.4,2.98,z],[4.4,2.98,z],.016);for(let i=0;i<6;i++){const x=(i-2.5)*1.66;rod(w,C.gold,[x,2.98,.06],[x,2.98,.5],.022);rod(w,C.gold,[x,2.7,.07],[x,2.97,.42],.018);ball(w,C.gold,x,2.98,.5,.035)}
-   for(const [x,n,a,h] of [[-3.4,0,.7,.3],[-2.55,3,.5,.36],[.9,1,.8,.26],[2.5,2,.56,.34]]){box(w,k.luggage[n],x,3+h/2,.3,a,h,.3);for(const s of [-1,1])box(w,C.gold,x+s*a*.32,3+h/2,.3,.05,h+.01,.31);box(w,C.dark,x,3+h*.7,.3,a+.01,.02,.31)}}
+   for(const [x,n,a,h] of [[-3.4,0,.7,.3],[-2.55,3,.5,.36],[.9,1,.8,.26],[2.5,2,.56,.34]])suitcase(w,k.luggage[n],x,3,.3,a,h,.3)}
   return w
  }
- const {panel}=joinery(k),far=wall(-2.1,0,true),near=wall(2.1,pi,false)
+ const far=wall(-2.1,0,true),near=wall(2.1,pi,false)
  // Its roof and its ends are there for whoever stands inside.
  const shell=group(carriage);box(shell,0xefe0c0,0,3.56,0,9,.1,4.4);for(let i=-3;i<4;i++)box(shell,C.oak,i*1.44,3.47,0,.14,.12,4.2)
  for(const x of [-3.6,-2.16,-.72,.72,2.16,3.6]){disk(shell,C.gold,x,3.49,0,.2,.03).rotation.x=0;ball(shell,C.light,x,3.4,0,.13,.11);cyl(shell,C.gold,x,3.45,0,.15,.03,.15,20)}
@@ -218,7 +221,7 @@ export function build(k){
   const g=group(bench5,(i-2)*1.66,.6,.62,0)
   // The seats are high. Their feet do not reach the floor.
   if(i<4)friend(g,name,0,-.55,-.1).userData.figure.sits=0
-  else{box(g,k.luggage[4],0,.24,0,.62,.46,.3);box(g,C.gold,0,.25,.16,.12,.12,.03);box(g,C.cream,.05,.52,.02,.3,.2,.02).rotation.z=.2}
+  else{suitcase(g,k.luggage[4],0,.01,0,.62,.46,.3,true);box(g,C.gold,0,.31,.16,.12,.12,.03);box(g,C.cream,.05,.5,-.04,.3,.2,.02).rotation.z=.2}
   plate(g,name.toUpperCase(),0,-.22,.49,1.17,.34);g.userData.as=()=>settled?'rider':'part/seats/tile'+seated.indexOf(i);g.userData.poke={sound:'cloth',turn:0,words:small[i],who:g};riders.push(keep(g))
  }
  const clip=group(carriage,3.95,0,.55,-.5,'seating');cyl(clip,C.gold,0,.6,0,.04,1.2,.16,10);const clipTop=group(clip,0,1.3,0);clipTop.rotation.x=-.35;board(clipTop,0,0,0,.62,.8,c=>written(c,'SEATS'))
@@ -288,10 +291,16 @@ export function build(k){
  const draw=keep(can(group(bridge,3.6,.12,-2.1),'wood',.03,D=>D.weights?'The bridge is down, and it means to stay down.':'The bridge is up. It will not come down for a guess.'));box(draw,C.wood,-1.18,-.06,0,2.36,.16,1.5);const deck=group(draw,0,-.1,0);track(deck,-1.18,2.36)
  const engine=keep(can(group(bridge,-1.55,.24,-2.1),'horn',.01,D=>D.name?'She answers to Wren now.':'A good engine. All she needs is a name.'))
  const barrel=cyl(engine,C.teal,.35,.92,0,.46,2.1,.46,20);barrel.rotation.z=pi/2
- box(engine,C.navy,0,.38,0,3.3,.2,.96);box(engine,C.teal,-1.12,1.02,0,1,1.24,1);box(engine,C.navy,-1.12,1.72,0,1.2,.12,1.16);box(engine,C.light,-1.12,1.32,.51,.5,.4,.03)
- cyl(engine,C.navy,1.05,1.6,0,.15,.56,.12,14);cyl(engine,C.gold,1.05,1.9,0,.2,.08);cyl(engine,C.gold,.35,1.45,0,.14,.24,.16,14)
- for(const x of [-.45,.25,.95])for(const z of [-.5,.5]){disk(engine,C.red,x,.26,z,.27,.09);disk(engine,C.gold,x,.26,z*1.1,.08,.04)}
- const beam=disk(engine,C.gold,1.42,.95,0,.17,.06);beam.rotation.set(0,0,pi/2)
+ box(engine,C.navy,0,.42,0,3.3,.16,.96);box(engine,C.gold,0,.51,0,3.32,.025,.98);box(engine,C.teal,-1.12,1.02,0,1,1.2,1)
+ // Bands round the boiler, a door for the soot in front, a rail along each side, and a roof that keeps the rain off the driver.
+ for(const [x,r,h,c] of [[-.44,.475,.05,C.gold],[.12,.47,.035,C.gold],[.68,.47,.035,C.gold],[1.2,.48,.5,C.navy],[.96,.49,.04,C.gold]])cyl(engine,c,x,.92,0,r,h,r,28).rotation.z=pi/2
+ const face=group(engine,1.45,.92,0,pi/2);disk(face,C.navy,0,0,0,.44,.05);hoop(face,C.gold,0,0,.02,.36,.02,2*pi,30);for(const y of [-.15,.15])box(face,C.gold,-.06,y,.035,.52,.035,.02);disk(face,C.gold,0,0,.05,.07,.05);hoop(face,C.gold,0,0,.09,.08,.014);disk(face,C.gold,0,.62,-.1,.15,.2);disk(face,C.light,0,.62,.01,.12,.03);hoop(face,C.gold,0,.62,.02,.135,.02)
+ box(face,C.red,0,-.5,.15,1.24,.2,.08);for(const x of [-.42,.42]){disk(face,C.navy,x,-.5,.24,.05,.14);disk(face,C.steel,x,-.5,.32,.11,.03)}for(let i=0;i<7;i++)rod(face,C.navy,[(i-3)*.17,-.6,.16],[(i-3)*.13,-.78,.4],.018)
+ cyl(engine,C.navy,1.18,1.42,0,.13,.12,.17,18);cyl(engine,C.navy,1.18,1.68,0,.115,.5,.1,18);cyl(engine,C.copper,1.18,1.92,0,.2,.1,.13,20);cyl(engine,C.copper,1.18,1.98,0,.17,.03,.2,20);cyl(engine,C.gold,.4,1.42,0,.16,.12,.2,20);cyl(engine,C.gold,.4,1.52,0,.16,.12,.16,20);ball(engine,C.gold,.4,1.58,0,.16,.12);cyl(engine,C.gold,-.3,1.46,0,.03,.18,.05,10);cyl(engine,C.gold,-.3,1.57,0,.055,.06,.03,10)
+ for(const z of [-1,1]){rod(engine,C.gold,[-.6,1.16,z*.44],[1.4,1.16,z*.44],.018);for(const x of [-.4,.3,1.1])ball(engine,C.gold,x,1.16,z*.44,.034);const f=group(engine,-1.12,0,z*.5,z>0?0:pi);panel(f,C.teal,0,.72,-.012,.86,.36);box(f,C.wood,0,1.32,.005,.6,.46,.03);box(f,C.light,0,1.32,.015,.48,.34,.02);box(f,C.wood,0,1.32,.025,.03,.34,.02);for(const y of [.955,1.6])box(f,C.gold,0,y,.01,1.02,.03,.04)
+  for(const x of [-.47,.23,.93])wheel(engine,x,.29,z*.53,.29,C.red);rod(engine,C.steel,[-.56,.24,z*.6],[1.02,.24,z*.6],.03);cyl(engine,C.navy,1.22,.33,z*.58,.1,.4,.1,14).rotation.z=pi/2;for(const x of [1.03,1.41])cyl(engine,C.gold,x,.33,z*.58,.11,.03,.11,14).rotation.z=pi/2}
+ for(const [x,a,z] of [[-1.62,-pi/2,.24],[-.62,pi/2,.36]]){const f=group(engine,x,0,0,a);for(const s of [-1,1]){disk(f,C.gold,s*z,1.4,0,.125,.03);disk(f,C.light,s*z,1.4,.01,.095,.03)}if(x<-1)panel(f,C.teal,0,.78,-.012,.84,.4)}
+ box(engine,C.navy,-1.12,1.66,0,1.2,.06,1.2);vault(engine,C.navy,-1.12,1.68,0,1.24,.17,1.18)
  const nameplate=group(engine,.28,.98,.5,0,'name');box(nameplate,C.gold,0,0,-.01,1.36,.42,.05);box(nameplate,C.navy,0,0,.015,1.28,.35,.03)
  const nameWheels=wheels(nameplate,'name',faces,0,.03,.3,.25,keep)
  // Grandpa: a grey coat with brass buttons, soot on the cuffs, a cap and a beard. He is not dressed like any of the others.
@@ -313,9 +322,12 @@ export function build(k){
  const arm=keep(group(scale,0,2.55,-.5));box(arm,C.gold,0,0,0,3.1,.11,.13)
  const trays=[-1,1].map(s=>{const g=keep(group(scale,s*1.4,.5,-.5));box(g,C.navy,0,0,0,1.26,.08,.86);box(g,C.gold,0,1.92,0,1.26,.05,.06);for(const x of [-.6,.6])rod(g,C.steel,[x,0,0],[x,1.92,0],.014);rod(g,C.steel,[0,1.92,0],[0,2.05,0],.02);return g})
  box(trays[0],0x7d8493,0,.17,0,1.1,.26,.6);plate(trays[0],'SPAN '+span,0,.17,.31,.9,.2)
- const bags=cases.map((n,i)=>{const g=parts(scale,'weights',i,0,0,0);box(g,k.luggage[i],0,.15,0,.5,.3,.36);box(g,C.gold,0,.31,0,.16,.04,.05);plate(g,String(n),0,.15,.185,.3,.24);return keep(g)})
+ const bags=cases.map((n,i)=>{const g=parts(scale,'weights',i,0,0,0);suitcase(g,k.luggage[i],0,0,0,.5,.3,.36,true);plate(g,String(n),0,.14,.196,.3,.22);return keep(g)})
  const chalk=group(bridge,3.8,.12,.35,.4,'tally');for(const j of [-1,1])rod(chalk,C.wood,[j*.36,0,0],[j*.3,1.3,0],.03);box(chalk,C.wood,0,.85,.03,.86,.94,.05);art(chalk,0,.85,.06,.76,.84,c=>{fill(c,'#26343a');label(c,'SPAN '+span,50,24,15,'#eef0e6');for(let j=0;j<4;j++)line(c,'#c9d0c8',2,24+j*12,46,24+j*12,76);line(c,'#c9d0c8',2,16,70,68,50)})
- const belt=group(bridge,-3.9,1,3.6,.7,'buoy');box(belt,C.wood,0,-.3,-.08,.1,1.3,.08);const life=mesh(belt,new T.TorusGeometry(.32,.1,10,24),C.cream,0,.1,.05);life.name='';for(let i=0;i<4;i++)box(belt,C.red,.32*Math.cos(i*pi/2),.1+.32*Math.sin(i*pi/2),.05,.2,.2,.22)
+ const belt=group(bridge,-3.9,1,3.6,-.35,'buoy');box(belt,C.wood,0,-.3,-.08,.1,1.3,.08);const life=mesh(belt,new T.TorusGeometry(.32,.1,10,24),C.cream,0,.1,.05);life.name='';for(let i=0;i<4;i++)box(belt,C.red,.32*Math.cos(i*pi/2),.1+.32*Math.sin(i*pi/2),.05,.2,.2,.22)
+ // The rope is mostly knots, and a small mitten hangs in it.
+ k.hoop(belt,0xd2b184,0,.1,.05,.445,.013);for(let i=0;i<11;i++){const a=i*.57+.3;ball(belt,0xc29c6c,.445*Math.cos(a),.1+.445*Math.sin(a),.05,.03,.026,.03)}
+ {const g=group(belt,.36,-.24,.1);g.rotation.z=.35;ball(g,0xe0792b,0,-.07,0,.052,.075,.032);ball(g,0xe0792b,.052,-.05,0,.02,.036,.02);cyl(g,C.cream,0,.005,0,.042,.045,.038,14)}
  lampPost(bridge,-3.95,-.35)
  // Nobody goes over on foot either, until it has been looked at.
  const closed=[4.35,-16.4].map(x=>{
@@ -338,7 +350,7 @@ export function build(k){
   notice:[notice,0,1.25,0,.05,.08,2.4],ticket:[machine,0,.85,.3,.16,.12,2.7],paper:[bench,.3,.5,0,.5,.7,2.4],
   seats:[bench5,0,1,.6,.02,.16,5.4],seating:[clip,0,1.3,0,-.4,.25,1.9],codecard:[cardFace,0,1.5,0,.7,.06,1.9],lamp:[repeater,0,1.4,.2,.4,.12,2.6],
   levers:[frame,0,.9,.3,.36,.2,4.6],signalplan:[plan,0,0,0,.02,.05,3.2],logbook:[log,0,1.1,0,-.45,.8,2.2],
-  rings:[table,0,0,0,.02,1.3,3.9],weights:[scale,0,1.35,0,.02,.1,4.6],tally:[chalk,0,.85,0,.55,.1,2],buoy:[belt,0,.1,0,.7,.1,2],grandpa:[driver,0,.8,0,.3,.1,2.6],name:[engine,.1,.95,.5,.02,.08,3.6]
+  rings:[table,0,0,0,.02,1.3,3.9],weights:[scale,0,1.35,0,.02,.1,4.6],tally:[chalk,0,.85,0,.55,.1,2],buoy:[belt,0,.1,0,-.35,.1,2],grandpa:[driver,0,.8,0,.3,.1,2.6],name:[engine,.1,.95,.5,.02,.08,3.6]
  }
  const machines={
   ticket:[machine,0,.74,.38,.12,.2,1.86],seats:[bench5,0,1.05,.6,0,.05,5,8.5],lamp:[repeater,0,1.45,.3,.35,.03,1.95],levers:[frame,0,1.22,.5,.35,.12,4.6,4.2],
@@ -424,7 +436,8 @@ export function build(k){
     const t=Math.min(1,Math.max(0,(now-turnAt)/2600));if(t<1)s.again()
     turner.rotation.y=turned?pi*(1-t*t*(3-2*t)):pi;if(engine.parent===bridge)engine.rotation.y=turner.rotation.y
     for(const g of closed)g.visible=!D.name
-    driver.visible=focus!=='name'&&focus!=='weights'&&!D.name&&!s.show
+    // While Grandpa is on his way with the evening local, nobody stands here.
+    driver.visible=focus!=='name'&&focus!=='weights'&&!D.name&&!s.show&&(!D.dial||!!D.levers)
     scale.visible=focus!=='rings'&&focus!=='name';table.visible=focus!=='name';chalk.visible=focus!=='weights'
    }
   }

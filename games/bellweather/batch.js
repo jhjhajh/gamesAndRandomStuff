@@ -4,6 +4,8 @@
 import {tints} from './kit.js'
 const {min,max,sqrt}=Math
 // What a thing is made of shows in its colour: 1 is wood, 2 metal, 3 stone. Everything else is painted.
+// `userData.laid` says that it was laid piece by piece: 1 is shingles, 2 bricks under plaster, 3 blocks of stone, 4 bricks.
+// `userData.soft` is cloth, whatever its colour.
 const metal=[tints.gold,tints.steel,tints.copper]
 function stuff(c){
  const h=c.getHex(),r=h>>16,g=h>>8&255,b=h&255,hi=max(r,g,b),d=hi-min(r,g,b),hue=(g-b)/(d||1)
@@ -33,7 +35,7 @@ export function batch(T,assemblies,skip){
     const p=P,c=paints,l=looks,f=faces,t=ends,to=index?.array
     // A direction is turned by the matrix of small determinants, so that it stays upright on a stretched surface.
     const [A,B,C,D,E,F,G,H,I]=[e[0],e[4],e[8],e[1],e[5],e[9],e[2],e[6],e[10]],n=[E*I-F*H,F*G-D*I,D*H-E*G,C*H-B*I,A*I-C*G,B*G-A*H,B*F-C*E,C*D-A*F,A*E-B*D],turn=A*n[0]+B*n[1]+C*n[2]<0?-127:127
-    const of=stuff(tint)+4*(seed=seed*16807%2147483647,seed%63),red=255*sqrt(tint.r),green=255*sqrt(tint.g),blue=255*sqrt(tint.b)
+    const {laid}=o.userData,of=(laid?min(laid,3):o.userData.soft?0:stuff(tint))+4*(seed=seed*16807%2147483647,laid?56+seed%4+(laid>3?4:0):seed%56),red=255*sqrt(tint.r),green=255*sqrt(tint.g),blue=255*sqrt(tint.b)
     for(let i=0,j=base*3,k=base*4;i<count*3;i+=3,j+=3,k+=4){
      const x=a[i],y=a[i+1],z=a[i+2],X=q[i],Y=q[i+1],Z=q[i+2]
      p[j]=A*x+B*y+C*z+e[12];p[j+1]=D*x+E*y+F*z+e[13];p[j+2]=G*x+H*y+I*z+e[14]
@@ -47,7 +49,7 @@ export function batch(T,assemblies,skip){
     let at=base*4;const face=(a,b,c,d)=>{f[at++]=a*512;f[at++]=b*512;f[at++]=c*512;f[at++]=d*512},far=(i,j)=>{i=(base+i)*3;j=(base+j)*3;const x=p[i]-p[j],y=p[i+1]-p[j+1],z=p[i+2]-p[j+2];return sqrt(x*x+y*y+z*z)}
     for(const [s,nx,ny,round] of g.sheets){
      let w=0,h=0
-     if(!ny){w=far(s,s+1);for(let i=0;i<=nx+1;i++)face(66,i?0:w,2*w,w);continue}
+     if(!ny){w=far(s,s+1);for(let i=0;i<=nx+1;i++)face(66,i?0:w,3*w,2*w);continue}
      const mid=s+(ny>>1)*(nx+1);for(let i=0;i<nx;i++)w+=far(mid+i,mid+i+1);for(let j=0;j<ny;j++)h+=far(s+j*(nx+1),s+(j+1)*(nx+1))
      for(let i=s;i<s+(nx+1)*(ny+1);i++)face(uv[i*2]*w+(round?65:0),(1-uv[i*2+1])*h+(round>1?65:0),w,h)
     }

@@ -1,7 +1,7 @@
 // What stands against the walls of the house, room by room, and what lies on its floors.
 // On a wall, x runs along it from -4 to 4 and z comes out into the room. The doors sit
 // near x = 1.6, so the long stretch to their left is the one to fill.
-import {tone} from './joinery.js'
+import {tone,joinery} from './joinery.js'
 const pi=Math.PI,cos=Math.cos,sin=Math.sin
 const brick=0xa9573d,soot=0x2a2320,linen=0xf3e6c8,leaf=0x3f7d5c,rose=0xd0705c,iron=0x44505e,plum=0x7c5a94,copper=0xc4703c,stone=0x9b948c,straw=0xc99a56
 
@@ -12,7 +12,7 @@ const later=(before,after)=>D=>D.name?after:before
 export const can=(g,sound,turn=.02,words='')=>{g.userData.own=true;g.userData.poke={sound,turn,words};return g}
 
 export function furnish(k){
- const {T,plants,group,mesh,smooth,paint,rand,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,walls,zones,c:C}=k
+ const {T,plants,group,mesh,smooth,paint,rand,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,walls,zones,prints,c:C}=k,{leg,panel}=joinery(k)
  const [,hall,living,kitchen,study,bedroom,attic,shop,tower]=zones
  const each=(n,f)=>{for(let i=0;i<n;i++)f(i)}
  // A cupboard with a grid of drawers, or one row of doors.
@@ -60,11 +60,7 @@ export function furnish(k){
  const side=can(cupboard(livingN,-1.85,.52,3.1,1.05,.8,3,1),'radio',.006,later('Rain by evening, says the forecast. It always does.','Fair, says the forecast. It sounds surprised.'))
  box(side,C.dark,-.85,1.46,0,1,.72,.42);disk(side,C.light,-.62,1.5,.23,.2,.04);each(4,i=>box(side,C.gold,-1.12+i*.09,1.5,.22,.03,.4,.02));for(const j of [0,1])ball(side,C.gold,-1.1+j*.2,1.2,.24,.04)
  for(const x of [.55,.9]){cyl(side,C.gold,x,1.16,0,.12,.05,.12,12);cyl(side,linen,x,1.38,0,.05,.4,.05,10)}
- const atlas=picture(livingN,-1.85,2.92,2.3,1.35,c=>{
-  fill(c,'#eab981');c.fillStyle='#fff3cf';c.beginPath();c.ellipse(75,25,6,10.2,0,0,7);c.fill()
-  for(const [x,y,s,col] of [[34,22,32,'#3f6a86'],[60,36,26,'#5c8ba5']]){c.fillStyle=col;c.beginPath();c.moveTo(x-s,74);c.lineTo(x,y);c.lineTo(x+s,74);c.fill()}
-  c.fillStyle='#6a9b63';c.fillRect(0,73,100,27);c.fillStyle='#3d6d52';c.beginPath();c.moveTo(3,73);c.lineTo(86,73);c.lineTo(22,97);c.fill()
- });atlas.name='atlas'
+ const atlas=picture(livingN,-1.85,2.92,2.3,1.35,prints.ridge);atlas.name='atlas'
  const fire=can(group(livingS,-1.6),'fire',0,later('The same three logs. They never burn down.','The same three logs. They are burning down now.'))
  // The chimney is painted brick by brick. What stands before it is carved, and the fire licks.
  box(fire,brick,0,2.2,.3,2.7,4.3,.6);box(fire,C.navy,0,4.31,.36,2.86,.17,.76);box(fire,C.gold,0,4.2,.33,2.76,.04,.7)
@@ -89,13 +85,20 @@ export function furnish(k){
  ball(fire,C.teal,-.35,2.12,.8,.15,.13,.13);cyl(fire,C.teal,-.35,2.29,.8,.05,.14,.08,10)
  const basket=can(group(livingS,-3.4,0,.75),'wood',.05,later('Plenty of wood. Nobody has needed any.','Plenty of wood. You will need some now.'));cyl(basket,straw,0,.3,0,.42,.6,.34,14);cyl(basket,C.oak,0,.6,0,.45,.06,.45,14);each(4,i=>rod(basket,i%2?C.wood:C.dark,[-.2+i*.13,.4,-.15],[-.24+i*.16,.98-i%2*.1,.12],.08))
  const piano=can(group(livingE,-2.3,0,.48),'piano',.004,'It is still in tune.')
- box(piano,C.dark,0,.98,-.12,2.3,1.96,.6);box(piano,C.wood,0,1.98,-.1,2.42,.08,.7);box(piano,C.wood,0,1.5,.19,2.05,.62,.03)
- box(piano,C.dark,0,.98,.36,2.3,.16,.5);box(piano,linen,0,1.08,.4,2.1,.05,.36);each(10,i=>box(piano,soot,-.92+i*.2+(i>4?.05:0),1.115,.34,.07,.03,.22))
- for(const x of [-1.05,1.05])box(piano,C.dark,x,.46,.5,.13,.92,.13)
- box(piano,linen,-.02,1.52,.26,.62,.42,.02).rotation.x=-.2
- cyl(livingE,C.wood,-2.3,.3,1.42,.08,.6,.2,10);cyl(livingE,C.red,-2.3,.64,1.42,.33,.13,.33,18)
+ box(piano,C.dark,0,.98,-.12,2.3,1.96,.6);box(piano,tone(C.dark,1.25),0,1.945,-.1,2.36,.05,.66);box(piano,C.wood,0,1.995,-.1,2.44,.06,.72)
+ // Four octaves, felt behind them, and a fall that folds back over the keys.
+ box(piano,C.dark,0,.98,.36,2.3,.14,.5);box(piano,C.wood,0,1.055,.6,2.3,.05,.05);box(piano,C.red,0,1.075,.215,2.1,.03,.02)
+ each(28,i=>box(piano,linen,(i-13.5)*.075,1.075,.4,.07,.045,.35));each(27,i=>{if(i%7!==2&&i%7!==6)box(piano,soot,(i-13)*.075,1.115,.335,.038,.05,.22)})
+ for(const s of [-1,1]){box(piano,C.wood,s*1.1,1.1,.38,.1,.14,.46);box(piano,C.wood,s*1.1,1.185,.36,.12,.03,.42);leg(piano,C.wood,s*1.05,.53,.92,.075);box(piano,C.dark,s*1.05,.05,.5,.15,.1,.2)}
+ box(piano,C.wood,0,1.24,.205,2.06,.24,.03).rotation.x=-.12;box(piano,C.gold,0,1.24,.224,1.7,.012,.01).rotation.x=-.12;for(const s of [-1,1])panel(piano,C.wood,s*.72,1.62,.18,.56,.5)
+ panel(piano,C.wood,0,1.62,.18,.8,.5);panel(piano,C.wood,0,.5,.18,2,.7);box(piano,C.gold,0,.16,.2,.34,.1,.02);for(const x of [-.09,.09])rod(piano,C.gold,[x,.13,.19],[x,.07,.36],.022)
+ for(const s of [-1,1]){rod(piano,C.gold,[s*.72,1.62,.23],[s*.72,1.6,.4],.016);cyl(piano,C.gold,s*.72,1.62,.4,.055,.03,.035,14);cyl(piano,linen,s*.72,1.73,.4,.024,.2,.024,10);disk(piano,C.gold,s*.72,1.62,.235,.05,.02)}
+ // The song that everybody in this house can hum.
+ box(piano,C.wood,0,1.4,.3,.86,.03,.12);for(const s of [-1,1]){const g=group(piano,s*.205,1.6,.275);g.rotation.set(-.2,-s*.09,0);box(g,linen,0,0,-.006,.41,.42,.01);art(g,0,0,.002,.4,.41,prints.sheet(s))}
+ cyl(livingE,C.wood,-2.3,.42,1.42,.075,.44,.075,14);for(const [y,h,r,b=r] of [[.2,.1,.1,.18],[.46,.05,.11],[.6,.05,.3,.26]])cyl(livingE,y===.46?C.gold:C.wood,-2.3,y,1.42,r,h,b,18);each(3,i=>{const a=i*2.09+.5;rod(livingE,C.wood,[-2.3,.2,1.42],[-2.3+.36*sin(a),.05,1.42+.36*cos(a)],.045);ball(livingE,C.wood,-2.3+.36*sin(a),.045,1.42+.36*cos(a),.06,.045,.06)})
+ cyl(livingE,C.red,-2.3,.67,1.42,.33,.09,.34,24);ball(livingE,C.red,-2.3,.7,1.42,.325,.07,.325);cyl(livingE,C.gold,-2.3,.635,1.42,.345,.02,.345,24);ball(livingE,C.gold,-2.3,.77,1.42,.025)
  const standard=can(group(livingE,3.42,0,.6),'glass',.03,'It was on when you came in.');cyl(standard,C.gold,0,.05,0,.26,.08,.3,16);rod(standard,C.gold,[0,.05,0],[0,2.5,0],.035);cyl(standard,C.light,0,2.66,0,.22,.46,.42,16)
- can(picture(livingE,-2.3,3.05,1.1,1.1,c=>{fill(c,'#9cc7d3');c.fillStyle='#2d5a75';c.fillRect(0,66,100,34);c.fillStyle='#5b4a45';c.beginPath();c.moveTo(24,72);c.lineTo(50,52);c.lineTo(78,72);c.fill();c.fillStyle='#fdf3df';c.beginPath();c.moveTo(42,56);c.lineTo(46,24);c.lineTo(54,24);c.lineTo(58,56);c.fill();c.fillStyle='#b94024';c.fillRect(44,36,13,7);c.fillRect(45,17,10,8)}),'wood',.05,'The harbour light, on a calm day.')
+ can(picture(livingE,-2.3,3.05,1.1,1.1,prints.beacon),'wood',.05,'The harbour light, on a calm day.')
  plait(living,-.2,.6,5.9,4.4,['#7e3524','#c4623c','#e9b872','#c4623c','#7e3524','#e9b872','#c4623c','#e9b872','#7e3524'])
 
  // Kitchen: tiles underfoot, plates up on the dresser, pans on a rail.

@@ -392,6 +392,7 @@ body:has(dialog.tale[open]) :is(nav,header,footer,.bar,#note,#message,#tracker,#
 /* On a tall screen the paper lies along the bottom, above the bag. */
 @media(max-aspect-ratio:11/10) and (min-height:561px){
  #note{top:auto;right:var(--side-r);left:var(--side);bottom:var(--foot);width:auto;max-width:560px;margin:0 auto;max-height:42dvh;padding:15px 18px 14px}
+ #note .line9{max-height:148px}
  body:is(:has(#bag:not([hidden])),.asking) #note{bottom:calc(var(--foot) + 60px)}
  .asking #tracker{visibility:hidden}
  #note .line9{max-width:272px}

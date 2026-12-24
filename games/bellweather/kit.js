@@ -33,6 +33,11 @@ export function makers(T,scene){
   const m=new T.MeshLambertMaterial({transparent:true,depthWrite:false,...o})
   m.look={name:'vapour'+!!bend,lib:'uniform sampler2D fluff;'+lib,bend,skin:skin+'{float v=max(-dot(normalize(near),n),0.);vec2 q=at.xy*vec2(.27,.21)+at.z*.09;base.a*=smoothstep(.16,.9,v*v*(.1+1.5*texture(fluff,q).r))*(.55+.45*texture(fluff,q*2.7+.3).g);}'};return m
  }
+ // Something round with a light inside: bright in the middle, deeper in colour towards its edge. `ribs` make it paper on hoops.
+ const ember=(o,ribs)=>{
+  const m=new T.MeshBasicMaterial(o)
+  m.look={name:'ember'+!!ribs,skin:'base.rgb*=mix(vec3(.72,.4,.3),vec3(1.2,1.14,1.),smoothstep(0.,.9,-dot(normalize(near),n)));'+(ribs?'base.rgb*=1.-.34*smoothstep(.6,1.,abs(fract(part.y*25.)*2.-1.))*(1.-smoothstep(.2,.6,size.y*25.));':'')};return m
+ }
  // A ball of radius one is its own set of normals.
  const smooth=(w,h)=>{const g=same('SphereGeometry',1,w,h);g.setAttribute('normal',g.attributes.position);return g}
  const airs={},wisp=(p,c,x,y,z,r,opacity=.85)=>{const m=mesh(p,smooth(16,11),c,x,y,z);m.scale.setScalar(r);m.material=airs[[c,opacity]]??=vapour({color:c,opacity});m.castShadow=false;return m}
@@ -48,5 +53,5 @@ export function makers(T,scene){
   return t
  }
  function art(p,x,y,z,w,h,f,flat=false,round=false){const m=mesh(p,round?new T.CircleGeometry(w/2,96):new T.PlaneGeometry(w,h),paint(f,round?1:w/h),x,y,z);if(flat)m.rotation.x=-pi/2;return m}
- return {T,group,mesh,box,cyl,disk,ball,rod,vapour,wisp,smooth,paint,art,mat,mats,fill,dot,line,label,caption,rand,c:tints}
+ return {T,group,mesh,box,cyl,disk,ball,rod,vapour,ember,wisp,smooth,paint,art,mat,mats,fill,dot,line,label,caption,rand,c:tints}
 }

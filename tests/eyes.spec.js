@@ -194,14 +194,35 @@ test('Mica keeps off the turntable while it is looked at from above',async({page
   await g.press('Back');await g.idle();expect(await mica()).toBe(true)
 })
 
+test('whoever comes into a room has the room before them',async({page,baseURL},info)=>{
+  test.skip(...twice);test.skip(...atRest)
+  const g=await begin(page,baseURL,info,{done:all(order),seen:known}),near=[],ways=(await page.evaluate(()=>window.bellweather.doors())).filter(([,to])=>![0,9,12,14,15,18].includes(to));expect(ways.length).toBeGreaterThan(15)
+  for(const [from,to] of ways){
+    await page.evaluate(([a,b])=>{window.bellweather.visit(a);window.bellweather.visit(b)},[from,to]);await g.idle()
+    // How far it is to the first thing in the way at the height of the eyes, straight ahead and a little to either side.
+    const free=await page.evaluate(()=>{const {pip}=window.bellweather,{x,y,z}=pip.at,to=pip.az+Math.PI;return [-.3,0,.3].map(a=>pip.floor.gape(x,y+1.7,z,Math.sin(to+a),Math.cos(to+a),4))})
+    if(free[1]<1.5||Math.min(...free)<1)near.push(from+' to '+to+': '+free.map(n=>n.toFixed(1)).join(', '))
+  }
+  expect(near).toEqual([])
+})
+
+test('whoever is in a room is in the picture when Pip comes in',async({page,baseURL},info)=>{
+  const g=await begin(page,baseURL,info,{seen:known})
+  for(const [room,goal,who] of [[10,'seats','Passengers'],[16,'stars','Edda'],[16,'shadow','Edda']]){
+    await change(page,g,{room,done:before(goal)})
+    expect(await page.evaluate(n=>window.bellweather.find(n),who),who+' before '+goal).not.toBeNull()
+  }
+})
+
 test('words about a small thing keep off it',async({page,baseURL},info)=>{
   const g=await begin(page,baseURL,info,{room:18,done:before('ticket'),seen:known})
   await page.evaluate(()=>window.bellweather.stand(.8,3.7,Math.PI,1.7));await g.idle()
   // The cat asleep on the table is the only soft thing in the square.
   const cat=await page.evaluate(()=>{const l=[];for(let y=100;y<innerHeight-6;y+=6)for(let x=6;x<innerWidth-6;x+=6)if(document.elementFromPoint(x,y)?.id==='world'&&String(window.bellweather.pokes(x,y)).startsWith('cloth'))l.push([x,y]);return l})
-  await g.at(...cat[cat.length>>1]);await expect(g.status()).toContainText('The cat opens one eye')
-  // Read at once: on a slow machine the words are gone again before everything has come to rest.
-  await expect.poll(async()=>{const b=await g.status().boundingBox();return b?cat.filter(([x,y])=>x>b.x&&x<b.x+b.width&&y>b.y&&y<b.y+b.height).length/cat.length:1},{message:'how much of the cat the words cover'}).toBeLessThan(.2)
+  // Noted by the page itself: on a slow machine the words are gone again before anybody outside has measured them.
+  await page.evaluate(()=>{const m=document.querySelector('#message'),look=()=>{if(!m.hidden&&m.textContent.includes('The cat opens one eye')){const {x,y,right,bottom}=m.getBoundingClientRect();window.__words=[x,y,right,bottom]}requestAnimationFrame(look)};look()})
+  await g.at(...cat[cat.length>>1])
+  await expect.poll(async()=>{const b=await page.evaluate(()=>window.__words);return b?cat.filter(([x,y])=>x>b[0]&&x<b[2]&&y>b[1]&&y<b[3]).length/cat.length:1},{message:'how much of the cat the words cover'}).toBeLessThan(.2)
 })
 
 test('after a repair Pip looks at what it has changed',async({page,baseURL},info)=>{

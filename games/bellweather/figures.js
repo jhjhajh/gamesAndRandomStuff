@@ -32,8 +32,8 @@ plan.edda=grown({skirt:1,neck:1.07,wide:.108,legs:.058,skin:0xf6ceb0,hair:[0xa9a
 plan.nils=grown({hip:.67,knee:.355,waist:.83,neck:1.14,wide:.136,legs:.074,head:[.148,.165,.152],skin:0xe2a87c,hair:[0x7a4f2a,0xb07c40,0xe0b266]})
 plan.ines=grown({skirt:1,neck:1.05,wide:.108,legs:.058,skin:0xf2c5a0,hair:[0x2c1d1d,0x4a3128,0x7d5540]})
 plan.otto={hip:.35,knee:.19,ankle:.06,waist:.45,neck:.63,wide:.09,reach:.25,legs:.05,head:[.142,.145,.142],skull:{chin:.24,cheek:.1},skin:0xf6cba8,hair:[0x3a2620,0x5b3b2a,0x8f6040]}
-plan.grandpa=grown({neck:1.11,wide:.135,skin:0xf3c6a2,hair:[0xa8a39c,0xdedad2,0xffffff],more:{cape:['chest',0,1.05,-.1]}})
-plan.wilf=grown({hip:.6,knee:.32,waist:.76,neck:1.06,wide:.148,legs:.08,head:[.162,.165,.16],skin:0xf6bf9c,hair:[0xb9b2a8,0xe9e4da,0xffffff]});plan.baker=plan.wilf
+plan.grandpa=grown({neck:1.11,wide:.135,skin:0xf3c6a2,hair:[0xa8a39c,0xdedad2,0xffffff],skull:{nose:.034,big:2.2},more:{cape:['chest',0,1.05,-.1]}})
+plan.wilf=grown({skirt:1,hip:.6,knee:.32,waist:.76,neck:1.06,wide:.148,legs:.08,head:[.162,.165,.16],skull:{nose:.036,big:2.6,cheek:.07},skin:0xf6bf9c,hair:[0xb9b2a8,0xe9e4da,0xffffff]});plan.baker=plan.wilf
 // A bird has wings for arms, and a beak that opens.
 plan.mica={neck:.59,head:[.4,.375,.385],skull:{chin:.06,cheek:.03,nose:0},big:2.3,bones:{
  hip:['',0,.42,0],chest:['hip',0,.6,0],head:['chest',0,.84,0],beak:['head',0,.9,.34],bag:['chest',-.3,.62,.26],tail:['hip',0,.36,-.36],
@@ -54,7 +54,7 @@ function tailor(who,rough){
  w.sway=(front=.62,back=.34)=>(x,y,z)=>{const n=x<0?'R':'L',k=mix(back,front,ramp(-.05,.04,z));if(front===1&&y<b.knee-(k===1?-.03:.02))return k===1?[B('leg'+n),B('shin'+n),ramp(b.knee+.03,b.knee-.08,y)]:[HIP,B('shin'+n),k];return [HIP,B('leg'+n),ramp(b.waist-.04,b.knee+.1,y)*(front===1?1:ramp(0,.07,abs(x)))*k]}
  // On a surface: a round button, a line and a band all the way round, an edge from top to bottom.
  w.button=(S,u,t,r,hold,c=GOLD)=>{r*=big;const f=facing(S,u,t),q=S(u,t);put(round(...plus(q,f,.006*big),r,r,r*.6),10,6,c,hold,METAL);if(!rough)put(round(...plus(q,f,.006*big+r*.45),r*.45,r*.45,r*.3),6,4,0x9a6424,hold,METAL)}
- w.line=(S,t,wide,lift,c,hold,kind=METAL,n=60)=>strip(S,ring(t,24,.004,.996),wide*big,lift*big,c,hold,kind,n)
+ w.line=(S,t,wide,lift,c,hold,kind=METAL,n=60)=>strip(S,ring(t),wide*big,lift*big,c,hold,kind,n)
  w.band=(S,t0,t1,c,hold,lift=.004,kind=0,n=60)=>put(piece(S,.004,.996,t0,t1,lift,0,.015),n,4,c,hold,kind,{ts:[0,.06,.5,.94,1]})
  w.edge=(S,u,t0,t1,wide,lift,c,hold)=>strip(S,each(4,i=>[u,mix(t0,t1,i/3)]),wide,lift,c,hold,METAL,16)
  // A twig sewn on with gold thread: leaves in pairs along a line.
@@ -96,13 +96,13 @@ function tailor(who,rough){
  })
  // Hands: `glove` is the colour of a glove, and `tips` keeps the fingers out of it.
  w.hands=(glove,tips,sign)=>sided((q,n)=>{
-  const [x,y,z]=at('hand'+n),hand=B('hand'+n),skin=b.skin,c=glove||skin,kind=glove?LEATHER:SKIN,K=glove?1.08:1
+  const [x,y,z]=at('hand'+n),hand=B('hand'+n),skin=b.skin,c=glove||skin,kind=glove?LEATHER:SKIN,K=glove?1.08:1,o=[x,y,z],more=S=>(u,t)=>S(u,t).map((v,i)=>o[i]+(v-o[i])*1.17)
   if(glove){const f=(t,r)=>[...w.along(n,t),r,r];put(drawn([f(.96,.034),f(1.0,.037),f(1.07,.036),f(1.08,.028)]),16,5,tips?CREAM:glove,hand)}
   else put(drawn([[...w.along(n,.8),.03],[...w.along(n,1),.0235],[x,y-.02,z+.002,.022,.027]]),12,6,skin,hand,SKIN)
-  const palm=round(x+q*.004,y-.042,z+.004,.02*K,.034,.03*K,.8);put(palm,14,10,c,hand,kind);if(sign)badge(palm,q*.25,.42,star(.013,2,1,.45),20,.003,GOLD,hand,METAL)
+  const palm=more(round(x+q*.004,y-.042,z+.004,.02*K,.034,.03*K,.8));put(palm,14,10,c,hand,kind);if(sign)badge(palm,q*.25,.42,star(.013,2,1,.45),20,.003,GOLD,hand,METAL)
   const list=(tips?[c,c,skin,skin,skin,skin]:[c,c]).map(ink),tint=(u,t)=>through(list,ramp(.36,.4,t))
-  for(let f=0;f<4;f++){const o=z+.027-f*.0165,l=[.042,.048,.045,.036][f],X=x+q*.006,Y=y-.006;put(drawn([[X,Y-.05,o,.0088*K],[X-q*.002,Y-.066,o,.0095*K],[X-q*.006,Y-.066-l*.5,o,.0088*K],[X-q*.013,Y-.064-l*.92,o+.001,.007*K],[X-q*.0155,Y-.066-l,o+.001,.002]]),8,10,tint,hand,tips?SKIN:kind)}
-  put(drawn([[x-q*.004,y-.03,z+.022,.01*K],[x-q*.008,y-.046,z+.036,.0108*K],[x-q*.013,y-.066,z+.042,.0092*K],[x-q*.016,y-.076,z+.043,.003]]),8,8,tips?skin:c,hand,tips?SKIN:kind)
+  for(let f=0;f<4;f++){const d=z+.027-f*.0165,l=[.042,.048,.045,.036][f],X=x+q*.006,Y=y-.006;put(more(drawn([[X,Y-.05,d,.0088*K],[X-q*.002,Y-.066,d,.0095*K],[X-q*.006,Y-.066-l*.5,d,.0088*K],[X-q*.013,Y-.064-l*.92,d+.001,.007*K],[X-q*.0155,Y-.066-l,d+.001,.002]])),8,10,tint,hand,tips?SKIN:kind)}
+  put(more(drawn([[x-q*.004,y-.03,z+.022,.01*K],[x-q*.008,y-.046,z+.036,.0108*K],[x-q*.013,y-.066,z+.042,.0092*K],[x-q*.016,y-.076,z+.043,.003]])),8,8,tips?skin:c,hand,tips?SKIN:kind)
  })
  // The upper part of a body, from the neck to below the waist. `chest` and `belly` say how round it is.
  const crease=(a,t)=>.016*sin(a*9+1)*bell((t-.86)/.16)+.01*sin(a*5)*bell((t-.5)/.2);w.creased=(u,t)=>1+4*crease(u*tau,t)
@@ -152,8 +152,12 @@ function tailor(who,rough){
   if(band){w.band(crown,.7,.93,band,HEAD,.005);for(const t of [.69,.94])w.line(crown,t,.005,.0065,GOLD,HEAD,METAL,40)}
   return [crown,rim]
  }
- // A moustache: two locks from under the nose to the sides, turned up by `up`.
- w.moustache=(tint,wide=.075,up=.02,r=.018)=>{const [,h,d]=b.head,y=HY-h*.44;for(const q of sides)for(const [k,o] of [[1,0],[.72,-.012]])put(drawn([[q*.004,y+.008+o,d*1.0,r*.5,r*.4],[q*wide*.35*k,y+.004+o,d*1.05,r,r*.75],[q*wide*.75*k,y-.004+o+up*.2,d*.98,r*.8,r*.6],[q*wide*1.1*k,y+up+o,d*.86,r*.1,r*.1]],[0,0,1]),10,10,tint,HEAD,HAIR,{lift:2})}
+ // A moustache: four locks to a side, from under the nose outwards. The upper ones are longest and turned up by `up`.
+ w.moustache=(tint,wide=.075,up=.02,r=.018)=>{const [,h,d]=b.head,y=HY-h*.42;for(const q of sides)for(let i=0;i<4;i++){const k=1.12-.2*i,o=-.0065*i;put(drawn([[q*.003,y+.006+o,d*1.03,r*.45,r*.4],[q*wide*.32*k,y+.004+o*1.5,d*1.085-i*.002,r*.74,r*.6],[q*wide*.74*k,y-.004+o*1.9+up*.25,d*1.0,r*.6,r*.5],[q*wide*1.08*k,y+up*(1-.25*i)+o*2,d*.87,r*.08,r*.08]],[0,0,1]),10,9,tint,HEAD,HAIR,{lift:2})}}
+ // A round nose that has seen a lot of weather.
+ w.nose=()=>put(round(0,HY-b.head[1]*.2,b.head[2]*1.06,.021,.0175,.019,.95),14,10,blend(0xf0b08c,0xe58d70),HEAD,SKIN)
+ // Bushy brows: short locks one behind the other, out and a little down.
+ w.brows=(tint,e=15)=>{for(const q of sides)for(let i=0;i<5;i++){const a=10+i*7;w.lock(q*a,e+1.6*i-.5*i*i,q*(a+17),e+5+1.2*i-1.15*i*i,.0105-.0007*i,{out:.075,puff:.045,thick:.75,tint})}}
  // A feather that lies on the surface S: from [u, t] down, `long` and `wide` in parts of the surface, and lifted at its end.
  w.feather=(S,u,t,long,wide,up,tint,hold,slant=0)=>{
   put((a,k)=>{const x=(a-.5)*2,U=u+x*wide*(.7+.3*min(1,k*1.6))+slant*k,V=t+long*k*(.55+.45*sqrt(1-.98*x*x));return plus(S(U,V),facing(S,U,V),up*(.12+.88*k)*(1-.45*x*x))},6,4,tint,hold,HAIR,{lift:2})
@@ -178,9 +182,9 @@ const oak=(r,a)=>x=>{const k=x-a;return r*(.5+.5*abs(cos(k)))*(1+.17*cos(k*9))*(
 const at3=(w,s)=>w.at('hand'+s)
 const less3=(q,y)=>[q[0],q[1]-y,q[2]]
 // The front of a head is flat enough to be painted on, the chin small and the cheeks full.
-const skull=([w,h,d],{chin=.34,cheek=.05,nose=.016}={})=>round(0,0,0,1,1,1,1,(x,y,z)=>{
+const skull=([w,h,d],{chin=.34,cheek=.05,nose=.016,big=1}={})=>round(0,0,0,1,1,1,1,(x,y,z)=>{
  const low=ramp(.1,-1,y),front=ramp(-.2,.8,z),r=1-chin*low*low*(.55+.45*front)+cheek*bell((y+.36)/.3)*front
- return [x*r*w,y*h*(1+.05*front*low),z*d*(1-.16*low*(1-front)-.07*front*bell((y-.05)/.35))+low*front*d*.05+nose*Math.exp(-(x*x/.012+(y+.2)**2/.02))*ramp(.5,.9,z)]
+ return [x*r*w,y*h*(1+.05*front*low),z*d*(1-.16*low*(1-front)-.07*front*bell((y-.05)/.35))+low*front*d*.05+nose*Math.exp(-(x*x/.012+(y+.2)**2/.02)/big)*ramp(.5,.9,z)]
 })
 
 // ── Who wears what ─────────────────────────────────────────────────
@@ -371,7 +375,7 @@ const wear={...coats,
   }else{
    const coat=w.coat(S,{tint:[BLUE,DEEP],open:[.1,.17,.2],low:.44,out:[.225,.2],lining:0xdfe9ef,trim:0x9fd0e6,lift:.016,folds:.05,n:6});for(const u of [.16,.84])w.pocket(coat,u,.2,.05,.42,BLUE,DEEP,sway)
    // Lapels, and wooden buttons nobody has done up.
-   for(const [u,t,r] of [[.23,.55,.03],[.3,.42,.017],[.74,.3,.022]])badge(off(S,.0175),u,t,a=>r*(1+.25*sin(a*3)+.2*sin(a*5+1)),18,.003,0xfff8ea,trunk)
+   for(const [u,t,r] of [[.175,.66,.018],[.42,.5,.03],[.6,.34,.022]])badge(off(S,.0175),u,t,a=>r*(1+.25*sin(a*3)+.2*sin(a*5+1)),18,.003,0xfff8ea,trunk)
    for(const q of sides){put(piece(S,0,0,0,0,.024,(u,t)=>[q*(mix(.1,.15,t)+(q>0?u:1-u)*(.075*(1-t)+.004)),mix(.05,.52,t)],.08),8,10,DEEP,trunk);for(let i=0;i<4;i++)w.button(off(S,.016),q*(.158+.01*i),.5+i*.13,.0125,trunk,0xc98d52)}
    w.sleeves(blend(BLUE,BLUE,DEEP),.058,.84);w.cuffs(0xf6ead2,.98,0x9fd0e6,0)
   }
@@ -383,7 +387,7 @@ const wear={...coats,
   // White hair below the cap, bushy brows, and the moustache.
   const cap={y:.075,r:.168,tall:.105,wide:1.24,tint:bare?0xfffaf0:0x2f5573,low:bare?0xe8dcc4:0x1f3d55,band:bare?0xfffaf0:0x1f3d55,trim:bare?0x9fc4d8:GOLD,peak:bare?null:0x1f3d55,sign:0,ax:-.12,az:.1};w.under(cap)
   for(let i=0;i<9;i++)w.lock(180+(i-4)*24+j(8),28,180+(i-4)*26+j(12),-22+j(12),.036,{out:.18+j(.1),puff:.12,tint:blend(b.hair[0],b.hair[1],b.hair[2])})
-  for(const q of sides){w.lock(q*74,26,q*76,-26,.03,{out:.2,puff:.14});w.lock(q*88,26,q*92,-34,.034,{out:.26,puff:.14});for(const a of [0,7])w.lock(q*(12+a),19+a*.3,q*(42+a),17-a*.5,.0135,{out:.07,puff:.05,curl:0,thick:.8,tint:0xffffff})}
+  for(const q of sides){w.lock(q*74,26,q*76,-26,.03,{out:.2,puff:.14});w.lock(q*88,26,q*92,-34,.034,{out:.26,puff:.14})}w.brows(0xfaf5ea,16);w.nose()
   w.moustache(blend(0xffffff,0xf3eee6,0xd8d0c4),.082,.022,.021);w.cap(cap)
   {const q=w.spot(-34,33,1.17);put(round(...q,.022,.013,.01),12,8,0xe2a04e,HEAD);for(const i of [-1,0,1])put(round(q[0]+i*.01,q[1],q[2]+.008,.0022,.009,.003),6,5,0xffe6b8,HEAD)}
  },
@@ -558,7 +562,7 @@ const wear={...coats,
   // The beard comes down in two layers, and the moustache lies on it.
   for(const [N,e,o,l,W] of [[11,-46,.34,-62,.036],[9,-26,.3,-56,.034],[7,-22,.2,-46,.03]])for(let i=0;i<N;i++){const k=(i/(N-1)-.5)*2,a=k*(N>10?88:N>8?74:52);w.lock(a,e+14*k*k,a*.62+j(5),l-14*(1-k*k)+j(4),W,{out:o*(1-.35*k*k)+j(.05),puff:.05,thick:.55,drop:(N>10?.1:.05)*(1-k*k)})}
   for(const q of sides)w.lock(q*70,2,q*74,-40,.028,{out:.16,puff:.08,thick:.5});w.moustache(blend(0xffffff,0xf1ede6,0xcfc9bf),.08,-.012,.02)
-  for(const q of sides)for(const a of [0,7])w.lock(q*(12+a),17+a*.3,q*(41+a),14-a*.6,.0125,{out:.06,puff:.05,thick:.8,tint:0xffffff})
+  w.brows(0xfaf5ea,14);w.nose()
   yield
   w.cap(cap)
   // Spectacles.
@@ -612,17 +616,29 @@ function face(c,l,mood){
    const s=c.createLinearGradient(0,Y(-.55),0,Y(-.02));s.addColorStop(0,'#2a1830bb');s.addColorStop(1,'#2a183000');c.fillStyle=s;c.fillRect(X(0)-w,Y(-.6),2*w,h*.6)
    c.fillStyle='#fff';c.beginPath();c.ellipse(ix-w*.14,iy-ry*.36,rx*.34,ry*.24,-.3,0,tau);c.fill();c.beginPath();c.ellipse(ix+w*.16,iy+ry*.38,rx*.16,ry*.12,0,0,tau);c.fill();c.beginPath();c.ellipse(ix+w*.13,iy-ry*.5,rx*.09,ry*.07,0,0,tau);c.fill()
    c.restore()
+   if(l.old){
+    // Old eyes: the upper lid is heavy and sinks towards the outside, with a fine line for an edge and a fold above.
+    c.fillStyle=l.skin;c.beginPath();c.moveTo(X(-.62),Y(.1));c.bezierCurveTo(X(-.5),Y(-.8),X(.34),Y(-.9),X(.74),Y(.2));c.bezierCurveTo(X(.5),Y(-.2),X(-.12),Y(-.52),X(-.62),Y(.1));c.fill();soft(X(.1),Y(-.5),w*.62,l.shade,'44',.5)
+    pen(l.lash,1.35,X(-.57),Y(.12),X(-.22),Y(-.4),X(.3),Y(-.32),X(.66),Y(.17));pen(l.shade+'cc',.8,X(-.52),Y(-.42),X(-.1),Y(-.86),X(.42),Y(-.72),X(.8),Y(-.06));continue
+   }
    c.fillStyle=l.lash;c.beginPath();c.moveTo(X(-.57),Y(.12));c.bezierCurveTo(X(-.47),Y(-.62),X(.3),Y(-.78),X(.62),Y(-.16));c.lineTo(X(.78),Y(-.24));c.quadraticCurveTo(X(.7),Y(-.04),X(.53),Y(.06));c.bezierCurveTo(X(.3),Y(-.52),X(-.34),Y(-.43),X(-.57),Y(.12));c.fill()
    pen(l.lash,1,X(.6),Y(-.1),X(.72),Y(-.06),X(.8),Y(-.12));pen(l.lash+'aa',.7,X(.5),Y(.2),X(.38),Y(.46),X(.1),Y(.53));pen(l.shade+'aa',.7,X(-.34),Y(-.66),X(.1),Y(-.9),X(.6),Y(-.48))
   }
   // Brows go up when somebody is glad.
+  if(l.old)continue
   const b=mood===2?-1.6:0,o=.12*((l.bold||1)-1);c.fillStyle=l.brow;c.beginPath();c.moveTo(X(-.5),Y(-.88-o)+b);c.quadraticCurveTo(X(.1),Y(-1.24-o)+b,X(.68),Y(-.88)+b);c.quadraticCurveTo(X(.1),Y(-1.07+o)+b,X(-.52),Y(-.76+o)+b);c.fill()
   if(l.dots)for(const [i,k] of [[-.5,.94],[-.2,1.06],[.12,.98],[-.62,1.12],[-.05,1.18]]){c.fillStyle=l.shade+'66';c.beginPath();c.arc(X(i),Y(k)-2,.62,0,tau);c.fill()}
  }
  if(l.bird)return
  if(l.over)return l.over(c,l,mood,pen)
- // The years show at the corners of the eyes.
- if(l.old)for(const q of sides)for(const i of [0,1])pen(l.shade+'66',.55,50+q*(gap+w*.88),y+1+i*2.6,50+q*(gap+w*.96),y+1.6+i*3.2,50+q*(gap+w*1.04),y+1.8+i*4)
+ // The years show at the corners of the eyes, below them, and beside the nose.
+ if(l.old){
+  soft(50,y+9,8.5,l.cheek,'66',.8)
+  for(const q of sides){
+   const X=n=>50+q*(gap+w*n),Y=n=>y+h*n;for(const i of [-1,0,1])pen(l.shade+'99',.65,X(.8),Y(.14+i*.09),X(.98),Y(.13+i*.17),X(1.16),Y(.04+i*.34))
+   pen(l.shade+'88',.75,X(-.42),Y(.66),X(-.06),Y(.92),X(.34),Y(.86),X(.6),Y(.56));pen(l.shade+'99',.9,50+q*7,y+11.5,50+q*11.5,y+14,50+q*14.5,y+19)
+  }
+ }
  pen(l.shade+'99',.9,48.9,y+14,50.4,y+15.7,51.7,y+14.1);soft(50,y+11.6,2,'#ffffff','66')
  const m=y+24.5
  if(mood===2){c.fillStyle='#8f3a2e';c.beginPath();c.moveTo(43.5,m-1);c.quadraticCurveTo(50,m+1,56.5,m-1);c.quadraticCurveTo(54,m+7,50,m+7);c.quadraticCurveTo(46,m+7,43.5,m-1);c.fill();c.fillStyle='#f0836e';c.beginPath();c.ellipse(50,m+5.4,3.4,1.7,0,0,tau);c.fill()}

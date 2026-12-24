@@ -1,5 +1,6 @@
 // Chapter VI: the clockworks behind the tower dial, and the square below it.
 // This file holds words, scenery and how things move. The answers live in spareday-rules.js.
+import {joinery} from './joinery.js'
 import {props,titled,talker} from './props.js'
 import {purr} from './acting.js'
 import {friends,signs,drumNotes,drumStart,drumAnswer,LEVER,drumTap,keyOrder,keySides,TURN_LEFT,TURN_RIGHT,keysTap,keysWrong,posts,spans,spanOf,held,full,powered,inTheWay,lanternStart,lanternAnswer,hang,lanternsDone,windows,calendarStart,calendarAnswer,HANDLE,calendarTap,dayOn} from './spareday-rules.js'
@@ -321,7 +322,7 @@ export function build(k){
  // ── The square ─────────────────────────────────────────────────────
  const at=i=>[(posts[i][0]-2)*1.4,(posts[i][1]-2)*1.4],TOP=3,CREAM=0xf3e4c6,SLATE=0x2f4a66,CORAL=0xd07a58,ROSE=0xe2ab93,SAND=0xe3d2ae,LEAF=0x5f9a4a,STONE=0x9a94a0
  const tiles=[0xa64037,0xc44d35,0xb8452f,0xd0583a],slates=[SLATE,0x35536f,0x294158,0x3b5a77],shingle=[0x7a4a35,0x8a553c,0x6b4030,0x80503a]
- const {windows:glaze,roof,pane,glass:panes,strew,shapes}=k.world.town,before=panes.length,dimmed=[]
+ const {panel}=joinery(k),{windows:glaze,roof,pane,glass:panes,strew,shapes}=k.world.town,before=panes.length,dimmed=[]
  // Anything that answers a tap without having to move costs nothing extra to draw.
  const answers=(g,sound,words,more)=>{g.userData.poke={sound,turn:0,words,...more};return g}
  // What nobody should climb is solid as a whole: an outline, and when it is there.
@@ -339,16 +340,16 @@ export function build(k){
  const veil=keep(box(square,C.red,0,0,0,1,1,.01));let peeped=-1e9,peep
  function house([X,Z,a],u,w,h,c,roofs,{gable,door=0,colour=C.teal,awning,mark,shut,free=[]}={}){
   const g=group(square,X+u*cos(a),0,Z-u*sin(a),a),mid=group(g,0,0,-DEEP/2),trim=c===CREAM?C.wood:CREAM,rise=gable?w*.56:1.15,hi=h/2+1.2,d=door*(w/2-.66),wide=w-1.5
-  box(mid,STONE,0,.16,0,w,.32,DEEP+.12);box(mid,c,0,h/2,0,w-.04,h,DEEP);box(mid,trim,0,2.38,0,w,.1,DEEP+.1)
-  for(const s of [-1,1])for(const b of [-1,1])box(mid,trim,s*(w/2-.07),h/2,b*DEEP/2,.14,h,.1)
+  box(mid,STONE,0,.16,0,w,.32,DEEP+.12).userData.laid=3;box(mid,c,0,h/2,0,w-.04,h,DEEP).userData.laid=2;box(mid,trim,0,2.38,0,w,.1,DEEP+.1)
+  for(const s of [-1,1])for(const b of [-1,1])box(mid,trim,s*(w/2-.08),h/2,b*DEEP/2,.14,h,.1)
   gable?roof(group(mid,0,0,0,pi/2),h,DEEP,w,rise,roofs,c):roof(mid,h,w,DEEP,rise,roofs,c)
-  if(!gable){const t=group(mid,w*.27,h+1,-.4);box(t,0x9a5a44,0,0,0,.44,1.5,.44);box(t,C.dark,0,.76,0,.56,.12,.56);cyl(t,0xc0623f,0,.94,0,.1,.26,.13,8)}
+  if(!gable){const t=group(mid,w*.27,h+1,-.4);box(t,0x9a5a44,0,0,0,.44,1.5,.44).userData.laid=4;box(t,C.dark,0,.76,0,.56,.12,.56);cyl(t,0xc0623f,0,.94,0,.1,.26,.13,8)}
   // Upstairs, then the gable, then a shop window beside the door.
   const up=w>1.7?[[-w*.24,hi,.62,.84],[w*.24,hi,.62,.84]]:[[0,hi,.62,.84]],shop=door&&wide>.5&&[-door*(w/2-.2-wide/2),1.25,wide,.95]
   const n=doors++,home=(o,more)=>answers(o,'knock',D=>{peeped=performance.now();peep=[g,...shop||up.at(door>0?-1:0)];return knock(D,n)},more),leaf=home(group(home(g),d,0,0),{name:'Knock',close:2.1})
   glaze(g,up,trim,{shut,sill:true});if(gable)glaze(g,[[0,h+rise*.34,.4,.5]],trim)
   glaze(group(mid,0,0,-DEEP/2,pi),[up[0],[up.at(-1)[0],1.4,.62,.84]],trim,{shut});for(const s of free)glaze(group(mid,s*w/2,0,0,s*pi/2),[[-.55,hi,.62,.84],[.55,1.4,.62,.84]],trim,{shut,sill:true})
-  box(g,trim,d,1.04,.02,1.06,2.08,.14);box(leaf,colour,0,1,.07,.86,1.94,.1);pane(leaf,0,1.52,.13,.46,.42,true);ball(leaf,C.gold,.3,.95,.15,.05);box(g,0xb9b2ae,d,.07,.27,1.2,.14,.5)
+  box(g,trim,d,1.04,.02,1.06,2.08,.14);box(leaf,colour,0,1,.07,.86,1.94,.1);pane(leaf,0,1.52,.13,.46,.42,true);ball(leaf,C.gold,.3,.95,.15,.05);for(const x of [-.19,.19])panel(leaf,colour,x,.46,.11,.3,.62);box(leaf,C.gold,-.06,1.02,.125,.26,.06,.02);box(leaf,trim,0,1.52,.135,.03,.44,.03);box(leaf,trim,0,1.52,.135,.48,.03,.03);box(g,0xb9b2ae,d,.07,.27,1.2,.14,.5)
   if(shop){glaze(g,[shop],trim)
    if(awning)for(let i=0;i<5;i++)box(g,i%2?CREAM:awning,shop[0]+(i-2)*(wide+.3)/5,1.98,.36,(wide+.3)/5,.05,.74).rotation.x=.5}
   if(mark){rod(g,C.navy,[0,2.95,.05],[0,2.95,.94],.03);const s=group(g,0,2.56,.62,pi/2),face=paint(c=>{fill(c,'#fbf1d8');mark(c)});disk(s,C.gold,0,0,0,.34,.07);for(const a of [0,pi])mesh(group(s,0,0,0,a),new T.CircleGeometry(.3,32),face,0,0,.045);dimmed.push(mat(face))}
@@ -374,7 +375,7 @@ export function build(k){
  // Both have a house behind them, so whoever sits there is seen from in front.
  for(const [x,z,a,end,front,room] of [[-4.42,-1.79,pi/2,.42,-.4,-.74],[6.2,5.1,0,-.35,.4,.72]]){const g=answers(group(square,x,0,z,a),'wood','It says wet paint. It has said so for seven years.'),p=g.localToWorld(new T.Vector3(end,.455,.03))
   Object.assign(g.userData.poke,{name:'Bench',close:1.6,front,sit:()=>[p.x,p.y,p.z,a,-.06,room]});fence(g,[[-.75,-.2],[.75,-.2],[.75,.2],[-.75,.2]])
-  for(const s of [-1,1]){box(g,C.navy,s*.6,.21,0,.07,.42,.42);box(g,C.navy,s*.6,.68,-.2,.07,.56,.07);box(g,C.teal,0,.43,s*.1,1.5,.05,.18);box(g,C.teal,0,.73+s*.12,-.16,1.5,.15,.04)}}
+  k.bench(group(g,0,0,.04),1.5,.455)}
  fingerpost(square,4.1,0,5.1,[0,-.1,-1],[9,.25,-1],[13,.1]);
  const washing=can(group(square,6,2.95,-1.775,-pi/2),'cloth',.03,'It has been nearly dry for seven years.');rod(washing,CREAM,[-.93,0,0],[.93,0,0],.012)
  for(const [x,w,h,c] of [[-.62,.4,.62,C.red],[-.2,.3,.5,CREAM],[.15,.13,.36,C.teal],[.34,.13,.36,C.teal],[.68,.36,.56,0xdda550]])box(washing,c,x,-h/2,0,w,h,.025)
@@ -388,12 +389,12 @@ export function build(k){
  // The clock tower, seen from the front at last. Who comes out of its door is seen from over the table. It has a face on every side, so that the whole town can see what time it is.
  const tower=answers(group(square,-1.96,0,-6.03),'horn',D=>D.calendar?'It is telling the right time. You can check.':D.lanterns?'Ten to seven. It has made up the whole afternoon in one go.':D.shadow?'Twelve o’clock. It has been twelve o’clock since Saturday night.':D.name?'It is going again. Half the town is late for something.':D.dial?'Five past seven. That was you.':'It has stopped. Everybody knows, and everybody still looks.')
  tower.scale.setScalar(1.4);const four=f=>count(4,i=>f(group(tower,0,0,0,i*pi/2)))
- box(tower,SAND,0,1.05,0,2.6,2.1,2);box(tower,STONE,0,.12,0,2.68,.24,2.08);box(tower,C.gold,0,2.07,0,2.68,.05,2.08);box(tower,C.navy,0,2.16,0,2.76,.14,2.16)
- box(tower,SAND,0,4.05,0,1.66,3.7,1.66);box(tower,C.navy,0,4.02,0,1.72,.1,1.72);for(const x of [-.8,.8])for(const z of [-.8,.8])box(tower,C.navy,x,4.05,z,.16,3.7,.16)
+ box(tower,SAND,0,1.05,0,2.6,2.1,2).userData.laid=3;box(tower,STONE,0,.12,0,2.68,.24,2.08);box(tower,C.gold,0,2.07,0,2.68,.05,2.08);box(tower,C.navy,0,2.16,0,2.76,.14,2.16)
+ box(tower,SAND,0,4.05,0,1.66,3.7,1.66).userData.laid=2;box(tower,C.navy,0,4.02,0,1.72,.1,1.72);for(const x of [-.8,.8])for(const z of [-.8,.8])box(tower,C.navy,x,4.05,z,.16,3.7,.16)
  const top=group(tower,0,1.58,.45)
  box(top,C.navy,0,4.36,-.45,1.92,.14,1.92);box(top,C.gold,0,4.27,-.45,1.84,.05,1.84)
  for(const x of [-.7,.7])for(const z of [-1.15,.25])box(top,C.navy,x,4.68,z,.14,.54,.14);cyl(top,C.gold,0,4.68,-.45,.14,.36,.3,12);ball(top,C.navy,0,4.48,-.45,.07)
- box(top,C.gold,0,4.96,-.45,1.76,.07,1.76);cyl(top,SLATE,0,5.59,-.45,.04,1.2,1.2,4).rotation.y=pi/4;ball(top,C.gold,0,6.2,-.45,.09);rod(top,C.gold,[0,6.2,-.45],[0,6.5,-.45],.025)
+ box(top,C.gold,0,4.96,-.45,1.76,.07,1.76);{const m=cyl(top,SLATE,0,5.59,-.45,.04,1.2,1.2,4);m.rotation.y=pi/4;m.userData.laid=1}ball(top,C.gold,0,6.2,-.45,.09);rod(top,C.gold,[0,6.2,-.45],[0,6.5,-.45],.025)
  // The great brass ear stands clear of the roof. Its pipe goes in beside the bell.
  const out=group(top,-1.25,5.3,.35);out.quaternion.setFromUnitVectors(V(0,1,0),V(-.5,.3,.8).normalize());out.scale.setScalar(.62);horn(out);ball(top,C.navy,-.87,5.08,-.26,.13)
  mesh(top,new T.TubeGeometry(new T.CatmullRomCurve3([V(-.4,4.4,-.3),V(-.55,4.62,-.35),V(-.9,4.7,-.48),V(-.97,4.9,-.44),V(-.87,5.08,-.26)]),16,.085,8),C.gold,0,0,0)
@@ -432,14 +433,14 @@ export function build(k){
   const f=mesh(g,new T.CircleGeometry(.345,40),digit(0,n),0,.07,0);f.rotation.x=-pi/2;hits.push([reach,0,-.02,0,.98,.34,.98]);return {q,g,f,reach}
  })
  // Two possible strings between every pair of posts in line. Each hangs from its own axis, so it can swing.
- const glowing=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),lamps3=[]
+ const glowing=k.ember({vertexColors:true,side:T.DoubleSide},1),lamps3=[]
  const strands=[],strings=spans.map(([p,q],k)=>{
   const [x,z]=at(p),[u,v]=at(q),len=Math.hypot(u-x,v-z),n=Math.round(len/.46),sag=.1+len*.085,drop=t=>-sag*(1-(2*t-1)**2),strand=keep(parts(square,'lanterns',posts.length+k,(x+u)/2,TOP-.4,(z+v)/2))
   strands.push(strand);hits.push([strand,0,0,0,...u>x?[len-1,.5,.4]:[.4,.5,len-1]])
   return [0,1].map(side=>{
    const g=keep(group(square,(x+u)/2,TOP-.16,(z+v)/2,u>x?0:-pi/2)),inner=keep(group(g));g.rotation.order='YXZ'
    for(let j=0;j<n*2;j++){const a=j/n/2,b=(j+1)/n/2;rod(g,C.navy,[(a-.5)*len,drop(a),0],[(b-.5)*len,drop(b),0],.016)}
-   for(let j=0;j<n-side;j++){const t=(j+.5+side/2)/n,X=(t-.5)*len,Y=drop(t)-.17;ball(inner,[0xffd36e,0xf08360,0xfff0c8][(j+side*2+p)%3],X,Y,0,.125,.14,.125);cyl(g,C.navy,X,Y+.14,0,.05,.06,.05,6);lamps3.push([g,X,Y])}
+   for(let j=0;j<n-side;j++){const t=(j+.5+side/2)/n,X=(t-.5)*len,Y=drop(t)-.17;ball(inner,[0xffd36e,0xf08360,0xfff0c8][(j+side*2+p)%3],X,Y,0,.125,.14,.125);cyl(g,C.navy,X,Y+.14,0,.05,.05,.06,10);cyl(g,C.navy,X,Y-.135,0,.05,.03,.035,10);lamps3.push([g,X,Y])}
    g.visible=false;return {g,inner,len}
   })
  })
@@ -725,7 +726,7 @@ export function build(k){
    f.g.rotation.x=ease(f.g.rotation.x,f.at*pi)
   })
   const h=(now-pulledAt)/1000;if(h<1)s.again();bar.rotation.x=h<1?1.3*sin(pi*Math.min(1,h*1.4)):ease(bar.rotation.x,0)
-  yard.visible=!shut;cart.visible=focus!=='bill';cat.position.set(...shut?[.8,D0-.015,.1]:[-4.4,.455,-1.6]);cat.rotation.y=shut?.4:1.7;puss.wakes=now-woke<1600;if(puss.wakes)s.again();back.visible=!shut;
+  yard.visible=!shut;cart.visible=focus!=='bill';cat.position.set(...shut?[.8,D0-.015,.1]:[-4.4,.455,-1.6]);cat.rotation.y=shut?.4:1.7;puss.wakes=now-woke<4200;if(puss.wakes)s.again();back.visible=!shut;
   // A curtain moves. Then it moves back.
   const t=(now-peeped-400)/1500;veil.visible=t>0&&t<1&&!hush;if(t<1&&!hush){s.again();const [g,x,y,w,h]=peep,f=.55*Math.max(0,sin(pi*t))**.6;veil.scale.set(w*f,h,.01);veil.position.copy(square.worldToLocal(g.localToWorld(V(x+(f-1)*w/2,y,.062))));veil.rotation.y=g.rotation.y}
   spare.visible=!D.lanterns

@@ -1,7 +1,7 @@
 // The animals of Bellweather, modelled the way the people are, see figures.js: a cat that sits and one that sleeps,
 // sheep, hens, gulls and a crab. `plans` are their skeletons, `coats` what covers them, and `faces` what is painted on their heads.
 import {turned,drawn,round,mix,ramp,ink,blend} from './sculpt.js'
-const {sin,cos,acos,sqrt,max,min,abs,atan2,PI:pi}=Math,tau=pi*2,sides=[-1,1],each=(n,f)=>Array.from({length:n},(_,i)=>f(i))
+const {sin,cos,acos,ceil,sqrt,max,min,abs,atan2,PI:pi}=Math,tau=pi*2,sides=[-1,1],each=(n,f)=>Array.from({length:n},(_,i)=>f(i))
 const HAIR=1,METAL=2,LEATHER=4,GLOW=5,GOLD=0xe9b04e,CREAM=0xfff1d6,WHITE=0xfffaf0,NIGHT=0x1a1c26,PINK=0xe9a092,ORANGE=0xf0983a,RED=0xc8402c
 
 // Joints that come in pairs. A `*` stands for the side.
@@ -75,12 +75,13 @@ export const coats={
  *sheep(w){
   const {put,strip,B,HEAD,HIP,HY,sided,rough}=w,FACE=0x574a56,LEG=0x4a3f4b,SNOW=0xfff3dc,SHADE=0xdcc4a2,neck=B('neck'),jaw=B('jaw'),tail=B('tail'),grow=blend(SNOW,SNOW,0xf6e3c2,0xdfc6a4)
   const fleece=(x,y,z,a,b,c,n,hold,nu,nt,deep)=>{
-   const [S,high,list]=wool(x,y,z,a,b,c,n,deep);put(S,nu,nt,grow,hold,HAIR,{lift:2,shade:(u,t)=>mix(.74,1.05,ramp(.1,.75,high(u,t)))})
+   // From farther away there are fewer curls, and larger ones.
+   const [S,high,list]=wool(x,y,z,a,b,c,rough?ceil(n*.4):n,deep);put(S,nu,nt,grow,hold,HAIR,{lift:2,shade:(u,t)=>mix(.74,1.05,ramp(.1,.75,high(u,t)))})
    if(!rough)list.forEach(([X,Y,Z],i)=>{const u=atan2(X,Z)/tau,t=acos(Y)/pi,k=.5/sqrt(n);if(i%2&&abs(Y)<.86)strip(S,each(8,j=>{const a=j*.95+i,r=(.05+j*.05)*k;return [u+r*sin(a)*.5/sqrt(1-Y*Y),t+r*cos(a)]}),.0085,.005,SHADE,hold,HAIR,16)})
   }
   sided((q,n)=>{for(const [name,x,z] of [['arm',.155,.24],['leg',.165,-.24]]){
-   const bone=B(name+n);put(drawn([[q*x,.5,z,.075],[q*x,.36,z,.05],[q*x,.2,z+.004,.036],[q*x,.1,z,.034],[q*x,.06,z+.004,.04]]),12,9,blend(LEG,LEG,FACE,LEG),bone,LEATHER)
-   for(const k of sides)put(round(q*x+k*.017,.03,z+.014,.022,.033,.036,.85),12,8,0x2b232c,bone,LEATHER)
+   const bone=B(name+n);put(drawn([[q*x,.5,z,.085],[q*x,.36,z,.062],[q*x,.2,z+.004,.046],[q*x,.1,z,.043],[q*x,.06,z+.004,.049]]),12,9,blend(LEG,LEG,FACE,LEG),bone,LEATHER);fleece(q*x,.44,z,.105,.125,.115,10,bone,18,12,.2)
+   for(const k of sides)put(round(q*x+k*.02,.032,z+.016,.026,.035,.042,.85),12,8,0x2b232c,bone,LEATHER)
   }})
   yield
   fleece(0,.69,-.02,.35,.31,.47,58,(x,y,z)=>[HIP,neck,ramp(.22,.46,z)*.5],54,40,.17)

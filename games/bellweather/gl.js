@@ -338,15 +338,15 @@ export class BoxGeometry extends BufferGeometry{
   super(...all)
  }
 }
-export class PlaneGeometry extends BufferGeometry{constructor(w=1,h=1){super(...sheet(1,1,(u,v)=>[u*w-w/2,h/2-v*h,0]))}}
+export class PlaneGeometry extends BufferGeometry{constructor(w=1,h=1,n=1){super(...sheet(n,1,(u,v)=>[u*w-w/2,h/2-v*h,0]))}}
 export class CylinderGeometry extends BufferGeometry{
  constructor(top=1,foot=1,h=1,n=32,rows=1,open=false,from=0,sweep=tau){
-  const all=[[],[],[],[]],[p,uv,index,sheets]=all,few=n<7,side=i=>sheet(few?1:n,rows,(u,v)=>{const r=v*(foot-top)+top,a=(few?(i+u)/n:u)*sweep+from;return [r*sin(a),h/2-v*h,r*cos(a)]},all,!few&&sweep===tau?1:0)
+  const all=[[],[],[],[]],[p,uv,index,sheets]=all,few=n<7,side=i=>sheet(few?1:n,rows,(u,v)=>{const r=v*(foot-top)+top,q=few?(i+u)/n:u,a=(q===1&&sweep===tau?0:q)*sweep+from;return [r*sin(a),h/2-v*h,r*cos(a)]},all,!few&&sweep===tau?1:0)
   // With so few sides each of them is a face of its own.
   for(let i=0;i<(few?n:1);i++)side(i)
   for(const [r,s] of open?[]:[[top,1],[foot,-1]])if(r>0){
    const c=p.length/3;sheets.push([c,n,0,0]);p.push(0,s*h/2,0);uv.push(.5,.5)
-   for(let i=0;i<=n;i++){const a=i/n*sweep+from;p.push(r*sin(a),s*h/2,r*cos(a));uv.push(cos(a)*.5+.5,sin(a)*.5*s+.5);if(i<n)s>0?index.push(c+1+i,c+2+i,c):index.push(c+2+i,c+1+i,c)}
+   for(let i=0;i<=n;i++){const a=(sweep===tau?i%n:i)/n*sweep+from;p.push(r*sin(a),s*h/2,r*cos(a));uv.push(cos(a)*.5+.5,sin(a)*.5*s+.5);if(i<n)s>0?index.push(c+1+i,c+2+i,c):index.push(c+2+i,c+1+i,c)}
   }
   super(...all)
  }
@@ -616,8 +616,11 @@ vec3 n=normalize(lean);
 #else
 vec3 n=normalize(cross(dFdx(near),dFdy(near)));
 #endif
+#ifdef PAINT
+vec3 X=dFdx(near),Y=dFdy(near);vec2 x=dFdx(part.xy),y=dFdy(part.xy),size=max(abs(x)+abs(y),1e-4);
+#endif
 #ifndef FIRM
-if(hole.w>0.){vec2 h=(gl_FragCoord.xy-hole.xy)*vec2(1.5,1.)/hole.w;float d=max(dot(h,h),max(smoothstep(hole.z-.3,hole.z,dot(near,aim.xyz)),1.-smoothstep(aim.w+.1,aim.w+.5,at.y)));
+if(hole.w>0.){vec2 h=(gl_FragCoord.xy-hole.xy)*vec2(1.5,gl_FragCoord.y<hole.y?1.5:1.)/hole.w;float d=max(dot(h,h),max(smoothstep(hole.z-.3,hole.z,dot(near,aim.xyz)),1.-smoothstep(aim.w+.1,aim.w+.5,at.y)));
 // The houses and trees round the camera: where each one stands, how wide and deep it is, how much of it is gone, and from what height up signs hang out of it.
 // One between the camera and Pip goes as a whole. The wall of one beside the camera stays as it is, but what stands about in its yard is no wall.
 float gone=0.,wall=-1.,rim=.2;bool loose=false;for(int i=0;i<4;i++){vec4 o=home[i],y=yard[i];vec2 q=at.xz-o.xy;bool tree=y.w>5e3,own=y.w<999.;float r=length(q)-y.x;if(!tree){q=abs(vec2(o.z*q.x-o.w*q.y,o.w*q.x+o.z*q.y))-y.xy;r=max(q.x,q.y);}if(own&&r<rim){rim=r;wall=y.z;}else if(r<(!own?.3:at.y>y.w?1.1:.65)){gone=max(gone,y.z);loose=loose||!own&&!tree;}}
@@ -637,13 +640,25 @@ vec3 extra=glow;
 #ifdef PAINT
 // Everything that is built looks painted by hand: strokes along its longer side, a grain in the wood, spots in the stone,
 // and edges that many hands have worn. The first half of what a dot knows is how far along and down its face it lies, the rest how large that is.
-int kind=int(make+.5)&3;vec2 size=max(fwidth(part.xy),1e-4);
+int kind=int(make+.5)&3;
+// Shingles on the roofs, courses in the stone, and here and there a brick that shows through the plaster. From afar they run together.
+if(make>223.5&&min(part.z,part.w)>.3){
+bool roof=kind<2,few=kind==2;vec2 c=roof?vec2(.25,.18):few||make>239.5?vec2(.27,.12):vec2(.52,.22),g=part.xy/c;float row=floor(g.y);g.x+=.5*mod(row,2.);vec2 f=fract(g),e=min(f,1.-f)*c;
+float close=1.-smoothstep(.14,.5,max(size.x/c.x,size.y/c.y)),low=f.y-1.+.32*pow(abs(2.*f.x-1.),2.5),joint=smoothstep(.004,.014,min(e.x,e.y));
+if(roof){if(low>0.){row++;g.x+=.5;}else low=f.y+.32*pow(abs(2.*fract(f.x+.5)-1.),2.5);}
+vec2 id=vec2(floor(g.x),row)+floor(make*.25)*7.;float h=fract(52.9829189*fract(dot(id,vec2(.06711056,.00583715))));
+if(few){kind=0;close*=joint*step(.35,h)*step(.6,texture(speck,id*.043).r);}
+base.rgb*=mix(few?1.:.92,roof?(.82+.32*h)*mix(.5,1.,smoothstep(0.,.32,low)):few?.76+.2*h:(.84+.28*h)*mix(.6,1.,joint),close);}
 {vec2 q=min(part.xy,part.zw-part.xy)+999.*step(64.,part.xy),g=(part.z>part.w?part.xy:part.yx)+floor(make*.25)*vec2(1.7,3.9);
 vec4 broad=texture(speck,g*vec2(.02,.06)),fine=texture(speck,g*(kind==1?vec2(.03,.7):kind==3?vec2(.09):vec2(.06,.3)));
 float s=kind==1?.78+.34*fine.r+.1*broad.g:kind==3?.84+.2*broad.r+.13*fine.g:.93+.1*broad.r+.05*fine.g;
 vec2 wide=vec2(.01+.014*broad.b),k=clamp((wide-q)/size+.5,0.,1.)*min(vec2(1.),wide/size);
 base.rgb*=s*mix(1.05,.95,part.w>9.||part.y>=64.?.5:part.y/part.w);
-base.rgb=mix(base.rgb,base.rgb*1.35+.035,max(k.x,k.y)*.6);}
+base.rgb=mix(base.rgb,base.rgb*1.35+.035,max(k.x,k.y)*.6);
+// No edge is sharp either: towards it the surface turns to the side, as if somebody had sanded it.
+vec2 r=min(vec2(.035),part.zw*.22),b=clamp(1.-q/max(r,size),0.,1.)*min(vec2(1.),r/size);
+if(b.x+b.y>0.){vec3 A=cross(Y,n),B=cross(n,X),U=A*x.x+B*y.x,V=A*x.y+B*y.y;vec2 turn=sign(part.xy*2.-part.zw)*b*b;
+n=normalize(n+(U/max(length(U),1e-9)*turn.x+V/max(length(V),1e-9)*turn.y)*sign(dot(X,A))*.8);}}
 #endif
 ${skin}
 #ifdef LINE
