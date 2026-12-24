@@ -27,10 +27,10 @@ const plan={...plans,
 }
 plan.capped=plan.pip
 const grown=o=>({hip:.64,knee:.345,ankle:.08,waist:.8,neck:1.1,wide:.125,reach:.41,legs:.07,head:[.146,.162,.15],skin:0xf2c39c,...o})
-plan.rosa=grown({neck:1.08,wide:.112,legs:.06,skin:0xf4c8a4,hair:[0x4a2620,0x74402e,0xb06a44]})
-plan.edda=grown({neck:1.07,wide:.108,legs:.058,skin:0xf6ceb0,hair:[0xa9a5bd,0xdcd8e6,0xffffff],more:{braid:['chest',.1,.98,.06]}})
+plan.rosa=grown({skirt:1,neck:1.08,wide:.112,legs:.06,skin:0xf4c8a4,hair:[0x4a2620,0x74402e,0xb06a44]})
+plan.edda=grown({skirt:1,neck:1.07,wide:.108,legs:.058,skin:0xf6ceb0,hair:[0xa9a5bd,0xdcd8e6,0xffffff],more:{braid:['chest',.1,.98,.06]}})
 plan.nils=grown({hip:.67,knee:.355,waist:.83,neck:1.14,wide:.136,legs:.074,head:[.148,.165,.152],skin:0xe2a87c,hair:[0x7a4f2a,0xb07c40,0xe0b266]})
-plan.ines=grown({neck:1.05,wide:.108,legs:.058,skin:0xf2c5a0,hair:[0x2c1d1d,0x4a3128,0x7d5540]})
+plan.ines=grown({skirt:1,neck:1.05,wide:.108,legs:.058,skin:0xf2c5a0,hair:[0x2c1d1d,0x4a3128,0x7d5540]})
 plan.otto={hip:.35,knee:.19,ankle:.06,waist:.45,neck:.63,wide:.09,reach:.25,legs:.05,head:[.142,.145,.142],skull:{chin:.24,cheek:.1},skin:0xf6cba8,hair:[0x3a2620,0x5b3b2a,0x8f6040]}
 plan.grandpa=grown({neck:1.11,wide:.135,skin:0xf3c6a2,hair:[0xa8a39c,0xdedad2,0xffffff],more:{cape:['chest',0,1.05,-.1]}})
 plan.wilf=grown({hip:.6,knee:.32,waist:.76,neck:1.06,wide:.148,legs:.08,head:[.162,.165,.16],skin:0xf6bf9c,hair:[0xb9b2a8,0xe9e4da,0xffffff]});plan.baker=plan.wilf
@@ -318,7 +318,7 @@ const wear={...coats,
  *rosa(w){
   const {b,B,put,strip,badge,CHEST,HIP,HEAD,HY,trunk,j}=w,WINE=0xb23642,DEEP=0x7a2030,sway=w.sway(1),n=b.neck
   w.legs(0x3a2c3c,.052,.042,.2);w.boots({tint:0x6a3730,low:0x4a2622,dark:0x3d1f1e,fold:0,laces:5,wide:.92})
-  const [lace,falls]=w.flared([.74,.1,.09],[.27,.165,.155],{folds:.09,n:11});put(lace(),56,10,blend(CREAM,CREAM,0xf3d9b4),sway,0,{shade:falls});put(lace(.022,-.002),88,3,CREAM,sway,0,{ts:[.8,.9,.96,1]})
+  const [lace,falls]=w.flared([.74,.1,.09],[.27,.165,.155],{folds:.09,n:11});put(lace(),56,10,blend(CREAM,CREAM,0xf3d9b4),sway,0,{shade:falls});put(lace(.022,-.004),88,2,CREAM,sway,0,{ts:[.945,.97,1]})
   yield
   const S=w.torso({chest:1.1,belly:.88});put(S,36,18,CREAM,trunk)
   const coat=w.coat(S,{tint:[WINE,DEEP],open:[.035,.012,.085],low:.32,out:[.2,.19],band:DEEP,folds:.07,n:8})
@@ -350,7 +350,7 @@ const wear={...coats,
  // The baker: a blue jacket over an apron with a loaf on it, a checked cloth round the neck, and a moustache. Without the jacket the sleeves are rolled up.
  *wilf(w,bare){
   const {b,B,put,strip,badge,CHEST,HIP,HEAD,trunk,j}=w,BLUE=0x3f7599,DEEP=0x27506f,LINEN=0xfff6e3,sway=w.sway(1),n=b.neck,m=b.waist
-  w.legs(blend(0x5a4a44,0x6b5850,0x4a3c38),.078,.064,.13);w.boots({top:.17,tint:0x7a4a30,low:0x56321f,laces:0,fold:0,strap:0,wide:1.12})
+  w.legs(blend(0x5a4a44,0x6b5850,0x4a3c38),.078,.073,.13);w.boots({top:.17,tint:0x7a4a30,low:0x56321f,laces:0,fold:0,strap:0,wide:1.12})
   put(turned([[.74,.17,.11,.02],[.66,.172,.115,.015],[.6,.166,.116,.005],[.52,.12,.1],[.48,.04,.04]]),28,10,0x5f4e47,HIP)
   const S=w.torso({belly:1.26,chest:1.12}),SHIRT=0xf6ead2;put(S,38,20,(u,t)=>ink(cos(u*tau*16)>.86&&t>.1?0xa9c4d6:SHIRT),trunk,0,{shade:w.creased})
   yield
@@ -399,8 +399,8 @@ const wear={...coats,
   w.band(dress,.8,.965,DEEP,sway);for(const t of [.795,.97])w.line(dress,t,.0065,.0065,GOLD,sway,METAL,70)
   for(let i=0;i<16;i++){const u=(i+.5)/16,k=(i%8)/4-1;badge(dress,u,.88,()=>.0165,18,.0065,k===-1?0x4a4478:0xffe9b0,sway,k===-1?0:METAL);if(k!==-1&&abs(k)>.01)badge(dress,u+k*.0145*(k<0?1:1),.88,()=>.0165,18,.009,DEEP,sway);badge(dress,i/16,.88,star(.007,2,2,.3),12,.0065,GOLD,sway,METAL)}
   yield
-  // A lilac panel in front with a line of stars, and a cord with two tassels.
-  put(piece(S,0,0,0,0,.006,(u,t)=>[mix(-1,1,u)*mix(.075,.055,t),mix(.1,.99,t)],.04),8,14,LILAC,trunk);put(piece(dress,-.05,.05,.0,.79,.007),8,12,blend(LILAC,LILAC,0xa98cc4),sway)
+  // A lilac panel in front with a line of stars, and a cord with two tassels. It has its corners where the dress has them, so that it bends the same way.
+  put(piece(S,0,0,0,0,.006,(u,t)=>[mix(-1,1,u)*mix(.075,.055,t),mix(.1,.99,t)],.04),8,14,LILAC,trunk);put(piece(dress,-.05,.05,.0,.79,.008),6,16,blend(LILAC,LILAC,0xa98cc4),sway,0,{ts:[...each(16,i=>i/15.8),1]})
   for(const q of sides){strip(S,[[q*.077,.1],[q*.068,.5],[q*.057,.99]],.007,.008,GOLD,trunk,METAL,14);strip(dress,[[q*.052,.01],[q*.052,.4],[q*.052,.79]],.007,.009,GOLD,sway,METAL,14)}
   for(let i=0;i<4;i++)badge(S,0,.3+i*.17,star(.013,2,3,.25),16,.008,GOLD,trunk,METAL);for(let i=0;i<5;i++)badge(dress,0,.1+i*.14,star(.011+.003*(i%2),2,3,.25),16,.009,GOLD,sway,METAL)
   const waist=turned([[m,.11,.095],[m-.012,.114,.099],[m-.03,.115,.1],[m-.042,.112,.098]]);w.belt(waist,PLUM,HIP,{buckle:0,sign:0});for(const x of [.02,.034]){const l=.13+x*2;put(drawn([[x,m-.02,.102,.004],[x+.003,m-.06,.112,.004],[x+.004,m-.02-l,.128,.004]]),6,8,GOLD,sway,METAL);put(drawn([[x+.004,m-.02-l,.128,.004],[x+.004,m-.032-l,.13,.0095],[x+.004,m-.075-l,.137,.0085],[x+.004,m-.078-l,.137,.003]]),10,6,0xffd98a,sway)}put(round(.012,m-.02,.103,.014,.014,.009),10,6,GOLD,HIP,METAL)
@@ -437,7 +437,7 @@ const wear={...coats,
  // A green oilskin over a thick jumper, a dark hat for all weathers, and a rope he has not lost yet.
  *nils(w){
   const {b,B,put,strip,badge,CHEST,HIP,HEAD,trunk,j}=w,SEA=0x3f7d5c,DEEP=0x24543f,WOOL=0xf3e6c8,ROPE=0xd9b071,sway=w.sway(1),n=b.neck,m=b.waist
-  w.legs(blend(0x31455f,0x3a5070,0x2a3b52),.07,.062,.2);w.boots({top:.34,tint:0x47545c,low:0x2f3a42,dark:0x222b32,laces:0,fold:0,strap:1,wide:1.1})
+  w.legs(blend(0x31455f,0x3a5070,0x2a3b52),.07,.05,.3);w.boots({top:.34,tint:0x47545c,low:0x2f3a42,dark:0x222b32,laces:0,fold:0,strap:1,wide:1.1})
   w.sided((q,s)=>{const x=q*b.legs*1.05,S=turned([[.335,.06,.066,0,x],[.352,.074,.08,0,x],[.335,.079,.085,0,x],[.312,.077,.083,0,x],[.3,.066,.072,0,x]],(a,t)=>.03*sin(a*11));put(S,40,7,WOOL,B('shin'+s))})
   put(turned([[.7,.12,.102],[.62,.112,.097],[.54,.07,.07],[.5,.02,.02]]),26,8,0x31455f,HIP)
   // The jumper: ribs, cables and a collar rolled over.
@@ -531,7 +531,7 @@ const wear={...coats,
  // The keeper of the clock: a grey coat with brass buttons and a cape like Pip's, soot on the cuffs, a cap, round spectacles and a beard.
  *grandpa(w){
   const {b,B,put,strip,badge,CHEST,HIP,HEAD,HY,trunk,j}=w,GREY=0x9a8f80,DEEP=0x6d6358,SEA=0x23807f,SOOT=0x2d2a2c,sway=w.sway(1),n=b.neck,m=b.waist
-  w.legs(blend(0x4b4650,0x57515c,0x3c3842),.068,.056,.13);w.boots({top:.2,tint:0x4f3b30,low:0x35271f,dark:0x281d18,laces:2,fold:0,strap:0,wide:1.05})
+  w.legs(blend(0x4b4650,0x57515c,0x3c3842),.068,.067,.13);w.boots({top:.2,tint:0x4f3b30,low:0x35271f,dark:0x281d18,laces:2,fold:0,strap:0,wide:1.05})
   put(turned([[.72,.116,.1],[.64,.116,.1],[.56,.09,.085],[.5,.03,.03]]),24,8,0x4b4650,HIP)
   const S=w.torso({chest:1.08,belly:1.08});put(S,34,18,(u,t)=>through([SEA,SEA,0x155b5e].map(ink),t),trunk,0,{shade:w.creased})
   // The waistcoat: two points, brass buttons, and a watch on a chain that is always seven minutes past.
@@ -645,7 +645,7 @@ export function figures({T,paint}){
   // The face is laid on from the front. What looks back gets the plain edge of the sheet. Light falls on it as if it were nearly flat, so the nose throws no hard shade.
   for(let i=0;i<p.length/3;i++){const [x,y,z]=p.slice(i*3,i*3+3),q=[x/w*.62,y/hh*.4,z/d],l=hypot(...q);uv[i*2]=z<0?(x<0?.005:.995):.5+x/w*.495;uv[i*2+1]=.5+y/hh*.495;for(let k=0;k<3;k++)n[i*3+k]=q[k]/l}
   const map=paint(c=>{for(let i=0;i<4;i++){c.save();c.scale(.5,.5);c.translate(i%2*100,(i>>1)*100);c.beginPath();c.rect(0,0,100,100);c.clip();face(c,l,i);c.restore()}});map.repeat.set(.5,.5)
-  return {who,bones,names,map,face:build(T,{p,n,c,uv,index}),centre:[0,b.neck+b.head[1]*1.024-bones.head[2],0]}
+  return {who,bones,names,skirt:b.skirt,map,face:build(T,{p,n,c,uv,index}),centre:[0,b.neck+b.head[1]*1.024-bones.head[2],0]}
  })()
  function make(who,scale=1){
   const of=kind(who),group=new T.Group,bones=of.names.map(()=>new T.Group),rest=of.names.map(n=>of.bones[n].slice(1)),B=Object.fromEntries(of.names.map((n,i)=>[n,bones[i]]))

@@ -31,8 +31,8 @@ export function walker({bones:B,mood,group,of}){
    for(const [n,fore,bend,foot] of legs){turn('leg'+n,fore-tilt,0,0);turn('shin'+n,bend);turn('foot'+n,foot)}
    B.hip.position.y=hip+(-least-(up+low+sole+.01))*k+(.045*jog+.04*run)*s*s+.003*breath;B.hip.position.x=c*.012*k
   }else{
-   // On a seat the thighs lie, and the feet dangle.
-   for(const [n,,,,q] of legs){turn('leg'+n,-lap-tilt,q*-.07);turn('shin'+n,lap-.08+.09*sin(t*1.7+q)*ramp(1.3,1.5,lap));turn('foot'+n,.12)}
+   // On a seat the thighs lie, and the feet dangle. Under a skirt both do the same, or it would come apart between them.
+   for(const [n,,,,w] of legs){const q=of.skirt?0:w;turn('leg'+n,-lap-tilt,q*-.07);turn('shin'+n,lap-.08+.09*sin(t*1.7+q)*ramp(1.3,1.5,lap));turn('foot'+n,.12)}
    B.hip.position.y=hip;B.hip.position.x=0
   }
   const twist=s*(.07+.05*jog)*k,sway=c*.03*k,idle=still?0:(1-k)*sin(t*.45)

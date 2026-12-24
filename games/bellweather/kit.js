@@ -26,7 +26,7 @@ export function makers(T,scene){
  const kept={},same=(kind,...v)=>kept[kind+v]??=new T[kind](...v)
  function cyl(p,c,x,y,z,r,h,b=r,n=32){return mesh(p,same('CylinderGeometry',r,b,h,n),c,x,y,z)}
  function disk(p,c,x,y,z,r,h=.04){const m=cyl(p,c,x,y,z,r,h,r,32);m.rotation.x=pi/2;return m}
- function ball(p,c,x,y,z,a,b=a,d=a){const m=mesh(p,same('SphereGeometry',1,...a<.07?[7,4]:a<.2?[10,6]:[16,10]),c,x,y,z);m.scale.set(a,b,d);return m}
+ function ball(p,c,x,y,z,a,b=a,d=a){const m=mesh(p,same('SphereGeometry',1,...a<.07?[10,6]:a<.2?[18,12]:[24,16]),c,x,y,z);m.scale.set(a,b,d);return m}
  function rod(p,c,a,b,r){const v=new V(...a),w=new V(...b),m=cyl(p,c,...v.clone().lerp(w,.5).toArray(),r,v.distanceTo(w),r,10);m.quaternion.setFromUnitVectors(new V(0,1,0),w.sub(v).normalize());return m}
  // Smoke and steam: thick in the middle and torn at the rim, out of the same lumps the clouds are painted with.
  const vapour=(o,{lib='',bend='',skin=''}={})=>{

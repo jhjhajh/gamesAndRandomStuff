@@ -141,6 +141,13 @@ for(const [from,goal,where,...way] of [[6,'register','clock tower','Entrance hal
   }
 })
 
+test('the back stairs say where they come out, once',async({page,baseURL},info)=>{
+  const g=driver(page,info);await seed(page,{room:5,dusk:true,done:Object.fromEntries(chapterOne.slice(0,5).map(id=>[id,true]))});await page.goto(baseURL);await g.idle()
+  await g.press('Kitchen');await expect(g.status()).toContainText('Down the back stairs')
+  await g.press('Bedroom');await expect(g.status()).toContainText('Up the back stairs')
+  await g.press('Kitchen');await expect(page.locator('h1')).toHaveText('Kitchen');await expect(page.locator('#message')).not.toContainText('Down the back stairs')
+})
+
 test('a finger on the furniture never opens the door beside it',async({page,baseURL},info)=>{
   test.skip(...atRest)
   const g=driver(page,info)

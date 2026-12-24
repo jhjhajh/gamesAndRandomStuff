@@ -61,8 +61,10 @@ const train=`<g transform="translate(26 -55.6)"><path d="M184 402h22v9h-22ZM209 
 const mica=`<svg viewBox="0 0 26 24" aria-hidden="true"><path d="M3 9l6 5-1 4Z" fill="#23595a"/><ellipse cx="14" cy="13.5" rx="7.6" ry="7.2" fill="${teal}"/><path d="M10 14q5 6 10 1-1 6-6 5.6T10 14Z" fill="#f3d9a4"/><path d="M20.6 10.6l4.6 1.8-4.8 1.7Z" fill="${gold}"/><circle cx="17.4" cy="10.8" r="1.2" fill="#fff6e2"/><path d="M9.4 7.6q4.6-5.6 9.8-1l-.4 1.6q-5-1.4-9.2.8Z" fill="${navy}"/><path d="M12.5 20.4v3M15.5 20.4v3" stroke="${gold}" stroke-width="1.3"/></svg>`
 const pip='<svg class="me" viewBox="0 0 20 26" aria-hidden="true"><g stroke="#fff6e2" stroke-width="3" stroke-linejoin="round" paint-order="stroke"><path d="M10 11l7 12q-7 3-14 0Z" fill="#e0742c"/><circle cx="10" cy="8" r="5.4" fill="#f3c9a0"/></g><path d="M6 12.6h8v2.6H6Z" fill="#b94024"/><path d="M4.6 8.6a5.4 5.4 0 0 1 10.8 0q-5.4-3.4-10.8 0Z" fill="#3a2a26"/></svg>'
 
-// `name(room)` is the label, `shut(room)` leaves a place as a faint drawing with no button. `spot` is where Pip stands out of doors,
-// and `goal` the place to go next, as long as nobody has been there.
+// What Pip looks at, as light that spreads from there.
+const look='<svg class="look" viewBox="-40 -40 80 80" aria-hidden="true"><radialGradient id="look" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="38"><stop stop-color="#e0742c" stop-opacity=".85"/><stop offset="1" stop-color="#e0742c" stop-opacity="0"/></radialGradient><path d="M0 0-21-32A38 38 0 0 1 21-32Z" fill="url(#look)"/></svg>'
+// `name(room)` is the label, `shut(room)` leaves a place as a faint drawing with no button. `spot` is where Pip stands out of doors
+// and the side Pip is seen from, and `goal` the place to go next.
 // The tower is one building with two rooms, so it is in colour as soon as the lower one is open.
 export function drawMap(here,name,shut,spot,goal){
  const pct=(v,of)=>(v/of*100).toFixed(1)+'%',open=places.filter(([i])=>!shut(i)),[px,py]=spot?[X(spot[0]),Y(spot[1])]:[]
@@ -76,5 +78,5 @@ export function drawMap(here,name,shut,spot,goal){
  }
  return `<div class="map"><svg viewBox="0 0 330 424" aria-hidden="true">${land}${rail}${small}${train}${places.map(([i])=>`<g${shut(i===17?8:i)?' class="far"':''}>${art[i]}</g>`).join('')}</svg>${
   open.map(([i,x,y,w,h])=>`<button data-room="${i}"${i===here?' aria-current="location"':''}${i===goal?' class="goal"':''} style="left:${pct(x,330)};top:${pct(y,424)};width:${pct(w,330)};height:${pct(h,424)}"><span${aside(i)}>${name(i)}${i===here&&!spot?mica:''}</span></button>`).join('')}${
-  spot?pip.replace('aria',`style="left:${pct(X(spot[0]),330)};top:${pct(Y(spot[1]),424)}" aria`):''}</div>`
+  spot?look.replace('aria',`style="left:${pct(px,330)};top:${pct(py,424)};rotate:${Math.round(Math.atan2(-2.5*sin(spot[2]),3.1*cos(spot[2]))*180/pi)}deg" aria`)+pip.replace('aria',`style="left:${pct(px,330)};top:${pct(py,424)}" aria`):''}</div>`
 }

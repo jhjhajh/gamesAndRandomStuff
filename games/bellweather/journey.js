@@ -1,6 +1,7 @@
 // Chapters II and III: the station, the carriage, the signal box and the bridge.
 // This file holds their words, their scenery and how their machines move. The
 // rules and answers live in puzzles.js, and game.js runs taps, saves and panels.
+import {joinery} from './joinery.js'
 import {props,symbol,glyph} from './props.js'
 import {routeOrder,trainNames,stamped,ticketHoles,passengers,letters,morse,signalWord,leverLocks,leverStops,leverFree,cases,span,lean,turnRing,journeyOk,freshPieces,keeperName,shown} from './puzzles.js'
 
@@ -153,7 +154,7 @@ export function build(k){
  for(const [i,x,y,w] of [[0,-.35,.47,.5],[1,.28,.45,.6],[2,-.05,.78,.7]])box(packed,k.luggage[i],x,y,0,w,.32,.5)
 
  // Carriage: two long walls. From outside only the far one is drawn.
- box(carriage,C.dark,0,-.2,0,9,.34,4.5);box(carriage,C.gold,0,-.02,0,9.04,.05,4.54);box(carriage,0x8c3f36,0,.03,0,8.9,.06,4.4);box(carriage,0xb35a45,0,.065,.45,8.7,.02,1.1)
+ box(carriage,C.dark,0,-.2,0,9,.34,4.5);box(carriage,C.gold,0,-.02,0,9.04,.05,4.54);box(carriage,0x8c3f36,0,.03,0,8.9,.06,4.4);box(carriage,0xb35a45,0,.065,.45,8.7,.02,1.1);for(const z of [-.04,.94])box(carriage,C.gold,0,.077,z,8.7,.006,.035)
  const running=together([-3.2,3.2].flatMap(x=>[-1.6,1.6].map(z=>{
   const g=can(group(carriage,x,-.55,z),'cogs',0,D=>D.seats&&!D.lamp?'Round and round they go.':'Four wheels. All present.'),out=Math.sign(z);g.userData.poke.step=1.6
   disk(g,C.navy,0,0,0,.5,.3);for(const i of [0,1,2])box(g,C.gold,0,0,out*.16,.82,.07,.02).rotation.z=i*pi/3
@@ -173,12 +174,18 @@ export function build(k){
    return g
   }))
   for(let i=0;i<5;i++){const m=mesh(w,new T.PlaneGeometry(1.34,1.36),views[+!seats],(i-2)*1.66,2.12,.01);if(seats){box(w,C.gold,(i-2)*1.66,3.1,.07,.5,.44,.03);plate(w,String(i+1),(i-2)*1.66,3.1,.09,.43,.37).userData.as=()=>'part/seats/tile'+i}m.name='';answers(m,'glass',D=>D.seats&&!D.lamp?'The hills go by, one after another.':'The hills are standing still, and so is the train.')}
+  // A thin gold frame round every window. Where nobody sits there are panels below, and a rack for the bags above.
+  for(let i=0;i<5;i++){const x=(i-2)*1.66;for(const s of [-1,1])box(w,C.gold,x+s*.645,2.12,.03,.026,1.3,.03);box(w,C.gold,x,1.52,.03,1.3,.03,.03);box(w,C.wood,x,2.36,.025,1.3,.045,.03);if(!seats)panel(w,0x23595a,x,.76,.06,1.46,1.06)}
+  if(!seats){for(const z of [.18,.32,.46])rod(w,C.gold,[-4.4,2.98,z],[4.4,2.98,z],.016);for(let i=0;i<6;i++){const x=(i-2.5)*1.66;rod(w,C.gold,[x,2.98,.06],[x,2.98,.5],.022);rod(w,C.gold,[x,2.7,.07],[x,2.97,.42],.018);ball(w,C.gold,x,2.98,.5,.035)}
+   for(const [x,n,a,h] of [[-3.4,0,.7,.3],[-2.55,3,.5,.36],[.9,1,.8,.26],[2.5,2,.56,.34]]){box(w,k.luggage[n],x,3+h/2,.3,a,h,.3);for(const s of [-1,1])box(w,C.gold,x+s*a*.32,3+h/2,.3,.05,h+.01,.31);box(w,C.dark,x,3+h*.7,.3,a+.01,.02,.31)}}
   return w
  }
- const far=wall(-2.1,0,true),near=wall(2.1,pi,false)
+ const {panel}=joinery(k),far=wall(-2.1,0,true),near=wall(2.1,pi,false)
  // Its roof and its ends are there for whoever stands inside.
  const shell=group(carriage);box(shell,0xefe0c0,0,3.56,0,9,.1,4.4);for(let i=-3;i<4;i++)box(shell,C.oak,i*1.44,3.47,0,.14,.12,4.2)
- for(const x of [-4.46,4.46])for(const [z,d] of [[-1.8,.62],[1.2,1.86],[-.62,1.8]]){const low=z===-.62;box(shell,C.teal,x,low?3:2.4,z,.12,low?1.1:2.2,d);if(!low){box(shell,0x23595a,x,.7,z,.12,1.4,d);box(shell,C.wood,x,1.43,z,.2,.1,d)}}
+ for(const x of [-3.6,-2.16,-.72,.72,2.16,3.6]){disk(shell,C.gold,x,3.49,0,.2,.03).rotation.x=0;ball(shell,C.light,x,3.4,0,.13,.11);cyl(shell,C.gold,x,3.45,0,.15,.03,.15,20)}
+ for(const x of [-4.46,4.46])for(const [z,d] of [[-1.8,.62],[1.2,1.86],[-.62,1.8]]){const low=z===-.62;box(shell,C.teal,x,low?3:2.4,z,.12,low?1.1:2.2,d);if(!low){box(shell,0x23595a,x,.7,z,.12,1.4,d);box(shell,C.wood,x,1.43,z,.2,.1,d);const side=group(shell,x-Math.sign(x)*.06,0,z,-Math.sign(x)*pi/2);panel(side,0x23595a,0,.76,0,d-.2,1.06);panel(side,C.teal,0,2.42,0,d-.2,1.6)}}
+ for(const x of [-2.5,0,2.5]){const l=new T.PointLight(0xffc88a,2.1,6,1.5);l.position.set(x,2.7,.3);carriage.add(l)}
  // A carriage is too narrow to step back in. It goes on as far as the eye has to.
  const spare=keep(group(carriage))
  for(const z of [-6.22,6.22]){
@@ -186,6 +193,7 @@ export function build(k){
   for(const x of [-4.46,4.46]){box(spare,C.teal,x,2.4,z,.12,2.2,8.1);box(spare,0x23595a,x,.7,z,.12,1.4,8.1);box(spare,C.wood,x,1.43,z,.2,.1,8.1)}
  }
  for(const o of spare.children)o.castShadow=false
+ spare.userData.beyond=shell.userData.beyond=true
  // The gates at each end of the carriage say where they lead. Once the line is clear the train stands at the bridge.
  const before=D=>!D.levers,after=D=>!!D.levers
  for(const [side,to,when] of [[1,STATION],[-1,BOX,before],[-1,BRIDGE,after]]){
@@ -198,15 +206,20 @@ export function build(k){
  fingerpost(station,-3.25,.33,2.55,[0,.75,-1]);fingerpost(bridge,-3.2,.12,-.35,[BOX,.75,-1])
  const bench5=group(carriage,0,0,-2.1,0,'seats'),seatParts=[],riders=[]
  // Whoever sits in a seat answers for it, name plate and all.
- let seated=[0,1,2,3,4]
- for(let i=0;i<5;i++){box(bench5,0xa54423,(i-2)*1.66,.4,.55,1.46,.4,.86);box(bench5,0xc9562f,(i-2)*1.66,.98,.2,1.46,.86,.2)}
+ let seated=[0,1,2,3,4],settled=false
+ // Once everybody has a seat, they have time to talk.
+ const small=['“I was not asleep. I was listening to the wheels.”','“Seat two. I did say seat two.”','“Sixty-one lamps so far. I count them so that nobody else has to.”','“A boat is slower. But you can get off a boat.”','Your own satchel. It has kept the seat for you.']
+ for(let i=0;i<5;i++){box(bench5,0xa54423,(i-2)*1.66,.4,.455,1.46,.4,.67);box(bench5,0xc9562f,(i-2)*1.66,.98,.2,1.46,.86,.2)
+  // Buttons in the back, a roll along every edge, and an arm between two seats.
+  const x=(i-2)*1.66;rod(bench5,0xb74a27,[x-.72,1.42,.22],[x+.72,1.42,.22],.085);rod(bench5,0x93381d,[x-.71,.56,.785],[x+.71,.56,.785],.048);for(let j=0;j<5;j++)for(const y of [.84,1.16])ball(bench5,0x7e2f18,x+(j-2)*.28+(y>1?.07:-.07),y,.305,.026,.026,.016);for(const y of [.7,1,1.3])box(bench5,0xb14625,x,y,.303,1.4,.012,.012)}
+ for(let i=0;i<6;i++){const x=(i-2.5)*1.66;box(bench5,C.wood,x,.42,.42,.12,.84,.56);box(bench5,C.oak,x,.87,.5,.16,.06,.74);cyl(bench5,C.oak,x,.87,.87,.08,.06,.08,16);box(bench5,C.wood,x,.44,.83,.08,.8,.08)}
  for(let i=0;i<5;i++){const g=parts(bench5,'seats',i,(i-2)*1.66,.6,.62);box(g,C.gold,0,-.22,.47,1.24,.41,.03);seatParts.push(keep(g));hits.push([g,0,.5,0,1.2,1.5,.5])}
  for(const [i,name] of passengers.entries()){
   const g=group(bench5,(i-2)*1.66,.6,.62,0)
   // The seats are high. Their feet do not reach the floor.
-  if(i<4)friend(g,name,0,-.55,0).userData.figure.sits=0
+  if(i<4)friend(g,name,0,-.55,-.1).userData.figure.sits=0
   else{box(g,k.luggage[4],0,.24,0,.62,.46,.3);box(g,C.gold,0,.25,.16,.12,.12,.03);box(g,C.cream,.05,.52,.02,.3,.2,.02).rotation.z=.2}
-  plate(g,name.toUpperCase(),0,-.22,.49,1.17,.34);g.userData.as=()=>'part/seats/tile'+seated.indexOf(i);riders.push(keep(g))
+  plate(g,name.toUpperCase(),0,-.22,.49,1.17,.34);g.userData.as=()=>settled?'rider':'part/seats/tile'+seated.indexOf(i);g.userData.poke={sound:'cloth',turn:0,words:small[i],who:g};riders.push(keep(g))
  }
  const clip=group(carriage,3.95,0,.55,-.5,'seating');cyl(clip,C.gold,0,.6,0,.04,1.2,.16,10);const clipTop=group(clip,0,1.3,0);clipTop.rotation.x=-.35;board(clipTop,0,0,0,.62,.8,c=>written(c,'SEATS'))
  const cardFace=group(carriage,-3.95,0,1.75,.6,'codecard');cyl(cardFace,C.gold,0,.6,0,.04,1.2,.16,10);board(cardFace,0,1.5,0,.84,.7,c=>{fill(c,'#f6e9cb');label(c,'LAMP CODE',50,13,10,'#8a5a31');[...letters].forEach((l,i)=>{const x=i%2?53:8,y=34+(i>>1)*18;label(c,l,x+4,y,13,'#a2402c');[...morse[l]].reduce((o,s)=>{s==='.'?dot(c,x+o+2,y,2.4,'#193b46'):line(c,'#193b46',4.4,x+o,y,x+o+7,y);return o+(s==='.'?6.5:9)},13)})})
@@ -382,7 +395,7 @@ export function build(k){
     if(focus&&!s.still)roll(now*.001,s)
     const {x,y,z}=s.eye||{};far.visible=s.eye?z>-2.1:Math.cos(az)>-.02;near.visible=s.eye?z<2.1:!far.visible;shell.visible=!!s.eye&&y<3.4&&Math.abs(x)<4.4;spare.visible=!!s.eye&&Math.abs(z)>2.1
     repeater.visible=!['seats','codecard'].includes(focus);cardFace.visible=focus!=='seats'&&focus!=='lamp';clip.visible=focus!=='seats'
-    const a=seated=P('seats');a.forEach((who,i)=>{const g=riders[who];g.visible=!D.name||who>3;g.position.x=ease(g.position.x,(i-2)*1.66);g.position.y=ease(g.position.y,open==='seats'&&pick===i?.78:.6)})
+    settled=!!D.seats;const a=seated=P('seats');a.forEach((who,i)=>{const g=riders[who];g.visible=!D.name||who>3;g.position.x=ease(g.position.x,(i-2)*1.66);g.position.y=ease(g.position.y,open==='seats'&&pick===i?.78:.6)})
     const w=P('lamp');lampWheels.forEach((m,i)=>m.material=faces[shown(w[i])+1])
     let lit=!!D.lamp,letter=-1
     if(open==='lamp'&&!D.lamp){

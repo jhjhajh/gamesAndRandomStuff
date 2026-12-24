@@ -187,6 +187,16 @@ test('the map names a place once somebody has been there, and leads back to it',
   await map();await g.click(named('Front garden'));await g.idle();await expect(page.locator('h1')).toHaveText('Front garden')
 })
 
+test('the name of the place opens the map, and the map shows which way Pip looks',async({page,baseURL},info)=>{
+  const g=driver(page,info),wedge=page.locator('.map .look'),ways=[]
+  await seed(page,{room:0,done:{}});await page.goto(baseURL);await g.idle()
+  for(const yaw of [0,Math.PI/2]){
+    await stand(page,-24.5,14.4,yaw);await g.idle();await g.click(page.locator('#here'));await expect(wedge).toBeVisible()
+    ways.push(await wedge.evaluate(e=>parseFloat(e.style.rotate)));await g.press('Stay here')
+  }
+  const turned=Math.abs((ways[1]-ways[0]+540)%360-180);expect(turned).toBeGreaterThan(75);expect(turned).toBeLessThan(105)
+})
+
 test('the map also leads away from the closed bridge, and the train waits at the station then',async({page,baseURL},info)=>{
   const g=driver(page,info),order=[...chapterOne,'register','dial',...J.ids],berth=()=>page.evaluate(()=>window.bellweather.evening.berth)
   await seed(page,{room:12,dusk:true,done:Object.fromEntries(order.slice(0,order.indexOf('weights')).map(id=>[id,true])),seen:{12:true,w18:true}});await page.goto(baseURL);await g.idle()

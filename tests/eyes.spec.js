@@ -123,6 +123,12 @@ for(const part of [0,1,2,3])test('a close-up has walls all round, and stepping b
   }
 })
 
+test('what is only there for Pip’s own eyes takes up no room from outside',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','the rule is the same on every screen')
+  const g=await begin(page,baseURL,info,{room:10,done:before('seats'),seen:known},false),wide=()=>page.evaluate(()=>{const [a,,b]=window.bellweather.frame();return (b-a)/innerWidth})
+  expect(await wide()).toBeGreaterThan(.42);await page.keyboard.press('v');await g.idle();await page.keyboard.press('v');await g.idle();expect(await wide()).toBeGreaterThan(.42)
+})
+
 test('nobody backs out through a door they cannot see',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='laptop','the same rule for keys and for the ring')
   const g=await begin(page,baseURL,info,{done:before('final'),seen:known})

@@ -187,7 +187,7 @@ export function town(k,land){
   return {g,leaf,bolt,x,z:-21.75,y}
  })()
  // The platform the evening local comes home to.
- {const y=ground(12,24.6)+.26,g=keep(group(scene,12,y,24.55));shade(12,24.6,6.6,2.2,.6);box(g,0xd8c7a8,0,-.2,0,6.4,.4,2);box(g,0xefe0c2,0,.01,.88,6.4,.04,.24);decks.push([[[8.8,23.55],[15.2,23.55],[15.2,25.55],[8.8,25.55]],y])
+ {const y=ground(12,24.6)+.26,g=can(keep(group(scene,12,y,24.55)),'wood',0,D=>D.name?'The end of the line, and the start of supper.':'The last stop on the ticket. Nothing has called here since the storm.');shade(12,24.6,6.6,2.2,.6);box(g,0xd8c7a8,0,-.2,0,6.4,.4,2);box(g,0xefe0c2,0,.01,.88,6.4,.04,.24);decks.push([[[8.8,23.55],[15.2,23.55],[15.2,25.55],[8.8,25.55]],y])
  for(const s of [-1,1])box(g,C.wood,s*.95-1.6,.85,-.72,.1,1.7,.1);box(g,C.gold,-1.6,1.5,-.72,2.1,.54,.09);for(const s of [0,1])art(group(g,-1.6,1.5,-.72,s*pi),0,0,.05,2,.45,c=>{fill(c,'#193b46');caption(c,'HOME','#ffdf92')});for(let i=0;i<3;i++)box(g,C.oak,1.5,.45,-.75+i*.16,1.7,.06,.14);for(const s of [-1,1])box(g,C.navy,1.5+s*.7,.22,-.6,.08,.44,.46)}
 
  // ── Along the lanes ──

@@ -19,6 +19,18 @@ test('Chapters II and III, from the station to the last page',async({page,baseUR
 
   await walk('Carriage');await read('Clipboard')
   await start('Passengers');await g.tiles(...S.seats);await solved('2/4','Everyone is settled')
+  // Now that everybody has a seat, they have time to talk.
+  let words='';for(let part=1;part<8&&!/^“/.test(words);part++){
+    await page.evaluate(()=>window.bellweather.stand(0,.9,Math.PI,0));await g.idle()
+    // A passenger is found by a tap, but there is nothing to do with one.
+    const spot=await page.evaluate(k=>{
+      const {pokes,means}=window.bellweather,all=[]
+      for(let x=8;x<innerWidth-8;x+=8)for(let y=90;y<innerHeight-90;y+=8)if(document.elementFromPoint(x,y)?.id==='world'&&!means(x,y)&&pokes(x,y)===false)all.push([x,y])
+      return all[all.length*k/8|0]
+    },part)
+    if(spot)words=await g.hear(()=>g.at(...spot))
+  }
+  expect(words,'a passenger has something to say').toMatch(/^“/)
   await read('Lamp code');await start('Signal repeater')
   await expect(g.note.locator('.missing10')).toHaveCount(0)
   await g.tiles(...S.lamp);await solved('3/4','Message answered')

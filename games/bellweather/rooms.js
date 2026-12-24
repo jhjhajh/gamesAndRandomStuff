@@ -1,6 +1,7 @@
 // What stands against the walls of the house, room by room, and what lies on its floors.
 // On a wall, x runs along it from -4 to 4 and z comes out into the room. The doors sit
 // near x = 1.6, so the long stretch to their left is the one to fill.
+import {tone} from './joinery.js'
 const pi=Math.PI,cos=Math.cos,sin=Math.sin
 const brick=0xa9573d,soot=0x2a2320,linen=0xf3e6c8,leaf=0x3f7d5c,rose=0xd0705c,iron=0x44505e,plum=0x7c5a94,copper=0xc4703c,stone=0x9b948c,straw=0xc99a56
 
@@ -11,7 +12,7 @@ const later=(before,after)=>D=>D.name?after:before
 export const can=(g,sound,turn=.02,words='')=>{g.userData.own=true;g.userData.poke={sound,turn,words};return g}
 
 export function furnish(k){
- const {plants,group,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,walls,zones,c:C}=k
+ const {T,plants,group,mesh,smooth,paint,rand,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,walls,zones,c:C}=k
  const [,hall,living,kitchen,study,bedroom,attic,shop,tower]=zones
  const each=(n,f)=>{for(let i=0;i<n;i++)f(i)}
  // A cupboard with a grid of drawers, or one row of doors.
@@ -65,13 +66,25 @@ export function furnish(k){
   c.fillStyle='#6a9b63';c.fillRect(0,73,100,27);c.fillStyle='#3d6d52';c.beginPath();c.moveTo(3,73);c.lineTo(86,73);c.lineTo(22,97);c.fill()
  });atlas.name='atlas'
  const fire=can(group(livingS,-1.6),'fire',0,later('The same three logs. They never burn down.','The same three logs. They are burning down now.'))
- box(fire,brick,0,2.2,.3,2.7,4.3,.6);box(fire,C.navy,0,4.31,.36,2.86,.17,.76)
- // A few darker bricks above the mantel. The rest of the wall stays plain.
- for(const [x,y] of [[-.9,2.35],[.35,2.35],[-.25,2.62],[1,2.62],[-1,2.89],[.7,3.16],[-.5,3.43],[.95,3.7],[-.95,3.97],[.2,3.97]])box(fire,0x934a34,x,y,.605,.5,.17,.02)
- box(fire,linen,0,.95,.63,2.1,1.9,.1);box(fire,soot,0,.82,.69,1.5,1.5,.02)
- box(fire,linen,0,1.92,.78,3,.16,.56);box(fire,stone,0,.07,1.12,2.9,.12,.9)
- rod(fire,C.wood,[-.52,.25,.92],[.5,.25,.98],.11);rod(fire,C.dark,[-.45,.25,1.14],[.52,.25,1.08],.1);rod(fire,C.wood,[-.36,.44,1],[.4,.42,1.06],.09)
- for(const [x,y,a,b,col] of [[0,.86,.3,.42,0xe8622c],[-.24,.72,.17,.27,0xe8622c],[.02,.74,.19,.3,0xffa62b],[.03,.64,.1,.18,0xffe394]])ball(fire,col,x,y,1.16-a*.9,a,b,.07)
+ // The chimney is painted brick by brick. What stands before it is carved, and the fire licks.
+ box(fire,brick,0,2.2,.3,2.7,4.3,.6);box(fire,C.navy,0,4.31,.36,2.86,.17,.76);box(fire,C.gold,0,4.2,.33,2.76,.04,.7)
+ const clay=new T.MeshLambertMaterial({map:paint(c=>{fill(c,'#6b382a');each(270,i=>{const r=Math.floor(i/9),x=(i%9-(r%2?.5:0))*12.5,y=r/.3,k=.8+.36*rand()**1.5;for(const [a,b,s] of [[.28,2.77,1],[.28,.4,1.17],[2.7,.35,.78]]){c.fillStyle='#'+tone(brick,k*s).toString(16);c.fillRect(x+.42,y+a,11.66,b)}})})})
+ for(const [x,z,w,turn] of [[0,.604,2.7,0],[-1.354,.3,.6,-pi/2],[1.354,.3,.6,pi/2]]){const m=mesh(fire,new T.PlaneGeometry(w,4.3),brick,x,2.2,z),{array:a}=m.geometry.attributes.uv;for(let i=0;i<8;i+=2)a[i]*=w/2.7;m.rotation.y=turn;m.material=clay}
+ art(fire,0,.88,.72,1.5,1.5,c=>{
+  fill(c,'#241a17');each(84,i=>{const r=Math.floor(i/7);c.fillStyle=i%3?'#33231d':'#2c1e1a';c.fillRect((i%7-(r%2?.5:0))*16+.5,r*8.4+.5,15,7.4)})
+  const g=c.createRadialGradient(50,92,3,50,92,62);g.addColorStop(0,'#ffa03ce0');g.addColorStop(.4,'#d2551f90');g.addColorStop(1,'#d2551f00');fill(c,g)
+  each(28,i=>{const [x,y]=i<9?[0,10+i*10]:i<18?[90,i*10-80]:[(i-18)*10,0],odd=(x+y)/10%2;c.fillStyle='#b8a888';c.fillRect(x,y,10,10);c.fillStyle=odd?'#f3e6c8':'#3c8783';c.fillRect(x+.35,y+.35,9.3,9.3);dot(c,x+5,y+5,2.9,odd?'#5b8fa8':'#f3e6c8');dot(c,x+5,y+5,1.5,odd?'#f3e6c8':'#e5a145');for(const [a,b] of [[1.6,1.6],[8.4,1.6],[1.6,8.4],[8.4,8.4]])dot(c,x+a,y+b,.8,odd?'#5b8fa8':'#f3e6c8')})
+ })
+ for(const s of [-1,1]){box(fire,linen,s*.9,.95,.66,.3,1.66,.2);box(fire,linen,s*.9,.2,.7,.38,.16,.3);for(const [y,w,h] of [[.31,.34,.05],[1.42,.34,.05],[1.5,.4,.07]])box(fire,linen,s*.9,y,.69,w,h,.27);each(3,i=>box(fire,0xc9b893,s*.9+(i-1)*.075,.87,.762,.032,.94,.01));disk(fire,C.gold,s*.9,1.67,.765,.085,.03);disk(fire,C.teal,s*.9,1.67,.775,.055,.03)}
+ box(fire,linen,0,1.7,.65,1.5,.24,.16);box(fire,0xc9b893,0,1.7,.733,1.36,.15,.01);each(7,i=>{const x=(i-3)*.185;i===3?ball(fire,C.gold,x,1.7,.74,.055,.055,.03):each(2,j=>{const m=ball(fire,j?0x5c9a6c:C.teal,x,1.7,.74,.075,.024,.012);m.rotation.z=(j?1:-1)*.7})})
+ for(const [y,w,d,h] of [[1.835,2.3,.34,.05],[1.92,2.72,.48,.05],[1.97,3,.56,.06]])box(fire,linen,0,y,.52+d/2,w,h,d);each(17,i=>box(fire,linen,(i-8)*.15,1.877,.8,.075,.045,.12))
+ box(fire,stone,0,.07,1.12,2.9,.12,.9);each(6,i=>box(fire,i%2?0x8f8880:0xa9a198,(i-2.5)*.475,.135,1.12,.46,.012,.86))
+ for(const [a,b,w,col] of [[[-.52,.25,.92],[.5,.25,.98],.11,C.wood],[[-.45,.25,1.14],[.52,.25,1.08],.1,C.dark],[[-.36,.44,1],[.4,.42,1.06],.09,C.wood]]){rod(fire,col,a,b,w);const e=a[0]<0?.012:0;rod(fire,0xd9a56a,[a[0]-e,a[1],a[2]],[a[0],a[1],a[2]],w*.84);rod(fire,0xd9a56a,b,[b[0]+e,b[1],b[2]],w*.84)}
+ each(9,i=>ball(fire,i%2?0xe8622c:0xffa62b,-.36+i*.09,.16,1+.09*sin(i*2.3),.05,.035,.05));for(const x of [-.66,.66]){rod(fire,iron,[x,.13,1.24],[x,.6,1.24],.022);ball(fire,C.gold,x,.64,1.24,.05);rod(fire,iron,[x,.3,.8],[x,.3,1.24],.016)}for(const y of [.2,.31])rod(fire,iron,[-.66,y,1.24],[.66,y,1.24],.013)
+ const lick=new T.MeshBasicMaterial({transparent:true,depthWrite:false});lick.look={name:'flame',lib:'uniform sampler2D fluff;',
+  bend:'{float t=position.y*.5+.5,k=1.2*pow(1.-t,.42),b=time*5.+model[3].x*9.;st=vec2(t);at=(model*vec4(position.x*k,position.y+.12*t*sin(b*1.4),position.z*k,1.)).xyz;at.x+=t*t*.07*sin(b-t*4.);}',
+  skin:'{float v=max(-dot(normalize(near),n),0.),h=st.x+.3-v*.42;base.rgb=mix(mix(vec3(1.,.9,.55),vec3(1.,.42,.06),smoothstep(-.05,.4,h)),vec3(.72,.1,.02),smoothstep(.45,1.1,h));base.a*=smoothstep(.06,.5,v*(.5+1.1*texture(fluff,vec2(at.x*.7+at.z*.3,at.y*.5-time*.55)).r))*(1.-.3*st.x);}'}
+ for(const [x,y,z,w,h] of [[0,.82,1.02,.27,.52],[-.27,.66,1.03,.19,.37],[.27,.7,1,.2,.41],[-.12,.52,1.13,.13,.25],[.15,.5,1.14,.12,.22]]){const m=mesh(fire,smooth(18,14),C.gold,x,y,z);m.scale.set(w,h,w*.8);m.material=lick;m.castShadow=false}
  for(const x of [-1.15,1.15]){cyl(fire,C.gold,x,2.05,.8,.1,.1,.13,12);cyl(fire,C.gold,x,2.2,.8,.04,.24,.04,10);cyl(fire,linen,x,2.42,.8,.05,.24,.05,10)}
  ball(fire,C.teal,-.35,2.12,.8,.15,.13,.13);cyl(fire,C.teal,-.35,2.29,.8,.05,.14,.08,10)
  const basket=can(group(livingS,-3.4,0,.75),'wood',.05,later('Plenty of wood. Nobody has needed any.','Plenty of wood. You will need some now.'));cyl(basket,straw,0,.3,0,.42,.6,.34,14);cyl(basket,C.oak,0,.6,0,.45,.06,.45,14);each(4,i=>rod(basket,i%2?C.wood:C.dark,[-.2+i*.13,.4,-.15],[-.24+i*.16,.98-i%2*.1,.12],.08))

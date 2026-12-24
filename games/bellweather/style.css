@@ -103,8 +103,14 @@ header{position:fixed;top:var(--edge);left:var(--side);max-width:min(380px,calc(
 #brand{width:fit-content;margin:0;color:var(--ink)}
 h1,#brand{text-shadow:0 0 3px rgba(255,250,236,.9),0 0 16px rgba(255,250,236,.85)}
 h1{font-size:clamp(24px,2.4vw,34px);line-height:1.1;color:var(--ink)}
-/* Through Pip's eyes there is a wall behind the title, not the sky. */
-body:is(.dusk,.storm,.evening,.night,.eyes:not(.wild)) :is(header h1,#brand){color:#fff7ea;text-shadow:0 0 3px rgba(30,30,60,.45),0 1px 12px rgba(30,30,60,.5)}
+body:is(.dusk,.storm,.evening,.night,.eyes) :is(header h1,#brand){color:#fff7ea;text-shadow:0 0 3px rgba(30,30,60,.45),0 1px 12px rgba(30,30,60,.5)}
+/* Through Pip's eyes anything can be behind the title, so its corner is a little darker. */
+.eyes header:before{content:"";position:absolute;z-index:-1;inset:calc(-1*var(--edge)) -120px -50px calc(-1*var(--side));background:radial-gradient(farthest-side at 0 0,rgba(16,28,44,.62),rgba(16,28,44,.3) 45%,transparent)}
+/* The name of the place opens the town map. */
+#here{position:relative;pointer-events:auto;display:inline-flex;align-items:center;gap:.32em;padding:0;border-radius:6px;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;text-align:left;letter-spacing:inherit}
+#here:after{content:"";position:absolute;inset:-24px -12px -7px}
+#here svg,#tracker svg{flex:none;width:.5em;height:.5em;stroke-width:3.4;opacity:.75}
+#tracker svg{width:12px;height:12px;margin:0 -4px 0 -4px;opacity:.5}
 
 #tracker{
  pointer-events:auto;margin-top:12px;display:flex;align-items:center;gap:12px;
@@ -323,6 +329,7 @@ body:has(dialog.tale[open]) :is(nav,header,footer,.bar,#note,#message,#tracker,#
 .map [data-room="17"],.map [data-room="8"]{align-items:center;justify-content:flex-end}
 .map [data-room="8"]{justify-content:flex-start}
 .map .me{position:absolute;width:max(18px,6.2%);transform:translate(-50%,-94%);pointer-events:none}
+.map .look{position:absolute;width:26%;translate:-50% -50%;stroke:none;pointer-events:none}
 .map .goal span:before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.36em;border-radius:50%;background:var(--brass);vertical-align:.08em}
 .map span{position:relative;padding:0 .35em .05em;border-radius:7px;font:italic 400 15px/1.3 var(--serif);font-size:clamp(13px,4.6cqw,18px);white-space:nowrap;color:var(--ink);text-shadow:0 0 3px #f3f1d6,0 0 3px #f3f1d6,0 0 5px #f3f1d6,0 0 6px #f3f1d6}
 .map [aria-current] span{background:var(--ink);color:var(--paper);text-shadow:none}

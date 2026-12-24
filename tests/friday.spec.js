@@ -83,7 +83,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   await hears('That’s toast',...swaps(fresh.gears(),gearOther).flat())
   await g.tiles(...swaps(gearOther,gearAnswer).flat())
   await expect(title).toHaveText('Out of tins');await about('baking','runs out of tins','Look in the oven');await at('oven');await solved(3)
-  await expect.poll(mended).toEqual({'landing window':1,smoke:4})
+  await expect.poll(mended).toEqual({'landing window':1,smoke:9})
   expect(await inSight('The dough')).toBe(false)
   await says('Wilf','I was not thinking')
 
@@ -104,7 +104,7 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
   // The finished chapter loads again as it was left, and every way out has something to tap.
   await page.reload();await g.idle()
   for(const id of ids)expect((await g.save()).done[id],id).toBe(true)
-  await expect.poll(mended).toEqual({'landing window':1,smoke:4,bread:1,key:1})
+  await expect.poll(mended).toEqual({'landing window':1,smoke:9,bread:1,key:1})
   await says('Wilf','Take one for the walk')
   // The letter can be read again. The key is in the envelope until it has been, and then back on its hook.
   await g.press('Oven');await expect(g.note.locator('.why')).toContainText('across the way out')

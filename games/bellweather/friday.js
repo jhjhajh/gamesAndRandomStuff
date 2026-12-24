@@ -9,7 +9,7 @@ export {fresh}
 export const POST=13,MILL=14,HARBOUR=15
 export const ids=['sorting','stamps','gears','oven']
 export const rooms=[
- {name:'Post office',part:'Chapter IV',angle:.75,props:['floor'],wall:0xdb8d7c,exits:[0],shown:'name',needs:'name',locked:'The post office is shut. Something is leaning on the door from the inside.',bed:['lowpass',320,.5,.02],arrive:[
+ {name:'Post office',part:'Chapter IV',angle:.75,props:['floor'],wall:0xdb8d7c,paper:'post',exits:[0],shown:'name',needs:'name',locked:'The post office is shut. Something is leaning on the door from the inside.',bed:['lowpass',320,.5,.02],arrive:[
   [titled('Chapter IV','Friday’s Post'),'Mica is not late. Mica has never had a Friday before and does not know what one is for.<br><br>You find them at the post office, behind a door that only opens halfway. Seven years of letters are leaning on the other side.<br><br>“Everyone was crossed out except you,” says Mica. “I can’t deliver to nobody. So I kept them dry.”','Squeeze inside']]},
  {name:'The mill',part:'Chapter IV',open:true,angle:.5,shown:'stamps',needs:'stamps',locked:D=>D.name?'The letters have no stamps on them yet.':'Nobody is at home. It smells of yeast round the back.',bed:['lowpass',620,.4,.034],arrive:[
   [titled('The mill','Wilf overslept'),'Wilf slept in his own bed for the first time in seven years and overslept. The dough did not. He left it to prove on a Thursday. It has gone up the stairs, out of the landing window and down over the oven.<br><br>The oven door is behind it. Only the mill is strong enough to move it, and the mill has been taken to bits for cleaning.','Look at the bits','gears']]}
@@ -105,7 +105,7 @@ const noise=n=>{const x=Math.sin(n*91.7+1.3)*4375.85;return x-Math.floor(x)}
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,c:C}=k
  const pi=Math.PI,sin=Math.sin,cos=Math.cos,[post,mill]=k.zones,[west,north,south,east]=k.walls(post)
- const {plate,friend,letter}=props(k)
+ const {plate,friend,letter,fingerpost}=props(k)
  const coats=k.luggage.map(n=>'#'+n.toString(16)),moving=[],hits=[],keep=g=>{moving.push(g);return g},each=(n,f)=>Array.from({length:n},(_,i)=>f(i))
  // A shape from a path: filled, or drawn as a line when it has a width.
  const fig=(c,color,d,w)=>{const p=new Path2D(d);c.strokeStyle=c.fillStyle=color;c.lineWidth=w;w?c.stroke(p):c.fill(p)}
@@ -454,6 +454,8 @@ export function build(k){
  box(arch,C.wood,0,1.72,0,1.6,.44,.1);for(const j of [0,pi])plate(group(arch,0,1.72,0,j),j?'THE MILL':'POST OFFICE',0,0,.055,1.36,.34)
  {const g=group(arch,-.66,0,0,1.4);each(5,i=>box(g,linen,.12+i*.27,.5,0,.1,.86,.05));for(const y of [.26,.74])box(g,linen,.65,y,-.03,1.26,.09,.04)}
  const rosa=guest(group(arch,.1,0,.3,.4));friend(rosa,'Rosa',0,0,0)
+ // Signposts where the yard meets the lane, and where the lane divides by the signal box.
+ fingerpost(mill,6.7,low(6.7,6.4),6.4,[HARBOUR,-.42],[12,-.2],[0,.1,-1]);fingerpost(mill,29.9,low(29.9,4.2),4.2,[HARBOUR,1.75],[12,-.45],[MILL,.05,-1])
  for(const [x,z,s,turn] of [[2.62,-.18,.86,.6],[3.12,.22,.74,-.3],[2.3,.42,.7,.2]]){const g=sack(mill,x,z,s,turn,linen,says('Flour, for tomorrow.','Flour. There is a lot less of it than there was on Thursday.'));g.position.y=G;plate(g,'FLOUR',0,.52,.385,.44,.14,false,'#1c3650','#f3e6c8')}
  // They start out underground, so that nobody can walk into them, and come up when they are first drawn.
  const hen=(who,x,z,turn)=>{const g=keep(can(group(mill,x,-9,z,turn),'leaf',.2,says('She lays on Thursdays.','She has seen a Friday now, and thinks nothing of it.'))),f=(ball(g,0,0,.24,0,.2,.16,.14),ball(g,0,.15,.43,0,.1),k.embody(g,who,pecker));f.group.rotation.y=pi/2;k.people.push(g);return {g,f,x,z,turn}}
