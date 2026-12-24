@@ -40,7 +40,7 @@ The last page of a chapter has `titled('End of Chapter IV', …)` for a heading,
 
 Called once, the first time the player walks in. `k.zones` are this chapter's empty rooms, in order. A room is about 8.4 units square with y up and the ground near y = 0.1. It is seen from outside, over a corner, like an open doll's house, and the player turns it a quarter at a time. A place in the open air is walked round instead.
 
-`k` gives `group box cyl disk ball rod art paint fill dot line label mesh parts mat batch rand luggage world pip T c` (see the top of `game.js` for signatures) and `left right floor` for indoor rooms, plus `walls(zone)`, which is `[west, north, south, east]`: a group on each wall, for whatever hangs there or stands against it. It hides with its wall, so nothing floats when the room is turned. x runs along the wall from -4 to 4, z comes out into the room, and the panelling is at z = 0.02 above y = 1.2 and z = 0.2 below. West and north are the walls a player sees first (the arched door is on the north one at x = 1.72). South and east are the half they find by turning the room, and they start bare, so furnish them. Put all four groups in the `roots` of `k.batch`. `props(k)` from `props.js` gives `plate board written person friend lampPost letterFaces wheels`.
+`k` gives `group box cyl disk ball rod art paint fill dot line label mesh parts mat batch rand luggage world pip T c` (see the top of `game.js` for signatures) and `left right floor` for indoor rooms, plus `walls(zone)`, which is `[west, north, south, east]`: a group on each wall, for whatever hangs there or stands against it. It hides with its wall, so nothing floats when the room is turned. x runs along the wall from -4 to 4, z comes out into the room, and the panelling is at z = 0.02 above y = 1.2 and z = 0.2 below. West and north are the walls a player sees first (the arched door is on the north one at x = 1.72). South and east are the half they find by turning the room, and they start bare, so furnish them. Put all four groups in the `roots` of `k.batch`. `props(k)` from `props.js` gives `plate board written person friend lampPost fingerpost letterFaces wheels`.
 
 - `group(parent,x,y,z,angle,id)`: give an object its id here to make it tappable.
 - Lettering is Fraunces and is drawn at build time. `label` keeps its proportions on a picture of any shape, and `plate` or `caption(ctx, text, colour)` fills a sign. Never type a symbol such as a star or an arrow head, because phones may show an emoji. Use `symbol(ctx, name, x, y, size, colour)` on a picture and `glyph(name)` in a panel, both from `props.js`.
@@ -48,19 +48,32 @@ Called once, the first time the player walks in. `k.zones` are this chapter's em
 - `k.batch(T,roots,moving)` at the end merges still geometry into one mesh per root. Every group that moves or hides must be in `roots` as well as `moving`, as `journey.js` does with `keep`. A single mesh that changes colour goes in `moving`. Miss one and it still changes, but on a copy nobody sees. Every browser test ends by asking `window.bellweather.stale()` for parts like that.
 - Large invisible boxes on layer 1 (`.layers.set(1)`) make small parts easier to tap. They must not cover each other.
 
-Return `{spots, targets, machines, gates, drags, operate, paint}` and optionally `looks` and `start(id,{tell}) busy(view,D) progress(id,a) ambient(t,s) film(id,{tone}) touch(id)`.
+Return `{spots, targets, machines, gates, drags, operate, paint}` and optionally `looks shows` and `start(id,{tell}) busy(view,D,still) progress(id,a) ambient(t,s) film(id,{tone}) touch(id)`.
 
 - `spots` `[object, id, x, y, z]` where the label sits.
 - `targets` `{id: [object, x, y, z, yaw, tilt, width]}` the close look.
 - `machines` `{puzzleId: [object, x, y, z, yaw, tilt, height, width]}` the puzzle view. The camera fits `height` between the buttons and `width` across the screen, whichever needs more room. Leave `width` out for something about square.
 - `looks` `{name: [object, x, y, z, yaw, tilt, height, width]}` what a story page looks at, in the same form. The point is worked out as the page opens, so choose something that is not about to walk away.
+- `shows` `{puzzleId: [object, x, y, z]}` what a repair has changed somewhere else, such as the span that comes down when the scale balances. Through Pip's eyes it is looked at as soon as the puzzle closes. A door that opens needs no entry.
 - `gates` `[[parent, x, y, z]]` where the sign of each of the chapter's `roads` stands, in the same order. The label is only a label: see the next section.
 - `operate(id, i, a, api)` applies tap `i` to the array `a`. Return true when solved, false when not, a string to refuse with a message. `api` has `tone(hz, seconds, delay, volume)`, `pick()` and `pick(i)` for the selected part (-1 for none), `tell(panels)`, `remember(key)`.
 - `paint(ease, now, s)` every drawn frame in this chapter's rooms. `s` has `room D was view focus look pieces pick az again() stir()`. `was` is what had been solved when the player came in: somebody who has gone somewhere else leaves by `was`, never by `D`, so nobody disappears while they are being looked at. `look` is what the open page is looking at, so somebody can be there for as long as it is read. Call `ease(current, target)` for motion; it asks for more frames until it settles. `again()` asks for one more frame, for motion that ends. Use `stir()` for motion that does not: it rests after 45 seconds without a touch, and tests do not wait for it. The game draws only when something changes. Hide anything that would stand in front of a machine while `s.focus` is that machine.
+- `busy(view, D, still)` is true while something in the room moves by itself for as long as that puzzle is open, like the hills outside the train. `still` says that it should rest: motion is reduced, or nobody has touched anything for 45 seconds.
 - `touch(id)` is called when the player taps something of yours, just before its words appear, so a person can turn round or a drawer can rattle.
 - `film(id, {tone})` returns `{time, draw(t)}` for a short scene. It is asked with the id of a puzzle that was just solved, before its story, and with the `film` of a page. It is skipped with reduced motion, so `draw(1)` must leave everything in its final state. Draw its first moment as soon as it is asked for, or the end of it shows for one frame.
 
 `pieces[id]` is the saved array. When `D[id]` is true, draw the solved state from the rules, because a save may not carry the pieces.
+
+## Seen from inside
+
+Everything can be seen through Pip's own eyes as well, and a room then stands all round the player.
+
+- The game closes a room by itself: all four walls, a ceiling, and plain walls further out when a close look has to step back through one. A room with walls of its own does that in `paint`. `s.eye` is where the camera is, and nothing in the other view. The carriage in `journey.js` is the example.
+- **Everything has a back.** Lettering, a clock face or a picture that hangs free needs something behind it, and so does a front door.
+- Pip stands on the floor and goes round the furniture. It is worked out from what is there, once, with nothing hidden. Leave a way of about half a unit between things, and a place to stand in front of each door and each target.
+- A close look is taken from where a person could stand. If something is in the way, hide it while `s.focus` is that target.
+- If the ground under Pip can go, as the sand does when the tide comes in, call `k.ashore()`. It puts Pip where people arrive.
+- `EYES=1 npm test` plays every chapter this way. `window.bellweather.empty()` says how much of the picture has nothing in it.
 
 ## Out in the town
 

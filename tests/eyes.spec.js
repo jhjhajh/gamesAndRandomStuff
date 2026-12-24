@@ -1,5 +1,6 @@
-import {test,expect,driver,seed,chapterOne,atRest} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,atRest,eyes} from './helpers.js'
 import {J,FIRST} from '../games/bellweather/chapters.js'
+import {solutions as S} from '../games/bellweather/puzzles.js'
 
 // The game can also be seen through Pip's own eyes. With EYES=1 every other test plays that way. These are about the view itself.
 const order=[...chapterOne,'register','dial',...J.ids],all=ids=>Object.fromEntries(ids.map(k=>[k,true]))
@@ -86,5 +87,82 @@ for(const [part,rooms] of [['the house',[1,2,3,4]],['upstairs',[5,6,7,8]],['the 
       await page.evaluate(([x,z,to,down])=>{const {pip}=window.bellweather;pip.put(pip.floor,x,z,to);pip.az=to+Math.PI;pip.pitch=down;window.dispatchEvent(new Event('resize'))},[x,z,to,down]);await g.idle()
       expect(await page.evaluate(()=>window.bellweather.empty()),'room '+room+' from '+[x,z]+', looking '+Math.round(to*57.3)+'° round and '+Math.round(down*57.3)+'° down').toBeLessThan(.0002)
     }
+  }
+})
+
+// These force the view themselves, so the run that plays everything through Pip's eyes would only do them twice.
+const twice=[eyes,'the ordinary run sees to this'],before=goal=>all(order.slice(0,order.indexOf(goal))),known=Object.fromEntries(J.rooms.map((_,i)=>[i+FIRST,true]))
+const change=async(page,g,state)=>{await page.evaluate(now=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),pieces:{},items:[],...now})),state);await page.reload();await g.idle()}
+// What there is to look at under a roof: how far the story is by then, the room and the thing.
+const sights=[['photos',1,'Family album'],['photos',1,'Letters'],['photos',2,'Armchair'],['pipes',3,'Stove'],['pipes',3,'Sink'],['music',5,'Pillow'],['music',5,'Music box'],['music',5,'Window'],['train',2,'Railway'],['train',2,'Painting'],
+  ['light',4,'Bookshelf'],['light',4,'Mirror'],['drawers',4,'Desk'],['film',6,'Film crates'],['film',6,'Projector'],['final',7,'Model town'],['register',8,'Tower bells'],['register',8,'Timetable'],['register',8,'Register'],['dial',8,'Tower clock'],
+  ['seats',10,'Passengers'],['seats',10,'Clipboard'],['lamp',10,'Signal repeater'],['lamp',10,'Lamp code'],['levers',11,'Lever frame'],['levers',11,'Logbook'],['sorting',13,'Pigeonholes'],['stamps',13,'Stamp drawer'],['stamps',13,'Rate card'],
+  ['stars',16,'Star chart'],['stars',16,'Almanac'],['shadow',16,'Harbour lamp'],['shadow',16,'Harbour lights'],['drum',17,'Chime drum'],['keys',17,'Cabinet']]
+for(const part of [0,1,2,3])test('a close-up has walls all round, and stepping back leaves the thing in sight · part '+(part+1),async({page,baseURL},info)=>{
+  test.skip(...twice);test.skip(...atRest)
+  const g=await begin(page,baseURL,info,{seen:known})
+  for(const [goal,room,name] of sights.slice(part*9,part*9+9)){
+    await change(page,g,{room,done:before(goal)});await g.press(name)
+    const w=await g.where();expect(w.view||w.focus,name+' opens').toBeTruthy()
+    expect(await page.evaluate(()=>window.bellweather.empty()),'open sky round '+name).toBeLessThan(open.includes(room)?.035:.01)
+    for(let i=0;i<3;i++){const {view,focus}=await g.where();if(!view&&!focus)break;await g.press('Back')}
+    expect(await page.evaluate(n=>window.bellweather.find(n),name),name+' is still in sight').not.toBeNull()
+  }
+})
+
+test('nobody backs out through a door they cannot see',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','the same rule for keys and for the ring')
+  const g=await begin(page,baseURL,info,{done:before('final'),seen:known})
+  for(const door of ['Kitchen','Study','Living room']){
+    await g.press('Entrance hall').catch(()=>{});expect((await g.where()).room).toBe(1)
+    await page.evaluate(n=>{const g=window.bellweather;g.face(n,0);g.pip.az+=Math.PI;window.dispatchEvent(new Event('resize'))},door);await g.idle()
+    await g.walk(2.5,()=>page.keyboard.down('s'),()=>page.keyboard.up('s'));expect((await g.where()).room,'backwards to the '+door).toBe(1)
+    await page.evaluate(n=>window.bellweather.face(n,0),door);await g.idle();await g.walk(2.5,()=>page.keyboard.down('w'),()=>page.keyboard.up('w'));await g.idle();await expect(page.locator('h1')).toHaveText(door)
+  }
+})
+
+test('the floor of a room is the same whichever way it was first seen',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','the floor is the same on every screen');test.skip(...twice)
+  const g=await begin(page,baseURL,info,{done:all(order),seen:known},false),rooms=[2,3,4,5,6,7,13]
+  // Where Pip can stand, as a drawing in letters.
+  const plan=()=>page.evaluate(()=>{const f=window.bellweather.pip.floor;let s='';for(let z=-3.6;z<3.7;z+=.4){for(let x=-3.6;x<3.7;x+=.4)s+=f.stand(x,z,.1,.5)===null?'#':'.';s+='\n'}return s})
+  const seen=async turns=>{
+    const out={}
+    for(const room of rooms){
+      if((await g.where()).eyes)await page.keyboard.press('v')
+      expect(await page.evaluate(i=>window.bellweather.visit(i),room)).toBe(true);await g.idle();for(let i=0;i<turns;i++)await g.press('Rotate right')
+      await page.keyboard.press('v');await g.idle();out[room]=await plan()
+    }
+    return out
+  }
+  const first=await seen(0);await page.reload();await g.idle();const other=await seen(2)
+  for(const room of rooms){expect(first[room],'some of the floor is free in room '+room).toContain('....');expect(other[room],'room '+room).toBe(first[room])}
+})
+
+test('Pip goes up to what was tapped until it can be seen well',async({page,baseURL},info)=>{
+  test.skip(...twice);test.skip(...atRest)
+  const g=await begin(page,baseURL,info,{room:0,done:before('ticket'),seen:known})
+  // Whatever can be poked from here, by its sound and number, with a point that reaches it.
+  const about=()=>page.evaluate(()=>{const out={};for(let y=110;y<innerHeight-150;y+=15)for(let x=9;x<innerWidth-9;x+=15){const o=document.elementFromPoint(x,y)?.id==='world'&&!window.bellweather.means(x,y)&&window.bellweather.pokes(x,y);if(o)(out[o]||=[]).push([x,y])}return out})
+  let tried=0
+  for(const [x,z,to] of [[0,14,Math.PI],[-24,16,Math.PI]]){
+    await page.evaluate(a=>window.bellweather.stand(...a),[x,z,to]);await g.idle();const start=await about()
+    for(const [o,spots] of Object.entries(start).filter(([,s])=>s.length>2).slice(0,4)){
+      await page.evaluate(a=>window.bellweather.stand(...a),[x,z,to]);await g.idle();const [a,b]=spots[spots.length>>1];await g.at(a,b);await g.idle()
+      if((await g.where()).room!==0&&!(await g.where()).wild)continue
+      tried++;expect(Object.keys(await about()),o+', tapped at '+[a,b]+' from '+[x,z]).toContain(o)
+    }
+  }
+  expect(tried).toBeGreaterThan(3)
+})
+
+test('after a repair Pip looks at what it has changed',async({page,baseURL},info)=>{
+  test.skip(...twice);test.skip(...atRest)
+  const g=await begin(page,baseURL,info,{seen:known})
+  // A way that has opened, or where the thing stands.
+  for(const [id,room,name,what] of [['ticket',9,'Ticket machine','Carriage'],['lamp',10,'Signal repeater','Signal box'],['weights',12,'Bridge scale',[26.4,-24]],['rings',12,'Turntable',[22.4,-24]]]){
+    await change(page,g,{room,done:before(id)});await g.press(name);await g.tiles(...S[id]);await g.out()
+    if(typeof what==='string')expect(await page.evaluate(n=>window.bellweather.find(n),what),what+' after '+id).not.toBeNull()
+    else{const p=await way(page);expect(Math.abs(turn(Math.atan2(what[0]-p.x,what[1]-p.z),p.to)),'what '+id+' has changed is straight ahead').toBeLessThan(g.mobile?.3:.5)}
   }
 })

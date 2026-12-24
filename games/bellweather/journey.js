@@ -179,8 +179,13 @@ export function build(k){
  // Its roof and its ends are there for whoever stands inside.
  const shell=group(carriage);box(shell,0xefe0c0,0,3.56,0,9,.1,4.4);for(let i=-3;i<4;i++)box(shell,C.oak,i*1.44,3.47,0,.14,.12,4.2)
  for(const x of [-4.46,4.46])for(const [z,d] of [[-1.8,.62],[1.2,1.86],[-.62,1.8]]){const low=z===-.62;box(shell,C.teal,x,low?3:2.4,z,.12,low?1.1:2.2,d);if(!low){box(shell,0x23595a,x,.7,z,.12,1.4,d);box(shell,C.wood,x,1.43,z,.2,.1,d)}}
- // A carriage is too narrow to step back in. Its floor goes on as far as the eye has to.
- const spare=keep(group(carriage));for(const z of [-6.2,6.2])box(spare,0x8c3f36,0,.02,z,18,.04,8)
+ // A carriage is too narrow to step back in. It goes on as far as the eye has to.
+ const spare=keep(group(carriage))
+ for(const z of [-6.22,6.22]){
+  box(spare,0x8c3f36,0,.02,z,18,.04,8);box(spare,0xefe0c0,0,3.56,z,9,.1,8.1);for(let i=-3;i<4;i++)box(spare,C.oak,i*1.44,3.47,z,.14,.12,8.2)
+  for(const x of [-4.46,4.46]){box(spare,C.teal,x,2.4,z,.12,2.2,8.1);box(spare,0x23595a,x,.7,z,.12,1.4,8.1);box(spare,C.wood,x,1.43,z,.2,.1,8.1)}
+ }
+ for(const o of spare.children)o.castShadow=false
  // The gates at each end of the carriage say where they lead. Once the line is clear the train stands at the bridge.
  const before=D=>!D.levers,after=D=>!!D.levers
  for(const [side,to,when] of [[1,STATION],[-1,BOX,before],[-1,BRIDGE,after]]){

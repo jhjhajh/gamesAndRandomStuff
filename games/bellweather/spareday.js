@@ -153,7 +153,7 @@ const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,paint,fill,line,label,mesh,parts,mat,zones,c:C}=k
  const [works,square]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g},mend=(o,what)=>{o.userData.mend=what;return o},V=(...a)=>new T.Vector3(...a)
- const {plate,friend}=props(k),{can}=k
+ const {plate,friend,fingerpost}=props(k),{can}=k
  const sign=(c,name,x,y,size,color,cut)=>{const [d,lines]=signShapes[name];c.save();c.translate(x-size/2,y-size/2);c.scale(size/24,size/24);c.fillStyle=color;c.fill(new Path2D(d));c.strokeStyle=cut;c.lineWidth=1.5;c.lineCap='round';c.stroke(new Path2D(lines));c.restore()}
  const arrow=(p,right,r)=>{disk(p,C.gold,0,0,0,r,.05);cyl(p,C.navy,0,0,.03,r*.56,.02,r*.56,3).rotation.set(pi/2,right?pi/2:-pi/2,0)}
  // A clock wheel, cut from one sheet: square teeth round the rim, air between the spokes.
@@ -370,6 +370,7 @@ export function build(k){
  for(const [x,z,a,end,front,room] of [[-4.42,-1.79,pi/2,.42,-.4,-.74],[6.2,5.1,0,-.35,.4,.72]]){const g=answers(group(square,x,0,z,a),'wood','It says wet paint. It has said so for seven years.'),p=g.localToWorld(new T.Vector3(end,.455,.03))
   Object.assign(g.userData.poke,{name:'Bench',close:1.6,front,sit:()=>[p.x,p.y,p.z,a,-.06,room]});fence(g,[[-.75,-.2],[.75,-.2],[.75,.2],[-.75,.2]])
   for(const s of [-1,1]){box(g,C.navy,s*.6,.21,0,.07,.42,.42);box(g,C.navy,s*.6,.68,-.2,.07,.56,.07);box(g,C.teal,0,.43,s*.1,1.5,.05,.18);box(g,C.teal,0,.73+s*.12,-.16,1.5,.15,.04)}}
+ fingerpost(square,4.1,0,5.1,[0,-.1,-1],[9,.25,-1],[13,.1]);
  const washing=can(group(square,6,2.95,-1.775,-pi/2),'cloth',.03,'It has been nearly dry for seven years.');rod(washing,CREAM,[-.93,0,0],[.93,0,0],.012)
  for(const [x,w,h,c] of [[-.62,.4,.62,C.red],[-.2,.3,.5,CREAM],[.15,.13,.36,C.teal],[.34,.13,.36,C.teal],[.68,.36,.56,0xdda550]])box(washing,c,x,-h/2,0,w,h,.025)
  // A weather vane on the bakery. A tap sends it round, so it turns about a line that starts at the ground.

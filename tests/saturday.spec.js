@@ -188,6 +188,15 @@ test('a reload on the quay starts the story again up in the light',async({page,b
 const middle=(page,k)=>page.evaluate(k=>window.bellweather.point(k),k)
 const spot=(page,k)=>page.evaluate(k=>{const p=window.bellweather.locate(k);return [p.x,p.y]},k)
 
+test('the sea does not come in over Pip',async({page,baseURL},info)=>{
+  const g=driver(page,info),height=()=>page.evaluate(()=>window.bellweather.pip.at.y)
+  await seed(page,save(HARBOUR,'ropes'));await page.goto(baseURL);await g.idle()
+  // Down on the sand beside the boat, where the water will be.
+  await page.evaluate(()=>window.bellweather.stand(18.5,-47.5,0,-.3));await g.idle();expect(await height()).toBeLessThan(0)
+  await g.press('Moorings');await g.tiles(...S.ropes);await g.press('Continue');await g.press('Stay a while');await g.idle()
+  expect(await height()).toBeGreaterThan(.5)
+})
+
 test('the buoys and the ropes can be moved by hand',async({page,baseURL},info)=>{
   const g=driver(page,info)
   await seed(page,save(HARBOUR,'buoys'))
