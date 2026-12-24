@@ -2,6 +2,7 @@
 // Words first, then the scenery, then how the machines move. The answers and
 // rules are in saturday-rules.js.
 import {props,titled,talker} from './props.js'
+import {finch as winged,scuttle} from './acting.js'
 import {stakes,rocks,around,count,buoys,mark,channelOk,rings,ropes,untangle,swap,crossings,slack,stars,lines,firstStar,arrows,finchLine,drawn,trace,refusal,chartOk,brass,brassStart,shaft,carried,turnBrass,shadow,shadowOk,fresh} from './saturday-rules.js'
 
 export {fresh}
@@ -282,9 +283,9 @@ export function build(k){
  box(wreck,C.red,0,.62,.08,1.8,.4,.14)
  art(wreck,0,.62,.155,.8,.3,c=>{fill(c,'#1f5a43');label(c,'DUE FOR INSPECTION',50,20,15,'#ffedbe');label(c,'FRIDAY',50,64,58,'#ffedbe')})
  // A gull or two, and a crab with somewhere to be.
- const gull=(p,x,y,z,a)=>{const g=can(group(p,x,y,z,a),'toy',.22,'It has been waiting for a sandwich since Thursday.');ball(g,0xfaf6ea,0,.13,0,.12,.11,.2);ball(g,0xfaf6ea,0,.27,.13,.08);for(const j of [-1,1])ball(g,0x9fb0b8,j*.09,.15,-.03,.05,.08,.19);box(g,0x44505e,0,.14,-.2,.1,.03,.12);const m=mesh(g,new T.ConeGeometry(.03,.1,5),C.gold,0,.26,.235);m.rotation.x=pi/2;return g}
+ const gull=(p,x,y,z,a)=>{const g=can(group(p,x,y,z,a),'toy',.22,'It has been waiting for a sandwich since Thursday.');ball(g,0,0,.16,0,.12,.13,.22);ball(g,0,0,.33,.13,.09);k.embody(g,'gull',winged);return g}
  k.people.push(gull(quay,-2.4,1.95,-.55,.5),gull(quay,3.7,.38,.93,-.5))
- const crab=loose(can(group(harbour),'wood',.3,'He has somewhere to be.'));ball(crab,0xd8622f,0,.08,0,.15,.08,.11);for(const j of [-1,1]){ball(crab,0xd8622f,j*.2,.1,.09,.06,.05,.05);ball(crab,C.navy,j*.05,.17,.07,.02);each(3,i=>rod(crab,0xb94e24,[j*.1,.07,i*.06-.07],[j*.22,-.02,i*.09-.1],.016))}
+ const crab=loose(can(group(harbour),'wood',.3,'He has somewhere to be.'));ball(crab,0,0,.1,.03,.26,.11,.16);k.embody(crab,'crab',scuttle)
  k.people.push(crab)
 
  // The Friday boat. Only her funnel and masthead lamp show until the fog lifts.
@@ -300,8 +301,8 @@ export function build(k){
  // The plank up to the quay, everyone who came down to meet her, and Ines with Otto and all they have brought.
  const PLANK=1.35,met=mended(keep(group(quay)),'passengers'),rosa=keep(friend(quay,'Rosa',PLANK+.64,0,.12));rosa.name='rosaQuay'
  const gangway=loose(group(quay,PLANK,-.36,1.5));gangway.rotation.x=.76;box(gangway,plank,0,0,0,.42,.05,1.1);each(5,i=>box(gangway,C.oak,0,.04,i*.2-.4,.42,.03,.04))
- // Her coat has a pocket with a button. The letter goes in on the last page.
- const pocket=keep(group(rosa,-.2,.5,.19,-.82));box(pocket,C.cream,-.02,.03,.03,.15,.12,.02).rotation.z=.12;box(pocket,0x8f2f1b,0,-.02,.045,.2,.13,.02);ball(pocket,C.gold,0,-.01,.06,.022)
+ // The letter goes into the pocket of her coat on the last page.
+ const pocket=keep(rosa.userData.figure.on('hip'));box(pocket,C.cream,-.13,.67,.115,.1,.1,.01).rotation.set(-.1,-.7,.12)
  const ines=friend(met,'Ines',PLANK-.4,0,.1),otto=friend(met,'Otto',PLANK+.1,0,.36);ines.name='inesQuay';otto.name='ottoQuay'
  box(ines,C.wood,-.38,.2,.12,.16,.34,.4);box(ines,C.gold,-.38,.39,.12,.05,.04,.12)
 
@@ -563,7 +564,7 @@ export function build(k){
   chalk.forEach((m,i)=>{m.visible=i<cross.length});strokes.visible=!shut&&!!cross.length
   // Startled, the crab jumps twice and turns right round.
   const u=fright&&ease(0,1)<1?min(1,(now-fright)/950):1;if(u===1)fright=0
-  {const x=.25*sin(t*.35)-8.4;crab.position.set(x,world.ground(x+22,-51.6)-.12+.5*Math.abs(sin(2*pi*u))*(1-.5*u),-3.6);crab.rotation.y=pi+.12*sin(t*6)+2*pi*u}
+  {const x=.25*sin(t*.35)-8.4;crab.position.set(x,world.ground(x+22,-51.6)-.12+.5*Math.abs(sin(2*pi*u))*(1-.5*u),-3.6);crab.rotation.y=pi+.12*sin(t*6)+2*pi*u;crab.userData.figure.startled=u<1}
   flag.rotation.y=.3*sin(t*1.3)+.1*sin(t*3.1)
   // The light goes round, the fog lets go, and the Friday boat comes in.
   const sail=smooth(.42,.95,home),lift=smooth(.66,.97,home)

@@ -20,31 +20,22 @@ export const talker=()=>{let n=0,first;return (...lines)=>{if(lines[0]!==first){
 
 // Things more than one chapter builds: people, plates, boards, lamps and letter
 // wheels. `kit` holds the drawing helpers from game.js.
+import {stander} from './acting.js'
 const pi=Math.PI
 export function props(kit){
  const {T,group,box,cyl,ball,art,paint,fill,label,caption,line,mesh,parts,c:C}=kit
  const plate=(p,s,x,y,z,w,h,flat=false,ink='#ffdf92',bg='#193b46')=>art(p,x,y,z,w,h,c=>{fill(c,bg);caption(c,s,ink)},flat)
  const board=(p,x,y,z,w,h,f)=>{box(p,C.wood,x,y,z,w+.14,h+.14,.08);return art(p,x,y,z+.05,w,h,f)}
  const written=(c,title,n=6)=>{fill(c,'#f6e9cb');label(c,title,50,14,11,'#8a5a31');for(let j=0;j<n;j++)line(c,'#6b5544',1.5,12,28+j*11,88-(j*17)%26,28+j*11)}
- function person(p,x,y,z,coat,hat,s=1){
-  const g=group(p,x,y,z);g.scale.setScalar(s);g.userData.own=true;kit.people?.push(g)
-  cyl(g,coat,0,.42,0,.2,.84,.36,14);ball(g,0xe9b48c,0,1.02,0,.21,.23,.21)
-  for(const j of [-1,1]){ball(g,C.navy,j*.075,1.05,.195,.024);ball(g,coat,j*.29,.5,.06,.1,.27,.12)}
-  if(hat!==null){cyl(g,hat,0,1.17,0,.27,.04);cyl(g,hat,0,1.25,0,.17,.16,.2,14)}
-  return g
+ // Two simple shapes for fingers and feet, and the figure that is seen, see figures.js.
+ function person(p,who,x,y,z){
+  const g=group(p,x,y,z),s=who==='otto'?.63:1;g.userData.own=true;kit.people?.push(g)
+  cyl(g,0,0,.53*s,0,.2,1.06*s,.24,14);ball(g,0,0,1.28*s,0,.21);kit.embody(g,who,stander);return g
  }
  // The four friends, Ines and Otto look the same wherever they turn up.
- function friend(p,name,x,y,z,s){
-  const i=['Wilf','Rosa','Edda','Nils','Ines','Otto'].indexOf(name),g=person(p,x,y,z,[...kit.luggage.slice(0,4),0xd9a13b,0x5b8fb0][i],[C.navy,C.gold,null,C.dark,null,null][i],s??[.95,.95,.95,.95,.93,.62][i])
-  g.userData.who=name
-  // Wilf has a moustache. Edda's hair comes down to just above her eyes.
-  if(!i)for(const j of [-1,1])ball(g,0xe9e4da,j*.065,.955,.205,.08,.034,.04).rotation.z=j*-.3
-  if(i===2)ball(g,0xe8e2da,0,1.1,-.035,.234,.178,.226)
-  // Ines wears hers in a knot. Otto has a hat to grow into.
-  if(i===4){ball(g,0x4a3226,0,1.08,-.06,.235,.215,.2);ball(g,0x4a3226,0,1.2,-.2,.1)}
-  if(i===5){cyl(g,C.red,0,1.13,.02,.31,.05,.31,16);cyl(g,C.red,0,1.24,0,.2,.2,.25,14)}
-  return g
- }
+ function friend(p,name,x,y,z){const g=person(p,name.toLowerCase(),x,y,z);g.userData.who=name;return g}
+ // Something flat in a person's hand. While it can be seen they hold it up to read.
+ function letter(g,c){const f=g.userData.figure,o=f.on('handR');o.userData.own=true;box(o,c,-.21,.57,.1,.26,.012,.18);f.reads=o;return o}
  const lampPost=(p,x,z)=>{const g=kit.can(group(p,x,0,z),'metal',.008,'The moths have gone home.');cyl(g,C.navy,0,1.4,0,.05,2.8,.09,10);box(g,C.navy,0,2.86,0,.34,.06,.34);box(g,C.light,0,2.64,0,.24,.34,.24);cyl(g,C.navy,0,2.96,0,0,.18,.24,4)}
  // A wooden signpost with an arm for each way out, `[room, turn, side]`. Tap an arm to go there.
  // Side 1 points right and -1 points left when you face it.
@@ -64,5 +55,5 @@ export function props(kit){
   const g=parts(p,id,i,(i-1.5)*gap,y,z);box(g,C.gold,0,0,0,size+.05,size*1.2+.05,.05)
   const m=mesh(g,new T.PlaneGeometry(size,size*1.2),C.navy,0,0,.03);m.material=faces[0];keep(g);return m
  })
- return {plate,board,written,person,friend,lampPost,fingerpost,letterFaces,wheels}
+ return {plate,board,written,person,friend,letter,lampPost,fingerpost,letterFaces,wheels}
 }

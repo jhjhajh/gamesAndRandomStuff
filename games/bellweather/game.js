@@ -1,4 +1,6 @@
 import {batch} from './batch.js'
+import {figures} from './figures.js'
+import {finch,stander} from './acting.js'
 import * as T from './gl.js'
 import {ambience} from './ambience.js'
 import {rescue,sorry} from './rescue.js'
@@ -396,6 +398,8 @@ function redraw(now){
  }
  if(went&&dirty&&dt<250&&sharp.judge(dt,now,w*h*Math.min(devicePixelRatio,2)**2))resolution()
  const still=emote(now)
+ if(folk.dress(cam,canvas.height,reduce?1e9:4))dirty=true
+ liven(dt/1000,now)
  renderer.render(scene,cam);const few=cold?99:1+Math.floor(dt/40);if(cold)warm();if(renderer.sharpen(few))dirty=true;still();settle();pins();offer();if(speaker)placeSpeech();stumbles=0
  if(cursorKey)placeCursor()
 }
@@ -836,7 +840,7 @@ const rooms=['Front garden','Entrance hall','Living room','Kitchen','Study','Bed
 const zones=rooms.map(()=>group()),moving=[]
 // The rooms without a roof stand where they belong in the town. The others are built apart from it and entered through a door.
 for(const i in places)zones[i].position.set(...places[i].slice(0,3))
-const world=outdoors({...make,scene,renderer,hemi,sun,reduce,batch}),pip=stroll({...make,reduce,sound:n=>tone(n%2?132:118,.05,0,.011)})
+const folk=figures(make),world=outdoors({...make,scene,renderer,hemi,sun,reduce,batch,embody}),pip=stroll({...make,scene,folk,reduce,sound:n=>tone(n%2?132:118,.05,0,.011)})
 // The doors of the town's own buildings, and the train. Like everything in a room they answer to a tap.
 const fronts=[]
 const [garden,hall,living,kitchen,study,bedroom,attic,shop]=zones
@@ -871,18 +875,19 @@ for(let i=0;i<7;i++)box(garden,0xe9c79b,-.5,.25,i*.55+.36,1.64,.09,.5)
 let house=cottage(garden,-.5,.24,-1.66,1.21,'home')
 sign(house,'address',0,2.62,1.81,'17 • WREN')
 sign(house,'rear',0,2,-1.78,'2  4  1  3',1.38,pi)
+const plants=world.town.grown,hedge=[0,1,2].map(i=>plants.crown([[0,0,-.24,.45,.4],[.03*i-.03,.03,.02,.44,.41-.02*i],[0,0,.27,.44,.38]],{long:.2,gap:.165,low:-.6}))
 for(let i=0;i<18;i++){
  let x=i<9?-5.3:4.5,z=i%9*.89-3.64,near=x-.46*Math.sign(x)
  box(garden,cream,x,.72,z,.14,1,.17);box(garden,cream,x,.83,z,.1,.13,.92)
- ball(garden,0x428957,near,.49,z,.47,.39,.55)
- for(let j=0;j<4;j++)ball(garden,j%2?light:0xff9480,near+rand()*.38-.19,.84,z+rand()*.5-.25,.095)
+ mesh(garden,hedge[i%3],0xffffff,near,.47,z)
+ for(let j=0;j<4;j++){const u=rand()*.38-.19;plants.bloom(garden,j%2?0xffdc61:0xff8f86,near+u,.84-u*u*2.4,z+rand()*.5-.25,.105,.45)}
 }
 const trees=[]
 for(let x of [-4.4,3.8]){
  let z=x<0?1.6:-2.48
  cyl(garden,wood,x,1.7,z,.16,3.2,.22)
  let canopy=can(group(garden,x,2.65,z),'leaf',.05,x<0?'A good tree. You fell out of it once.':'This one was here before the house.');trees.push(canopy)
- for(let i=0;i<8;i++)ball(canopy,[0x257053,0x4f9f51,0x9dca44][i%3],.48*sin(i*2.4),.2+i*.17,.54*cos(i*2.4),.77,.85,.79)
+ mesh(canopy,plants.crown(Array.from({length:8},(_,i)=>[.48*sin(i*2.4),.2+i*.17,.54*cos(i*2.4),.78,.85])),0xffffff,0,0,0)
 }
 const catches=[],frames=[],ringer=[]
 let mail=group(garden,1.33,.25,2.76,.33,'mail')
@@ -898,10 +903,20 @@ for(let i=0;i<4;i++){
 const flag=group(mail,.64,1.5,-.1);flag.userData.own=true
 box(flag,gold,0,.36,0,.05,.78,.06);box(flag,light,0,.6,.16,.04,.28,.32);disk(flag,gold,0,0,0,.08,.07).rotation.set(0,0,pi/2)
 const lawn=group(garden)
-let bird=group(lawn,-2.32,.34,2.75,.48,'bird')
-ball(bird,teal,0,.52,0,.46,.5,.43);ball(bird,navy,0,1,.04,.47)
-for(let j of [-1,1]){ball(bird,cream,j*.19,1,.42,.135);ball(bird,navy,j*.19,1,.53,.058);ball(bird,gold,j*.19,0,0,.13,.08,.2)}
-ball(bird,oak,0,.86,.5,.1,.09,.16);cyl(bird,teal,0,1.39,0,.38,.16,.49)
+// Somebody is drawn as a figure, see figures.js. The simple shapes in the same place stay, unseen: they are what a finger finds, what the
+// camera measures and what Pip walks round. `act` is how they move, see acting.js.
+function embody(g,who,act){
+ g.traverse(o=>{if(o.isMesh){o.layers.set(1);o.userData.baked=o.material}})
+ const f=folk.make(who);f.host=g;f.act=act?.(f);f.group.userData.figure=true;g.userData.figure=f;g.add(f.group);return f
+}
+// The postal finch. Once the secret letter is answered, the blue feather that was behind its stamp is on the cap.
+const feathers=[]
+function mica(g){
+ ball(g,teal,0,.52,0,.46,.5,.43);ball(g,navy,0,1,.04,.47);cyl(g,teal,0,1.39,0,.38,.16,.49)
+ const f=embody(g,'mica',finch),plume=folk.make('plume').group;g.userData.who='Mica'
+ f.bones.head.add(plume);plume.position.set(.27,.42,-.1);plume.rotation.set(-.25,0,-.55);plume.userData={own:true,mend:'feather'};feathers.push(plume);f.plume=plume;return f
+}
+const bird=group(lawn,-2.32,.34,2.75,.48,'bird');mica(bird)
 function table(p,id,x,z,w=3,d=1.5){
  let g=group(p,x,0,z,.22,id)
  for(let a of [-1,1])for(let b of [-1,1])box(g,wood,a*(w/2-.19),.56,b*(d/2-.19),.16,1.1,.16)
@@ -1689,7 +1704,7 @@ function solved(id){
  if(item)state.items.push(item)
  N[id]=[finds[id]||title,body];
  // A scene speaks for itself. Anything else says at once what it gave, while the thing is still in front of you.
- const at=machine(),story=!!(J.scenes[id]||endings[id])
+ const at=machine(),story=!!tale(id)
  if(view===id)updateMode();else bag()
  if(story)state.telling=id
  save();id==='final'?0:id==='music'?lullaby():chime()
@@ -1747,7 +1762,7 @@ const noises={
 // Everyone in the room hops when something works and shakes their head when it does not.
 const people=[]
 let mood=null
-function feel(glad){if(!reduce){mood={glad,at:performance.now()};dirty=true}}
+function feel(glad){if(!reduce){const at=performance.now();mood={glad,at};if(glad)pip.cheer(at+1900);dirty=true}}
 function emote(now){
  const t=mood?(now-mood.at)/(mood.glad?950:620):1
  if(t>=1){mood=null;return ()=>{}}
@@ -1757,6 +1772,13 @@ function emote(now){
   g.position.y+=up;g.rotation.y+=turn;return [g,up,turn]
  })
  return ()=>{for(const [g,up,turn] of moved){g.position.y-=up;g.rotation.y-=turn}}
+}
+// Everybody but Pip keeps still as living things do: they breathe, blink, and turn their heads to whoever comes close.
+function liven(dt,now){
+ for(const f of folk.all)if(f.seen&&f.act){
+  const e=f.group.matrixWorld.elements,x=pip.at.x-e[12],z=pip.at.z-e[14],to=Math.atan2(x,z)-Math.atan2(e[8],e[10]),way=Math.atan2(sin(to),cos(to))
+  f.look=Math.hypot(x,z)<4&&Math.abs(way)<2.2?Math.max(-1,Math.min(1,way)):0;f.talks=!!speaker&&within(f.host,speaker.who);f.glad=!!mood?.glad;f.still=reduce;f.act(dt,now)
+ }
 }
 // Mica comes along. They sit out of the way, look at whatever you touch and have a word to say about it.
 // `nooks` are for Pip's own eyes: corners of the floor that hide nothing, `[x,z]`.
@@ -1777,7 +1799,7 @@ function paintPal(ease,now){
  // They look at whoever is looking.
  const me=eyes?Math.atan2(pip.at.x-at[0],pip.at.z-at[2]):az
  if(pal.parent!==zones[state.room]){zones[state.room].add(pal);landed=now;pal.rotation.y=me}
- const t=reduce?1:Math.min(1,(now-landed)/520),want=glance&&now<glance.until?Math.atan2(glance.at.x-at[0],glance.at.z-at[2]):me
+ const t=reduce?1:Math.min(1,(now-landed)/520);pal.userData.figure.flies=+(t<1);const want=glance&&now<glance.until?Math.atan2(glance.at.x-at[0],glance.at.z-at[2]):me
  if(t<1||glance)dirty=true
  if(glance&&now>=glance.until)glance=null
  pal.position.set(at[0],at[1]+1.2*(1-t)**2,at[2])
@@ -2144,7 +2166,7 @@ for(let j of [-1,1]){
  box(house,dark,j*2.32,3.1,0,.15,.21,3.96)
  for(let k of [-1,1])box(house,wood,j*1.13+k*.53,1.85,1.71,.14,1.48,.14)
  const tub=can(group(house),'leaf',.004,D=>D.name?'Nobody has watered them today. You do it.':'Somebody has watered them this morning.');box(tub,wood,j*1.13,.97,1.88,.96,.32,.41)
- for(let k=0;k<8;k++)ball(tub,[0xf6776b,0xffdc61,0xffefb5][k%3],j*1.13+rand()*.81-.41,1.2+rand()*.17,1.96,.095)
+ for(let k=0;k<8;k++){plants.bloom(tub,[0xf6776b,0xffdc61,0xffefb5][k%3],j*1.13+rand()*.81-.41,1.2+rand()*.17,1.97,.1,.9,0);plants.tuft(tub,j*1.13+(k-3.5)*.115,1.08,1.92,.2)}
  for(let k=0;k<9;k++)for(let r=0;r<6;r++){
  let col=[0xa64037,0xc44d35,0xdf6442,0xe47e46][Math.floor(rand()*4)]
  box(house,col,j*(k+.5)*.264,4.64-k*.155,r*.63-1.56,.34,.075,.61).rotation.z=-j*.53
@@ -2162,12 +2184,7 @@ for(let k=0;k<6;k++)box(chimney,cream,0,1.04+k*.14,0,.59,.022,.65)
 const doormat=can(group(garden,-.5,.31,.66),'cloth',.01,'You have already looked under it.');box(doormat,0x7b4a32,0,0,0,1.02,.035,.46);for(const j of [-1,1])box(doormat,0xc98f52,0,.004,j*.15,.86,.035,.04)
 for(let j of [-1,1]){
  for(let k=0;k<5;k++)ball(garden,j*1.17+.1>0?0xffa537:0xff839b,j*1.17+rand()*.22-.53,.33,.65+k*.72,.09)
- ball(bird,0x147173,j*.42,.57,0,.15,.34,.19)
- ball(bird,cream,j*.2,1.04,.578,.021)
 }
-cyl(bird,gold,0,1.39,0,.45,.05)
-box(bird,oak,0,.47,.41,.55,.38,.13)
-box(bird,cream,0,.58,.5,.41,.19,.05)
 
 // Physical clues on the objects they belong to.
 function paper(parent,x,y,z,angle,id,w,d){
@@ -2213,11 +2230,9 @@ for(const [o,id,y] of [[atlas,'atlas',.85],[letters,'letters',.95]])points.push(
 batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,...passages,...hung.flat(),floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot,cornerPot],[sidePot,cornerPot,...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,...[left,right,south,east].map(w=>w.children[0]),...doors.map(d=>d.way)])
 for(const [x,z] of sides){const g=group(scene,x*8.45,0,z*8.45);for(const m of floor.children)g.add(new T.Mesh(m.geometry,m.material));aprons.push(g)}
 // Whoever comes along is never cut open to show what is behind them.
-{const own=bird.children.at(-1),firm=new T.MeshLambertMaterial({vertexColors:true}),body=new T.Mesh(own.geometry,firm);firm.look={name:'firm',firm:true};body.castShadow=true;body.raycast=()=>{};pal.add(body);pal.name='pal';pal.userData.who=bird.userData.who='Mica';pal.scale.setScalar(.64);box(pal,teal,0,.76,0,.95,1.6,.95).layers.set(1)}
+mica(pal);pal.name='pal';pal.scale.setScalar(.64);for(const o of pal.children)delete o.userData.baked;box(pal,teal,0,.76,0,.95,1.6,.95).layers.set(1);pal.traverse(o=>{o.keep=true})
 // A round room has walls and a door sign of its own.
 const flatWalls=[left,right,south,east].flatMap(w=>w.children.filter(o=>o.isMesh))
-// Once the secret letter is answered, Mica wears the blue feather that was behind the stamp.
-const feathers=[bird,pal].map(p=>{const g=group(p,.3,1.42,-.05);g.rotation.z=-.5;ball(g,0x58b7e8,0,.2,0,.055,.24,.09);g.userData={own:true,mend:'feather'};return g})
 targets.pal=[pal,0,.7,0,0,.2,2.6];points.push(mark(pal,'pal',0,1.75,0));people.push(bird,pal)
 // Every inside door carries a picture of what is behind it, or a padlock while it is shut.
 const doorArt={
@@ -2592,7 +2607,7 @@ function accompany(now,dt){
  const s=pip.seat?.(),room=s?.[5]
  if(room&&eyes){const x=s[0]+sin(s[3]+.7)*2.6,z=s[2]+cos(s[3]+.7)*2.6;wing.set(x,world.ground(x,z)+.1,z)}
  else if(room)wing.set(s[0]+cos(s[3])*room,s[1]+.06,s[2]-sin(s[3])*room)
- const k=reduce?1:1-Math.exp(-dt*.0062);pal.position.lerp(wing,k);if(pal.position.distanceTo(wing)>.02)dirty=true
+ const k=reduce?1:1-Math.exp(-dt*.0062);pal.userData.figure.flies=+(!rests||pal.position.y-wing.y>.12||pal.position.distanceTo(wing)>.6);pal.position.lerp(wing,k);if(pal.position.distanceTo(wing)>.02)dirty=true
  const want=room&&!eyes?s[3]:!rests?pip.yaw:eyes?Math.atan2(pip.at.x-pal.position.x,pip.at.z-pal.position.z):az,by=Math.atan2(sin(want-pal.rotation.y),cos(want-pal.rotation.y));pal.rotation.y+=by*(reduce?1:k*1.1);pal.rotation.x=rests?0:.22
 }
 // A new game opens high over the bay and comes down behind Pip, who stands at the garden gate.
@@ -2932,22 +2947,19 @@ evening.leaf.updateWorldMatrix(true,true);fitDoor({leaf:evening.leaf,to:10,turn:
 // The gate on the western footbridge has its bolt on the far side.
 fronts.push(...world.town.pets);world.town.pets=fronts
 const {wicket}=world.town;can(wicket.g,'wood',.012,(D,s)=>s.bolt?performance.now()-slid>2000?'It swings both ways now.':'':pip.at.z<wicket.z?unbolt():'It is bolted from the other side.');Object.assign(wicket.g.userData.poke,{name:'Gate',close:1.7});fronts.push(wicket.g)
-const lost=post({...make,batch,scene:world.wilds},world,{D,state,fronts,pip,pal,bird,say,panel,save:()=>{save();bag()},tone,redraw:()=>{dirty=true},idle:()=>onFoot()&&wild(state.room)&&!travelling&&msg.hidden})
+const lost=post({...make,batch,embody,scene:world.wilds},world,{D,state,fronts,pip,pal,bird,say,panel,save:()=>{save();bag()},tone,redraw:()=>{dirty=true},idle:()=>onFoot()&&wild(state.room)&&!travelling&&msg.hidden})
 world.floor.solid([[wicket.x-.9,wicket.z],[wicket.x+.9,wicket.z]],wicket.y-.5,wicket.y+1.2,()=>!state.bolt,true)
 function paintWicket(ease){wicket.leaf.rotation.y=ease(wicket.leaf.rotation.y,state.bolt?1.75:0);wicket.bolt.position.x=ease(wicket.bolt.position.x,state.bolt?.95:1.2)}
 let slid=0
 function unbolt(){slid=performance.now();state.bolt=true;tone(196,.07,0,.06);tone(147,.12,.12,.06);dirty=true;save();return 'You slide the bolt back. Now you can walk all the way round.'}
 // The engine that got her name back leads the way from then on, with Grandpa's place in her cab.
-function couple({engine}){world.wilds.add(engine);evening.lead=engine;engine.add(cabby);cabby.position.set(-1.12,.82,.6);if(evening.berth)evening.put(evening.s)}
+function couple({engine}){world.wilds.add(engine);evening.lead=engine;engine.add(cabby);cabby.position.set(-1.12,1,.56);if(evening.berth)evening.put(evening.s)}
 // Grandpa drives it. Once the tower is going he leans out of the cab and waves, until you have said goodbye.
-const cabTalk=talker(),cabby=can(group(evening.cars[0],1.36,1.14,.84),'horn',.02,()=>cabTalk('“Follow the sign, Pip. The platform is that way.”','“No hurry. We are on time, for once.”')),waver=group(cabby,.2,.12,.06)
+const cabTalk=talker(),cabby=can(group(evening.cars[0],1.36,1.14,.84),'horn',.02,()=>cabTalk('“Follow the sign, Pip. The platform is that way.”','“No hurry. We are on time, for once.”'))
 cabby.userData.who='Grandpa'
-cyl(cabby,0x9a8f80,0,.02,0,.17,.3,.2,12);ball(cabby,0xe9b48c,0,.3,.05,.19,.21,.19);ball(cabby,cream,0,.2,.18,.155,.14,.09)
-for(const j of [-1,1])ball(cabby,navy,j*.07,.34,.225,.022)
-cyl(cabby,dark,0,.46,.05,.22,.12,.195,14);box(cabby,dark,0,.42,.26,.22,.03,.12)
-rod(waver,0x9a8f80,[0,-.05,0],[.16,.26,.06],.06);ball(waver,0xe9b48c,.18,.31,.07,.075)
-// The sun stands behind the engine, so he gets a little light of his own.
-cabby.traverse(o=>{if(o.isMesh){const c=o.material.color.getHex();o.material=new T.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.42})}})
+cyl(cabby,navy,0,.02,0,.2,.4,.24,12);ball(cabby,navy,0,.38,.06,.21)
+// One arm lies on the edge of the window. There is no room in there for his legs.
+const driver=Object.assign(embody(cabby,'grandpa',stander),{sits:.9,rest:{armL:[-1.3,0,.25],foreL:[-.7,0,-1.25]}});driver.group.position.set(0,-.7,-.32);for(const n of ['legL','legR'])driver.bones[n].scale.setScalar(.01)
 // A new game opens with the train. Its clock starts on the first drawn frame, so slow devices still see the whole ride.
 arrival=!state.started&&!state.done.mail&&!reduce
 function arrive(){
@@ -2994,7 +3006,7 @@ function breeze(now){
   dirty=true;return
  }
  if(!reduce&&!focus&&!dlg.open){
-  bird.position.y=.34+.23*Math.max(0,sin(t*3))**5
+  const hop=Math.max(0,sin(t*3))**5;bird.position.y=.34+.23*hop;bird.userData.figure.flies=.5*hop
   bird.rotation.y=.48+.32*sin(t*1.5)
   drapes.forEach((g,i)=>g.rotation.z=.057*sin(t*1.8+i))
   trees.forEach((g,i)=>g.rotation.z=.046*sin(t*1.27+i))
@@ -3123,7 +3135,7 @@ function registerEnd(){tell([['The Register','The book opens at a page that was 
 const berth=()=>D.dial?state.berth||(!D.name&&(state.room===11||state.room===12)?'bridge':'start'):null
 let lightWave=null
 const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
-const tools={reshade(){sun.shades[0].stale=true},ashore(){pip.put(world.floor,...landingAt(state.room));pip.behind()},world,pip,can,rooms,ways,posts,people,lantern,doors:[],T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriage(make),c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
+const tools={embody,mica,reshade(){sun.shades[0].stale=true},ashore(){pip.put(world.floor,...landingAt(state.room));pip.behind()},world,pip,can,rooms,ways,posts,people,lantern,doors:[],T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriage(make),c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
 Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
 // Out of doors nobody walks through the furniture either.
 function settle10(zone,engine){if(wild(zones.indexOf(zone)))world.floor.furnish(zone,o=>o===engine||o===pal);if(engine)world.floor.solid([[20.3,-24.7],[24.8,-24.7],[24.8,-23.3],[20.3,-23.3]],2.8,5,()=>!evening.lead)}
@@ -3209,7 +3221,7 @@ function townWakes(){
 }
 function paintTrain(now){
  cabby.visible=!!D.dial&&(!!show||(D.name?gaze?.id==='cab':state.berth!=='bridge'))
- if(!reduce&&(gaze?.id==='cab'||show)){waver.rotation.z=.22*sin(now*.009);stir(now)}
+ driver.waves=gaze?.id==='cab'||!!show;if(!reduce&&driver.waves)stir(now)
 }
 function whistle(){for(const f of [587,740,880]){tone(f,.35,0,.03);tone(f,1.1,.45,.03)}}
 targets.cab=[cabby,0,.2,0,pi+.45,.12,3.6]
@@ -3247,7 +3259,7 @@ function endName(){
 
 // The room each story is told in, and how. A chapter's own stories are told where the puzzle is.
 const endings={final:[0,finish],register:[8,registerEnd],dial:[0,clockEnd],levers:[12,bridgeStart],name:[0,endName]}
-const ending=id=>endings[id]||[locations[id],()=>tell(J.scenes[id])]
+const tale=id=>J.scenes[id]||endings[id],ending=id=>endings[id]||[locations[id],()=>tell(J.scenes[id])]
 
 // Test hook. Playwright sets window.__BW_TEST__ before load to drive the game
 // through real pointer events at positions the scene reports, not guessed pixels.
@@ -3380,5 +3392,5 @@ if(window.__BW_TEST__)window.bellweather={
 }
 if(reduce&&!state.started&&!D.mail)intro()
 go(state.room)
-if(D[state.telling]){const [room,end]=ending(state.telling);go(room);end()}
+if(D[state.telling]&&tale(state.telling)){const [room,end]=ending(state.telling);go(room);end()}
 frameLoop()

@@ -51,11 +51,11 @@ const NOWHERE=-99
 
 // ── Weather ────────────────────────────────────────────────────────
 // The sun: where it stands, its colour and strength. Then the light from above and below, the sky overhead and at
-// the edge, the haze, the sea, the clouds, how many lamps are lit and how many stars are out.
+// the edge, the haze, the sea, the clouds, how many lamps are lit and how many stars are out, and how much of the sky is `over`cast.
 const moods={
  '':{way:[-.55,.72,.42],sun:[0xffedc8,2.9],air:[0xdfeeff,0xb9b48a,1.7],sky:[0x4b9fe0,0xd8ecf2,0xfff1c9],haze:[0xcfe6ee,.0075],sea:[0x1a6f95,0x54c4bd],cloud:0xffffff,lamps:0,stars:0},
  dusk:{way:[-.74,.34,.42],sun:[0xffb274,2.5],air:[0xa9b2de,0xa88374,1.35],sky:[0x46568c,0xeab98f,0xffc78f],haze:[0xcfa694,.0095],sea:[0x274f78,0x5f93a0],cloud:0xf3bda2,lamps:.9,stars:.2},
- storm:{way:[.3,.8,.35],sun:[0xc0cbde,1.05],air:[0x9fadc8,0x707884,1.85],sky:[0x2c3950,0x77849a,0x9fb0c8],haze:[0x74819a,.017],sea:[0x1f4258,0x4d7785],cloud:0x5b677c,lamps:.8,stars:0},
+ storm:{way:[.3,.8,.35],sun:[0xc0cbde,1.05],air:[0x9fadc8,0x707884,1.85],sky:[0x2c3950,0x77849a,0x9fb0c8],haze:[0x74819a,.017],sea:[0x1f4258,0x4d7785],cloud:0x5b677c,lamps:.8,stars:0,over:1.1},
  morning:{way:[.66,.5,.4],sun:[0xffe2ae,2.8],air:[0xd7ecff,0xc7b98e,1.65],sky:[0x68b2e4,0xfbeccd,0xfff0c4],haze:[0xf1e6d0,.0085],sea:[0x247d9c,0x6accc0],cloud:0xfff6e8,lamps:.12,stars:0},
  low:{way:[-.5,.6,.55],sun:[0xfff0d2,2.3],air:[0xd3e2e6,0xb7ae90,1.85],sky:[0x8db2c0,0xe6dcc3,0xfff4d6],haze:[0xd6dcd2,.0125],sea:[0x3f7f90,0x86c0b4],cloud:0xf2efe4,lamps:0,stars:0},
  evening:{way:[-.8,.26,.4],sun:[0xff9d68,1.7],air:[0x8790cc,0x806878,1.25],sky:[0x2a3868,0xbf8f86,0xffb080],haze:[0x94788a,.0105],sea:[0x203c66,0x56809a],cloud:0xa98795,lamps:1,stars:.55},
@@ -101,13 +101,13 @@ export function outdoors(k){
  for(const [shape,y] of t.decks)feet.solid(shape,y-.4,y,undefined,true)
 
  // ── The weather, and how it changes ──
- const list=m=>[...m.way,...tone(m.sun[0]),m.sun[1],...tone(m.air[0]),...tone(m.air[1]),m.air[2],...m.sky.flatMap(tone),...tone(m.haze[0]),m.haze[1],...m.sea.flatMap(tone),...tone(m.cloud),m.lamps,m.stars]
+ const list=m=>[...m.way,...tone(m.sun[0]),m.sun[1],...tone(m.air[0]),...tone(m.air[1]),m.air[2],...m.sky.flatMap(tone),...tone(m.haze[0]),m.haze[1],...m.sea.flatMap(tone),...tone(m.cloud),m.lamps,m.stars,m.over??.4]
  const indoors={way:sun.way.clone(),sun:[sun.color.getHex(),sun.intensity],air:[hemi.color.getHex(),hemi.groundColor.getHex(),hemi.intensity]}
  let have=null,want=list(moods['']),name='',since=0,seen=null,haze=0
  function set(v){
   let i=0;const next=n=>v.slice(i,i+=n),ink=(c,[r,g,b])=>c.setRGB(r,g,b)
   sun.way.set(...next(3)).normalize();ink(sun.color,next(3));[sun.intensity]=next(1);ink(hemi.color,next(3));ink(hemi.groundColor,next(3));[hemi.intensity]=next(1)
-  common.skyTop=next(3);common.skyLow=next(3);common.sunDisc=next(3);common.mist=next(4);common.deep=next(3);common.shallow=next(3);common.cloudInk=next(3);common.lights=next(1);common.stars=next(1);haze=common.mist[3]
+  common.skyTop=next(3);common.skyLow=next(3);common.sunDisc=next(3);common.mist=next(4);common.deep=next(3);common.shallow=next(3);common.cloudInk=next(3);common.lights=next(1);common.stars=next(1);common.cloudy=next(1);haze=common.mist[3]
  }
  // The lamps along the lanes. Only the nearest few give light.
  const bulbs=Array.from({length:6},()=>{const p=new T.PointLight(0xffc06a,0,9,1.6);wilds.add(p);return p});let lit=null
@@ -170,7 +170,7 @@ export function outdoors(k){
    // From high up the air is clearer.
    common.mist[3]=haze/(1+max(0,eye.y-14)/16)
    common.feet=[at.x,at.z,at.y,0];l.grow(eye);renderer.focus=look
-   if(!k.reduce){t.clouds.rotation.y=s*.0016;t.boats.forEach((g,i)=>{g.position.y=tide+.03*sin(s*1.1+i*2);g.rotation.z=.03*sin(s*.8+i)})}
+   if(!k.reduce){t.boats.forEach((g,i)=>{g.position.y=tide+.03*sin(s*1.1+i*2);g.rotation.z=.03*sin(s*.8+i)})}
    if(!lit||hypot(lit[0]-look.x,lit[1]-look.z)>2){lit=[look.x,look.z];t.lamps.map(([x,y,z])=>[hypot(x-look.x,z-look.z),x,y,z]).sort((a,b)=>a[0]-b[0]).slice(0,6).forEach(([,x,y,z],i)=>bulbs[i].position.set(x,y+2.75,z))}
    for(const b of bulbs)b.intensity=common.lights[0]>.4?14*common.lights[0]:0
    return !still

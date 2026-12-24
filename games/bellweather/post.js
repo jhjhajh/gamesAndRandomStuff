@@ -2,6 +2,7 @@
 // envelope in Bellweather, so each one only says what the house looks like. Nothing in the story waits for them.
 import {can} from './rooms.js'
 import {tints as C} from './kit.js'
+import {purr} from './acting.js'
 const {sin,hypot,PI:pi}=Math
 
 // Which house it is for, what it says on the front, what the door answers when it comes, and what it says from then on.
@@ -36,25 +37,24 @@ const of=(D,x)=>typeof x==='function'?x(D):x
 export const heard=(D,[a,b=a,c=b])=>D.ropes?c:D.name?b:a
 
 export function post(k,world,{D,state,fronts,pip,pal,bird,say,panel,save,tone,redraw,idle}){
- const {T,group,scene,box,cyl,ball,batch}=k,{ground}=world,{porches,herd,wool,swing,benches,poles,form}=world.town,V=T.Vector3
+ const {T,group,scene,box,ball}=k,{ground}=world,{porches,herd,swing,benches,poles,form}=world.town,V=T.Vector3
  const mail=state.post??={};for(const i in mail)if(mail[i]!==1&&(mail[i]!==2||i==='cap'))delete mail[i]
  const all=n=>letters.filter((_,i)=>mail[i]===n).length,paper=new T.MeshLambertMaterial({vertexColors:true})
 
  // ── The letters ──
  const front=(p,x,y,z,tip=0)=>{const g=group(p,x,y,z);g.rotation.x=tip;box(g,0xfbf1d8,0,0,0,.44,.31,.03);box(g,C.red,.15,.085,.018,.08,.09,.01);for(const [y,w] of [[.03,.16],[-.03,.2],[-.09,.12]])box(g,0x6b7480,-.1+w/2-.1,y,.018,w,.014,.008);box(g,C.gold,0,0,-.018,.09,.09,.01)}
- const plain=form(g=>front(g,0,0,0)),chewed=form(g=>front(g,.05,.8,.98,-.15))
+ const plain=form(g=>front(g,0,0,0))
  const near=g=>{const c=g.getWorldPosition(new V);return hypot(c.x-pip.at.x,c.z-pip.at.z)<2.1}
  const found=[
   [scene,-25.42,ground(-25.6,17.2)+.17,17.02,2.5,-.3],                       // against the lamp post by the garden
-  [herd[4],0,.95,.8],                                                      // sheep number five has it
+  [herd[4].userData.figure.on('jaw'),.04,.68,.75,0,-.12],                    // sheep number five has it
   [benches[0],0,.65,-.17,0,-.3],                                            // on the bench on the hill
   [scene,poles[0][0]+.12,poles[0][1]+.95,poles[0][2]+.08,1,0],             // on a telegraph pole
   [swing,0,-2.34,0,pi/2,-.2],                                              // on Rosa's swing
   [scene,-42.12,ground(-42,-27)+.66,-26.9,-.88,0]                          // on a fence, in full view of the gate that is bolted
  ].map(([p,x=0,y=0,z=0,turn=0,tip=0],i)=>{
   const g=can(group(p,x,y,z,turn),'paper',.12,()=>take(i));g.userData.own=true;Object.assign(g.userData.poke,{name:'Letter',close:1.4,first:true})
-  // What a sheep holds moves with its head, and that is worked out from where the sheep stands.
-  const m=new T.Mesh(i===1?chewed:plain,i===1?wool:paper);m.rotation.x=tip;m.castShadow=true;g.add(m);if(i===1)m.position.set(-x,-y,-z)
+  const m=new T.Mesh(plain,paper);m.rotation.x=tip;m.castShadow=true;g.add(m)
   box(g,0,0,0,.05,.8,.7,.4).layers.set(1);fronts.push(g);return g
  })
  function take(i){
@@ -84,14 +84,11 @@ export function post(k,world,{D,state,fronts,pip,pal,bird,say,panel,save,tone,re
  }
  // A cat sits on the step of the house that did not have one.
  const cat=(()=>{
-  const {leaf}=porches[7],g=can(group(leaf.parent,leaf.position.x+1.02,.34,.42,.5),'cloth',.06,'It looks at you as if it had always lived here.'),c=0x4a4348
-  ball(g,c,0,.13,0,.13,.15,.17);ball(g,c,0,.3,.08,.1);ball(g,C.cream,0,.13,.13,.07,.09,.05);for(const s of [-1,1]){cyl(g,c,s*.055,.4,.07,0,.08,.035,4);ball(g,C.gold,s*.035,.31,.17,.014)}
-  ball(g,c,.1,.05,-.1,.05,.05,.14);batch(T,[g],[]);g.userData.own=true;fronts.push(g);return g
+  const {leaf}=porches[7],g=can(group(leaf.parent,leaf.position.x+1.02,.34,.42,.5),'cloth',.06,'It looks at you as if it had always lived here.')
+  ball(g,0,0,.14,0,.14,.16,.18);ball(g,0,0,.4,.06,.12);k.embody(g,'cat',purr);g.userData.own=true;fronts.push(g);return g
  })()
 
  // ── Regulation ──
- const cap=group(pip.crown,.015,.46,-.01);cap.rotation.set(-.08,0,-.13);cap.visible=!!mail.cap
- cyl(cap,C.teal,0,.07,0,.13,.1,.17,14);cyl(cap,C.gold,0,.015,0,.172,.04,.172,14);box(cap,C.navy,0,.005,.17,.2,.025,.13);ball(cap,C.gold,0,.06,.155,.028);cap.userData.own=true;batch(T,[cap],[])
  function reward(){
   save();panel('Regulation','Six letters, seven years late. Nobody has complained.<br><br>Mica comes over the roofs with something teal. It is the spare cap. It is a size too small.<br><br>“It is regulation,” says Mica.',[['Put it on',redraw]])
  }
@@ -100,7 +97,7 @@ export function post(k,world,{D,state,fronts,pip,pal,bird,say,panel,save,tone,re
   paint(ease,now,still){
    found.forEach((g,i)=>{g.visible=!mail[i];if(!still&&g.visible&&i!==1)g.rotation.z=.05*sin(now*.004+i)*sin(now*.0007+i*2)})
    for(const {leaf} of porches)leaf.rotation.y=ease(leaf.rotation.y,ajar===leaf?.26:0)
-   cat.visible=mail[2]===2;cap.visible=!!mail.cap
+   cat.visible=mail[2]===2;pip.change(mail.cap?'capped':'pip')
    // Somebody lights the stove once the post has come.
    world.town.smokes(h=>{const i=letters.findIndex(l=>l[0]===h);return i<0||mail[i]===2&&(i!==4||!!D.ropes)})
    if(all(2)===6&&!mail.cap&&idle()){mail.cap=1;setTimeout(reward)}

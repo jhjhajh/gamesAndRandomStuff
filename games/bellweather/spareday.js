@@ -1,6 +1,7 @@
 // Chapter VI: the clockworks behind the tower dial, and the square below it.
 // This file holds words, scenery and how things move. The answers live in spareday-rules.js.
 import {props,titled,talker} from './props.js'
+import {purr} from './acting.js'
 import {friends,signs,drumNotes,drumStart,drumAnswer,LEVER,drumTap,keyOrder,keySides,TURN_LEFT,TURN_RIGHT,keysTap,keysWrong,posts,spans,spanOf,held,full,powered,inTheWay,lanternStart,lanternAnswer,hang,lanternsDone,windows,calendarStart,calendarAnswer,HANDLE,calendarTap,dayOn} from './spareday-rules.js'
 
 const TOWER=8,CLOCKWORKS=17,SQUARE=18
@@ -155,7 +156,7 @@ const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,paint,fill,line,label,mesh,parts,mat,zones,c:C}=k
  const [works,square]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g},mend=(o,what)=>{o.userData.mend=what;return o},V=(...a)=>new T.Vector3(...a)
- const {plate,friend,fingerpost}=props(k),{can}=k
+ const {plate,friend,letter,fingerpost}=props(k),{can}=k
  const sign=(c,name,x,y,size,color,cut)=>{const [d,lines]=signShapes[name];c.save();c.translate(x-size/2,y-size/2);c.scale(size/24,size/24);c.fillStyle=color;c.fill(new Path2D(d));c.strokeStyle=cut;c.lineWidth=1.5;c.lineCap='round';c.stroke(new Path2D(lines));c.restore()}
  const arrow=(p,right,r)=>{disk(p,C.gold,0,0,0,r,.05);cyl(p,C.navy,0,0,.03,r*.56,.02,r*.56,3).rotation.set(pi/2,right?pi/2:-pi/2,0)}
  // A clock wheel, cut from one sheet: square teeth round the rim, air between the spokes.
@@ -314,13 +315,13 @@ export function build(k){
  // Everyone has climbed up to see. Once the cabinet is down they stand round it, and they step back when it opens.
  const crowd=group(works),stood=[[.2,3.05,.35],[-2.75,3.72,1.1],[3.1,2,-.2],[3.55,-1.15,.2]],gathered=[[-1.93,1.82,1.35],[-.29,.37,.1],[-1.95,1.03,1.05],[-1.04,.185,.45]],gazing=[[-2.07,1.55,1.35],[-.7,-.25,.05],[-3.36,.94,1.3],[-2.6,.37,1.05]]
  const people=friends.map((name,i)=>keep(friend(crowd,name,stood[i][0],.03,stood[i][1])))
- for(const x of [-.27,.27])ball(people[0],C.cream,x,.36,.12,.09);const letter=box(people[1],C.cream,.1,.62,.36,.3,.22,.02);letter.rotation.x=-.6
+ letter(people[1],C.cream)
  const basket=group(people[0],.78,0,.2);cyl(basket,C.oak,0,.16,0,.4,.32,.32,14);cyl(basket,C.wood,0,.3,0,.42,.06,.42,14);for(let i=0;i<7;i++)ball(basket,i%2?0xd9a05b:0xe6b775,i?.22*cos(i):0,i?.38:.46,i?.22*sin(i):0,.15,.11,.13)
 
  // ── The square ─────────────────────────────────────────────────────
  const at=i=>[(posts[i][0]-2)*1.4,(posts[i][1]-2)*1.4],TOP=3,CREAM=0xf3e4c6,SLATE=0x2f4a66,CORAL=0xd07a58,ROSE=0xe2ab93,SAND=0xe3d2ae,LEAF=0x5f9a4a,STONE=0x9a94a0
  const tiles=[0xa64037,0xc44d35,0xb8452f,0xd0583a],slates=[SLATE,0x35536f,0x294158,0x3b5a77],shingle=[0x7a4a35,0x8a553c,0x6b4030,0x80503a]
- const {windows:glaze,roof,pane,glass:panes,strew,shapes}=k.world.town,before=panes.length,dimmed=[]
+ const {windows:glaze,roof,pane,glass:panes,strew,shapes,grown}=k.world.town,before=panes.length,dimmed=[]
  // Anything that answers a tap without having to move costs nothing extra to draw.
  const answers=(g,sound,words,more)=>{g.userData.poke={sound,turn:0,words,...more};return g}
  // What nobody should climb is solid as a whole: an outline, and when it is there.
@@ -383,7 +384,7 @@ export function build(k){
  ball(v,CREAM,0,0,.72,.21,.08,.15);ball(v,C.navy,.22,0,.8,.085,.055,.07);ball(v,C.gold,.22,0,.67,.04);for(const s of [-1,1])box(v,C.navy,s*.1,0,.57,.03,.03,.18)}
  // A garden squeezed in between two houses.
  {const p=answers(group(square,-4.83,0,-1.79,pi/2),'leaf','Somebody waters this on Thursdays. Nobody has ever seen them do it.');box(p,STONE,0,.4,-.12,1.68,.8,.22);box(p,CREAM,0,.83,-.12,1.68,.1,.32);box(p,LEAF,0,.3,-1.4,1.68,.6,2.4);box(p,0x4d8c48,0,.9,-2.5,1.68,1.8,.4)
- for(let i=0;i<8;i++)ball(p,[0xf6776b,0xffdc61,CREAM][i%3],(i-3.5)*.21,.72+i%2*.06,-.36-i%3*.12,.09)}
+ for(let i=0;i<8;i++){grown.bloom(p,[0xf6776b,0xffdc61,CREAM][i%3],(i-3.5)*.21,.76+i%2*.06,-.36-i%3*.12,.11);grown.tuft(p,(i-3.5)*.2,.6,-.42-i%2*.16,.22)}}
  // The clock tower, seen from the front at last. Who comes out of its door is seen from over the table. It has a face on every side, so that the whole town can see what time it is.
  const tower=answers(group(square,-1.96,0,-6.03),'horn',D=>D.calendar?'It is telling the right time. You can check.':D.lanterns?'Ten to seven. It has made up the whole afternoon in one go.':D.shadow?'Twelve o’clock. It has been twelve o’clock since Saturday night.':D.name?'It is going again. Half the town is late for something.':D.dial?'Five past seven. That was you.':'It has stopped. Everybody knows, and everybody still looks.')
  tower.scale.setScalar(1.4);const four=f=>count(4,i=>f(group(tower,0,0,0,i*pi/2)))
@@ -485,8 +486,7 @@ export function build(k){
 
  // The cat sleeps on the table for as long as nobody needs it. After that it has the bench.
  let woke=-1e9;const cat=answers(keep(group(square)),'cloth',D=>{woke=performance.now();return D.calendar?'Somebody has given the cat some butter. Then somebody else did.':D.keys?'The cat has had its table taken away. It is being very good about it.':D.name?'The cat has been told that it is not Thursday any more. It has turned over.':'The cat opens one eye. It has had this Thursday before.'})
- const fur=0xfaf0dd,ginger=0xd88640;cat.userData.poke.name='Cat';ball(cat,fur,0,.12,0,.28,.14,.2);ball(cat,ginger,-.1,.17,-.03,.17,.105,.15);ball(cat,fur,.21,.17,.09,.125,.11,.115);for(const s of [-1,1])cyl(cat,ginger,.21+s*.07,.285,.08,0,.11,.055,4);ball(cat,0xe59a8c,.235,.16,.205,.018)
- for(let i=0;i<7;i++)ball(cat,i>4?fur:ginger,-.28*cos(i*.36),.06,.22*sin(i*.36)+.02,.06);const eye=keep(ball(cat,C.navy,.285,.2,.175,.022))
+ cat.userData.poke.name='Cat';ball(cat,0,0,.11,0,.28,.12,.22);ball(cat,0,.1,.13,.1,.12);const puss=k.embody(cat,'puss',purr);puss.pose({head:[.05,.35,-.22]}).naps=true
 
  // No two chairs match.
  const lent='It has come out of somebody’s kitchen.'
@@ -523,13 +523,9 @@ export function build(k){
  const guests={},guest=(name,g,before,after)=>{keep(g);g.name='sq'+name;guests[name]={g,before,after};return g}
  friends.forEach((n,i)=>guest(n,friend(square,n,0,0,0),[[-.85,2.28,.3],[.12,-1.62,-.2],[-.95,-1.75,.3],[2.45,-1.3,.35]][i],[[northX[1],-.76,-.1],[northX[0],-.76,-.35],[southX[1],.76,pi+.12],[northX[2],-.76,.5]][i]))
  // Wilf takes his coat off for supper. Once nobody is reading about him he shuts his eyes and keeps hold of a roll.
- const roll=keep(group(guests.Wilf.g));cob(roll,-.2,.83,.25,.1,2);ball(roll,0xe9b48c,-.22,.75,.2,.07)
- const [body,,...bits]=guests.Wilf.g.children,blues=[body,bits[1],bits[3]].map(keep),lids=[bits[0],bits[2]].map(keep),PEG=[-.35,-2.4,pi]
+ const wilf=guests.Wilf.g.userData.figure,roll=keep(wilf.on('handR')),PEG=[-.35,-2.4,pi];cob(roll,-.24,.56,.07,.07,2)
  guest('Ines',friend(square,'Ines',0,0,0),[1.75,1.85,.25],[southX[2],.76,pi-.3]);guest('Otto',friend(square,'Otto',0,0,0),[1.15,2.25,-.75],[2.12,0,-pi/2])
- let scene=square;while(scene.parent)scene=scene.parent
- const bird=scene.getObjectByName('bird'),finch=bird.clone(true);finch.remove(...finch.children.filter(o=>o.material?.vertexColors));square.add(finch);finch.scale.setScalar(.64);finch.userData.own=true;k.people?.push(finch);guest('Mica',finch,[.45,2.15,.45],[southX[0],.8,pi])
- // The blue feather is only there if it has been earned.
- const [plume,earned]=[finch,bird].map(g=>g.children.find(o=>o.userData.mend==='feather'));if(plume)keep(plume)
+ const finch=group(square),{plume}=k.mica(finch);finch.scale.setScalar(.64);finch.userData.own=true;k.people?.push(finch);guest('Mica',finch,[.45,2.15,.45],[southX[0],.8,pi])
  // Pip has to walk round them while they are on their feet. After that the chairs are in the way. A chair is a step up to the
  // table, and the table is a step up to the bread, so all of that is one wall as well, and so is the cart.
  const fed=()=>yard.visible
@@ -673,7 +669,7 @@ export function build(k){
    g.position.x=ease(g.position.x,x);g.position.z=ease(g.position.z,z);g.rotation.y=ease(g.rotation.y,a+.5*sin(to))
    // Their shadows go along. In a room they are only drawn again when Pip moves or the view does.
    if(gap>.01)k.reshade()
-   g.position.y=.03+(gap>.05?.14*Math.abs(sin(gap*5)):0)+Math.max(since(idle[i]),since(says[i]),u>0&&u<1?.16*sin(pi*u):0)
+   g.position.y=.03+Math.max(since(idle[i]),since(says[i]),u>0&&u<1?.16*sin(pi*u):0)
    call(g,D.drum&&!D.keys&&told!==says[i]?says[i]:idle[i],says[i],idle[i])
   })
   const spun=since('sevenclocks',1100,1),day=today()
@@ -729,7 +725,7 @@ export function build(k){
    f.g.rotation.x=ease(f.g.rotation.x,f.at*pi)
   })
   const h=(now-pulledAt)/1000;if(h<1)s.again();bar.rotation.x=h<1?1.3*sin(pi*Math.min(1,h*1.4)):ease(bar.rotation.x,0)
-  yard.visible=!shut;cart.visible=focus!=='bill';cat.position.set(...shut?[.8,D0-.015,.1]:[-4.4,.455,-1.6]);cat.rotation.y=shut?.4:1.7;eye.visible=now-woke<1600;if(eye.visible)s.again();back.visible=!shut;
+  yard.visible=!shut;cart.visible=focus!=='bill';cat.position.set(...shut?[.8,D0-.015,.1]:[-4.4,.455,-1.6]);cat.rotation.y=shut?.4:1.7;puss.wakes=now-woke<1600;if(puss.wakes)s.again();back.visible=!shut;
   // A curtain moves. Then it moves back.
   const t=(now-peeped-400)/1500;veil.visible=t>0&&t<1&&!hush;if(t<1&&!hush){s.again();const [g,x,y,w,h]=peep,f=.55*Math.max(0,sin(pi*t))**.6;veil.scale.set(w*f,h,.01);veil.position.copy(square.worldToLocal(g.localToWorld(V(x+(f-1)*w/2,y,.062))));veil.rotation.y=g.rotation.y}
   spare.visible=!D.lanterns
@@ -743,21 +739,22 @@ export function build(k){
    const wilf=name==='Wilf',u=wilf?walk:1,from=wilf?PEG:before,[x,z,a]=D.calendar?from.map((v,i)=>v+(after[i]-v)*u):before,sat=D.calendar&&u===1
    // By the next time you come here, Mica has gone back to the postbox. Wilf steps aside for whoever reads the notice.
    g.visible=!shut&&(name!=='Mica'||!was.calendar||!!look)&&(!wilf||focus!=='bill'||!!D.calendar)
-   g.position.set(x,(sat?{Otto:.42,Mica:.2}[name]??-.1:.03+.14*Math.abs(sin(u*12)))+since(g.name),z)
+   // What they sit on: a chair, or two books on one.
+   g.position.set(x,(sat?{Otto:.29,Mica:.2}[name]??-.19:.03)+since(g.name),z);if(name!=='Mica')Object.assign(g.userData.figure,{sits:sat?.08:undefined,lap:1.25})
    // Whoever is on their feet turns to Pip. Pip comes up to everybody from the side that is nearest.
    const X=feet[0]-x,Z=feet[1]-2-z,to=Math.atan2(X,Z);for(const id of ['sq'+name,...name==='Nils'?['oneplug']:[]])targets[id][4]=to
    g.rotation.y=D.calendar?a:ease(g.rotation.y,g.rotation.y+wrap((Math.hypot(X,Z)<3?to:a)-g.rotation.y))
   }
-  for(const m of blues)m.material=mat(hung?0xf3e9d6:k.luggage[0]);for(const m of lids)m.scale.set(nap?.045:.024,nap?.007:.024,.024);roll.visible=nap
+  wilf.change(hung?'baker':'wilf');wilf.naps=roll.visible=nap
   call(guests.Nils.g,D.lanterns||told==='oneplug'||apart&&told!=='sqNils'?'sqNils':'oneplug','sqNils','oneplug')
-  if(plume)secret=plume.visible=earned.visible
+  secret=plume.visible
   coat.visible=hung;napkin.visible=!guests.Mica.g.visible&&!!was.calendar;const minute=happened(3,1800)
   // Rosa's plate goes across to the empty place. The butter goes to whoever asked for it. Both take as long on a slow machine.
   const pace=hush?1:1-Math.exp(-3.5*dt);served=ease(served,happened(2,1500)?1:0,pace);wrenPlate.visible=served>0;wrenPlate.position.set(-.8-.82*served,T0+.4*sin(pi*served),.3*served-.3)
   handed=ease(handed,happened(4,1300)?1:0,pace);butter.position.set(-.86+1.6*handed,T0+.55*sin(pi*handed),.3-.12*handed);
   // From the second page on you sit with them, and the case goes on the ground. Afterwards your chair stays where it is.
-  const up=page>1||ended&&!!D.calendar,me=page>1&&k.pip.figure;mine.position.z=up?.84:.98;mine.rotation.y=up?pi:1.1;seat.position.set(...up?[.5,0,-.1]:[0,.36,.02]);seat.position.y+=since('yourchair')
-  if(me){me.position.set(YOURS,1.82,2.86);me.rotation.y=pi;for(const leg of me.children.slice(1,3))leg.rotation.x=-1.45}
+  const up=page>1||ended&&!!D.calendar;mine.position.z=up?.84:.98;mine.rotation.y=up?pi:1.1;seat.position.set(...up?[.5,0,-.1]:[0,.36,.02]);seat.position.y+=since('yourchair')
+  if(page>1)k.pip.place([YOURS,2.06,2.86,pi],performance.now())
   // It stands where Pip put it, or at twelve. Five past seven lasts until Friday comes. After Saturday night it is twelve again, and the afternoon goes by in one go when the lamps come on.
   const q=Math.min(1,S/3),[hour,five]=s.pieces.dial||[0,0]
   const time=!D.dial?hour*60+five*5:!D.name?19*60+5:!D.shadow?today():!D.lanterns?0:!D.calendar?LIT*dusk:nap?today():LIT+14*q*(2-q)+minute

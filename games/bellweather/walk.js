@@ -1,3 +1,4 @@
+import {walker} from './acting.js'
 // Where Pip can stand, how to get from one place to another, and what Pip looks like on the way.
 const {sin,cos,abs,min,max,hypot,floor,ceil,PI:pi}=Math
 const STEP=.46,HEAD=1.15,WIDE=.19
@@ -132,47 +133,17 @@ function around(points){
  const hull=[...half(p),...half(p.reverse())];return hull.length?hull:[points[0]]
 }
 
-// ── Pip ────────────────────────────────────────────────────────────
-// An orange coat, boots, a satchel and a scarf that is slightly too long.
-export function traveller({group,cyl,ball,box,c:C}){
- const COAT=0xe8742c,SKIN=0xe9b48c,HAIR=0x3b2a26
- const pip=group(),body=group(pip),legs=[-1,1].map(s=>{const g=group(pip,s*.1,.3,0);cyl(g,0x3a4a63,0,-.1,0,.065,.26,.07,8);ball(g,C.navy,0,-.235,.035,.085,.07,.13);return g})
- cyl(body,COAT,0,.53,0,.17,.56,.3,12);cyl(body,0xc85a1c,0,.262,0,.3,.05,.31,12);ball(body,COAT,0,.8,0,.175,.08,.165)
- for(const y of [.68,.54,.4])ball(body,C.gold,0,y,.205+(.68-y)*.24,.024)
- const arms=[-1,1].map(s=>{const g=group(body,s*.2,.76,0);const a=cyl(g,COAT,s*.045,-.15,0,.06,.34,.085,8);a.rotation.z=s*.26;ball(g,SKIN,s*.1,-.335,.01,.062);return g})
- const bag=group(body,-.27,.42,-.03);box(bag,C.wood,0,0,0,.13,.24,.3);box(bag,C.oak,-.012,.06,0,.13,.13,.32);ball(bag,C.gold,-.08,.02,0,.022)
- {const s=box(body,C.wood,.0,.62,.155,.05,.52,.035);s.rotation.z=.86;s.rotation.x=-.18;const t=box(body,C.wood,.0,.62,-.165,.05,.52,.035);t.rotation.z=-.86;t.rotation.x=.16}
- const head=group(body,0,.86,0)
- ball(head,SKIN,0,.2,0,.205,.21,.2);ball(head,HAIR,0,.27,-.035,.222,.185,.215);for(const [x,y,z,r] of [[-.12,.33,.12,.085],[0,.365,.135,.09],[.12,.34,.11,.08],[.02,.46,-.02,.07]])ball(head,HAIR,x,y,z,r)
- for(const s of [-1,1])ball(head,SKIN,s*.2,.18,0,.045);ball(head,0xe0a27c,0,.165,.2,.03)
- const eyes=[-1,1].map(s=>ball(head,C.navy,s*.08,.205,.182,.026,.034,.02))
- const scarf=group(body,0,.85,0);cyl(scarf,C.cream,0,.0,0,.15,.1,.18,12);ball(scarf,C.cream,.09,-.02,.13,.06)
- const tail=[0,1,2].map(i=>{const g=group(scarf,0,0,0);box(g,i%2?C.red:C.cream,0,0,-.095,.12,.035,.2);return g});tail[0].position.set(.1,.0,-.12);tail[1].position.set(0,0,-.19);tail[2].position.set(0,0,-.19);tail[0].add(tail[1]);tail[1].add(tail[2])
- let phase=0,speed=0,blink=0,lean=0
- // `v` is how fast Pip is going, `look` which way the head turns, both this frame.
- function move(dt,now,v,look=0,still){
-  speed+=(v-speed)*min(1,dt*10);phase+=speed*dt*3.1
-  const k=min(1,speed/3.4),run=max(0,min(1,(speed-3.8)/2.4)),s=sin(phase),c=cos(phase)
-  legs.forEach((g,i)=>{const t=i?-1:1;g.rotation.x=-t*s*(.62+.3*run)*k;g.position.y=.3+max(0,t*c)*(.07+.05*run)*k})
-  arms.forEach((g,i)=>{const t=i?1:-1;g.rotation.x=-t*s*(.5+.45*run)*k-.55*run;g.rotation.z=(i?1:-1)*(.02+.14*run)})
-  body.position.y=abs(c)*(.035+.035*run)*k+(still?0:.008*sin(now*.0021)*(1-k));lean+=((.05+.17*run)*k-lean)*min(1,dt*8);body.rotation.x=lean;body.rotation.y=s*.09*k;body.rotation.z=c*.025*k
-  head.rotation.y+=(look-head.rotation.y)*min(1,dt*7);head.rotation.x=-lean*.8
-  tail.forEach((g,i)=>{const hang=still?-1.25:-1.3+min(1.15,speed*.24)+sin(now*(.0016+.004*k)-i*.8)*(.06+.1*k);g.rotation.x=i?(hang+.4)*-.12+sin(now*.006*k-i)*.12*k:-hang*-1;if(!i)g.rotation.y=sin(now*.003)*.12*k})
-  if(!still){const t=now%4300;blink=t<130?.12:1;for(const e of eyes)e.scale.y=.034*blink}
-  return {step:floor(phase/pi),speed}
- }
- return {pip,move,body,crown:head}
-}
-
 // ── On foot ────────────────────────────────────────────────────────
 // Pip goes where the keys, the stick or a tap point, slides along walls, and the camera comes along behind.
 // `az` is the side the camera stands on, as everywhere in the game: at 0 it looks towards -z.
 // `eyes` is how high Pip's own eyes are while the game is seen through them, and 0 while it is not. Then `head` is where
 // they are, and `az` and `pitch` say which way they look: as if the camera stood just behind them.
+// How far below the top of a seat the feet of somebody would be who stood there.
+const SEAT=.47
 export function stroll(k){
- const {T,reduce,sound}=k,V=T.Vector3,{pip,move,body,crown}=traveller(k),keys=new Set,stick=[0,0],head=new V,back=new V
- pip.traverse(o=>{o.keep=true})
- const me={figure:pip,crown,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null,eyes:0,aim:null}
+ const {T,scene,folk,reduce,sound}=k,V=T.Vector3,figure=folk.make('pip'),pip=figure.group,{move,cheer}=walker(figure),keys=new Set,stick=[0,0],head=new V,back=new V
+ scene.add(pip);pip.traverse(o=>{o.keep=true})
+ const me={figure:pip,change:figure.change,cheer,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null,eyes:0,aim:null}
  let speed=0,path=[],then=null,later=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0,nod=0,since=0,tall=0,rush=0
  // Put Pip somewhere at once. `y` is about how high the ground is there.
  me.put=(floor,x,z,yaw=me.yaw,y=max(-1,floor.base(x,z))+.4)=>{
@@ -201,6 +172,8 @@ export function stroll(k){
  me.led=()=>path.length>0
  me.busy=()=>path.length>0||keys.size>0||hypot(...stick)>.12||speed>.05
  me.look=(x,y,now)=>{me.az-=x;me.pitch=max(me.eyes?-1.15:-.12,min(1.15,me.pitch+y));looked=now;if(me.eyes)sweep=nod=0}
+ // Sitting down is only a pose: x, the top of the seat, z, which way to look and how far to lean.
+ me.place=([x,y,z,turn,tip=0],now=0)=>{move(0,now,0,0,reduce,tip);pip.position.set(x,y-SEAT,z);pip.rotation.y=turn}
  // The camera goes behind Pip, or round to the front of somebody who has just come out of a door.
  me.behind=(turn=pi)=>{me.az=me.yaw+(me.eyes?pi:turn);looked=-1e9;sweep=nod=0;me.tight=0;if(me.eyes)me.pitch=.05}
  // With a wall at Pip's back the camera stands on the nearest side that has room for it.
@@ -245,9 +218,9 @@ export function stroll(k){
   const drop=me.foot-at.y;at.y=abs(drop)<.004?me.foot:at.y+drop*min(1,dt*13)
   pip.position.copy(at);pip.rotation.y=me.yaw
   const g=me.glance,turn=g?max(-1.1,min(1.1,wrap(Math.atan2(g.x-at.x,g.z-at.z)-me.yaw))):0,{step}=move(dt,now,speed,abs(turn)<1.1?turn:0,reduce)
-  // Sitting down is only a pose. `seat` says where: x, the top of the seat, z, which way to look and how far to lean. The first step gets Pip up.
+  // `seat` says where there is one to sit on. The first step gets Pip up.
   if(me.seat&&want>.05)me.seat=null
-  if(me.seat){const [x,y,z,turn,tip]=me.seat();pip.position.set(x,y-.24,z);pip.rotation.y=turn;body.rotation.x=tip;for(const leg of pip.children.slice(1,3))leg.rotation.x=-1.45}
+  if(me.seat)me.place(me.seat(),now)
   if(step!==steps){steps=step;if(speed>1)sound?.(step,at)}
   let still=!speed&&abs(drop)<.004&&turned===null;me.pace=speed
   if(me.eyes){
@@ -260,13 +233,13 @@ export function stroll(k){
    if(sweep||nod){const by=reduce||!follow||all<.003?1:min(1,dt*min(7,rush/all));me.az+=sweep*by;sweep*=1-by;me.pitch+=nod*by;nod*=1-by;still=false}
    // Whoever stands still faces what they see.
    if(want<.05)me.yaw=wrap(me.az+pi)
-   const {x,y,z}=me.seat?pip.position:at,up=me.seat?1:min(floor.over(x,z,me.foot,me.eyes),floor.over(x+dx*.4,z+dz*.4,me.foot,me.eyes)),by=tall&&follow&&abs(up-tall)>.004?min(1,dt*9):1
+   const {x,y,z}=me.seat?pip.position:at,up=me.seat?SEAT+.76:min(floor.over(x,z,me.foot,me.eyes),floor.over(x+dx*.4,z+dz*.4,me.foot,me.eyes)),by=tall&&follow&&abs(up-tall)>.004?min(1,dt*9):1
    if(by<1)still=false
    tall+=(up-tall)*by;head.set(x,y+tall,z);return !still
   }
   if(follow){
    if(sweep){const by=abs(sweep)<.004?sweep:sweep*min(1,dt*9);me.az+=by;sweep-=by;looked=now;still=false}
-   const {x,y,z}=me.seat?pip.position:at,least=min(3.7,me.far);head.set(x,y+1.25,z)
+   const {x,y,z}=me.seat?pip.position:at,least=min(3.7,me.far);head.set(x,y+1.25+(me.seat?SEAT-.24:0),z)
    // The camera swings round behind by itself, but never while somebody is using it to look around, and not into a wall.
    if(speed>.4&&now-looked>800){const by=sin(wrap(me.yaw+pi-me.az))*dt*min(1.5,speed*.32);if(room(me.az+by+(by<0?-.1:.1))>=least||room(me.az)<least)me.az+=by;me.pitch+=(.27-me.pitch)*min(1,dt*.7)}
    // Otherwise a wall in the way brings it closer, but never so close that Pip fills the picture. The rest of the wall is seen through.

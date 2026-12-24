@@ -2,6 +2,8 @@
 // Smoke and gulls are moved by the graphics card, so there can be many of them for the price of one drawing.
 import {can} from './rooms.js'
 import {tints as C} from './kit.js'
+import {cast} from './figures.js'
+import {grazer} from './acting.js'
 const {sin,cos,abs,hypot,atan2,PI:pi}=Math
 
 export function life(k,land,{form,strew,open,trunks,taken,decks,plots,flues,built,shapes}){
@@ -37,23 +39,11 @@ export function life(k,land,{form,strew,open,trunks,taken,decks,plots,flues,buil
  // ── Gulls ──
  // Each flies a ring of its own: how wide, how fast, how big a bird. It beats its wings for a while and then lets itself be carried.
  const feather=new T.MeshLambertMaterial({vertexColors:true});feather.look={name:'gull',
-  bend:'{float w=spot.w,a=time*grow.y+w,f=abs(position.x);vec3 q=position*grow.w,o=vec3(cos(a),0.,sin(a));q.y+=f*(.12+.6*sin(time*7.+w*9.)*smoothstep(-.2,.5,sin(time*.45+w*5.)));at=spot.xyz+o*(grow.x+q.x)+vec3(-o.z,0.,o.x)*q.z+vec3(0.,q.y+q.x*.4+sin(time*.3+w*4.)*.8,0.);}'}
- const gull=form(g=>{
-  ball(g,0xfbf8f0,0,0,0,.12,.1,.3);ball(g,0xfbf8f0,0,.06,.28,.09);cyl(g,C.gold,0,.05,.4,0,.13,.035,4).rotation.x=pi/2;box(g,0xe8e8e4,0,.01,-.33,.16,.02,.2)
-  for(const s of [-1,1]){box(g,0xe4e9ec,s*.36,.04,.02,.56,.025,.22);box(g,0xcfd8de,s*.74,.04,-.02,.28,.022,.17);box(g,0x39424c,s*.93,.04,-.04,.14,.02,.12)}
- })
- strew(gull,[[24,8.5,-40,0,8],[26,11,-44,2.1,12],[18,7.4,-37,4,6.5],[31,12.5,-41,1.2,15],[22,9.6,-50,5.2,10],[-41,8.4,42,.6,9],[-44,10.5,40,3.4,13],[-54,8.6,-12,2.7,9],[4,15,-62,4.6,18]].map(([x,y,z,a,r])=>[x,y,z,a,r,3.3/r,1.25]),{cell:400,cast:false,look:feather,reach:20})
+  bend:'{float w=spot.w,a=time*grow.y+w,f=abs(position.x);vec3 q=position*grow.w,o=vec3(cos(a),0.,sin(a));q.y+=f*(.12+.6*sin(time*7.+w*9.)*smoothstep(-.2,.5,sin(time*.45+w*5.)));at=spot.xyz+o*(grow.x+q.x)+vec3(-o.z,0.,o.x)*q.z+vec3(0.,q.y+q.x*.4+sin(time*.3+w*4.)*.8,0.);lean=o*normal.x+vec3(-o.z,0.,o.x)*normal.z+vec3(0.,normal.y,0.);}'}
+ strew(cast(T,'flyer'),[[24,8.5,-40,0,8],[26,11,-44,2.1,12],[18,7.4,-37,4,6.5],[31,12.5,-41,1.2,15],[22,9.6,-50,5.2,10],[-41,8.4,42,.6,9],[-44,10.5,40,3.4,13],[-54,8.6,-12,2.7,9],[4,15,-62,4.6,18]].map(([x,y,z,a,r])=>[x,y,z,a,r,3.3/r,1.25]),{cell:400,cast:false,look:feather,reach:20})
 
  // ── Sheep ──
  // They graze, and look up when somebody comes close.
- const wool=new T.MeshLambertMaterial({vertexColors:true});wool.look={name:'sheep',lib:'uniform vec4 feet;',
-  bend:'{float u=smoothstep(.44,.6,position.z),down=smoothstep(2.6,4.6,distance(feet.xy,model[3].xz))*smoothstep(-.75,-.45,sin(time*.23+model[3].z*3.));at+=mat3(model)*vec3(0.,-.4+.05*sin(time*2.4+model[3].x*5.),.12)*u*down;}'}
- const sheep=form(g=>{
-  for(const [x,y,z,r] of [[0,.62,0,.38],[.13,.7,-.24,.31],[-.13,.7,-.22,.31],[.12,.7,.2,.3],[-.12,.71,.22,.3],[0,.82,0,.3],[0,.72,-.4,.22]])k.mesh(g,new T.SphereGeometry(r,7,5),0xf1e9d8,x,y,z)
-  for(const a of [-1,1])for(const b of [-1,1])cyl(g,0x3a3438,a*.17,.2,b*.24,.05,.42,.045,6)
-  const head=group(g,0,.88,.62);k.mesh(head,new T.SphereGeometry(.17,7,5),0x3a3438,0,0,0).scale.set(.85,.9,1.25);k.mesh(head,new T.SphereGeometry(.14,6,4),0xf1e9d8,0,.14,-.06)
-  for(const s of [-1,1]){box(head,0x3a3438,s*.2,.03,-.05,.16,.05,.08).rotation.z=s*-.4;ball(head,0xffffff,s*.1,.05,.13,.035);ball(head,0x14181c,s*.105,.05,.155,.02)}
- })
  const places=[
   [-31,-5.4,'It has eaten the same patch of grass every Thursday for seven years. It has no complaints.','Friday’s grass. It is taking its time.'],
   [-27.4,-7.8,'It looks at you the way it looked at you yesterday.','It looks at you as if you were new here.'],
@@ -64,7 +54,7 @@ export function life(k,land,{form,strew,open,trunks,taken,decks,plots,flues,buil
  const herd=[],clear=(x,z)=>{for(let r=0;r<7;r+=.6)for(let a=0;a<6.2;a+=.8){const X=x+r*cos(a),Z=z+r*sin(a);if(open(X,Z,1))return [X,Z]}}
  places.forEach(([x,z,before,after],i)=>{
   const at=clear(x,z);if(!at)return
-  const g=can(group(scene,at[0],ground(...at),at[1],i*2.3+.6),'baa',.05,after?D=>D.name?after:before:before),m=new T.Mesh(sheep,wool);m.castShadow=true;g.add(m);g.scale.setScalar(.92+.13*sin(i*2.1))
+  const g=can(group(scene,at[0],ground(...at),at[1],i*2.3+.6),'baa',.05,after?D=>D.name?after:before:before);ball(g,0,0,.68,0,.38,.33,.5);ball(g,0,0,.9,.5,.2);cyl(g,0,0,.2,0,.2,.4);k.embody(g,'sheep',grazer);g.scale.setScalar(.92+.13*sin(i*2.1))
   g.userData.poke.name='Sheep';trunks.push([...at,.5]);taken.push([...at,1.2]);pets.push(g);herd[i]=g
  })
 
@@ -94,5 +84,5 @@ export function life(k,land,{form,strew,open,trunks,taken,decks,plots,flues,buil
    Object.assign(g.userData.poke,{name:'Bench',close:1.6,sit:()=>[x-.36*cos(turn),y+.47,z+.36*sin(turn),turn,-.06,.8]});plots.push([x,z,.9,.34,turn,false,.9]);taken.push([x,z,1.3]);pets.push(g);benches.push(g)
   }
  }
- return {pets,herd,wool,swing,benches,smokes}
+ return {pets,herd,swing,benches,smokes}
 }

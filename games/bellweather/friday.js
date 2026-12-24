@@ -1,6 +1,7 @@
 // Chapter IV, Friday's Post: the post office and the mill. This file holds the words, the
 // scenery and how the machines move. The rules and answers live in friday-rules.js.
 import {props,titled,talker,shapes,symbol} from './props.js'
+import {pecker} from './acting.js'
 import {trainNames} from './puzzles.js'
 import {addressed,homes,HOLE,sheet,LETTER,stampOwner,COLS,beside,held,worth,joined,gears,beams,pegs,TEETH,gearAnswer,gearsTouch,touching,gearTurns,driven,SIDE,loaves,ovenDone,nextSlide,reach,stops,slideTo,SQUARE,DOOR,press,done,fresh} from './friday-rules.js'
 export {fresh}
@@ -104,7 +105,7 @@ const noise=n=>{const x=Math.sin(n*91.7+1.3)*4375.85;return x-Math.floor(x)}
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,c:C}=k
  const pi=Math.PI,sin=Math.sin,cos=Math.cos,[post,mill]=k.zones,[west,north,south,east]=k.walls(post)
- const {plate,friend}=props(k)
+ const {plate,friend,letter}=props(k)
  const coats=k.luggage.map(n=>'#'+n.toString(16)),moving=[],hits=[],keep=g=>{moving.push(g);return g},each=(n,f)=>Array.from({length:n},(_,i)=>f(i))
  // A shape from a path: filled, or drawn as a line when it has a width.
  const fig=(c,color,d,w)=>{const p=new Path2D(d);c.strokeStyle=c.fillStyle=color;c.lineWidth=w;w?c.stroke(p):c.fill(p)}
@@ -296,14 +297,7 @@ export function build(k){
  const fish=group(shelves,.2,1.33,.08);ball(fish,kraft,0,0,0,.46,.2,.16);const tail=cyl(fish,kraft,.56,0,0,.03,.3,.24,4);tail.rotation.z=pi/2;tail.scale.z=.4;for(const x of [-.2,.1])cyl(fish,C.red,x,0,0,.185,.03).rotation.z=pi/2
 
  // Mica, the same finch as in the garden.
- const finch=group(post,.02,.9,-2.98,.3,'mica'),wings=[],body=group(finch)
- finch.scale.setScalar(.64);finch.userData.who='Mica';keep(finch);keep(body)
- ball(body,C.teal,0,.52,0,.46,.5,.43);ball(body,C.navy,0,1,.04,.47)
- for(const j of [-1,1]){ball(body,linen,j*.19,1,.42,.135);ball(body,C.navy,j*.19,1,.53,.058);ball(body,linen,j*.2,1.04,.578,.021)
-  const w=keep(group(body,j*.36,.76,0));ball(w,0x116961,j*.06,-.19,0,.15,.34,.19);wings.push(w)}
- ball(body,C.oak,0,.86,.5,.1,.09,.16);cyl(body,C.teal,0,1.39,0,.38,.16,.49);cyl(body,brass,0,1.39,0,.45,.05)
- box(body,C.oak,0,.47,.41,.55,.38,.13);box(body,C.cream,0,.58,.5,.41,.19,.05)
- ball(finch,brass,.19,0,0,.13,.08,.2);const foot=keep(group(finch,-.19,.1,0));ball(foot,brass,0,-.1,0,.13,.08,.2);rod(foot,brass,[0,-.08,-.06],[0,.12,-.03],.045)
+ const finch=keep(group(post,.02,.9,-2.98,.3,'mica')),wings=k.mica(finch);finch.scale.setScalar(.64)
  const perch=group(post,.02,0,-2.98);cyl(perch,C.wood,0,.05,0,.3,.1,.36,14);rod(perch,C.oak,[0,.05,0],[0,.8,0],.06);rod(perch,C.oak,[-.34,.82,0],[.34,.82,0],.06)
 
  // The four letters. A face is drawn again whenever something is stuck on it.
@@ -450,9 +444,7 @@ export function build(k){
  const peel=as(guest(group(mill,ox+.12-CELL,1.02,oz+1.95)),()=>'part/oven/tile'+DOOR);box(peel,0xd99350,0,0,-.05,.46,.035,.98);box(peel,C.oak,0,0,.9,.08,.05,1.1);for(const j of [-1,1])rod(peel,C.wood,[0,-.02,.72],[j*.28,-.8,.72+j*.05],.03)
 
  // Wilf, dusted with flour, and Rosa, who only comes as far as the gate.
- const wilf=guest(group(mill,-.5,G,2.2,.5,'wilf')),baker=friend(wilf,'Wilf',0,0,0,1)
- ball(baker,flour,.06,1.33,.04,.09,.03,.08);for(const [a,y,r] of [[.5,.6,.07],[-.4,.4,.08],[1.1,.4,.06]])ball(baker,flour,(.37-.2*y)*sin(a),y,(.37-.2*y)*cos(a),r,r*.8,.02).rotation.y=a
- const note=keep(group(baker,.1,.62,.36));note.rotation.x=-.3;box(note,linen,0,0,0,.3,.22,.02)
+ const wilf=guest(group(mill,-.5,G,2.2,.5,'wilf')),note=keep(letter(friend(wilf,'Wilf',0,0,0),linen))
  // The fence of the wheat field goes on round the front of the yard. It leaves a way in where the lane comes up.
  const low=(x,z)=>k.world.ground(x-27,z-32)-2.98,fence=(n,x,z,X,Z)=>{let last;each(n+1,i=>{const a=x+(X-x)*i/n,b=z+(Z-z)*i/n,y=low(a,b);box(mill,C.cream,a,y+.4,b,.12,1,.12);if(last)for(const h of [.36,.7])rod(mill,C.cream,[last[0],last[1]+h,last[2]],[a,y+h,b],.04);last=[a,y,b]})}
  fence(7,-9.6,5.4,-.8,4.5);fence(1,1.7,4.5,3.3,4.25);fence(3,4.5,3.1,5,-.6);for(const x of [-.8,1.7]){const y=low(x,4.5);box(mill,C.wood,x,y+.6,4.5,.18,1.4,.18);ball(mill,brass,x,y+1.36,4.5,.11)}
@@ -461,11 +453,11 @@ export function build(k){
  const arch=group(mill,3.9,low(3.9,3.7),3.7,.75+pi,'to'+POST),out14=door(group(arch),POST,0,{bare:true,view:pi});for(const x of [-.74,.74]){box(arch,C.wood,x,1.02,0,.15,2.04,.15);k.lantern(arch,POST,x,2.17,0)}
  box(arch,C.wood,0,1.72,0,1.6,.44,.1);for(const j of [0,pi])plate(group(arch,0,1.72,0,j),j?'THE MILL':'POST OFFICE',0,0,.055,1.36,.34)
  {const g=group(arch,-.66,0,0,1.4);each(5,i=>box(g,linen,.12+i*.27,.5,0,.1,.86,.05));for(const y of [.26,.74])box(g,linen,.65,y,-.03,1.26,.09,.04)}
- const rosa=guest(group(arch,.1,0,.3,.4));friend(rosa,'Rosa',0,0,0,1)
+ const rosa=guest(group(arch,.1,0,.3,.4));friend(rosa,'Rosa',0,0,0)
  for(const [x,z,s,turn] of [[2.62,-.18,.86,.6],[3.12,.22,.74,-.3],[2.3,.42,.7,.2]]){const g=sack(mill,x,z,s,turn,linen,says('Flour, for tomorrow.','Flour. There is a lot less of it than there was on Thursday.'));g.position.y=G;plate(g,'FLOUR',0,.52,.385,.44,.14,false,'#1c3650','#f3e6c8')}
  // They start out underground, so that nobody can walk into them, and come up when they are first drawn.
- const hen=(x,z,turn)=>{const g=keep(can(group(mill,x,-9,z,turn),'leaf',.2,says('She lays on Thursdays.','She has seen a Friday now, and thinks nothing of it.'))),h=keep(group(g,.1,.3,0));ball(g,0xfff8ea,0,.2,0,.19,.16,.14);ball(g,0xfff8ea,-.17,.3,0,.09,.12,.05);ball(h,0xfff8ea,.05,.1,0,.09);ball(h,brass,.15,.1,0,.05,.02,.03);ball(h,C.red,.05,.21,0,.05,.05,.02);for(const j of [-1,1])rod(g,brass,[0,.1,j*.05],[0,0,j*.05],.01);k.people.push(g);return {g,h,x,z,turn}}
- const hens=[hen(.75,3.3,.4),hen(1.6,3.42,2.7)];each(9,i=>ball(mill,C.gold,.95+noise(i)*.5,.235,3.2+noise(i+20)*.4,.025))
+ const hen=(who,x,z,turn)=>{const g=keep(can(group(mill,x,-9,z,turn),'leaf',.2,says('She lays on Thursdays.','She has seen a Friday now, and thinks nothing of it.'))),f=(ball(g,0,0,.24,0,.2,.16,.14),ball(g,0,.15,.43,0,.1),k.embody(g,who,pecker));f.group.rotation.y=pi/2;k.people.push(g);return {g,f,x,z,turn}}
+ const hens=[hen('hen',.75,3.3,.4),hen('russet',1.6,3.42,2.7)];each(9,i=>ball(mill,C.gold,.95+noise(i)*.5,.235,3.2+noise(i+20)*.4,.025))
 
  // The dough: out of the landing window, over the oven, down to the grass. It is one skin drawn
  // along a lane of [height, depth, half width, half thickness, how far the sides hang down], so it can be
@@ -554,8 +546,7 @@ export function build(k){
   // Mica flies over and holds the door.
   const go=D.stamps?shown('stamps'):0,f=smooth(go*1.35),h=leap(poked.mica,420)
   finch.position.set(.02-2.5*f,.9-.86*f+1.5*sin(pi*f)+.24*h,-2.98+5.18*f);finch.rotation.y=.3+.45*f
-  wings.forEach((w,i)=>{w.rotation.z=(i?1:-1)*(f>0&&f<1?.9+.8*sin(go*70):.9*h)})
-  foot.rotation.x=go===1?-1.3:0;body.rotation.z=.04*sin(air*1.1)
+  wings.flies=f>0&&f<1?1:h;wings.kick=go===1?1.3:0
   dry.forEach((g,i)=>{g.rotation.z=(noise(i)-.5)*.16+.035*sin(air*1.3+i)})
   pile.rotation.z=.02*wobble(poked.drift,700,3);pile.visible=dropped.visible=!D.calendar;high.visible=!D.shadow;small.visible=!high.visible
   brolly.visible=pile.visible;brolly.position.set(...D.shadow?[3.35,1.1,1.75]:[3.32,3.36,.95])
@@ -601,10 +592,10 @@ export function build(k){
   smokeOut.forEach((b,i)=>{const f=(air*.14+i*.27+.1)%1;b.visible=r===1;b.position.set(-3.3+.75*f*f,4.82+f*.95,-.42);b.scale.setScalar(.05+.22*sin(pi*f**.8))})
   if(far>35)return
   // The hens keep out of Pip's way.
-  hens.forEach(({g,h,x,z,turn},i)=>{
+  hens.forEach(({g,f,x,z,turn},i)=>{
    const p=g.position,a=px-x,b=pz-z,d=Math.hypot(a,b)||1,q=Math.max(0,1.5/d-1),X=x-a*q,Z=z-b*q,run=Math.hypot(X-p.x,Z-p.z)>.05
    if(run)g.rotation.y=Math.atan2(p.z-Z,X-p.x);else if(!q)g.rotation.y=ease(g.rotation.y,turn)
-   p.set(ease(p.x,X),low(p.x,p.z)+(run?.07*Math.abs(sin(air*24)):0),ease(p.z,Z));h.rotation.z=run?0:-1.1*Math.max(0,sin(air*(1.1+i*.3)+i*2))**6
+   p.set(ease(p.x,X),low(p.x,p.z)+(run?.07*Math.abs(sin(air*24)):0),ease(p.z,Z));f.pecks=run?0:Math.max(0,sin(air*(1.1+i*.3)+i*2))**6
   })
   wash.forEach((o,i)=>{o.rotation.x=.09*sin(air*1.2+i*.7)})
  }

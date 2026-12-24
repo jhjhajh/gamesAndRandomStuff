@@ -3,6 +3,7 @@ import {DECK} from './land.js'
 import {tints as C} from './kit.js'
 import {life} from './life.js'
 import {can} from './rooms.js'
+import {greens} from './greens.js'
 const {sin,cos,abs,max,hypot,floor,atan2,PI:pi}=Math
 // Who lives where: x, z, which way the front looks, and what the house is like.
 export const homes=[
@@ -20,9 +21,10 @@ export function town(k,land){
 
  // ── Things there are many of ──
  // One shape is built once and drawn wherever it stands, in squares, so that what lies behind you costs nothing.
- const form=f=>{const g=new T.Group;f(g);batch(T,[g],[]);return g.children.at(-1).geometry}
+ // Of what grows, far trees show only their first leaves, and those are enough for a shadow too.
+ const form=f=>{const g=new T.Group;f(g);const late=max(0,...g.children.map(o=>o.geometry?.late||0));batch(T,[g],[]);const s=g.children.at(-1).geometry;s.core=s.index.count-late;return s}
  // Leaves right in front of the camera thin out, so nobody ends up looking at the inside of a tree. Pip's own eyes may come much closer.
- const sway=new T.MeshLambertMaterial({vertexColors:true});sway.look={name:'sway',lib:'uniform float own;',skin:'{float d=length(near)*(1.+5.*own);if(d<4.4)thin(smoothstep(2.2,4.4,d));}',bend:'tint*=grow.w;{float h=p.y-spot.y;at.xz+=h*h*.0045*vec2(sin(time*1.2+spot.x*.4),cos(time*.9+spot.z*.5));}'}
+ const sway=new T.MeshLambertMaterial({vertexColors:true});sway.look={name:'sway',lib:'uniform float own;',skin:'{float d=length(near)*(1.+5.*own);if(d<4.4)thin(smoothstep(2.2,4.4,d));}',bend:'tint*=grow.w;{float h=p.y-spot.y;at.xz+=h*h*.0045*vec2(sin(time*1.2+spot.x*.4),cos(time*.9+spot.z*.5));}\n#ifdef PAINT\nif(part.z==0.)at+=.022*vec3(sin(time*2.3+p.x*7.+p.y*5.),sin(time*2.9+p.z*8.+p.x*3.),cos(time*2.1+p.z*6.+p.y*4.));\n#endif\n'}
  // `list` holds [x, y, z, turn, size, height, brightness].
  // `reach` is how far a moving thing gets from its spot.
  function strew(shape,list,{cell=34,cast=true,look=sway,reach=0}={}){
@@ -34,15 +36,12 @@ export function town(k,land){
    g.setAttribute('grow',new T.Float32BufferAttribute(some.flatMap(([,,,,s=1,h=s,b=1])=>[s,h,s,b]),4))
    const mid=new V,most=max(...some.map(v=>max(v[4]??1,v[5]??1)));for(const v of some)mid.add(new V(v[0],v[1],v[2]));mid.multiplyScalar(1/some.length)
    g.boundingSphere={center:mid,radius:max(...some.map(v=>hypot(v[0]-mid.x,v[1]-mid.y,v[2]-mid.z)))+(reach||(radius+center.length())*most)}
-   const m=new T.Mesh(g,look);m.castShadow=cast;m.raycast=()=>{};scene.add(m);out.push(m)
+   g.core=shape.core;const m=new T.Mesh(g,look);m.castShadow=cast;m.raycast=()=>{};scene.add(m);out.push(m)
+   if(shape.core<shape.index?.count)m.onBeforeRender=(r,_,cam)=>{g.part=mid.distanceTo(cam.position)>38?g.core:0}
   }
   return out
  }
- const leafy=[0x257053,0x4f9f51,0x9dca44],lump=(p,c,x,y,z,r,h=r)=>{const m=mesh(p,new T.SphereGeometry(1,7,5),c,x,y,z);m.scale.set(r,h,r);return m}
- const oak=form(g=>{cyl(g,C.wood,0,1.05,0,.15,2.2,.25,6);for(let i=0;i<7;i++)lump(g,leafy[i%3],.62*sin(i*2.4),2.2+i*.2,.66*cos(i*2.4),i>5?.7:.92,.86)})
- const pine=form(g=>{cyl(g,C.dark,0,.5,0,.12,1.2,.19,6);for(let i=0;i<4;i++)mesh(g,new T.ConeGeometry(1.25-i*.26,1.5-i*.12,7),[0x1f5c4c,0x2a6f52,0x347d55,0x4a9160][i],0,1.45+i*.82,0).rotation.y=i*.6})
- const poplar=form(g=>{cyl(g,C.wood,0,.5,0,.1,1.2,.15,6);for(let i=0;i<4;i++)lump(g,leafy[(i+1)%3],.1*sin(i*3),1.6+i*1.02,.1*cos(i*3),.66-i*.09,1.05)})
- const bush=form(g=>{for(let i=0;i<4;i++)lump(g,leafy[i%3],.34*sin(i*1.9),.3+.05*i,.32*cos(i*1.9),.46,.42)})
+ const grown=greens(k),[oak,pine,poplar,bush]=['oak','pine','poplar','bush'].map(n=>form(grown[n]))
  const rock=form(g=>{for(let i=0;i<3;i++){const m=mesh(g,new T.DodecahedronGeometry(.42-i*.09),[0x6d6f7c,0x858694,0x787a88][i],i*.34-.2,.12,sin(i*2)*.24);m.scale.y=.75;m.rotation.y=i}})
  const steep=(x,z)=>hypot(ground(x+.7,z)-ground(x-.7,z),ground(x,z+.7)-ground(x,z-.7))/1.4
  const taken=[],open=(x,z,r)=>free(x,z)&&free(x+r,z)&&free(x-r,z)&&free(x,z+r)&&free(x,z-r)&&ground(x,z)>1&&steep(x,z)<.7&&!taken.some(([a,b,w])=>hypot(a-x,b-z)<w+r)
@@ -62,7 +61,7 @@ export function town(k,land){
    pane(g,x,y,.05,w,h,rnd()<.55)
    for(const s of [-1,1]){box(g,trim,x,y+s*h/2,.05,w+.16,.09,.12);box(g,trim,x+s*w/2,y,.05,.09,h,.12);if(shut)box(g,shut,x+s*(w/2+.2),y,.04,.28,h+.1,.07)}
    box(g,trim,x,y,.06,.045,h,.04);box(g,trim,x,y+.05,.06,w,.045,.04)
-   if(sill&&rnd()<.6){box(g,C.wood,x,y-h/2-.13,.16,w+.16,.2,.24);for(let i=0;i<6;i++)ball(g,i%2?0x5f9a4a:pick([0xf6776b,0xffdc61,C.cream]),x+(i-2.5)*w/6,y-h/2+.02,.2,.1)}
+   if(sill&&rnd()<.6){box(g,C.wood,x,y-h/2-.13,.16,w+.16,.2,.24);for(let i=0;i<6;i++)i%2?grown.tuft(g,x+(i-2.5)*w/6,y-h/2-.06,.2,.17):grown.bloom(g,pick([0xf6776b,0xffdc61,C.cream]),x+(i-2.5)*w/6,y-h/2+.04,.23,.1,.7,0)}
   }
  }
  // Two slopes of tiles over a body `w` wide and `d` deep. The ridge runs along x.
@@ -228,12 +227,6 @@ export function town(k,land){
  // Small boats at anchor.
  const boats=[[17,-34,.6,C.red],[28,-39,2.2,C.blue],[33,-31,-.5,C.teal]].map(([x,z,a,c])=>{const g=keep(can(group(scene,x,0,z,a),'splash',.07,D=>D.name?'The paint is dry at last.':'Freshly painted on Thursday. It has not had the time to dry.'));g.userData.boat=true
   for(let i=0;i<5;i++)box(g,i%2?C.cream:c,0,.12+i*.09,0,.9+i*.09,.1,2+i*.1);for(const s of [-1,1]){const b=box(g,c,0,.34,s*1.2,.7,.42,.5);b.rotation.y=pi/4;b.scale.set(.7,.42,.7)}box(g,C.oak,0,.5,.3,1.1,.06,.3);rod(g,C.wood,[0,.4,-.3],[0,2.6,-.3],.05);const sail=mesh(g,new T.BufferGeometry([0,2.5,-.3,0,.8,-.3,0,.8,.8]),C.cream,.02,0,0);sail.material=new T.MeshLambertMaterial({color:0xf6ecd6,side:T.DoubleSide});return g})
- // Clouds, made of the same round lumps as the trees.
- const clouds=group(scene),puff=form(g=>{for(const [x,y,z,r] of [[0,0,0,1.5],[1.6,-.2,.2,1.15],[-1.7,-.15,-.1,1.2],[.7,.6,-.2,1.1],[-.8,.5,.3,1.05],[2.7,-.45,0,.75],[-2.8,-.45,.1,.8]])lump(g,0xffffff,x,y,z,r,r*.72)})
- {// Close by they are thin, so the camera can fly through.
- const m=new T.MeshLambertMaterial({color:0xffffff,transparent:true});m.look={name:'cloud',firm:true,lib:'uniform vec3 cloudInk;',skin:'base=vec4(cloudInk,smoothstep(38.,72.,length(near)));extra+=cloudInk*.16;'}
- for(let i=0;i<15;i++){const o=new T.Mesh(puff,m),a=i*2.4,r=between(46,105);o.position.set(cos(a)*r,between(24,38),sin(a)*r-24);o.scale.set(between(1.6,3.4),between(1.3,2.2),between(1.5,2.6));o.rotation.y=rnd()*3;o.raycast=()=>{};clouds.add(o)}}
-
  const alive=life(k,land,{form,strew,open,trunks,taken,decks,plots,flues,built,shapes:{oak}})
 
  // ── Glass ──
@@ -241,9 +234,9 @@ export function town(k,land){
  const shine=new T.MeshBasicMaterial();shine.look={name:'glass',lib:'uniform vec3 skyTop,skyLow;uniform float lights;',skin:`vec3 to=normalize(near),d=reflect(to,n);
 base.rgb=mix(vec3(.05,.10,.15),mix(skyLow,skyTop,clamp(d.y*1.6+.3,0.,1.))*.8,.3+.5*pow(max(1.-abs(dot(to,n)),0.),2.));base.rgb=mix(base.rgb,vec3(1.,.66,.26)*(1.05+.4*st.y),lights*st.x);`}
  {const g=new T.BufferGeometry(glass.flatMap(v=>v.slice(0,3)),glass.flatMap(v=>v.slice(3,5))),m=new T.Mesh(g,shine);m.raycast=()=>{};scene.add(m)}
- land.common.lights=[0];land.common.cloudInk=land.tone(0xffffff)
+ land.common.lights=[0]
  for(const g of built)batch(T,[g],[])
 
  alive.pets.push(well,post.box,...boats)
- return {...alive,porches,poles,strew,form,house,shapes:{oak,pine,poplar,bush,rock},open,taken,trunks,plots,walls,decks,wicket,glass,rails,side,over,pick,between,steep,windows,roof,pane,lamps,boats,clouds,post,cabin:{g:cabin,at:cabinDoor,y:.13,z:.06,w:.92,h:1.68},dome:{g:dome,at:domeDoor,y:.3,z:.1,w:1.28,h:2.1},built}
+ return {...alive,grown,porches,poles,strew,form,house,shapes:{oak,pine,poplar,bush,rock},open,taken,trunks,plots,walls,decks,wicket,glass,rails,side,over,pick,between,steep,windows,roof,pane,lamps,boats,post,cabin:{g:cabin,at:cabinDoor,y:.13,z:.06,w:.92,h:1.68},dome:{g:dome,at:domeDoor,y:.3,z:.1,w:1.28,h:2.1},built}
 }

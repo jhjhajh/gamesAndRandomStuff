@@ -95,6 +95,14 @@ export function land(k){
  }
  let seed=77;const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647}
  const speck=new Uint8Array(128*128*4);for(let i=0;i<speck.length;i++)speck[i]=rnd()*255
+ // What clouds are made of: soft lumps, finer and finer, laid over one another. The sheet meets itself on every side.
+ const PUFF=256,fluff=new Uint8Array(PUFF*PUFF*4),dice=Array.from({length:4096},(_,i)=>abs(sin(i*127.1+3)*43758.5453)%1)
+ for(let i=0;i<PUFF*PUFF;i++){
+  let a=0,b=0;const X=i%PUFF/PUFF,Y=floor(i/PUFF)/PUFF
+  for(let o=0,n=5,s=.5;o<6;o++,n*=2,s/=2){const x=X*n,y=Y*n,u=floor(x),v=floor(y),p=smooth(u,u+1,x),q=smooth(v,v+1,y),at=(g,h)=>dice[g%n+h%n*n+o*617&4095],w=mix(mix(at(u,v),at(u+1,v),p),mix(at(u,v+1),at(u+1,v+1),p),q);a+=s*(1-abs(2*w-1));b+=s*w}
+  fluff[i*4]=a*255;fluff[i*4+1]=b*255
+ }
+ renderer.sheets.fluff=new T.DataTexture(fluff,PUFF,PUFF,T.RepeatWrapping)
  renderer.sheets.land=new T.DataTexture(tall,N,N);renderer.sheets.cover=new T.DataTexture(cover,FINE,FINE);renderer.sheets.speck=new T.DataTexture(speck,128,128,T.RepeatWrapping)
 
  // ── How the ground looks ──
@@ -197,10 +205,20 @@ extra+=skyLow*f*.5+sunInk*pow(max(dot(reflect(-sunWay,n),look),0.),220.)*1.6;`}
 
  // ── The sky ──
  // A sheet held up behind everything. Its corners are moved to where the corners of the picture look.
- const air=new T.MeshBasicMaterial();air.look={name:'sky',clear:true,firm:true,lib:lib+'uniform vec3 skyTop,skyLow,sunDisc;uniform float stars;',skin:`
+ const air=new T.MeshBasicMaterial();air.look={name:'sky',clear:true,firm:true,lib:lib+`uniform vec3 skyTop,skyLow,sunDisc,cloudInk;uniform float stars,cloudy;uniform sampler2D fluff;
+// How thick the clouds are overhead, and in the banks that stand on the horizon.
+float over(vec2 p){return textureLod(fluff,p*.052+time*.0005,0.).r*.62+textureLod(fluff,p*.21-time*.0007,0.).r*.3+textureLod(fluff,p*.83,0.).g*.1;}
+float bank(vec2 q){return textureLod(fluff,vec2(q.x*2.+time*.0002,q.y*1.5),0.).r*.62+textureLod(fluff,vec2(q.x*7.,q.y*5.4+.3),0.).r*.27+textureLod(fluff,vec2(q.x*26.,q.y*21.),0.).g*.1;}`,skin:`
 vec3 d=normalize(near);float h=max(d.y,0.),s=max(dot(d,sunWay),0.);
 vec3 c=mix(skyLow,skyTop,pow(smoothstep(-.02,.75,h),.7));
 c+=sunDisc*(pow(s,6.)*.10+pow(s,48.)*.16+smoothstep(.9988,.9993,s)*1.6);
+if(h>0.){
+vec2 to=normalize(sunWay.xz+1e-4),p=d.xz/(h+.17),q=vec2(atan(d.x,d.z)*.159155,h);float turn=clamp(dot(normalize(d.xz+1e-4),vec2(-to.y,to.x)),-1.,1.);
+vec3 lit=cloudInk*(above*.9+sunInk*.34),dark=mix(cloudInk*above,skyTop,.45)*.92;
+float m=over(p),k=smoothstep(.0,.09,m-.66+cloudy*.3)*smoothstep(.05,.3,h),l=smoothstep(-.02,.075,m-over(p+(to-p*.35)*.16)+.012);
+c=mix(c,mix(dark,lit,l)+sunDisc*pow(s,12.)*(1.-k)*.6,k*.94);
+m=bank(q)-h*1.75;k=smoothstep(.0,.035,m-.4+cloudy*.22);l=smoothstep(-.05,.1,m-bank(q+vec2(turn*-.012,.03))+h*1.75+.02);
+c=mix(c,mix(mix(dark,skyLow,.35),lit,l),k*.92);}
 c=mix(mist.rgb,c,smoothstep(0.,.11,h));
 if(stars>0.&&d.y>0.){vec2 p=d.xz/(d.y+.5)*46.;vec4 g=grain(floor(p)+.5);vec2 q=fract(p)-.5-(g.rg-.5)*.7;c+=step(.86,g.b)*stars*(1.-smoothstep(0.,.09,length(q)))*(.5+.5*sin(time*(1.+g.a*2.)+g.r*40.))*smoothstep(.0,.3,d.y);}
 base.rgb=c+(grain(gl_FragCoord.xy).r-.5)*.006;`}
@@ -210,6 +228,6 @@ base.rgb=c+(grain(gl_FragCoord.xy).r-.5)*.006;`}
 
  // ── Light and weather ──
  const tone=c=>{const q=new T.Color(c);return [q.r,q.g,q.b]},common=renderer.common
- Object.assign(common,{grassA:tone(0x5b9a45),grassB:tone(0x9cc65a),deep:tone(0x1a6f95),shallow:tone(0x54c4bd),skyTop:tone(0x4b9fe0),skyLow:tone(0xd8ecf2),sunDisc:tone(0xfff1c9),stars:[0],tide:[0,0],feet:[999,999,0,0],mist:[...tone(0xcfe6ee),.0075],hole:[0,0,0,0],aim:[0,0,1,0],veil:[0],home:Array(16).fill(0),yard:Array(16).fill(-9)})
+ Object.assign(common,{grassA:tone(0x5b9a45),grassB:tone(0x9cc65a),deep:tone(0x1a6f95),shallow:tone(0x54c4bd),skyTop:tone(0x4b9fe0),skyLow:tone(0xd8ecf2),sunDisc:tone(0xfff1c9),cloudInk:tone(0xffffff),stars:[0],cloudy:[.4],tide:[0,0],feet:[999,999,0,0],mist:[...tone(0xcfe6ee),.0075],hole:[0,0,0,0],aim:[0,0,1,0],veil:[0],home:Array(16).fill(0),yard:Array(16).fill(-9)})
  return {ground,tall,shade,seal,free,track,rails,lanes,surface,rnd,lib,grow,common,tone,set lush(n){lush=n}}
 }

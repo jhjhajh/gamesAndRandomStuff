@@ -1,41 +1,53 @@
 import {build,transform} from 'esbuild'
-import {gzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
-import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
+import {copyFileSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {squeeze,expand,write,read} from './pack.mjs'
 const games=JSON.parse(readFileSync('games.json'))
 // These pages carry everything they need, so the browser is told not to fetch anything for them,
 // and to use only the scripts and styles that were put in here, known by their fingerprints.
 const sha=text=>`'sha256-${createHash('sha256').update(text).digest('base64')}'`
 const policy=(...rest)=>`<meta http-equiv="Content-Security-Policy" content="${["default-src 'none'",...rest,"base-uri 'none'","form-action 'none'"].join('; ')}">`
+// Fonts under the same licence: whose they are, one after the other, and the licence itself only once.
+const licences=(list=[])=>{
+  const rest={};for(const text of list){const [first,...more]=text.split('\n\n');(rest[more.join('\n\n')]??=[]).push(first.trim())}
+  return Object.entries(rest).map(([text,owners])=>'\n<!--\n'+[...owners,text].join('\n\n').replaceAll('--','—')+'-->').join('')
+}
 mkdirSync('dist',{recursive:true})
 for (const game of games){
   const dir='games/'+game.slug+'/'
-  const read=file=>readFileSync(dir+file,'utf8')
-  const [tag,entry]=read('index.html').match(/<script type="module" src="([\w-]+\.js)"><\/script>/)
-  const {outputFiles}=await build({entryPoints:[dir+entry],bundle:true,minify:true,write:false,format:'iife',target:'es2020'})
-  // The styles are packed with the code. Only the fonts stay outside, because they are packed already.
-  const {code:css}=await transform(read('style.css'),{loader:'css',minify:true}),font=/@font-face\{[^}]*\}/g
-  const fonts=css.match(font).join('').replace(/url\(([^()]+\.woff2)\)/g,(_,name)=>'url(data:font/woff2;base64,'+readFileSync(dir+name).toString('base64')+')'),rest=css.replace(font,'')
-  assert(!outputFiles[0].text.includes('\0')&&!rest.includes('url('))
-  const code=gzipSync(rest+'\0'+outputFiles[0].text,{level:9}).toString('base64')
-  const loader=`(async()=>{try{
-    const data=Uint8Array.from(atob('${code}'),c=>c.charCodeAt(0))
-    const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
-    const [css,js]=(await new Response(stream).text()).split('\\0')
-    document.querySelector('style').append(css)
+  const file=name=>readFileSync(dir+name,'utf8')
+  const [tag,entry]=file('index.html').match(/<script type="module" src="([\w-]+\.js)"><\/script>/)
+  const {outputFiles:[{text:js}]}=await build({entryPoints:[dir+entry],bundle:true,minify:true,write:false,format:'iife',target:'es2020',charset:'utf8'})
+  const {code:styles}=await transform(file('style.css'),{loader:'css',minify:true,charset:'utf8'}),face=/@font-face\{([^}]*)\}/g,css=styles.replace(face,'')
+  // Styles and code are packed together. The fonts are packed already, so they follow as they are, each with its name, its length and what it is for.
+  const fonts=[...styles.matchAll(face)].map(([,rule])=>{
+    const of=name=>rule.match(new RegExp('(?:^|;)'+name+':([^;]*)'))?.[1]
+    return [of('font-family'),readFileSync(dir+of('src').match(/^url\(([\w-]+\.woff2)\)$/)[1]),{weight:of('font-weight'),style:of('font-style')||'normal',display:of('font-display')}]
+  })
+  assert(fonts.length&&!js.includes('\0')&&!css.includes('url('))
+  const plain=Buffer.from(css+'\0'+js),packed=squeeze(plain),all=Buffer.concat([packed,...fonts.map(([,bytes])=>bytes)]),text=write(all)
+  assert(all.equals(read(text,all.length))&&plain.equals(expand(packed,plain.length)))
+  // `read` and `expand` are sent along as they stand in pack.mjs.
+  const {code:loader}=await transform(`(()=>{try{
+    ${read}
+    ${expand}
+    const all=read('${text}',${all.length}),[css,js]=new TextDecoder().decode(expand(all,${plain.length})).split('\\0'),add=(name,text)=>{const e=document.createElement(name);e.textContent=text;document.head.append(e);return e}
+    let at=${packed.length}
+    for(const [name,size,rest] of ${JSON.stringify(fonts.map(([name,bytes,rest])=>[name,bytes.length,rest]))}){const f=new FontFace(name,all.slice(at,at+=size),rest);document.fonts.add(f);f.load().catch(()=>{})}
+    add('style',css)
     document.body.hidden=false
-    const script=document.createElement('script')
-    script.textContent=js
-    document.body.append(script)
-    script.remove()
-  }catch(e){document.body.hidden=false;document.body.innerHTML='<p role="alert" style="position:fixed;inset:0;margin:auto;height:fit-content;max-width:19em;padding:24px;font-size:19px;line-height:1.5;text-align:center">This browser is too old for the game. Update it, or open this page in another one.</p>';console.error(e)}})()`
-  // The style element is checked twice: as it arrives, and once the rest has been added to it.
-  let html=read('index.html').replace('<meta charset="utf-8">',tag=>tag+'\n'+policy('script-src '+sha(loader)+' '+sha(outputFiles[0].text),'style-src '+sha(fonts)+' '+sha(fonts+rest),"style-src-attr 'unsafe-inline'",'font-src data:')).replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+fonts+'</style>').replace('<body>','<body hidden>')
-    .replace(tag,()=>'<script>'+loader+'</script>')
-  assert(html.includes(code)&&html.includes('Content-Security-Policy')&&!/<(?:script|link|img) [^>]*(?:src|href)=/.test(html))
-  for(const f of game.licenses||[])html+='\n<!--'+read(f).replaceAll('--','—')+'-->'
+    add('script',js).remove()
+  }catch(e){document.body.hidden=false;document.body.innerHTML='<p role="alert" style="position:fixed;inset:0;margin:auto;height:fit-content;max-width:19em;padding:24px;font-size:19px;line-height:1.5;text-align:center">This browser is too old for the game. Update it, or open this page in another one.</p>';console.error(e)}})()`,{minify:true,target:'es2020'})
+  const inside=loader.trim(),html=file('index.html').replace('<meta charset="utf-8">',tag=>tag+'\n'+policy('script-src '+sha(inside)+' '+sha(js),'style-src '+sha(css),"style-src-attr 'unsafe-inline'")).replace(/\s*<link rel="stylesheet" href="style.css">/,'').replace('<body>','<body hidden>')
+    .replace(tag,()=>'<script>'+inside+'</script>')+licences(game.licenses?.map(file))
+  assert(html.includes(text)&&html.includes('Content-Security-Policy')&&!/<(?:script|link|img) [^>]*(?:src|href)=/.test(html))
   writeFileSync('dist/'+game.slug+'.html',html)
+  // The same game in separate files, for a site whose own policy allows nothing inline.
+  const loose='dist/'+game.slug+'/';mkdirSync(loose,{recursive:true})
+  writeFileSync(loose+'index.html',file('index.html').replace(tag,()=>'<script src="game.js"></script>')+licences(game.licenses?.map(file)))
+  writeFileSync(loose+'style.css',styles);writeFileSync(loose+'game.js',js)
+  for(const [,font] of styles.matchAll(/url\(([\w-]+\.woff2)\)/g))copyFileSync(dir+font,loose+font)
   const bytes=Buffer.byteLength(html),budget=game.budget||420000
   console.log(game.slug,bytes,'bytes of',budget)
   // A single self-contained page should stay quick to load on a phone.
