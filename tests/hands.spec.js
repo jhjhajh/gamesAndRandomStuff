@@ -193,7 +193,13 @@ for(const [name,room,next] of [['kitchen',3,'photos'],['carriage',10,'seats'],['
   expect((await g.where()).room).toBe(room)
   // One place on the screen for every kind of thing. A tap can make Pip walk, and then everything is somewhere else.
   const spots=()=>page.evaluate(()=>{
-    const found={};for(let y=90;y<innerHeight-90;y+=9)for(let x=9;x<innerWidth;x+=9)if(document.elementFromPoint(x,y)?.id==='world'&&!window.bellweather.means(x,y)){const k=window.bellweather.pokes(x,y);if(k)found[k.replace(/\d+$/,'')]??=[x,y]}
+    const grid={},found={},inside={}
+    for(let y=90;y<innerHeight-90;y+=9)for(let x=9;x<innerWidth;x+=9)if(document.elementFromPoint(x,y)?.id==='world'&&!window.bellweather.means(x,y)){const k=window.bellweather.pokes(x,y);if(k)grid[x+' '+y]=k}
+    // Well inside the thing: boats bob on the water, and what was their edge is sea a moment later.
+    for(const [at,k] of Object.entries(grid)){
+      const [x,y]=at.split(' ').map(Number),kind=k.replace(/\d+$/,''),n=[-9,0,9].flatMap(u=>[-9,0,9].map(v=>grid[x+u+' '+(y+v)])).filter(o=>o===k).length
+      if(!(inside[kind]>=n)){inside[kind]=n;found[kind]=[x,y]}
+    }
     return found
   }),still=await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
   const kinds=Object.keys(await spots()),home=await page.evaluate(()=>{const {at,yaw}=window.bellweather.pip;return [at.x,at.z,yaw,at.y]})

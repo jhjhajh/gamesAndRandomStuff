@@ -34,8 +34,8 @@ export const test=base.extend({
     })
     // The game is drawn in software here. Few dots are enough where nobody compares pictures, and three times as fast.
     if(info.project.name!=='visual')await page.addInitScript(()=>{window.__BW_DOTS__=90000})
-    // A machine that draws slowly can take longer over one tap than a message stays up. Here they stay longer.
-    if(info.project.name!=='visual')await page.addInitScript(()=>{const later=window.setTimeout.bind(window);window.setTimeout=(f,ms,...a)=>later(f,ms>=1000?ms*4:ms,...a)})
+    // A machine that draws slowly can take longer over one tap than a message stays up. Here they stay longer, and twice as long again with full motion.
+    if(info.project.name!=='visual')await page.addInitScript(words=>{const later=window.setTimeout.bind(window);window.setTimeout=(f,ms,...a)=>later(f,ms<1000?ms:ms*(ms<4000?4:words),...a)},patience>1?8:4)
     await use(page)
     if(!info.annotations.some(a=>a.type==='may fail to draw'))expect(errors,'uncaught page errors').toEqual([])
     expect(lost,'messages drawn off the screen').toEqual([])
