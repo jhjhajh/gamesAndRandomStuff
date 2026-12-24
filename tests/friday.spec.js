@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,eyes} from './helpers.js'
 import {solutions as S,fresh,homes,loaves,HOLE,LETTER,PIECE,SQUARE,SIDE,gearAnswer,gearOther,cellsOf,placesFor,stops,ovenMoves,beams,touching} from '../games/bellweather/friday-rules.js'
 
 // Chapter IV, Friday's Post: the post office (13) and the mill (14).
@@ -123,10 +123,15 @@ test('Chapter IV, from the garden gate to the last letter',async({page,baseURL},
 
 test('nobody is up at the mill until the post comes',async({page,baseURL},info)=>{
   const {g,heading,who,mended}=chapter(page,info),stand=(...at)=>page.evaluate(at=>window.bellweather.stand(...at),at)
+  const tap=async(...at)=>{
+    if(eyes){await page.evaluate(at=>window.bellweather.toward(...at),at);await g.idle()}
+    await g.at(...await page.evaluate(at=>window.bellweather.point(...at),at))
+  }
   const early=before.slice(0,-1),save=done=>({...state(0),done:Object.fromEntries(done.map(k=>[k,true]))})
   await seed(page,save(early));await page.goto(baseURL);await g.idle()
   for(const [done,words,spot,dough,answer] of [
-    [early,'smells of yeast round the back',[-28.1,-36.2,0,3],[.97,1.6,-3],'left to prove'],
+    // From Pip's own height the washing line is in front of the middle of it.
+    [early,'smells of yeast round the back',[-28.1,-36.2,0,3],[.97,eyes?1.85:1.6,-3],'left to prove'],
     [[...before,'sorting'],'no stamps on them',[-27.6,-28.4,3.1,3],[0,2.5,-.3],'The dough is up']
   ]){
     await page.evaluate(s=>localStorage.setItem('bellweather-1',JSON.stringify(s)),save(done));await page.reload();await g.idle()
@@ -136,9 +141,9 @@ test('nobody is up at the mill until the post comes',async({page,baseURL},info)=
     await expect(page.locator('#use')).toBeHidden()
     expect(await who()).not.toContain('Wilf');expect((await g.where()).room).toBe(0)
     for(const name of ['The dough','Wilf','Mill gears','Oven'])expect(await page.evaluate(n=>window.bellweather.find(n),name),name).toBeNull()
-    await g.at(...await page.evaluate(()=>window.bellweather.point('gears',-.4,-1,0)));await expect(g.status()).toContainText('taken the mill to bits')
+    await tap('gears',-.4,-1,0);await expect(g.status()).toContainText('taken the mill to bits')
     // The dough is where the words say: at the back of the house first, and up at the front on Friday.
-    await stand(...spot);await g.idle();await g.at(...await page.evaluate(p=>window.bellweather.point('dough',...p),dough));await expect(g.status()).toContainText(answer)
+    await stand(...spot);await g.idle();await tap('dough',...dough);await expect(g.status()).toContainText(answer)
   }
   await expect.poll(mended).not.toHaveProperty('smoke')
 })

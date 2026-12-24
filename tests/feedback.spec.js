@@ -176,7 +176,7 @@ test('the tower bells ring the name again when they are touched',async({page,bas
     OscillatorNode.prototype.start=function(...args){window.notes++;return start.apply(this,args)}
   })
   const g=await begin(page,baseURL,info,{room:8,done:after('register')})
-  await g.button('Enable sound').click()
+  await g.sound()
   const was=await page.evaluate(()=>window.notes)
   await g.press('Tower bells')
   // Four bells, three notes each.

@@ -473,7 +473,7 @@ export function build(k){
  const lane=[[2.44,-1.1,.5,.4,0],[2.5,-.72,.54,.46,0],[2.42,-.24,.8,.44,.3],[2.26,.32,1.02,.4,.72],[2.06,1.02,1.16,.42,.86],[1.58,1.7,1.2,.42,.86],[.98,2.12,1.2,.42,.8],[.5,2.42,1.3,.36,.5],[.24,2.86,1.24,.22,.06],[.2,3.2,0,0,0]]
  const along=(t,n)=>{const f=t*(lane.length-1),i=Math.min(lane.length-2,f|0),u=f-i,[a,b,c,d]=[-1,0,1,2].map(j=>lane[Math.min(lane.length-1,Math.max(0,i+j))][n]);return b+u*(c-a+u*(2*a-5*b+4*c-d+u*(3*b-a-3*c+d)))/2}
  const skin=new T.MeshLambertMaterial({color:0xfff0d2,flatShading:true}),pale=(p,x,y,z,a,b,d)=>{const m=mesh(p,new T.SphereGeometry(1,11,8),0,x,y,z);m.scale.set(a,b,d);m.material=skin;m.castShadow=false;return m}
- const dough=keep(group(mill,-2.02,0,0,0,'dough')),bulk=guest(group(dough)),slab=keep(pale(bulk,0,0,0,1,1,1)),head=keep(can(group(dough),'cloth',.06,says(...proving)));slab.geometry=new T.SphereGeometry(1,16,22)
+ const dough=keep(group(mill,-2.02,0,0,0,'dough')),bulk=keep(can(group(dough),'cloth',.02,says(...proving))),slab=keep(pale(bulk,0,0,0,1,1,1)),head=keep(can(group(dough),'cloth',.06,says(...proving)));slab.geometry=new T.SphereGeometry(1,16,22)
  keep(pale(head,0,.26,0,.9,.66,.64));for(const j of [-1,1])keep(pale(head,j*.68,-.06,.04,.36,.34,.42))
  for(const j of [-1,1]){ball(head,C.dark,j*.27,.42,.6,.07,.08,.04);keep(pale(head,j*.44,.24,.54,.14,.1,.1))}
  const smile=mesh(head,new T.TorusGeometry(.2,.028,6,12,1.9),0xb98249,0,.42,.63);smile.rotation.set(.1,0,-2.52);smile.castShadow=false

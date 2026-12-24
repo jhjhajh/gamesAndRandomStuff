@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne,patience} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,patience,eyes} from './helpers.js'
 import {J} from '../games/bellweather/chapters.js'
 import {solutions as S,drumStart,drumAnswer,LEVER,keyOrder,keySides,TURN_RIGHT,posts,spans,spanOf,lanternAnswer,lanternStart,calendarStart,calendarAnswer,windows,HANDLE} from '../games/bellweather/spareday-rules.js'
 
@@ -301,9 +301,11 @@ test('the posts leave everything round them alone until the lanterns are open',a
   // From the lane the posts stand one behind the other. So Pip goes up to each of these, and to the middle of some strings,
   // and looks at it from above, where there is only the ground, the table or a wall behind it.
   const over=([x,y],yaw=Math.PI)=>stand(g,page,(x-2)*1.4-1.3*Math.sin(yaw),(y-2)*1.4-1.3*Math.cos(yaw),.9,yaw)
-  for(const i of [1,2,3,8]){await over(posts[i]);expect(await at(i),'post '+i).toBe('lanterns');for(const k of await corners(i))expect(k,'beside post '+i).not.toMatch(/lanterns|tile/)}
+  // Through Pip's own eyes it is only there once Pip looks at it.
+  const toward=async k=>{if(eyes){await page.evaluate(k=>window.bellweather.toward('part/lanterns/tile'+k),k);await g.idle()}}
+  for(const i of [1,2,3,8]){await over(posts[i]);await toward(i);expect(await at(i),'post '+i).toBe('lanterns');for(const k of await corners(i))expect(k,'beside post '+i).not.toMatch(/lanterns|tile/)}
   for(const n of [0,1,2,4,9]){
-    const [[a,b],[c,d]]=spans[n].map(i=>posts[i]);await over([(a+c)/2,(b+d)/2],a===c?(a<2?-1:1)*Math.PI/2:Math.PI)
+    const [[a,b],[c,d]]=spans[n].map(i=>posts[i]);await over([(a+c)/2,(b+d)/2],a===c?(a<2?-1:1)*Math.PI/2:Math.PI);await toward(posts.length+n)
     expect(await at(posts.length+n),'string '+n).not.toMatch(/lanterns|tile/)
   }
   await g.start('Lanterns','lanterns')

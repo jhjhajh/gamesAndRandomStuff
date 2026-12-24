@@ -77,6 +77,8 @@ export class Floor{
   for(m+=n;m-->0&&y!==null;){let w;if(s<t){w=s;s+=p}else{w=t;t+=q}const mid=(w+min(s,t,1))/2;y=this.stand(a[0]+u*mid,a[1]+v*mid,y)}
   return y===null?null:this.stand(b[0],b[1],y)
  }
+ // How far above the feet the head can be here, `top` at most. Under a branch or a shelf one ducks.
+ over(x,z,y,top){let best=top;for(const [lo,,when] of this.cells.get(this.at(x,z))||[])if(lo>y+HEAD-.01&&lo-y-.16<best&&(!when||when()))best=max(1,lo-y-.16);return best}
  // How far one can see along a line before something solid is in the way.
  sight(from,way,far){
   for(let t=.3;t<far;t+=.18){const x=from.x+way.x*t,y=from.y+way.y*t,z=from.z+way.z*t,list=this.cells.get(this.at(x,z));if(this.base(x,z)>y-.12||list?.some(([lo,hi,when,thin])=>!thin&&y>lo-.1&&y<hi+.1&&hi-lo>.5&&(!when||when())))return max(.6,t-.3)}
@@ -159,14 +161,16 @@ export function traveller({group,cyl,ball,box,c:C}){
 // ── On foot ────────────────────────────────────────────────────────
 // Pip goes where the keys, the stick or a tap point, slides along walls, and the camera comes along behind.
 // `az` is the side the camera stands on, as everywhere in the game: at 0 it looks towards -z.
+// `eyes` is how high Pip's own eyes are while the game is seen through them, and 0 while it is not. Then `head` is where
+// they are, and `az` and `pitch` say which way they look: as if the camera stood just behind them.
 export function stroll(k){
  const {T,reduce,sound}=k,V=T.Vector3,{pip,move,body,crown}=traveller(k),keys=new Set,stick=[0,0],head=new V,back=new V
  pip.traverse(o=>{o.keep=true})
- const me={figure:pip,crown,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null}
- let speed=0,path=[],then=null,later=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0
+ const me={figure:pip,crown,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null,eyes:0}
+ let speed=0,path=[],then=null,later=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0,nod=0,since=0,tall=0
  // Put Pip somewhere at once. `y` is about how high the ground is there.
  me.put=(floor,x,z,yaw=me.yaw,y=max(-1,floor.base(x,z))+.4)=>{
-  const [X,Z,h]=floor.nearest(x,z,y);Object.assign(me,{floor,yaw,foot:h});me.at.set(X,h,Z);speed=0;path=[];then=later=null;me.quiet=false;me.seat=null;near=me.far;pip.position.copy(me.at);pip.rotation.y=yaw
+  const [X,Z,h]=floor.nearest(x,z,y);Object.assign(me,{floor,yaw,foot:h});me.at.set(X,h,Z);speed=0;path=[];then=later=null;me.quiet=false;me.seat=null;near=me.far;tall=0;pip.position.copy(me.at);pip.rotation.y=yaw
  }
  // What comes at the end of a walk waits for as long as somebody is talking. If that has led somewhere else, it is forgotten.
  const finish=()=>{const f=then;then=null;if(f&&me.waits())later=f;else f?.()}
@@ -175,11 +179,11 @@ export function stroll(k){
   const {path:p,left}=me.floor.route([me.at.x,me.at.z],[x,z],me.foot,close,ease)
   // Where there is no way all through, nobody goes far round to be only a little nearer.
   if(left>close+.7){let [a,b]=[me.at.x,me.at.z],long=0;for(const [u,v] of p){long+=hypot(u-a,v-b);[a,b]=[u,v]}const off=hypot(x-me.at.x,z-me.at.z);if(left>.8*off||off-left<long*.35)return false}
-  path=p;then=after||null;later=null;me.quiet=!!quiet;stuck=0;least=99;again=tries&&(()=>me.walk(x,z,after,close,ease,quiet,tries-1))
+  path=p;then=after||null;later=null;me.quiet=!!quiet;stuck=0;least=99;since=looked;again=tries&&(()=>me.walk(x,z,after,close,ease,quiet,tries-1))
   if(reduce){
    const q=p.at(-1),[a,b]=p.at(-2)||[me.at.x,me.at.z],long=q&&hypot(q[0]-me.at.x,q[1]-me.at.z)>5
    // After a long way the camera would have come round behind Pip.
-   if(q){if(hypot(q[0]-a,q[1]-b)>.05)me.yaw=Math.atan2(q[0]-a,q[1]-b);me.at.set(q[0],q[2],q[1]);me.foot=q[2];if(long)me.az=me.yaw+pi}
+   if(q){if(hypot(q[0]-a,q[1]-b)>.05)me.yaw=Math.atan2(q[0]-a,q[1]-b);me.at.set(q[0],q[2],q[1]);me.foot=q[2];if(long||me.eyes)me.az=me.yaw+pi}
    path=[];if(q)me.landed?.();finish()
   }
   return left>close+.7?'part':true
@@ -188,12 +192,18 @@ export function stroll(k){
  // Whether Pip is on the way somewhere by themself.
  me.led=()=>path.length>0
  me.busy=()=>path.length>0||keys.size>0||hypot(...stick)>.12||speed>.05
- me.look=(x,y,now)=>{me.az-=x;me.pitch=max(-.12,min(1.15,me.pitch+y));looked=now}
+ me.look=(x,y,now)=>{me.az-=x;me.pitch=max(me.eyes?-1.15:-.12,min(1.15,me.pitch+y));looked=now;if(me.eyes)sweep=nod=0}
  // The camera goes behind Pip, or round to the front of somebody who has just come out of a door.
- me.behind=(turn=pi)=>{me.az=me.yaw+turn;looked=-1e9;sweep=0;me.tight=0}
+ me.behind=(turn=pi)=>{me.az=me.yaw+(me.eyes?pi:turn);looked=-1e9;sweep=nod=0;me.tight=0;if(me.eyes)me.pitch=.05}
  // Bring the camera round by an angle.
  me.swing=a=>{if(reduce)me.az+=a;else sweep+=a}
- me.face=(x,z)=>{turned=Math.atan2(x-me.at.x,z-me.at.z);if(reduce){me.yaw=turned;turned=null}}
+ // Pip turns to a point. Through Pip's own eyes that is a look at it, and `y` says how high it is.
+ me.face=(x,z,y)=>{
+  const to=Math.atan2(x-me.at.x,z-me.at.z)
+  if(me.eyes){sweep=wrap(to+pi-me.az);nod=(y===undefined?.05:max(-.6,min(.7,Math.atan2(me.at.y+me.eyes-y,hypot(x-me.at.x,z-me.at.z)))))-me.pitch}
+  else if(reduce)me.yaw=to
+  else turned=to
+ }
  // One moment of walking. `held` keeps the feet still while something is being looked at. Returns whether anything moved.
  me.step=(dt,now,az,held,follow)=>{
   if(later&&!me.waits()){const f=later;later=null;if(!held)f()}
@@ -229,6 +239,16 @@ export function stroll(k){
   if(me.seat){const [x,y,z,turn,tip]=me.seat();pip.position.set(x,y-.24,z);pip.rotation.y=turn;body.rotation.x=tip;for(const leg of pip.children.slice(1,3))leg.rotation.x=-1.45}
   if(step!==steps){steps=step;if(speed>1)sound?.(step,at)}
   let still=!speed&&abs(drop)<.004&&turned===null;me.pace=speed
+  if(me.eyes){
+   // The view turns the way the feet are led, unless somebody has looked about meanwhile.
+   if(path.length&&want&&left>.3&&looked===since){sweep=0;me.az+=wrap(Math.atan2(dx,dz)+pi-me.az)*min(1,dt*3.2);me.pitch+=(.06-me.pitch)*min(1,dt*2)}
+   if(sweep||nod){const by=reduce||!follow||abs(sweep)+abs(nod)<.004?1:min(1,dt*7);me.az+=sweep*by;sweep*=1-by;me.pitch+=nod*by;nod*=1-by;still=false}
+   // Whoever stands still faces what they see.
+   if(want<.05)me.yaw=wrap(me.az+pi)
+   const {x,y,z}=me.seat?pip.position:at,up=me.seat?1:min(floor.over(x,z,me.foot,me.eyes),floor.over(x+dx*.4,z+dz*.4,me.foot,me.eyes)),by=tall&&follow&&abs(up-tall)>.004?min(1,dt*9):1
+   if(by<1)still=false
+   tall+=(up-tall)*by;head.set(x,y+tall,z);return !still
+  }
   if(follow){
    if(sweep){const by=abs(sweep)<.004?sweep:sweep*min(1,dt*9);me.az+=by;sweep-=by;looked=now;still=false}
    const {x,y,z}=me.seat?pip.position:at,least=min(3.7,me.far),room=a=>{back.set(sin(a)*cos(me.pitch),sin(me.pitch),cos(a)*cos(me.pitch));return floor.sight(head,back,me.far)};head.set(x,y+1.25,z)

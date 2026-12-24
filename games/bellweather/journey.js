@@ -9,7 +9,7 @@ export const ids=['ticket','seats','lamp','levers','weights','rings','name']
 // See chapters.js for what each field means.
 export const rooms=[
  {name:'Station',part:'Chapter II',open:true,angle:.5,shown:'dial',needs:'dial',locked:'No trains today. The timetable goes by the tower clock, and the tower clock has stopped.',bed:['lowpass',420,.4,.026]},
- {name:'Carriage',cosy:true,part:'Chapter II',open:true,angle:.42,needs:'ticket',locked:'The carriage door is locked. You need a punched ticket.',bed:['lowpass',170,.8,.050]},
+ {name:'Carriage',cosy:true,deep:1.86,part:'Chapter II',open:true,angle:.42,needs:'ticket',locked:'The carriage door is locked. You need a punched ticket.',bed:['lowpass',170,.8,.050]},
  {name:'Signal box',part:'Chapter II',angle:.75,props:['floor','win'],wall:0x7a3f37,exits:D=>[D.levers?BRIDGE:CARRIAGE],needs:'lamp',locked:'Nothing out there but dark, and a light that keeps blinking.',bed:['bandpass',380,.9,.024]},
  {name:'The bridge',part:'Chapter III',open:true,angle:.5,needs:'levers',bed:['lowpass',640,.5,.058]}
 ]
@@ -152,18 +152,18 @@ export function build(k){
  const packed=keep(group(trolley))
  for(const [i,x,y,w] of [[0,-.35,.47,.5],[1,.28,.45,.6],[2,-.05,.78,.7]])box(packed,k.luggage[i],x,y,0,w,.32,.5)
 
- // Carriage: two long walls, and only the far one is drawn.
+ // Carriage: two long walls. From outside only the far one is drawn.
  box(carriage,C.dark,0,-.2,0,9,.34,4.5);box(carriage,C.gold,0,-.02,0,9.04,.05,4.54);box(carriage,0x8c3f36,0,.03,0,8.9,.06,4.4);box(carriage,0xb35a45,0,.065,.45,8.7,.02,1.1)
  const running=together([-3.2,3.2].flatMap(x=>[-1.6,1.6].map(z=>{
   const g=can(group(carriage,x,-.55,z),'cogs',0,D=>D.seats&&!D.lamp?'Round and round they go.':'Four wheels. All present.'),out=Math.sign(z);g.userData.poke.step=1.6
   disk(g,C.navy,0,0,0,.5,.3);for(const i of [0,1,2])box(g,C.gold,0,0,out*.16,.82,.07,.02).rotation.z=i*pi/3
   disk(g,C.gold,0,0,out*.19,.2,.06);return g
  })))
- const view=paint(c=>{
+ const views=[0,1].map(()=>{const view=paint(c=>{
   const g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,'#33406a');g.addColorStop(.6,'#a88296');g.addColorStop(1,'#f0b98a');fill(c,g)
   for(let i=0;i<3;i++){c.fillStyle=['#5e6288','#414a72','#262f50'][i];c.beginPath();c.moveTo(0,100);for(let x=0;x<=100;x+=2)c.lineTo(x,58+i*11+(9-i*2)*Math.sin((x/100*(i+1)+i*.3)*pi*2));c.lineTo(100,100);c.fill()}
  })
- view.wrapS=T.RepeatWrapping
+ view.wrapS=T.RepeatWrapping;return view})
  const wall=(z,face,seats)=>{
   const w=group(carriage,0,0,z,face)
   box(w,0x23595a,0,.72,0,8.9,1.36,.12);box(w,C.teal,0,3.1,0,8.9,.6,.12);box(w,C.wood,0,1.43,.06,8.9,.1,.16);box(w,C.gold,0,2.82,.05,8.9,.05,.12);box(w,C.wood,0,3.42,.02,9,.14,.22)
@@ -172,10 +172,13 @@ export function build(k){
    for(const [y,top,h,foot,color] of [[-.3,.29,.6,.11,C.cream],[-.6,.12,.07,.12,C.gold],[-.8,.11,.4,.2,C.cream]])cyl(g,color,0,y,0,top,h,foot,8).scale.z=.4
    return g
   }))
-  for(let i=0;i<5;i++){const m=mesh(w,new T.PlaneGeometry(1.34,1.36),view,(i-2)*1.66,2.12,.01);if(seats){box(w,C.gold,(i-2)*1.66,3.1,.07,.5,.44,.03);plate(w,String(i+1),(i-2)*1.66,3.1,.09,.43,.37).userData.as=()=>'part/seats/tile'+i}m.name='';answers(m,'glass',D=>D.seats&&!D.lamp?'The hills go by, one after another.':'The hills are standing still, and so is the train.')}
+  for(let i=0;i<5;i++){const m=mesh(w,new T.PlaneGeometry(1.34,1.36),views[+!seats],(i-2)*1.66,2.12,.01);if(seats){box(w,C.gold,(i-2)*1.66,3.1,.07,.5,.44,.03);plate(w,String(i+1),(i-2)*1.66,3.1,.09,.43,.37).userData.as=()=>'part/seats/tile'+i}m.name='';answers(m,'glass',D=>D.seats&&!D.lamp?'The hills go by, one after another.':'The hills are standing still, and so is the train.')}
   return w
  }
  const far=wall(-2.1,0,true),near=wall(2.1,pi,false)
+ // Its roof and its ends are there for whoever stands inside.
+ const shell=group(carriage);box(shell,0xefe0c0,0,3.56,0,9,.1,4.4);for(let i=-3;i<4;i++)box(shell,C.oak,i*1.44,3.47,0,.14,.12,4.2)
+ for(const x of [-4.46,4.46])for(const [z,d] of [[-1.8,.62],[1.2,1.86],[-.62,1.8]]){const low=z===-.62;box(shell,C.teal,x,low?3:2.4,z,.12,low?1.1:2.2,d);if(!low){box(shell,0x23595a,x,.7,z,.12,1.4,d);box(shell,C.wood,x,1.43,z,.2,.1,d)}}
  // The gates at each end of the carriage say where they lead. Once the line is clear the train stands at the bridge.
  const before=D=>!D.levers,after=D=>!!D.levers
  for(const [side,to,when] of [[1,STATION],[-1,BOX,before],[-1,BRIDGE,after]]){
@@ -301,7 +304,7 @@ export function build(k){
   for(const x of [-.58,.58])box(g,C.wood,x,.55,0,.1,1.1,.12);for(let i=0;i<5;i++)box(g,i%2?C.cream:C.red,(i-2)*.24,.86,.02,.24,.2,.07);plate(g,'CLOSED',0,.52,.04,.9,.3);return g
  })
 
- k.batch(T,[station,far,near,carriage,repeater,cardFace,clip,cabin,...boxWalls,log,stove,bridge,scale,table,chalk,...moving.filter(g=>g.isGroup)],moving)
+ k.batch(T,[station,far,near,shell,carriage,repeater,cardFace,clip,cabin,...boxWalls,log,stove,bridge,scale,table,chalk,...moving.filter(g=>g.isGroup)],moving)
  // Larger, unseen shapes that catch taps.
  for(const [g,...at] of hits)box(g,C.gold,...at).layers.set(1)
 
@@ -359,14 +362,14 @@ export function build(k){
   },
   ambient(t,s){
    // The signal box is at the far left, so that is the way she goes, from whichever side you look.
-  if(s.room===CARRIAGE&&s.D.seats&&!s.D.lamp){view.offset.x=(near.visible?t:-t)*.09%1;for(const g of running)g.rotation.z=t*1.6}
+  if(s.room===CARRIAGE&&s.D.seats&&!s.D.lamp){views.forEach((v,i)=>{v.offset.x=(i?t:-t)*.09%1});for(const g of running)g.rotation.z=t*1.6}
   },
   paint(ease,now,s){
    const {room,D,view:open,focus,pieces,pick,az}=s,P=id=>D[id]?solved[id]:pieces[id]||freshPieces(id)
    allClear.visible=!!D.levers&&green;allClear.scale.setScalar(D.name?.5:1)
    if(room===STATION){packed.visible=!D.seats;const a=P('ticket');holes.forEach((m,i)=>m.material=mat(a[i]?C.light:C.navy))}
    if(room===CARRIAGE){
-    far.visible=Math.cos(az)>-.02;near.visible=!far.visible
+    const {x,y,z}=s.eye||{};far.visible=s.eye?z>-2.1:Math.cos(az)>-.02;near.visible=s.eye?z<2.1:!far.visible;shell.visible=!!s.eye&&y<3.4&&Math.abs(x)<4.4
     repeater.visible=!['seats','codecard'].includes(focus);cardFace.visible=focus!=='seats'&&focus!=='lamp';clip.visible=focus!=='seats'
     const a=seated=P('seats');a.forEach((who,i)=>{const g=riders[who];g.position.x=ease(g.position.x,(i-2)*1.66);g.position.y=ease(g.position.y,open==='seats'&&pick===i?.78:.6)})
     const w=P('lamp');lampWheels.forEach((m,i)=>m.material=faces[shown(w[i])+1])

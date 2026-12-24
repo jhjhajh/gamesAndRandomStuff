@@ -103,7 +103,8 @@ header{position:fixed;top:var(--edge);left:var(--side);max-width:min(380px,calc(
 #brand{width:fit-content;margin:0;color:var(--ink)}
 h1,#brand{text-shadow:0 0 3px rgba(255,250,236,.9),0 0 16px rgba(255,250,236,.85)}
 h1{font-size:clamp(24px,2.4vw,34px);line-height:1.1;color:var(--ink)}
-body:is(.dusk,.storm,.evening,.night) header h1,body:is(.dusk,.storm,.evening,.night) #brand{color:#fff7ea;text-shadow:0 0 3px rgba(30,30,60,.45),0 1px 12px rgba(30,30,60,.5)}
+/* Through Pip's eyes there is a wall behind the title, not the sky. */
+body:is(.dusk,.storm,.evening,.night,.eyes:not(.wild)) :is(header h1,#brand){color:#fff7ea;text-shadow:0 0 3px rgba(30,30,60,.45),0 1px 12px rgba(30,30,60,.5)}
 
 #tracker{
  pointer-events:auto;margin-top:12px;display:flex;align-items:center;gap:12px;
@@ -120,6 +121,7 @@ body:is(.dusk,.storm,.evening,.night) header h1,body:is(.dusk,.storm,.evening,.n
 nav{position:fixed;top:var(--edge);right:var(--side-r);display:flex;gap:8px}
 nav button{width:44px;height:44px}
 #sound[aria-pressed=false]{color:var(--ink-2)}
+#eyes[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 
 /* Focused object: back + reset replace the header */
 .bar{position:fixed;top:var(--edge);left:var(--side);display:flex;gap:8px}
@@ -147,7 +149,7 @@ footer{position:fixed;left:50%;bottom:var(--foot);translate:-50% 0;display:flex;
 /* A thing on its way into the bag, or being carried out of it. */
 #gift{position:fixed;left:-38px;top:-38px;z-index:5;width:76px;height:76px;display:grid;place-items:center;border-radius:50%;background:var(--paper);box-shadow:0 0 0 5px rgba(255,212,119,.55),var(--shadow);pointer-events:none}
 #gift .tool{width:46px;height:46px;stroke-width:2}
-.focused .turn,.wild .turn{display:none}
+:is(.focused,.wild,.eyes) .turn{display:none}
 
 /* The paper beside whatever is being looked at. The scene stays live around it. */
 #note{
@@ -210,8 +212,8 @@ footer{position:fixed;left:50%;bottom:var(--foot);translate:-50% 0;display:flex;
 .destination,.spot{position:fixed;left:0;top:0;transition:none}
 .destination{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 13px;font-size:13px;font-weight:600;white-space:nowrap;border-radius:999px}
 .destination:after{content:"";position:absolute;left:50%;bottom:-4px;width:8px;height:8px;margin-left:-4px;background:inherit;transform:rotate(45deg);border-radius:1px}
-.destination[data-side=left]:after{left:-4px;bottom:11px;margin:0}
-.destination[data-side=right]:after{left:auto;right:-4px;bottom:11px}
+:is(.destination,.spot)[data-side=left]:after{left:-4px;bottom:11px;margin:0}
+:is(.destination,.spot)[data-side=right]:after{left:auto;right:-4px;bottom:11px}
 .destination:before{content:"";position:absolute;inset:-7px -2px}
 .destination svg{width:14px;height:14px;margin-left:-3px;stroke-width:2}
 .destination[data-important=true]{background:var(--brass-ink);color:#fff;animation:beckon 2.4s ease-in-out 20}
@@ -227,7 +229,7 @@ footer{position:fixed;left:50%;bottom:var(--foot);translate:-50% 0;display:flex;
 @media(hover:hover){.spot:hover{background:#fff;color:var(--ink)}}
 @keyframes beckon{50%{box-shadow:0 0 0 7px rgba(181,119,47,.18),var(--shadow)}}
 [data-new] button{pointer-events:none}
-body:not(.marks) :is(.spot,.destination):not([data-important=true],:focus-visible){opacity:0;pointer-events:none}
+body:not(.marks) :is(.spot,.destination):not([data-important=true],:focus-visible),[data-away]:not(:focus-visible){opacity:0;pointer-events:none}
 #ripple{position:fixed;left:-22px;top:-22px;z-index:3;width:44px;height:44px;border:2.5px solid var(--paper);border-radius:50%;opacity:0;pointer-events:none}
 .stuck #hint{background:var(--brass);color:#fff;animation:beckon 2s ease-in-out 20}
 .cinema :is(nav,header,footer,#destinations,#message,.bar,#note,#tracker,#use){display:none!important}
@@ -242,11 +244,11 @@ body:not(.marks) :is(.spot,.destination):not([data-important=true],:focus-visibl
 #stick{display:none;position:fixed;left:var(--side);bottom:calc(var(--foot) + 2px);width:112px;height:112px;border:2px solid rgba(250,246,238,.62);border-radius:50%;background:rgba(250,246,238,.2);touch-action:none}
 #stick i{position:absolute;inset:31px;border-radius:50%;background:var(--glass);box-shadow:var(--shadow);pointer-events:none}
 @media(pointer:coarse){
- .wild:not(.focused,.asking,.arriving,.cinema) #stick{display:block}
- .wild:has(dialog[open]) #stick{display:none}
+ :is(.wild,.eyes):not(.focused,.asking,.arriving,.cinema) #stick{display:block}
+ body:has(dialog[open]) #stick{display:none!important}
  #use{left:auto;top:auto;right:var(--side-r);bottom:calc(var(--foot) + 30px);height:52px;padding:0 22px;font-size:16px;transform:none!important}
  #use kbd{display:none}
- .wild:not(.focused) #message:not(.speech){bottom:calc(var(--foot) + 128px)}
+ :is(.wild,.eyes):not(.focused) #message:not(.speech){bottom:calc(var(--foot) + 128px)}
 }
 #cursor{position:fixed;left:-28px;top:-28px;z-index:3;width:56px;height:56px;border-radius:50%;border:4px solid #f2b65a;background:rgba(242,182,90,.18);box-shadow:0 0 0 2px #1f2b33,0 0 0 5px rgba(255,255,255,.9);pointer-events:none;transition:transform .12s ease-out}
 #hover{position:fixed;z-index:4;pointer-events:none;padding:5px 10px;border-radius:8px;background:var(--ink);color:var(--paper);font-size:13px;font-weight:600;white-space:nowrap}
@@ -365,12 +367,14 @@ body:has(dialog.tale[open]) :is(nav,header,footer,.bar,#note,#message,#tracker,#
  h1{font-size:min(22px,5.6vw);max-width:calc(100vw - 206px)}
  nav{gap:6px}
  nav button{width:40px;height:40px}
+ /* There is room for four. The sound can also be changed in the menu. */
+ #sound{display:none}
  #brand{font-size:15px}
  #tracker{position:fixed;left:var(--side);right:var(--side-r);margin:0 auto;width:max-content;bottom:calc(var(--foot) + 66px);padding:7px 14px 7px 10px}
  body:has(#message:not([hidden])) #tracker{visibility:hidden}
  .turn{width:44px;height:44px}
  /* Out of doors the foot of the screen is for the thumbs. */
- .wild:not(.focused) #tracker{position:static;margin:10px 0 0;width:auto}
+ :is(.wild,.eyes):not(.focused) #tracker{position:static;margin:10px 0 0;width:auto}
  .bar{gap:6px}
  #back,#undo{height:40px}
  dialog{padding:24px 24px 16px}

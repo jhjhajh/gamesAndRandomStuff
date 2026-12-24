@@ -3,6 +3,8 @@ import {patience} from '../playwright.config.js'
 
 // The game comes from the file that was just built, unless the tests play one that is on a website already.
 export const built=baseURL=>new URL(baseURL).hostname==='games.invalid'
+// With EYES=1 everything is played through Pip's own eyes.
+export const eyes=process.env.EYES==='1'
 export const serve=async(page,baseURL)=>{if(built(baseURL))await page.route(baseURL,r=>r.fulfill({path:process.env.GAME_HTML||'dist/bellweather.html',contentType:'text/html'}))}
 
 // Every test gets a page that serves the game and exposes the test hook.
@@ -34,6 +36,7 @@ export const test=base.extend({
         if(box)new MutationObserver(look).observe(box,{attributes:true,childList:true,characterData:true,subtree:true})
       })
     })
+    if(eyes)await page.addInitScript(()=>{if(!sessionStorage.eyed){localStorage.setItem('eyes','yes');sessionStorage.eyed=1}})
     // The game is drawn in software here. Few dots are enough where nobody compares pictures, and three times as fast.
     if(info.project.name!=='visual')await page.addInitScript(()=>{window.__BW_DOTS__=90000})
     // A machine that draws slowly can take longer over one tap than a message stays up. Here they stay longer, and twice as long again with full motion.
@@ -79,7 +82,10 @@ export function driver(page,info){
       // Out of sight from a close-up: step back first, then walk round the room.
       // A solved puzzle steps back by itself, so the button may be gone by the time it is pressed.
       const near=await where();if(near.view||near.focus){await button('Back')[mobile?'tap':'click']({timeout:3000}).catch(()=>{});await idle();continue}
-      if(near.wild){if(!await page.evaluate(([n,a])=>window.bellweather.face(n,...a),[name,[[.6],[-.6],[0],[1.3],[-1.3],[2.4],[3.1],[0,1],[0,-1],[-1.3,1],[1.3,-1],[2.4,2],[-2.4,-2]][turn]||[0]]))break;await idle();continue}
+      if(near.wild||near.eyes){
+        const ways=near.eyes?[[0],[0,.7],[.5],[-.5],[0,1.5],[.9,.6],[-.9,.6],[1.4],[-1.4],[2,.6],[-2,.6],[3.1],[0,3]]:[[.6],[-.6],[0],[1.3],[-1.3],[2.4],[3.1],[0,1],[0,-1],[-1.3,1],[1.3,-1],[2.4,2],[-2.4,-2]]
+        if(!await page.evaluate(([n,a])=>window.bellweather.face(n,...a),[name,ways[turn]||[0]]))break;await idle();continue
+      }
       if(turn>4)break
       await click(button('Rotate right'));await idle()
     }
@@ -90,8 +96,14 @@ export function driver(page,info){
     const scene=typeof name==='string'&&await page.evaluate(n=>!document.querySelector('dialog').open&&window.bellweather.knows(n),name)
     if(scene)return look(name)
     // Out of doors there are no buttons for turning. The same keys swing the camera.
-    if(/^Rotate/.test(name)&&(await where()).wild){for(let i=0;i<2;i++)await page.keyboard.press(name==='Rotate left'?'q':'e');return idle()}
+    if(/^Rotate/.test(name)&&(({wild,eyes})=>wild||eyes)(await where())){for(let i=0;i<2;i++)await page.keyboard.press(name==='Rotate left'?'q':'e');return idle()}
     await click(button(name));await idle()
+  }
+  // The sound has a button of its own. On a phone it is a line in the menu.
+  const sound=async()=>{if(mobile)await press('Menu');await press(mobile?/^Sound /:/^(Mute|Enable) sound$/)}
+  const muted=async()=>{
+    if(!mobile)return button('Enable sound').isVisible()
+    await press('Menu');const off=/Off/.test(await button(/^Sound /).innerText());await press('Continue');return off
   }
   const note=page.locator('#note')
   // Open a puzzle, or anything else that answers to one tap.
@@ -179,5 +191,5 @@ export function driver(page,info){
     },far)
     await press();const result=await page.evaluate(()=>window.walked);await release();await idle();return result
   }
-  return {poke,walk,hear,mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
+  return {poke,walk,hear,sound,muted,mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
 }

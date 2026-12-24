@@ -617,7 +617,7 @@ export function build(k){
   // A game that is opened again in here would start on top of the drum's plinth, too high up to get down from.
   // The room is put in order before Pip is in it, so this waits until that is done.
   const first=was!==came;if(first){came=was;s.again();queueMicrotask(()=>{if(k.pip.at.y>.5)k.pip.put(k.pip.floor,.6,1.75)})}
-  loft.visible=cos(az)>-.02||sin(az)>-.02;haze.visible=wallW.parent.visible
+  loft.visible=!!s.eye||cos(az)>-.02||sin(az)>-.02;haze.visible=wallW.parent.visible
   jib.visible=cabinet.visible=!['ear','tallyboard'].includes(focus)
   // The drum has just been set right, so it plays, and then it lets the cabinet down.
   if(knew.drum===false&&D.drum){perform(drumAnswer,1300);if(!hush)lowerAt=now+1300+ROUND*1000+150}

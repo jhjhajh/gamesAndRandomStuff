@@ -24,10 +24,10 @@ test('Chapter I and the secret ending',async({page,baseURL},info)=>{
   await page.goto(baseURL)
   await button('Explore the garden').waitFor({timeout:30000*patience})
   await press('Explore the garden')
-  await press('Mute sound')
+  await g.sound()
   await page.reload()
   await g.idle()
-  await expect(button('Enable sound')).toBeVisible()
+  expect(await g.muted()).toBe(true)
 
   await clue('House sign')
   await clue('Roof tiles')
