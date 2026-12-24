@@ -400,7 +400,7 @@ const wear={...coats,
   for(let i=0;i<16;i++){const u=(i+.5)/16,k=(i%8)/4-1;badge(dress,u,.88,()=>.0165,18,.0065,k===-1?0x4a4478:0xffe9b0,sway,k===-1?0:METAL);if(k!==-1&&abs(k)>.01)badge(dress,u+k*.0145*(k<0?1:1),.88,()=>.0165,18,.009,DEEP,sway);badge(dress,i/16,.88,star(.007,2,2,.3),12,.0065,GOLD,sway,METAL)}
   yield
   // A lilac panel in front with a line of stars, and a cord with two tassels. It has its corners where the dress has them, so that it bends the same way.
-  put(piece(S,0,0,0,0,.006,(u,t)=>[mix(-1,1,u)*mix(.075,.055,t),mix(.1,.99,t)],.04),8,14,LILAC,trunk);put(piece(dress,-.05,.05,.0,.79,.008),6,16,blend(LILAC,LILAC,0xa98cc4),sway,0,{ts:[...each(16,i=>i/15.8),1]})
+  put(piece(S,0,0,0,0,.006,(u,t)=>[mix(-1,1,u)*mix(.075,.055,t),mix(.1,.99,t)],.04),8,14,LILAC,trunk);put(piece(dress,-.05,.05,.0,.79,w.rough?.024:.008),6,16,blend(LILAC,LILAC,0xa98cc4),sway,0,{ts:[...each(16,i=>i/15.8),1]})
   for(const q of sides){strip(S,[[q*.077,.1],[q*.068,.5],[q*.057,.99]],.007,.008,GOLD,trunk,METAL,14);strip(dress,[[q*.052,.01],[q*.052,.4],[q*.052,.79]],.007,.009,GOLD,sway,METAL,14)}
   for(let i=0;i<4;i++)badge(S,0,.3+i*.17,star(.013,2,3,.25),16,.008,GOLD,trunk,METAL);for(let i=0;i<5;i++)badge(dress,0,.1+i*.14,star(.011+.003*(i%2),2,3,.25),16,.009,GOLD,sway,METAL)
   const waist=turned([[m,.11,.095],[m-.012,.114,.099],[m-.03,.115,.1],[m-.042,.112,.098]]);w.belt(waist,PLUM,HIP,{buckle:0,sign:0});for(const x of [.02,.034]){const l=.13+x*2;put(drawn([[x,m-.02,.102,.004],[x+.003,m-.06,.112,.004],[x+.004,m-.02-l,.128,.004]]),6,8,GOLD,sway,METAL);put(drawn([[x+.004,m-.02-l,.128,.004],[x+.004,m-.032-l,.13,.0095],[x+.004,m-.075-l,.137,.0085],[x+.004,m-.078-l,.137,.003]]),10,6,0xffd98a,sway)}put(round(.012,m-.02,.103,.014,.014,.009),10,6,GOLD,HIP,METAL)

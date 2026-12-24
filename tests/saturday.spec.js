@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne,patience} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,patience,eyes} from './helpers.js'
 import {J} from '../games/bellweather/chapters.js'
 import {solutions as S,stakes,rocks,brassStart} from '../games/bellweather/saturday-rules.js'
 
@@ -151,10 +151,12 @@ test('nobody is in two places',async({page,baseURL},info)=>{
   const g=driver(page,info),title=page.locator('dialog h2')
   // Out of doors Pip goes up to each of them, and whoever is not here cannot be spoken to here. Indoors the room turns.
   const about=async()=>{
-    const all=[],{room,wild}=await g.where()
-    for(const n of ['Nils','Rosa','Ines','Otto','Edda'])for(const turn of [.6,-.6,1.3,-1.3]){
-      if(!wild)await g.press('Rotate right');else if(await page.evaluate(([n,a])=>window.bellweather.face(n,a),[n,turn]))await g.idle();else break
-      if((await g.where()).room===room&&await page.evaluate(n=>!!window.bellweather.find(n),n)){all.push(n);break}
+    const all=[],{room,wild}=await g.where(),names=['Nils','Rosa','Ines','Otto','Edda'],seen=n=>page.evaluate(n=>!!window.bellweather.find(n),n)
+    // Through Pip's own eyes it takes more steps to look all the way round.
+    if(!wild)for(let i=0;i<(eyes?16:4);i++){await g.press('Rotate right');for(const n of names)if(!all.includes(n)&&await seen(n))all.push(n)}
+    else for(const n of names)for(const turn of [.6,-.6,1.3,-1.3]){
+      if(!await page.evaluate(([n,a])=>window.bellweather.face(n,a),[n,turn]))break
+      await g.idle();if((await g.where()).room===room&&await seen(n)){all.push(n);break}
     }
     return all.sort()
   }

@@ -122,7 +122,7 @@ function glowing(way,w,h,arch,depth){
  if(depth){
   spillLight??=paint(c=>{const g=c.createLinearGradient(0,0,0,100);g.addColorStop(0,'rgba(255,214,130,.95)');g.addColorStop(1,'rgba(255,190,96,0)');c.fillStyle=g;c.beginPath();c.moveTo(24,0);c.lineTo(76,0);c.lineTo(100,100);c.lineTo(0,100);c.fill()})
   spill=new T.Mesh(new T.PlaneGeometry(w*1.9,depth),new T.MeshBasicMaterial({map:spillLight,transparent:true,depthWrite:false}))
-  spill.rotation.x=-pi/2;spill.position.set(0,.055,depth/2+.02);way.add(spill)
+  spill.rotation.x=-pi/2;spill.position.set(0,.055,depth/2+.02);spill.userData.floor=true;way.add(spill)
  }
  return {way,wall,spill}
 }
@@ -450,17 +450,22 @@ const sees=()=>Math.max(32,Math.min(84,(portrait()?78:66)/closeness))
 const portrait=()=>w<721&&h>w*1.25,coarse=!!window.matchMedia?.('(pointer:coarse)').matches
 const msg=$('#message'),back=$('#back'),header=$('header')
 let timer,audio,muted=storage.getItem('quiet')==='yes'
-// A few words at the foot of the screen, or over the head of `speaker` when someone says them.
+// A few words at the foot of the screen, or over the head of whoever says them, `who`. Words about a small thing, `about`, keep off it.
 let speaker=null
-function say(t,ms=4300,who=null){
+function say(t,ms=4300,who=null,about=who){
  clearTimeout(timer);speaker=null;msg.style.transform=''
  msg.className=who?'speech':'';msg.hidden=!t
- if(who){msg.innerHTML=t;const box=new T.Box3().setFromObject(who);speaker={who,up:new V((box.min.x+box.max.x)/2,box.max.y,(box.min.z+box.max.z)/2).sub(who.getWorldPosition(new V))};dirty=true}
+ if(who)msg.innerHTML=t
  else msg.textContent=t
+ if(about){const {min,max}=new T.Box3().setFromObject(about),spot=y=>new V((min.x+max.x)/2,y,(min.z+max.z)/2).sub(about.getWorldPosition(new V));speaker={who:about,up:spot(max.y),low:spot(min.y),plain:!who};dirty=true}
  // Long words stay for as long as they take to read.
  if(t)timer=setTimeout(()=>say(''),Math.max(ms,t.length*62))
 }
 function placeSpeech(){
+ if(speaker.plain){
+  const p=speaker.who.getWorldPosition(new V),[x,y,behind]=onto(p.clone().add(speaker.up)),low=onto(p.add(speaker.low))[1],{offsetWidth:W,offsetHeight:H,offsetTop:top,offsetLeft:mid}=msg
+  msg.style.transform=!behind&&Math.abs(x-mid)<W/2&&Math.min(low,top+H)-Math.max(y,top)>.15*(low-y)&&y>H+130?'translateY('+Math.round(y-12-H-top)+'px)':'';return
+ }
  // Whoever speaks from outside the picture has their words at the foot of it.
  const [x,y,behind]=onto(speaker.who.getWorldPosition(new V).add(speaker.up)),heard=eyes&&(behind||x<0||x>w||y>h);msg.className=heard?'':'speech'
  if(heard){msg.style.transform='';return}
@@ -613,12 +618,13 @@ function placeCursor(){
  if(p)ring.style.transform='translate('+p.x+'px,'+p.y+'px)'
 }
 // Everything that a tap could land on now. The list is made when somebody asks for it, and only good for one picture.
+// The light in front of a door is part of the way out in a room like a doll's house. Through Pip's eyes it is only floor.
 let list=null,veiled=0
 function things(){
  if(list)return list
  const roots=!wild(state.room)?scene.children.filter(o=>o!==world.wilds&&o!==pip.figure):[...zones.filter((z,i)=>wild(i)&&z.visible&&world.far(i,pip.at.x,pip.at.z)<19),...fronts.filter(o=>(o===evening.root?evening.cars[1]:o).getWorldPosition(new V).distanceTo(pip.at)<26),pal]
  list=[]
- const take=o=>{if(!o.visible)return;if(o.isMesh&&o.raycast===T.Mesh.prototype.raycast)list.push(o);for(const c of o.children)take(c)}
+ const take=o=>{if(!o.visible)return;if(o.isMesh&&o.raycast===T.Mesh.prototype.raycast&&!(eyes&&o.userData.floor))list.push(o);for(const c of o.children)take(c)}
  for(const o of roots)if(o.visible){o.updateWorldMatrix(true,true);take(o)}
  return list
 }
@@ -1787,7 +1793,7 @@ function emote(now){
 function liven(dt,now){
  for(const f of folk.all)if(f.seen&&f.act){
   const e=f.group.matrixWorld.elements,x=pip.at.x-e[12],z=pip.at.z-e[14],to=Math.atan2(x,z)-Math.atan2(e[8],e[10]),way=Math.atan2(sin(to),cos(to))
-  f.look=Math.hypot(x,z)<4&&Math.abs(way)<2.2?Math.max(-1,Math.min(1,way)):0;f.talks=!!speaker&&within(f.host,speaker.who);f.glad=!!mood?.glad;f.still=reduce;f.act(dt,now)
+  f.look=Math.hypot(x,z)<4&&Math.abs(way)<2.2?Math.max(-1,Math.min(1,way)):0;f.talks=!!speaker&&!speaker.plain&&within(f.host,speaker.who);f.glad=!!mood?.glad;f.still=reduce;f.act(dt,now)
  }
 }
 // Mica comes along. They sit out of the way, look at whatever you touch and have a word to say about it.
@@ -1861,7 +1867,7 @@ function upTo(o,at,face){
 function knock(o){
  const {sound,mates,words,who,sit,front=pi}=o.userData.poke
  misses=0;if(!focus)sheet('')
- const said=typeof words==='function'?words(D,state):words;if(said)say(said,3600,who)
+ const said=typeof words==='function'?words(D,state):words;if(said)say(said,3600,who,who||o)
  // The camera takes its place behind the seat, unless there is a wall. Then `front` says which side is better.
  if(sit&&pip.seat!==sit){pip.halt();pip.seat=sit;const a=sit()[3]+(eyes?pi:front)-pip.az;pip.swing(Math.atan2(sin(a),cos(a)))}
  shake(Infinity)
@@ -2377,9 +2383,12 @@ function arrived(from){
  const enters=d=>{
   // The door from the tower opens behind the chime drum. Pip has walked round it already.
   if(eyes&&i===17&&doorTo(d)===8)return pip.put(f,2.7,3.3,Math.atan2(-3.3,-3.3),.5)
-  const {x,y,z,nx,nz}=threshold(d),X=x+nx*1.15,Z=z+nz*1.15,ahead=Math.atan2(nx,nz),[u,v]={13:[-2.5,-1.4],16:[-1.2,-1.7]}[i]||[0,0],by=eyes&&!wild(i)?Math.atan2(u-X,v-Z)-ahead:0,up=Math.max(.3,y)
+  const {x,y,z,nx,nz}=threshold(d),ahead=Math.atan2(nx,nz),[u,v]={13:[-2.5,-1.4],16:[-1.2,-1.7]}[i]||[0,0],up=Math.max(.3,y)
+  // Out of doors a post can stand right in front of the step. A little to the side of it one sees more.
+  const beside=s=>[x+nx*1.15+nz*s,z+nz*1.15-nx*s],[X,Z]=beside(eyes&&wild(i)?cheapest([0,.4,-.4,.8,-.8,1.2,-1.2],s=>f.stand(...beside(s),up,1)===null?9:clutter(...beside(s),up,ahead,2.8,f)+.3*Math.abs(s)):0)
+  const by=eyes&&!wild(i)?Math.atan2(u-X,v-Z)-ahead:0
   let way=ahead+Math.max(-1.1,Math.min(1.1,Math.atan2(sin(by),cos(by))))
-  const before=k=>clutter(X,Z,up,way+k,2.8,f)+.3*Math.abs(k);if(by&&portrait()&&before(0)>1.5)way+=[.35,-.35,.7,-.7].sort((a,b)=>before(a)-before(b))[0]
+  const before=k=>clutter(X,Z,up,way+k,2.8,f)+.3*Math.abs(k);if(by&&portrait()&&before(0)>1.5)way+=cheapest([.35,-.35,.7,-.7],before)
   pip.put(f,X,Z,way,up)
  }
  const spot=!pip.floor&&wild(i)&&state.at,saved=spot&&f.stand(...f.nearest(spot[0],spot[1],spot[3]))!==null&&spot,back=i!==from&&(cameBy(from,i)||wild(from)&&!wild(i)&&doors.find(d=>inSight(d)&&wild(doorTo(d)??-1)))
@@ -2419,6 +2428,7 @@ function beside(id){
  const [o,x,y,z,yaw,,width]=targets[id],c=o.localToWorld(new V(x,y,z)),r=Math.min(2.2,.75+width*.26)
  return [c.x+sin(yaw)*r,c.z+cos(yaw)*r,c]
 }
+const cheapest=(list,cost)=>list.map(v=>[cost(v),v]).sort((a,b)=>a[0]-b[0])[0][1]
 // How much stands right before the eyes at a place, for somebody who looks that way: walls, posts and such, the closer the worse. From `far` away on nothing counts.
 function clutter(x,z,y,a,far=2.8,floor=pip.floor){
  const up=y+pip.eyes;let sum=0
@@ -3017,7 +3027,8 @@ art(filmGlow,0,0,.06,3.73,2,c=>{
  }
 })
 const sunRay=group(study)
-rod(sunRay,light,[.8,2.42,.8],[-2.8,1.28,.2],.012)
+// What the mirror throws on the ledger: a thin bright ray inside softer, wider ones.
+for(const [r,opacity] of [[.011,.4],[.035,.18],[.08,.12]])rod(sunRay,light,[.8,2.42,.8],[-2.8,1.28,.2],r).material=new T.MeshBasicMaterial({color:0xffcf7a,opacity,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
 const minHand=group(clock,0,0,.47)
 box(minHand,navy,0,.195,0,.022,.39,.04)
 function breeze(now){

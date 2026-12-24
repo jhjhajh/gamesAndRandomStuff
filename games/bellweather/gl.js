@@ -593,7 +593,7 @@ float face=dot(n,sunWay),s=sunny(at+n*.02,n),lit=smoothstep(-.03,.14,face)*s;
 float face=dot(n,sunWay),s=sunny(at+n*.16,n),lit=smoothstep(-.12,.2,face)*s;
 #endif
 vec3 shine=mix(below,above,.5+.5*n.y)*mix(deep,vec3(1.),.3+.7*lit)+sunInk*lit*.82;
-for(int i=0;i<lamps;i++){vec3 d=lampAt[i].xyz-at;float l=length(d),f=1./max(pow(l,lampInk[i].w),.01),r=lampAt[i].w;
+for(int i=0;i<lamps;i++){vec3 d=lampAt[i].xyz-at;float l=length(d),f=1./max(pow(l,lampInk[i].w),.6),r=lampAt[i].w;
 if(r>0.){float k=clamp(1.-pow(l/r,4.),0.,1.);f*=k*k;}
 shine+=lampInk[i].rgb*f*smoothstep(-.1,.5,dot(n,d/l))*.9;}
 if(kind==3)own*=mix(vec3(1.),vec3(1.1,.9,.86),4.*lit*(1.-lit));
@@ -659,7 +659,7 @@ if(up>0.)
 #endif
 sun=sunInk*sunny(at,n);
 shine+=sun*up;
-for(int i=0;i<lamps;i++){vec3 d=lampAt[i].xyz-at;float l=length(d),f=1./max(pow(l,lampInk[i].w),.01),r=lampAt[i].w;
+for(int i=0;i<lamps;i++){vec3 d=lampAt[i].xyz-at;float l=length(d),f=1./max(pow(l,lampInk[i].w),.6),r=lampAt[i].w;
 if(r>0.){float k=clamp(1.-pow(l/r,4.),0.,1.);f*=k*k;}
 shine+=lampInk[i].rgb*f*max(dot(n,d/l),0.);}
 #ifdef PAINT

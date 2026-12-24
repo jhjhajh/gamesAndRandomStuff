@@ -34,11 +34,14 @@ Fourteen story pages are hidden along the way. They solve nothing and are kept i
 The scene carries the colour, so the interface is one paper surface, one ink and one brass accent, set in Fraunces and DM Sans. These games were the reference points:
 
 - **Breath of the Wild** and **A Short Hike**: the whole island in sight, and nothing in the way of walking to whatever catches your eye.
-- **Monument Valley** and **Alto's Odyssey**: a flat gradient sky and almost no HUD.
+- **Genshin Impact**: light in two soft steps, thin coloured outlines, and clothes in layers.
+- **Monument Valley** and **Alto's Odyssey**: calm colours and almost no HUD.
 - **The Room**: a clue book and hints in one corner, tools in a single tray.
 - **A Little to the Left** and **Unpacking**: soft paper panels and short, plain copy.
 
 The top left shows where you are and what is next, with a brass dot for each solved puzzle. The top right holds the lamp, clue book, view, sound and menu. Turning and tools sit at the bottom.
+
+The game has no picture and no model files. People, animals, leaves, rock, painted wood and wallpaper are all worked out by the browser from a few lines of code each, and only once they are about to be seen. Whoever is far away gets a rougher version. That is how the detail costs so little to download. [docs/chapters.md](docs/chapters.md) says how each of them is made.
 
 Each puzzle should need its clue. Where a puzzle has only one answer, the unit tests try all the others. They also check that the railway cannot be guessed on a coin toss.
 
@@ -61,14 +64,22 @@ Everything about the game is in `games/bellweather`.
 | post.js | Mica's six lost letters and what the front doors say |
 | rooms.js | The furniture of the house |
 | props.js | People, signs, lamps and symbols that several chapters share |
+| figures.js, beasts.js | The people and the animals: skeletons, clothes and faces |
+| sculpt.js | What they are modelled with |
+| acting.js | How they stand, walk, look round, peck and fly |
+| greens.js | Trees, bushes and flowers |
+| paper.js, joinery.js | Wallpapers and boards, then turned legs, panels and handles |
 | map.js | The town map |
 | ambience.js | Background sound and the theme, made in code with no audio files |
 | rescue.js | Opens a save the game cannot draw by putting its half-done puzzles away |
 | pace.js | How sharp the picture is, so that it keeps up on every device |
 | gl.js | A small WebGL 2 renderer: shapes, lights, shadows and picking. It has the parts of three.js the game needs, under the same names |
 | batch.js | Merging still shapes for speed |
-| kit.js | Colours, small shapes and lettering everything else is made of |
+| kit.js | Colours, small shapes, smoke and lettering everything else is made of |
 | style.css | All styles, starting with the tokens in `:root` |
+| start.js | Waits for the typeface, then starts the game |
+
+`scripts/build.mjs` makes the pages, and `scripts/pack.mjs` packs a game into a file that unpacks itself. It uses LZMA, which comes out about a seventh smaller than gzip.
 
 ## Build and test
 
@@ -111,7 +122,7 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | monkey.spec.js | Seeded random play: no errors, and the save stays valid and loads (`MONKEY_SEED`, `MONKEY_STEPS`) |
 | visual.spec.js | Pixel snapshots of key screens |
 
-Update snapshots on purpose with `npx playwright test --project=visual --update-snapshots`. CI runs them as an advisory step, since its Chromium can draw text slightly differently. `npm run shots` saves every puzzle close-up at both sizes to screenshots/ for a quick visual review. The build fails if the single-file game grows past its size budget in `games.json`. The limit is 410 kB. The whole island with its six chapters, seen both ways, is 406 kB, about 60 kB of it fonts. A web server that compresses files sends the split version on angjiahui.com as about 300 kB.
+Update snapshots on purpose with `npx playwright test --project=visual --update-snapshots`. CI runs them as an advisory step, since its Chromium can draw text slightly differently. `npm run shots` saves every puzzle close-up at both sizes to screenshots/ for a quick visual review. The build fails if the single-file game grows past its size budget in `games.json`. The limit is 410 kB. The whole island with its six chapters, seen both ways, is 388 kB, about 56 kB of it fonts. The version in separate files comes to about 355 kB when a web server compresses it.
 
 Use `MOTION=1 npm test` to exercise full motion, or `BROWSER=webkit npm test` and `BROWSER=firefox npm test` for the engines of Safari and Firefox (run `npx playwright install --with-deps webkit firefox` once). Default runs request reduced motion. `EYES=1 npm test` plays everything through Pip's own eyes. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
 

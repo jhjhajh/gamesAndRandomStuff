@@ -175,6 +175,28 @@ test('Pip goes up to what was tapped until it can be seen well',async({page,base
   expect(tried).toBeGreaterThan(3)
 })
 
+test('the light on the floor in front of a door is floor, and only the door leads through',async({page,baseURL},info)=>{
+  const g=await begin(page,baseURL,info,{done:before('final'),seen:known})
+  for(const door of ['Kitchen','Living room']){
+    // Pip stands almost three steps from the door and looks down at the floor in front of it.
+    await page.evaluate(n=>{const g=window.bellweather;g.visit(1);g.face(n,0,1.2);g.pip.pitch=.7;window.dispatchEvent(new Event('resize'))},door);await g.idle()
+    const [x,y]=await page.evaluate(()=>{const {pip,spot}=window.bellweather;return spot(pip.at.x-2*Math.sin(pip.az),pip.at.y+.02,pip.at.z-2*Math.cos(pip.az))})
+    expect(await page.evaluate(p=>window.bellweather.means(...p)||'',[x,y]),'the floor before the '+door).toBe('')
+    await g.at(x,y);await g.idle();expect((await g.where()).room,'a tap on the floor before the '+door).toBe(1)
+    await page.evaluate(n=>window.bellweather.face(n,0),door);await g.idle();await g.press(door);await expect(page.locator('h1')).toHaveText(door);await g.idle()
+  }
+})
+
+test('words about a small thing keep off it',async({page,baseURL},info)=>{
+  const g=await begin(page,baseURL,info,{room:18,done:before('ticket'),seen:known})
+  await page.evaluate(()=>window.bellweather.stand(.8,3.7,Math.PI,1.7));await g.idle()
+  // The cat asleep on the table is the only soft thing in the square.
+  const cat=await page.evaluate(()=>{const l=[];for(let y=100;y<innerHeight-6;y+=6)for(let x=6;x<innerWidth-6;x+=6)if(document.elementFromPoint(x,y)?.id==='world'&&String(window.bellweather.pokes(x,y)).startsWith('cloth'))l.push([x,y]);return l})
+  await g.at(...cat[cat.length>>1]);await expect(g.status()).toContainText('The cat opens one eye');await g.idle()
+  const b=await g.status().boundingBox(),under=cat.filter(([x,y])=>x>b.x&&x<b.x+b.width&&y>b.y&&y<b.y+b.height)
+  expect(under.length/cat.length).toBeLessThan(.2)
+})
+
 test('after a repair Pip looks at what it has changed',async({page,baseURL},info)=>{
   test.skip(...twice);test.skip(...atRest)
   const g=await begin(page,baseURL,info,{seen:known})

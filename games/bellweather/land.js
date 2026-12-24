@@ -137,8 +137,15 @@ c=mix(c,mix(vec3(.66,.45,.25),vec3(.78,.58,.35),mid.g)*(.9+.2*fine.b),way);
 float beach=1.-smoothstep(.5,.78,at.y+edge*.6);
 c=mix(c,mix(vec3(.84,.68,.42),vec3(.93,.79,.53),mid.b)*(.94+.12*fine.r),beach);
 c=mix(c,c*vec3(.62,.6,.62),1.-smoothstep(tide.x+.02,tide.x+.3,at.y+edge*.4));
-float rock=(1.-smoothstep(.60,.74,lean.y+edge*.12))*step(.4,at.y);
-c=mix(c,mix(vec3(.30,.28,.33),vec3(.46,.43,.46),mid.a)*(.88+.24*fine.a),rock);n=normalize(mix(n,face,rock));
+float bare=lean.y+edge*.22,rock=(1.-smoothstep(.63,.67,bare))*step(.4,at.y);
+c*=1.-.3*smoothstep(.76,.68,bare)*step(.4,at.y);
+vec4 big=grain(at.xz*.8);float side=abs(lean.x)>abs(lean.z)?at.z:at.x,s=at.y*1.7+side*.14+(big.r-.5)*1.1,l=floor(s),v=side*.5+(big.g-.5)*.6;
+vec4 bed=grain(vec2(l*3.+.5,7.5));v+=bed.r*9.;vec4 one=grain(vec2(floor(v)*5.+.5,l*3.+.5));
+if(rock>0.){vec2 q=vec2(fract(v),fract(s));float f=length(fwidth(at)),gap=min(min(q.x,1.-q.x)*1.9,min(q.y,1.-q.y)+.02*mid.b);
+vec3 r=mix(vec3(.37,.33,.33),vec3(.60,.53,.47),one.r*.75+bed.g*.25)*(.8+.26*smoothstep(.3,.95,q.y))*(.9+.2*fine.a);
+r*=1.-.42*(1.-smoothstep(.02,.07+f*1.4,gap))*(1.-smoothstep(.25,1.,f));
+r=mix(r,c*.8,smoothstep(.62,.8,mid.r*.5+big.b*.5)*.55*smoothstep(.2,.55,lean.y));
+c=mix(c,r,rock);n=normalize(mix(n,face,rock*.45));}
 vec2 w=fwidth(at.xz)*1.55;
 if(k.g>.02){vec2 q=at.xz*1.55;q.x+=mod(floor(q.y),2.)*.5;
 float soft=max(max(w.x,w.y),.015),gap=smoothstep(-soft,soft,length(max(abs(fract(q)-.5)-vec2(.31,.32),0.))-.125);vec4 one=grain(floor(q)*7.+3.5);

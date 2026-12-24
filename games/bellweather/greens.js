@@ -52,7 +52,7 @@ export function greens(k){
  const bloom=(p,c,x,y,z,r,lean=.5,turn=rnd()*6.3)=>{const m=mesh(p,petals,c,x,y,z);m.scale.setScalar(r);m.rotation.set(lean*cos(turn),turn,lean*sin(turn));ball(p,c===0xffdc61?0xe88a3a:0xffd05c,x+.1*r*sin(turn),y+.16*r,z,r*.3);return m}
  return {crown,boughs,bloom,
   // The crown begins well over Pip's head, so there is room to walk under it.
-  oak:g=>{trunk(g,k.c.wood,[[.42,-.1],[.26,.22],[.19,.8],[.16,2],[.2,2.9]]);for(let i=0;i<4;i++){const a=i*1.6+.4;rod(g,k.c.wood,[0,1.9+i*.1,0],[.62*sin(a),2.75,.62*cos(a)],.065)}
+  oak:g=>{trunk(g,k.c.wood,[[.42,-.1],[.26,.22],[.19,.8],[.16,2],[.2,2.9]]);for(let i=0;i<4;i++){const a=i*1.6+.4;rod(g,k.c.wood,[0,1.9+i*.1,0],[.68*sin(a),3.25,.68*cos(a)],.06)}
    add(g,crown(Array.from({length:7},(_,i)=>[.62*sin(i*2.4),3.05+i*.2,.66*cos(i*2.4),i>5?.7:.92,.86])))},
   pine:g=>{trunk(g,k.c.dark,[[.27,-.1],[.17,.25],[.12,1.2]],8);add(g,boughs([[1.05,1.3,.5],[1.65,1.1,.5],[2.25,.9,.48],[2.8,.68,.46],[3.32,.46,.44],[3.8,.26,.5]],11))},
   poplar:g=>{trunk(g,k.c.wood,[[.24,-.1],[.14,.25],[.1,1.2]],8);add(g,crown(Array.from({length:4},(_,i)=>[.1*sin(i*3),1.6+i*1.02,.1*cos(i*3),.66-i*.09,1.05]),{hang:-.5,low:-.9,gap:.25,long:.32}))},
