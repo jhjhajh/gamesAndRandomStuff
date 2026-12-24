@@ -23,7 +23,7 @@ Fourteen story pages are hidden along the way. They solve nothing and are kept i
 - The island is one place. Walk down any lane, over any hill and up to any door. What you can see from a hilltop you can get to, some of it only once a bridge is mended or a gate is open.
 - On a laptop, WASD or the arrow keys walk, Shift runs, dragging looks round and Space uses what is in front of you. On a phone there is a ring for the thumb. Or tap where you want to go, and Pip walks there.
 - Indoors a room stands in front of you like a doll's house. Turn it to see its other side.
-- Or see it all through Pip's own eyes. The eye at the top, or V, changes the view at any time, and everything can be played either way. Then a room is all round you, and you lean in to whatever you tap.
+- Or see it all through Pip's own eyes. The eye at the top, or V, changes the view at any time, and everything can be played either way. Then a room is all round you, and you lean in to whatever you tap. The game remembers which view you had. With `data-eyes="yes"` on its `<html>` tag it begins in this one.
 - Nothing is marked on screen. Tap whatever looks interesting. "Show clues and puzzles" in the menu, or L, marks everything.
 - A clue is read where it lies, and a puzzle is worked where it stands: by tapping, by dragging or with the keyboard.
 - A door with light behind it leads to something unfinished. Out of doors a small lamp does the same.
@@ -99,7 +99,7 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | explore.spec.js | One look leads to the next without stepping back, every puzzle can be walked to at every stage, and nobody is in two rooms at once |
 | order.spec.js | The whole game solved in a shuffled order: nothing stays shut for good (`ORDER_SEED`) |
 | town.spec.js | Getting about: keys, thumb and taps, the gate on the footbridge, and hundreds of walks that all have to arrive |
-| eyes.spec.js | The view through Pip's eyes: changing it, looking round, walking, and rooms that are closed on every side |
+| eyes.spec.js | The view through Pip's eyes: changing it, looking round, walking, walls on every side of a room and of each close-up, and what Pip looks at after a repair |
 | post.spec.js | The lost letters, the doors they belong to, and sitting down |
 | hands.spec.js | Dragging, turning and threading, clues read in place, and furniture that answers |
 | feedback.spec.js | Repairs that last, parts that go into the bag, help one step at a time, doors and Mica |
@@ -115,7 +115,7 @@ Update snapshots on purpose with `npx playwright test --project=visual --update-
 
 Use `MOTION=1 npm test` to exercise full motion, or `BROWSER=webkit npm test` and `BROWSER=firefox npm test` for the engines of Safari and Firefox (run `npx playwright install --with-deps webkit firefox` once). Default runs request reduced motion. `EYES=1 npm test` plays everything through Pip's own eyes. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
 
-The Game checks workflow builds the game once on pull requests and pushes to main, then runs all browser tests side by side: on a laptop and a phone, on a phone in Safari's engine and on a laptop in Firefox. The stories, and everything about getting around, run once more with full motion, which is how nearly everybody plays. Tests that only look at things at rest are left out there. Everything is played through Pip's own eyes as well. Run it by hand with the live option to play the game that is on the website at the moment instead. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
+The Game checks workflow builds the game once on pull requests and pushes to main, then runs all browser tests side by side: on a laptop and a phone, on a phone in Safari's engine and on a laptop in Firefox. The stories, and everything about getting around, run once more with full motion, which is how nearly everybody plays. Tests that only look at things at rest are left out there. All of this but Safari and Firefox is played through Pip's own eyes as well. Run it by hand with the live option to play the game that is on the website at the moment instead. The public copy is on angjiahui.com. Publish a new build from the personal-website repo with `npm run sync:game`.
 
 ## Feature the games on a website
 
