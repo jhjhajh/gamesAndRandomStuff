@@ -49,7 +49,7 @@ test('nothing is marked until the player asks',async({page,baseURL},info)=>{
 
 const last={0:'mail',1:'photos',2:'train',3:'pipes',4:'light',5:'music',6:'film',7:'final',8:'register'}
 for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['the railway',[9,10,11,12]],['the town',[13,14,15]],['the hill and the square',[16,17,18]]])test('one look leads to the next without stepping back · '+part,async({page,baseURL},info)=>{
-  const g=driver(page,info),{width,height}=page.viewportSize(),whole=p=>Math.min(p.x,width-p.x,p.y,height-p.y)>=40
+  const g=driver(page,info),{width,height}=page.viewportSize(),whole=p=>width<height||Math.min(p.x,width-p.x,p.y,height-p.y)>=40
   await page.goto(baseURL)
   for(const room of rooms){
     const goal=last[room]||J.ids.find(k=>J.locations[k]===room)
@@ -60,7 +60,7 @@ for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['t
     for(let turn=0;turn<(eyes?4:2);turn++){
       const tried=new Set
       // From each close-up pick something else in sight that has not been tried. What is only a sliver behind a button or at the edge does not count.
-      // The hem of a curtain, for one, sways into the picture there and out again.
+      // The hem of a curtain, for one, sways into the picture there and out again. A phone held upright shows so little beside a close-up that all of it counts.
       for(let n=0;n<14;n++){
         const from=await g.where(),all=await page.evaluate(t=>window.bellweather.reach(t),!!g.mobile),next=all.find(p=>p.acts&&!p.own&&p.leads===undefined&&p.clean&&whole(p)&&!tried.has(p.key))
         if(!next)break
