@@ -114,12 +114,13 @@ export function town(k,land){
 
  // ── The railway ──
  const wide=[],steel=[],timber=[],n=rails.length,side=rails.map(({p},i)=>{const a=rails[(i+n-1)%n].p,b=rails[(i+1)%n].p,l=hypot(b.x-a.x,b.z-a.z);return [(a.z-b.z)/l,(b.x-a.x)/l]})
- const over=({p})=>ground(p.x,p.z)<.7,ribbon=(out,i,line)=>{const j=(i+1)%n,at=(q,[u,v])=>[rails[q].p.x+side[q][0]*u,rails[q].y+v,rails[q].p.z+side[q][1]*u];for(let m=1;m<line.length;m++){const a=at(i,line[m-1]),b=at(i,line[m]),c=at(j,line[m-1]),d=at(j,line[m]);out.push(...a,...c,...b,...b,...c,...d)}}
+ // Over the water, and where the ground beside the line falls away, it lies on timber instead of gravel.
+ const over=({p,y},i)=>[0,1.35,-1.35].some(k=>ground(p.x+side[i][0]*k,p.z+side[i][1]*k)<(k?y-.75:.7)),ribbon=(out,i,line)=>{const j=(i+1)%n,at=(q,[u,v])=>[rails[q].p.x+side[q][0]*u,rails[q].y+v,rails[q].p.z+side[q][1]*u];for(let m=1;m<line.length;m++){const a=at(i,line[m-1]),b=at(i,line[m]),c=at(j,line[m-1]),d=at(j,line[m]);out.push(...a,...c,...b,...b,...c,...d)}}
  const ties=[]
  rails.forEach((r,i)=>{
   if(k.gap?.(r.p))return
   for(const s of [-.5,.5])ribbon(steel,i,[[s+.05,0],[s+.05,.1],[s-.05,.1],[s-.05,0]])
-  over(r)?ribbon(timber,i,[[.95,-.42],[.95,-.1],[-.95,-.1],[-.95,-.42],[.95,-.42]]):ribbon(wide,i,[[1.5,-.42],[.95,-.08],[-.95,-.08],[-1.5,-.42]])
+  over(r,i)?ribbon(timber,i,[[.95,-.42],[.95,-.1],[-.95,-.1],[-.95,-.42],[.95,-.42]]):ribbon(wide,i,[[1.5,-.42],[.95,-.08],[-.95,-.08],[-1.5,-.42]])
   ties.push([r.p.x,r.y-.06,r.p.z,atan2(side[i][0],side[i][1])])
  })
  for(const [list,c] of [[wide,0x9a8b80],[steel,0x6f7a86],[timber,C.wood]])mesh(scene,new T.BufferGeometry(list),c,0,0,0).raycast=()=>{}
@@ -133,7 +134,7 @@ export function town(k,land){
   for(const z of [-25.1,-22.9]){box(arches,0x8f8079,(x0+x1)/2,DECK-.3,z,x1-x0,.2,.16);for(let i=0;i<=count;i++){box(arches,0x988880,x0+i*w,.2,z,.7,2.4,.2)}}
  }
  viaduct(6.6,19.8);viaduct(28.2,41.6)
- for(let i=0;i<n;i+=5)if(over(rails[i])&&rails[i].p.x<0){const {p,y}=rails[i],[a,b]=side[i];for(const s of [-1,1])rod(arches,C.dark,[p.x+a*s*.75,y-.3,p.z+b*s*.75],[p.x+a*s*1.25,-2.6,p.z+b*s*1.25],.12);rod(arches,C.dark,[p.x-a*1.05,-.1,p.z-b*1.05],[p.x+a*1.05,-.1,p.z+b*1.05],.08)}
+ for(let i=0;i<n;i+=5)if(over(rails[i],i)&&rails[i].p.x<0){const {p,y}=rails[i],[a,b]=side[i];for(const s of [-1,1])rod(arches,C.dark,[p.x+a*s*.75,y-.3,p.z+b*s*.75],[p.x+a*s*1.25,-2.6,p.z+b*s*1.25],.12);rod(arches,C.dark,[p.x-a*1.05,-.1,p.z-b*1.05],[p.x+a*1.05,-.1,p.z+b*1.05],.08)}
  batch(T,[arches],[])
 
  // ── Who lives where ──

@@ -46,7 +46,7 @@ export const test=base.extend({
     expect(lost,'messages drawn off the screen').toEqual([])
     // A light that was merged into the scenery can change colour without anyone seeing it.
     const stale=page.isClosed()?[]:await page.evaluate(()=>window.bellweather?.stale?.()||[]).catch(()=>[])
-    expect(stale,'parts recoloured where nobody can see it').toEqual([])
+    expect(stale,'parts recoloured, moved or hidden where nobody can see it').toEqual([])
   }
 })
 // What only the camera outside can get wrong.

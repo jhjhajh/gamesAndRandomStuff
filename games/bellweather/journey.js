@@ -276,10 +276,10 @@ export function build(k){
  const shelf=can(group(boxE,-2.55,2.54,.32),'metal',.05,'Three lamps, all of them polished.');for(let i=0;i<3;i++){const x=(i-1)*.5;box(shelf,C.navy,x,.19,0,.26,.36,.26);disk(shelf,[C.red,0x4fae72,C.light][i],x,.19,.14,.09,.03);cyl(shelf,C.navy,x,.44,0,.02,.14,.15,4)}
  together([C.red,0x4fae72].map((color,i)=>{const g=can(group(boxE,-2.84+i*.62,2.46,.28),'cloth',.2,D=>D.levers?'Green is for go. At last.':'Red is for stop. It has been red for a while.');rod(g,C.oak,[-.06,-1.16,.04],[0,-.1,0],.025);box(g,color,.18,-.38,.02,.4,.42,.02);return g}))
  const bracket=group(boxWalls[1],-.1,2.95,.12);box(bracket,C.wood,0,0,0,.3,.42,.06);box(bracket,C.navy,0,.08,.16,.07,.07,.34)
- const bell=can(group(bracket,0,.04,.28),'bell',.34,D=>D.levers?'Two rings. The line is clear.':'One ring means “is anybody there?”');cyl(bell,C.gold,0,-.2,0,.1,.26,.2,16);ball(bell,C.gold,0,-.07,0,.1);ball(bell,C.navy,0,-.35,0,.05);rod(bell,C.cream,[0,-.36,0],[0,-.72,0],.018);ball(bell,C.red,0,-.74,0,.05)
+ const bell=can(group(bracket,0,.04,.28),'bell',.34,D=>D.levers?'Two rings. The line is clear.':'One ring means “is anybody there?”');k.bell(bell,C.gold,0,-.02,0,.19);rod(bell,C.cream,[0,-.36,0],[0,-.72,0],.018);ball(bell,C.red,0,-.74,0,.05)
 
  // The bridge: a quay, a gap in the rails, and an engine with no name.
- for(let i=0;i<13;i++)box(bridge,[0x7a4a35,0x8a553c,0x6f4231][i%3],i*.65-3.9,.02,1.72,.63,.2,4.9)
+ for(let i=0;i<13;i++)box(bridge,[0x7a4a35,0x8a553c,0x6f4430][i%3],i*.65-3.9,.02,1.72,.63,.2,4.9)
  box(bridge,C.navy,0,-.2,1.72,8.46,.26,4.96)
  for(const x of [-3.9,-2,0,2,3.9])for(const z of [-.5,4])cyl(bridge,C.dark,x,-2.9,z,.14,5.6,.16,8)
  // Two piers of the old bridge, and the gap between them.

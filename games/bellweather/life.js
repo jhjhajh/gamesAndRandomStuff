@@ -18,7 +18,7 @@ export function life(k,land,{form,strew,open,trunks,taken,decks,plots,flues,buil
    const ux=b.x-a.x,uz=b.z-a.z,vx=d.x-c.x,vz=d.z-c.z,cross=ux*vz-uz*vx,s=((c.x-a.x)*vz-(c.z-a.z)*vx)/cross,t=((c.x-a.x)*uz-(c.z-a.z)*ux)/cross
    if(!(s>=0&&s<1&&t>=0&&t<1))continue
    const slant=abs(cross)/hypot(ux,uz)/hypot(vx,vz),long=w/slant+.5,y=rails[j].y+.02,turn=atan2(vx,vz),g=group(scene,a.x+ux*s,y,a.z+uz*s,turn);built.push(g)
-   for(const [at,wide] of [[-.85,.42],[-.29,.25],[0,.25],[.29,.25],[.85,.42]])box(g,[0x7a4a35,0x8a553c,0x6f4231][Math.round(at*9+30)%3],at,0,0,wide,.1,long)
+   for(const [at,wide] of [[-.85,.42],[-.29,.25],[0,.25],[.29,.25],[.85,.42]])box(g,[0x7a4a35,0x8a553c,0x6f4430][Math.round(at*9+30)%3],at,0,0,wide,.1,long)
    decks.push([[[-1.08,-1],[1.08,-1],[1.08,1],[-1.08,1]].map(([m,n])=>[g.position.x+m*cos(turn)+n*long/2*sin(turn),g.position.z-m*sin(turn)+n*long/2*cos(turn)]),y+.05])
   }
  }

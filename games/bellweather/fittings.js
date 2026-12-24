@@ -39,6 +39,8 @@ export function fittings(k){
  }
  // A little roof of two boards over a notice, `w` wide.
  const hood=(p,y,z,w)=>{both(s=>{box(p,navy,0,y,z+s*.12,w,.035,.3).rotation.x=s*.62});rod(p,gold,[-w/2-.03,y+.09,z],[w/2+.03,y+.09,z],.026);both(s=>ball(p,gold,s*(w/2+.04),y+.09,z,.045))}
+ // A cast bell under the point it hangs from, `r` wide at the lip, and its clapper.
+ const bell=(p,c,x,y,z,r)=>{const g=group(p,x,y,z);mesh(g,new T.LatheGeometry([[.9,-1.66],[1,-1.62],[.99,-1.55],[.84,-1.3],[.8,-1.27],[.66,-.9],[.58,-.5],[.55,-.27],[.58,-.25],[.57,-.2],[.44,-.06],[.2,0],[0,0]].map(([a,b])=>new T.Vector2(a*r,b*r)),22),c,0,0,0);cyl(g,dark,0,-1.6*r,0,.9*r,.03,.9*r,16);ball(g,navy,0,-1.68*r,0,.17*r);return g}
  // Triangles from a list of corners. One mesh for each colour.
  const cut=list=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(list.flat(2),3));g.computeVertexNormals();return g},facets=(p,col,list)=>list.length&&mesh(p,cut(list),col,0,0,0)
  const quad=(a,b,c,d)=>[[a,b,c],[a,c,d]],tube=(p,col,pts,r)=>mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(v=>new T.Vector3(...v))),pts.length*2,r,6),col,0,0,0)
@@ -86,5 +88,5 @@ export function fittings(k){
   const at=t=>new T.Vector3(...a.map((v,i)=>v+(b[i]-v)*t-(i===1?4*sag*t*(1-t):0))),n=ceil((Math.hypot(...a.map((v,i)=>b[i]-v))+2.6*sag*sag)/(r*1.55)),x=new T.Vector3(1,0,0)
   each(n,i=>{const g=group(p,...at((i+.5)/n).toArray());g.quaternion.setFromUnitVectors(x,at((i+1)/n).sub(at(i/n)).normalize());hoop(g,gold,0,0,0,r,r*.3,tau,10).rotation.x=i%2*pi/2})
  }
- return {links,band,cut,facets,quad,tube,hull,sail,vault,hoop,wheel,suitcase,bench,mast,hood,car}
+ return {links,band,cut,facets,quad,tube,hull,sail,vault,hoop,wheel,suitcase,bench,mast,hood,car,bell}
 }

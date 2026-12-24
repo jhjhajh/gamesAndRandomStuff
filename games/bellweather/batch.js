@@ -12,6 +12,7 @@ function stuff(c){
  return metal.includes(h)?2:h===tints.dark||r===hi&&d>hi*.38&&hi<218&&hue>.28&&hue<.67?1:d<hi*.17&&hi<200&&hi>70?3:0
 }
 let seed=1
+const seats=[]
 // Corners are gathered in lists that are used again for every assembly, and grow when they are full.
 let P=new Float32Array(3e5),paints=new Uint8Array(4e5),looks=new Int8Array(4e5),faces=new Uint16Array(4e5),ends=new Uint32Array(4e5)
 const more=(list,n)=>{if(n<=list.length)return list;const l=new list.constructor(max(n,list.length*2));l.set(list);return l}
@@ -24,14 +25,15 @@ export function batch(T,assemblies,skip){
  const boundaries=new Set([...roots,...skip])
  for(const root of roots){
   root.updateWorldMatrix(true,true)
-  const inverse=root.matrixWorld.clone().invert(),m=new T.Matrix4;let corners=0,count3=0
+  const inverse=root.matrixWorld.clone().invert(),m=new T.Matrix4;let corners=0,count3=0,casts=false
   function visit(o){
    // What is hidden now, a lantern before its evening say, is merged all the same: it moves as one piece later on.
    if(o!==root&&(!o.visible||boundaries.has(o))||o.userData.figure===true)return
-   if(o.isMesh&&!o.userData.baked&&!o.material.map&&!o.material.transparent){
+   // What is only there for the finger, what shines by itself and what was merged before stays as it is.
+   if(o.isMesh&&!o.userData.baked&&o.layers.mask&1&&!o.geometry.attributes.face&&!o.material.map&&!o.material.transparent&&!(o.material instanceof T.MeshBasicMaterial)){
     m.multiplyMatrices(inverse,o.matrixWorld)
     const g=o.geometry,{array:a,count}=g.attributes.position,q=g.looks??=g.attributes.normal?.array||g.computeVertexNormals(),own=g.attributes.color?.array,uv=g.attributes.uv?.array,{index}=g,base=corners,e=m.elements,tint=o.material.color,last=(index||{count}).count
-    corners+=count;P=more(P,corners*3);paints=more(paints,corners*4);looks=more(looks,corners*4);faces=more(faces,corners*4);ends=more(ends,count3+last)
+    casts||=o.castShadow;corners+=count;P=more(P,corners*3);paints=more(paints,corners*4);looks=more(looks,corners*4);faces=more(faces,corners*4);ends=more(ends,count3+last)
     const p=P,c=paints,l=looks,f=faces,t=ends,to=index?.array
     // A direction is turned by the matrix of small determinants, so that it stays upright on a stretched surface.
     const [A,B,C,D,E,F,G,H,I]=[e[0],e[4],e[8],e[1],e[5],e[9],e[2],e[6],e[10]],n=[E*I-F*H,F*G-D*I,D*H-E*G,C*H-B*I,A*I-C*G,B*G-A*H,B*F-C*E,C*D-A*F,A*E-B*D],turn=A*n[0]+B*n[1]+C*n[2]<0?-127:127
@@ -56,8 +58,8 @@ export function batch(T,assemblies,skip){
     // What has no sides of that kind is painted straight across. What grows has no size, and is known by that.
     if(at===base*4)for(let i=base*3;i<corners*3;i+=3)face(96+min(31,max(-31,p[i]+p[i+2]*.6)),96+min(31,max(-31,p[i+1])),g.green?0:2,g.green?0:1)
     for(let i=0;i<last;i++)t[count3++]=base+(to?to[i]:i)
-    // From here on only the merged copy is drawn. The tests check that nothing recolours the original.
-    o.layers.set(1);o.userData.baked=o.material
+    // From here on only the merged copy is drawn. The tests check that nothing recolours the original, moves it or hides it.
+    o.layers.set(1);o.userData.baked=o.material;if(globalThis.__BW_TEST__)seats.push(o.userData.seat=[null,[...m.elements]])
     o.matrixAutoUpdate=false
    }
    o.children.forEach(visit)
@@ -70,8 +72,9 @@ export function batch(T,assemblies,skip){
   const g=new T.BufferGeometry(P.subarray(0,corners*3),null,ends.subarray(0,count3))
   for(const [name,list] of [['color',paints],['normal',looks],['face',faces]])g.setAttribute(name,new T.BufferAttribute(list.slice(0,corners*4),4))
   const proxy=new T.Mesh(g,material)
-  proxy.castShadow=proxy.receiveShadow=true
+  // Ceilings let the light through, and so do their copies.
+  proxy.castShadow=casts;proxy.receiveShadow=true
   proxy.raycast=()=>{}
-  root.add(proxy)
+  root.add(proxy);for(const seat of seats.splice(0))seat[0]=proxy
  }
 }

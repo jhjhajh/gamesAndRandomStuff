@@ -39,14 +39,15 @@ function save(){
  const text=JSON.stringify(state)
  try{storage.setItem('bellweather-1',text);stored=text;unsaved=false}catch{unsaved=true}
 }
-const floor=group()
+// The attic and the tower lay their own boards over the slab.
+const floor=group(),boards=group(floor);boards.userData.own=true
 box(floor,navy,0,-.32,0,8.42,.49,8.42)
 box(floor,gold,0,-.18,0,8.45,.055,8.45)
 box(floor,dark,0,-.075,0,8.48,.16,8.48)
 for(let i=0;i<19;i++){
  let x=-4.16
  while(x<4.15){let w=Math.min(4.16-x,1.45+rand()*2)
- box(floor,[0xc88451,0xd48d55,0xce8047,0xe09d63,0xd9955b][Math.floor(rand()*5)],x+w/2,0,i*.438-3.942,w-.012,.065,.426);x+=w}
+ box(boards,[0xc88451,0xd48d55,0xce8047,0xe09d63,0xd9955b][Math.floor(rand()*5)],x+w/2,0,i*.438-3.942,w-.012,.065,.426);x+=w}
 }
 const left=group(scene,-4,0,0,pi/2),right=group(scene,0,0,-4)
 const rooming=papering(make);rooming.build(left);rooming.build(right)
@@ -1407,7 +1408,7 @@ function go(i,cut){
  const place=info(i);if(place)raise(place.module)
  closeBoard();if(wild(i))raiseAll()
  world.show(wild(i));state.room=i;was={...D};angle=place?place.angle??.75:i?.75:.54;zones.forEach((g,j)=>g.visible=j===i||wild(i)&&wild(j))
- for(let [o,list,prop] of [[floor,[0,1,2,3,4,5,6,7,8],'floor'],[photos,[1]],[chair,[2]],[desk,[4]],[win,[2,3,4,5,7],'win'],[frame,[4]],[clock,[1,7]],[shelf,[4]],[chest,[5]],[rug,[1],'rug'],[sidePot,[2,4,8],'pots'],[cornerPot,[1,3,5],'pots']])o.visible=list.includes(i)||!!prop&&!!place?.props?.includes(prop)
+ for(let [o,list,prop] of [[floor,[0,1,2,3,4,5,6,7,8],'floor'],[boards,[0,1,2,3,4,5,7],'floor'],[photos,[1]],[chair,[2]],[desk,[4]],[win,[2,3,4,5,7],'win'],[frame,[4]],[clock,[1,7]],[shelf,[4]],[chest,[5]],[rug,[1],'rug'],[sidePot,[2,4,8],'pots'],[cornerPot,[1,3,5],'pots']])o.visible=list.includes(i)||!!prop&&!!place?.props?.includes(prop)
  left.children[0].material=place?rooming.wear(place.paper||'board',place.wall||wood):rooming.wear(...[['wren',blue],['wren',blue],['bough',teal],['tile',0x7fb3ab],['oak',0x35594a],['night',0x6a5480],['board',wood],['board',0x6f7442],['stone',0x8d8078]][i])
  for(const p of passages)p.visible=i<8
  hung.forEach((walls,j)=>walls.forEach(g=>g.visible=j===i))
@@ -2108,8 +2109,8 @@ function marks(placed,right){
  b.dataset.side=out||(asks&&x<at[0]-20?'right':'');b.toggleAttribute('data-away',away)
  const low=h-(h<560?66:142),high=w<721&&h>560?100:67
  y=Math.max(high,Math.min(low,y))
- // A thing that is done gives up its pin when there is no room close by.
- const pos=away?y:[0,-44,44,-88,88].slice(0,done?3:5).map(k=>y+k).find(k=>k>=high&&k<=low&&!placed.some(([X,Y,W])=>Math.abs(X-x)<W+25&&Math.abs(Y-k)<42))
+ // A thing that is done gives up its pin when there is no room close by. What was asked for always gets a place.
+ const pos=away?y:Array.from({length:asks?21:done?3:5},(_,k)=>y+(k+1>>1)*(k%2?-44:44)).find(k=>k>=high&&k<=low&&!placed.some(([X,Y,W])=>Math.abs(X-x)<W+25&&Math.abs(Y-k)<42))??(asks?y:undefined)
  if(pos===undefined){b.hidden=true;continue}
  if(state.marks&&!away||asks)placed.push([x,pos,40])
  b.hidden=false;b.dataset.important=String(asks)
@@ -2265,12 +2266,8 @@ const {atlas,letters}=furnish({...make,plants,cushion,book,zones,walls:zone=>wal
 targets.atlas=[atlas,0,0,0,.15,.08,2.9];targets.letters=[letters,0,0,0,-1.42,.1,2.4]
 for(const [o,id,y] of [[atlas,'atlas',.85],[letters,'letters',.95]])points.push(mark(o,id,0,y,0))
 furbish(make,{sink,stove,bed,projector,mirror,stairs})
-batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,...passages,...hung.flat(),floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot,cornerPot],[sidePot,cornerPot,...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,...[left,right,south,east].map(w=>w.children[0]),...doors.map(d=>d.way)])
-for(const [x,z] of sides){const g=group(scene,x*8.45,0,z*8.45);for(const m of floor.children)g.add(new T.Mesh(m.geometry,m.material));aprons.push(g)}
 // Whoever comes along is never cut open to show what is behind them.
 mica(pal);pal.name='pal';pal.scale.setScalar(.64);for(const o of pal.children)delete o.userData.baked;box(pal,teal,0,.76,0,.95,1.6,.95).layers.set(1);pal.traverse(o=>{o.keep=true})
-// A round room has walls and a door sign of its own.
-const flatWalls=[left,right,south,east].flatMap(w=>w.children.filter(o=>o.isMesh&&o!==w.gilt))
 targets.pal=[pal,0,.7,0,0,.2,2.6];points.push(mark(pal,'pal',0,1.75,0));people.push(bird,pal)
 // Every inside door carries a picture of what is behind it, or a padlock while it is shut.
 const doorArt={
@@ -2887,7 +2884,6 @@ for(let i=0;i<9;i++){
  const stop=mesh(g,new T.PlaneGeometry(.27,.27),gold,0,.565,.322);stop.rotation.x=-.61;stop.castShadow=false
  townLights.push({g,lantern,pane,stop})
 }
-batch(T,[...townLights.map(t=>t.g),...leaves,...spools],townLights.flatMap(t=>[t.lantern,t.pane,t.stop]))
 const activeMachine={
  mail:[mail,0,1.65,.5,.33,.04,1.9],
  photos:[photos,0,0,0,pi/2,.04,4.6,6.7],
@@ -3058,7 +3054,6 @@ for(let s of [-1,1]){
  for(const y of [-1.83,-1.89])box(curtain,gold,s*.165,y,.03,.4,.045,.2);ball(curtain,gold,s*.02,-1.93,.13,.045);cyl(curtain,0xd9a24c,s*.02,-2.06,.13,.022,.2,.05,10);drapes.push(curtain)
 }
 rod(win,gold,[-2.06,1.38,.34],[2.06,1.38,.34],.032);for(const s of [-1,1]){ball(win,gold,s*2.1,1.38,.34,.075);rod(win,gold,[s*1.98,1.38,.02],[s*1.98,1.38,.34],.024)}
-batch(T,drapes,[])
 // A brass and enamel finch comes up on a spring once the tune has been played.
 const dancer=group(chest,0,.9,-.4);dancer.userData.mend='finch'
 cyl(dancer,gold,0,.08,0,.022,.24);ball(dancer,teal,0,.29,0,.12,.14,.12);ball(dancer,navy,0,.45,.01,.12);ball(dancer,oak,0,.43,.13,.03,.03,.06);cyl(dancer,gold,0,.55,0,.1,.03)
@@ -3120,17 +3115,15 @@ setInterval(()=>{
 // ── Interlude · the clock tower ────────────────────────────────────
 // Six bells along the far wall, a chained register and a bell-ringer's chart.
 const tower=zones[8]
-for(let i=0;i<5;i++)box(tower,i%2?0x6f4a3a:0x5d3d31,0,.075,i*1.6-3.2,8.3,.02,1.56)
+for(let i=0;i<5;i++)box(tower,i%2?0x6f4a3a:0x5d3f30,0,.075,i*1.6-3.2,8.3,.02,1.56)
 const bells=group(tower,-3.05,0,.2,pi/2,'register'),belfry=[]
 box(bells,wood,0,3.55,0,6.7,.24,.34)
 for(let x of [-3.25,3.25])box(bells,dark,x,1.8,0,.26,3.6,.36)
 box(bells,dark,0,1.62,.02,6.4,.12,.3)
 for(let i=0;i<6;i++){
  const x=(i-2.5)*1.08,g=parts(bells,'register',i,x,3.42,0)
- rod(g,dark,[0,.08,0],[0,-.22,0],.025)
- const body=group(g,0,-.22,0)
- cyl(body,gold,0,-.34,0,.17,.62,.4,20);cyl(body,0xc98b3a,0,-.66,0,.41,.07,.43,20)
- ball(body,dark,0,-.72,0,.07)
+ box(g,wood,0,-.17,0,.42,.13,.13);for(const s of [-1,1])rod(g,dark,[s*.15,.02,.07],[s*.15,-.24,.07],.014)
+ const body=group(g,0,-.22,0);make.bell(body,gold,0,0,0,.44-i*.018)
  art(g,0,-1.42,.2,.44,.44,c=>{fill(c,'#193b46');symbol(c,bellFaces[i],50,50,48,'#ffdf92')},false,true)
  belfry.push(body)
 }
@@ -3236,6 +3229,16 @@ function registerEnd(){tell([['The Register','The book opens at a page that was 
 const berth=()=>D.dial?state.berth||(!D.name&&(state.room===11||state.room===12)?'bridge':'start'):null
 let lightWave=null
 const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
+// Everything that stands still is drawn in one piece now, and so is every part that moves or comes and goes by itself.
+// What changes its colour stays as it is. The tests notice when something is missing in these lists.
+batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,...passages,...hung.flat(),floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot,cornerPot,
+ roof,flight,pend,hand,minHand,lid,scoreStrip,dancer,winding,engine,hub,switcher,fittedBelt,filmGlow,...drapes,...leaves,...pipes.map(p=>p.rotor),...pulls,...spools,...townLights.map(t=>t.g),...plates.map(m=>m.parent),
+ bells,...belfry,lectern,chart,dial,hourHand,minuteHand,...knobs,chain,pendulum,hatch,wicket.g,wicket.leaf,wicket.bolt,...doors.filter(d=>d.front).map(d=>d.leaf)],
+ [...catches.map(m=>m.parent),...frames.map(f=>f.pin),...emblems,...plates,...[left,right,south,east].map(w=>w.children[0]),...doors.map(d=>d.way),
+ ...pipes.map(p=>p.cap),...keys,...railStops.map(r=>r.stop),...facets.flatMap(f=>[f.vane,f.pin]),...receivers,jewel,...Object.values(sockets),lampEye,...strips,...pinsFilm,pilot,playLever,...townLights.flatMap(t=>[t.lantern,t.pane,t.stop])])
+for(const [x,z] of sides){const g=group(scene,x*8.45,0,z*8.45);for(const {children:c} of [floor,boards])g.add(new T.Mesh(c.at(-1).geometry,c.at(-1).material));aprons.push(g)}
+// A round room has walls and a door sign of its own.
+const flatWalls=[left,right,south,east].flatMap(w=>w.children.filter(o=>o.isMesh&&o!==w.gilt))
 const tools={...make,embody,mica,plants,reshade(){sun.shades[0].stale=true},ashore(){pip.put(world.floor,...landingAt(state.room));pip.behind()},world,pip,can,rooms,ways,posts,people,lantern,doors:[],parts,batch,luggage,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
 Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
 // Out of doors nobody walks through the furniture either.
@@ -3447,7 +3450,20 @@ if(window.__BW_TEST__)window.bellweather={
  // What the repairs have changed for good, as it can be seen in the room right now.
  mended:()=>{const out={};onView(o=>{const k=o.userData.mend;if(k)out[k]=(out[k]||0)+1});return out},
  // Anything recoloured after its shape was merged into the scenery, which nobody would see.
- stale:()=>{const out=[];scene.traverse(o=>{if(o.userData.baked&&o.userData.baked!==o.material){let n=o;while(n&&!n.name)n=n.parent;out.push(n?.name||'something')}});return out},
+ // Parts that have another colour, place or visibility than their merged copy, which is what one sees.
+ stale:()=>{
+  const out=new Set,known=new Set,m=new T.Matrix4,back=new T.Matrix4
+  scene.traverse(o=>{
+   const {baked,seat}=o.userData;if(!baked)return
+   let odd=baked!==o.material&&'colour'
+   if(seat){
+    const [copy,at]=seat,root=copy.parent;if(!known.has(root)){known.add(root);root.updateWorldMatrix(true,true)}
+    if(copy.visible)for(let n=o;n!==root;n=n.parent)if(!n.visible)odd||='hidden'
+    if(m.multiplyMatrices(back.copy(root.matrixWorld).invert(),o.matrixWorld).elements.some((v,i)=>Math.abs(v-at[i])>.002))odd||='moved'
+   }
+   if(odd){let n=o;while(n&&!n.name)n=n.parent;out.add((n?.name||'something')+' '+odd)}
+  });return [...out]
+ },
  unseen:()=>document.body.classList.contains('unseen'),
  knows:name=>Object.values(targetNames).includes(name.replace(/, (locked|done)$/,''))||[...rooms,'Town'].includes(name.replace(/, locked$/,'')),
  // Where each room leads once the given puzzles are solved: by what stands in it, and by its labels.
@@ -3477,12 +3493,22 @@ if(window.__BW_TEST__)window.bellweather={
  reach:touch=>{
   const found=new Map,clean=new Set,p=new V
   const good=(key,x,y)=>pointed(x,y,touch)===key&&apart(x,y,touch)&&!!clean.add(key)
+  const note=(key,x,y)=>found.set(key,{key,x,y,is:real(key),acts:acts(key),says:speaks(key),aids:aids(key),leads:leads(key),own:!!(view||focus)&&own(key)})
   for(const m of things()){
    if(!m.geometry.boundingBox)m.geometry.computeBoundingBox()
    m.geometry.boundingBox.getCenter(p).applyMatrix4(m.matrixWorld).project(cam)
    const x=Math.round((1+p.x)*w/2),y=Math.round((1-p.y)*h/2);if(x<1||y<1||x>w-1||y>h-1||!uncovered(x,y))continue
    const key=identify(x,y);if(!key||clean.has(key))continue
-   if(good(key,x,y)||!found.has(key))found.set(key,{key,x,y,is:real(key),acts:acts(key),says:speaks(key),aids:aids(key),leads:leads(key),own:!!(view||focus)&&own(key)})
+   if(good(key,x,y)||!found.has(key))note(key,x,y)
+  }
+  // In a close-up the middle of a thing can be behind something while the rest of it shows. Its largest part is tried in nine places.
+  if(view||focus){
+   const rest=new Map
+   for(const m of things()){const key=keyOf(m),big=rest.get(key);if(key&&!found.has(key)&&!(big&&bulk(big)>=bulk(m)))rest.set(key,m)}
+   for(const [key,m] of rest)for(let n=0;n<9&&!found.has(key);n++){
+    const {min:a,max:b}=m.geometry.boundingBox,u=.1+n%3*.4,v=.1+(n/3|0)*.4;p.set(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*v,(a.z+b.z)/2).applyMatrix4(m.matrixWorld).project(cam)
+    const x=Math.round((1+p.x)*w/2),y=Math.round((1-p.y)*h/2);if(x>1&&y>1&&x<w-1&&y<h-1&&uncovered(x,y)&&identify(x,y)===key&&good(key,x,y))note(key,x,y)
+   }
   }
   for(const f of found.values()){
    const {key,x,y}=f

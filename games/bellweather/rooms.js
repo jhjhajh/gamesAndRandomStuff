@@ -169,7 +169,7 @@ export function furnish(k){
  const pile=can(group(atticN,-2.35,0,.72),'wood',.03,'Two trunks and a hat box. Nobody is going anywhere.');trunk(pile,0,0,0,2.2,1,1.1,C.teal);trunk(pile,-.2,1,-.02,1.5,.62,.86,0x8a4a34,.1);cyl(pile,linen,-.25,1.8,-.02,.4,.36,.4,18);cyl(pile,C.red,-.25,1.99,-.02,.43,.07,.43,18)
  const kite=can(group(atticW,2.55,2.75,.2),'cloth',.2,'The kite from the photograph. It is smaller than you remember.');kite.rotation.z=.32
  const cloth=cyl(kite,C.red,0,.12,0,.66,.03,.66,4);cloth.rotation.x=pi/2;cloth.scale.z=1.3
- rod(kite,C.oak,[0,-.74,.03],[0,.98,.03],.022);rod(kite,C.oak,[-.64,.12,.03],[.64,.12,.03],.022);each(4,i=>{const x=.12*sin(i*1.5),y=-.95-i*.24;box(kite,i%2?C.gold:linen,x,y,.02,.24,.1,.02).rotation.z=i%2?.5:-.5})
+ rod(kite,C.oak,[0,-.74,.03],[0,.98,.03],.022);rod(kite,C.oak,[-.64,.12,.03],[.64,.12,.03],.022);{let from=[0,-.72,.02];each(4,i=>{const at=[.12*sin(i*1.5),-.95-i*.24,.02];rod(kite,C.dark,from,at,.009);from=at;box(kite,i%2?C.gold:linen,...at,.24,.1,.02).rotation.z=i%2?.5:-.5})}
  // The rocking horse.
  const horse=can(group(atticS,-1.7,0,1.35,.35),'toy',.17,'His name is Captain. He has not forgotten you.')
  for(const z of [-.27,.27]){each(5,i=>{const a=(i-2)*.34;if(i<4)rod(horse,C.red,[1.9*sin(a),1.98-1.9*cos(a),z],[1.9*sin(a+.34),1.98-1.9*cos(a+.34),z],.055)});for(const x of [-.46,.46])rod(horse,linen,[x*.8,1.02,z*.6],[x*1.15,.24,z],.07)}

@@ -641,15 +641,17 @@ vec3 extra=glow;
 // Everything that is built looks painted by hand: strokes along its longer side, a grain in the wood, spots in the stone,
 // and edges that many hands have worn. The first half of what a dot knows is how far along and down its face it lies, the rest how large that is.
 int kind=int(make+.5)&3;
+// Which part of the paint this one gets. It is a whole number, but between two corners it comes out a hair too low as well.
+float lot=floor(make*.25+.1);
 // Shingles on the roofs, courses in the stone, and here and there a brick that shows through the plaster. From afar they run together.
 if(make>223.5&&min(part.z,part.w)>.3){
 bool roof=kind<2,few=kind==2;vec2 c=roof?vec2(.25,.18):few||make>239.5?vec2(.27,.12):vec2(.52,.22),g=part.xy/c;float row=floor(g.y);g.x+=.5*mod(row,2.);vec2 f=fract(g),e=min(f,1.-f)*c;
 float close=1.-smoothstep(.14,.5,max(size.x/c.x,size.y/c.y)),low=f.y-1.+.32*pow(abs(2.*f.x-1.),2.5),joint=smoothstep(.004,.014,min(e.x,e.y));
 if(roof){if(low>0.){row++;g.x+=.5;}else low=f.y+.32*pow(abs(2.*fract(f.x+.5)-1.),2.5);}
-vec2 id=vec2(floor(g.x),row)+floor(make*.25)*7.;float h=fract(52.9829189*fract(dot(id,vec2(.06711056,.00583715))));
+vec2 id=vec2(floor(g.x),row)+lot*7.;float h=fract(52.9829189*fract(dot(id,vec2(.06711056,.00583715))));
 if(few){kind=0;close*=joint*step(.35,h)*step(.6,texture(speck,id*.043).r);}
 base.rgb*=mix(few?1.:.92,roof?(.82+.32*h)*mix(.5,1.,smoothstep(0.,.32,low)):few?.76+.2*h:(.84+.28*h)*mix(.6,1.,joint),close);}
-{vec2 q=min(part.xy,part.zw-part.xy)+999.*step(64.,part.xy),g=(part.z>part.w?part.xy:part.yx)+floor(make*.25)*vec2(1.7,3.9);
+{vec2 q=min(part.xy,part.zw-part.xy)+999.*step(64.,part.xy),g=(part.z>part.w?part.xy:part.yx)+lot*vec2(1.7,3.9);
 vec4 broad=texture(speck,g*vec2(.02,.06)),fine=texture(speck,g*(kind==1?vec2(.03,.7):kind==3?vec2(.09):vec2(.06,.3)));
 float s=kind==1?.78+.34*fine.r+.1*broad.g:kind==3?.84+.2*broad.r+.13*fine.g:.93+.1*broad.r+.05*fine.g;
 vec2 wide=vec2(.01+.014*broad.b),k=clamp((wide-q)/size+.5,0.,1.)*min(vec2(1.),wide/size);

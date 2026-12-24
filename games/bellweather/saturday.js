@@ -274,7 +274,7 @@ export function build(k){
  for(const at of [[relics,-2.1,SAND-.1,3.9,.85,.3,.55],[relics,-7.9,SAND-.05,.9,.95,.3,-.24],[relics,2.05,1.12,-4.6,.55,-.4,.12]])can(anchor(...at),'metal',.05,'One of Nils’s. He had given up looking for it.')
  const nils=loose(friend(harbour,'Nils',-.75,SAND,-.95));nils.name='nilsPier'
  const wreck=group(relics,-9.6,-.4,-2.2,pi-.5,'wreck');wreck.rotation.z=-.05;hits.push([wreck,0,.5,0,1.9,1.1,1])
- for(const j of [-1,1]){box(wreck,0x6f4231,j*.56,.27,-.06,.2,1.3,.2);box(wreck,0x8a553c,j*.56,.16,-.42,.15,1,.15).rotation.x=.7;box(wreck,C.steel,j*.56,.07,.12,.07,.07,.7);disk(wreck,C.steel,j*.62,.62,.16,.09,.14);disk(wreck,C.navy,j*.62,.62,.24,.19,.05);box(wreck,C.cream,j*.86,.62,.08,.09,.41,.15)}
+ for(const j of [-1,1]){box(wreck,0x6f4430,j*.56,.27,-.06,.2,1.3,.2);box(wreck,0x8a553c,j*.56,.16,-.42,.15,1,.15).rotation.x=.7;box(wreck,C.steel,j*.56,.07,.12,.07,.07,.7);disk(wreck,C.steel,j*.62,.62,.16,.09,.14);disk(wreck,C.navy,j*.62,.62,.24,.19,.05);box(wreck,C.cream,j*.86,.62,.08,.09,.41,.15)}
  box(wreck,C.red,0,.62,.08,1.8,.4,.14)
  art(wreck,0,.62,.155,.8,.3,c=>{fill(c,'#1f5a43');label(c,'DUE FOR INSPECTION',50,20,15,'#ffedbe');label(c,'FRIDAY',50,64,58,'#ffedbe')})
  // A gull or two, and a crab with somewhere to be.

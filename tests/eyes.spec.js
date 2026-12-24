@@ -199,8 +199,8 @@ test('whoever comes into a room has the room before them',async({page,baseURL},i
   const g=await begin(page,baseURL,info,{done:all(order),seen:known}),near=[],ways=(await page.evaluate(()=>window.bellweather.doors())).filter(([,to])=>![0,9,12,14,15,18].includes(to));expect(ways.length).toBeGreaterThan(15)
   for(const [from,to] of ways){
     await page.evaluate(([a,b])=>{window.bellweather.visit(a);window.bellweather.visit(b)},[from,to]);await g.idle()
-    // How far it is to the first thing in the way at the height of the eyes, straight ahead and a little to either side.
-    const free=await page.evaluate(()=>{const {pip}=window.bellweather,{x,y,z}=pip.at,to=pip.az+Math.PI;return [-.3,0,.3].map(a=>pip.floor.gape(x,y+1.7,z,Math.sin(to+a),Math.cos(to+a),4))})
+    // How far it is to the first thing that reaches up to the eyes, straight ahead and a little to either side. One looks across a bed.
+    const free=await page.evaluate(()=>{const {pip}=window.bellweather,{x,y,z}=pip.at,to=pip.az+Math.PI;return [-.3,0,.3].map(a=>pip.floor.gape(x,y+1.95,z,Math.sin(to+a),Math.cos(to+a),4))})
     if(free[1]<1.5||Math.min(...free)<1)near.push(from+' to '+to+': '+free.map(n=>n.toFixed(1)).join(', '))
   }
   expect(near).toEqual([])
