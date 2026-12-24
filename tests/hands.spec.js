@@ -231,9 +231,10 @@ test('a book gives when it is touched, and the page stays open',async({page,base
   await page.goto(baseURL);await g.idle();await g.look('Bookshelf')
   await expect(g.note).toContainText('Maintenance log')
   const p=await page.evaluate(()=>window.bellweather.locate('book1'))
+  // The book stands still again after half a second, so the page itself has to look out for it.
+  await page.evaluate(()=>{window.shook=0;const look=()=>{window.shook=Math.max(window.shook,window.bellweather.shaking());requestAnimationFrame(look)};look()})
   await g.at(p.x,p.y)
-  // Asked in the same breath, because the book stands still again after half a second.
-  expect(await page.evaluate(()=>window.bellweather.shaking())).toBe(1)
+  await expect.poll(()=>page.evaluate(()=>window.shook),{message:'the book gives'}).toBe(1)
   await g.idle();expect(await g.where()).toMatchObject({focus:'shelf'})
   await expect(g.note).toContainText('Maintenance log')
 })
