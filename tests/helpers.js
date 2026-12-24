@@ -11,11 +11,11 @@ export const serve=async(page,baseURL)=>{if(built(baseURL))await page.route(base
 export const test=base.extend({
   page:async({page,baseURL},use,info)=>{
     await serve(page,baseURL)
-    // A page that notices a newer save opens itself again. If that happens during a reload, Firefox gives up on it. Then ask again, once the page is there.
+    // A page that notices a newer save opens itself again. If that happens during a reload, the browser gives up on it. Then ask again, once the page is there.
     const reload=page.reload.bind(page)
     page.reload=async o=>{
       for(let n=0;;n++)try{return await reload(o)}catch(e){
-        if(n>2||!/NS_BINDING_ABORTED|NS_ERROR_FAILURE/.test(e.message))throw e
+        if(n>2||!/NS_BINDING_ABORTED|NS_ERROR_FAILURE|ERR_ABORTED/.test(e.message))throw e
         await page.waitForLoadState().catch(()=>{});await page.waitForTimeout(500)
       }
     }

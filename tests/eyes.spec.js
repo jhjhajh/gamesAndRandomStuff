@@ -187,6 +187,13 @@ test('the light on the floor in front of a door is floor, and only the door lead
   }
 })
 
+test('Mica keeps off the turntable while it is looked at from above',async({page,baseURL},info)=>{
+  const g=await begin(page,baseURL,info,{room:12,done:before('rings'),seen:known}),mica=()=>page.evaluate(()=>!!window.bellweather.find('Mica'))
+  // They wait right on it, which is fine until somebody has to see the rails.
+  expect(await mica()).toBe(true);await g.open('Turntable');expect((await g.where()).view).toBe('rings');expect(await mica()).toBe(false)
+  await g.press('Back');await g.idle();expect(await mica()).toBe(true)
+})
+
 test('words about a small thing keep off it',async({page,baseURL},info)=>{
   const g=await begin(page,baseURL,info,{room:18,done:before('ticket'),seen:known})
   await page.evaluate(()=>window.bellweather.stand(.8,3.7,Math.PI,1.7));await g.idle()

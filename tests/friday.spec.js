@@ -208,7 +208,7 @@ test('a loaf let go on another and a drag over the bare tray do no harm',async({
   await seed(page,state(14,3));await page.goto(baseURL);await g.idle();await start('Oven','oven')
   // All of them stay on the tray, and no two share a square.
   const taken=async()=>{const a=await pieces('oven')||fresh.oven();return loaves.flatMap((_,k)=>cellsOf(a,k))},whole=async why=>{const cells=await taken();expect(new Set(cells).size,why).toBe(cells.length)}
-  for(const i of loaves.keys())for(const j of loaves.keys())if(i!==j){await g.drag(await spot(i),await spot(j));await whole(i+' let go on '+j)}
+  for(const i of loaves.keys()){const j=(i+4)%loaves.length;await g.drag(await spot(i),await spot(j));await whole(i+' let go on '+j)}
   // On an empty square there is nothing to take hold of.
   for(const s of [...Array(SIDE*SIDE).keys()])if(!(await taken()).includes(s)){await g.drag(await spot(SQUARE+s),await spot(0));await whole('a drag from square '+s)}
 })

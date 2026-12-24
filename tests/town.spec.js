@@ -22,7 +22,8 @@ test('the keys walk, turn the view and use what is in front of Pip',async({page,
   expect(Math.abs(await page.evaluate(()=>window.bellweather.pip.az)-before)).toBeGreaterThan(.3)
   // One key uses whatever is nearest. Here that is the postbox.
   await page.evaluate(()=>window.bellweather.face('Postbox',0));await g.idle()
-  await g.walk(.05,()=>page.keyboard.down('w'),()=>page.keyboard.up('w'))
+  // A touch of the key, so short that Pip stays put. On a slow machine a single picture of walking leads past the postbox.
+  await page.evaluate(()=>{for(const type of ['keydown','keyup'])document.body.dispatchEvent(new KeyboardEvent(type,{key:'w',bubbles:true}))})
   await expect(page.locator('#use')).toBeVisible();await page.keyboard.press(' ');await g.idle()
   expect((await g.where()).view).toBe('mail')
 })
@@ -31,10 +32,11 @@ test('a thumb on the ring walks, and the button beside it uses things',async({pa
   test.skip(info.project.name!=='phone','the ring is for touch screens')
   const g=driver(page,info)
   await seed(page,{room:0,done:{}});await page.goto(baseURL);await g.idle()
+  const ring=page.locator('#stick'),middle=async()=>{const {x,y,width,height}=await ring.boundingBox();return [x+width/2,y+height/2]}
+  const fire=(name,[clientX,clientY])=>ring.dispatchEvent(name,{pointerId:7,pointerType:'touch',isPrimary:true,bubbles:true,clientX,clientY})
+  await ring.evaluate(o=>{o.setPointerCapture=()=>{}})
   const push=async(dx,dy,distance)=>{
-    const {x,y,width,height}=await page.locator('#stick').boundingBox(),mid=[x+width/2,y+height/2]
-    const fire=(name,[clientX,clientY])=>page.locator('#stick').dispatchEvent(name,{pointerId:7,pointerType:'touch',isPrimary:true,bubbles:true,clientX,clientY})
-    await page.evaluate(()=>{document.querySelector('#stick').setPointerCapture=()=>{}})
+    const {width,height}=await ring.boundingBox(),mid=await middle()
     return g.walk(distance,async()=>{await fire('pointerdown',mid);await fire('pointermove',[mid[0]+dx*width/2,mid[1]+dy*height/2])},()=>fire('pointerup',mid))
   }
   await stand(page,-24.5,14.4,Math.PI);await g.idle();const from=await at(page)
@@ -44,7 +46,8 @@ test('a thumb on the ring walks, and the button beside it uses things',async({pa
   const {gone,run}=await push(0,2.4,.8);expect(run).toBe(true);expect(gone).toBeGreaterThan(.75)
   expect(await page.evaluate(()=>window.bellweather.pip.run)).toBe(false)
   await page.evaluate(()=>window.bellweather.face('Postbox',0));await g.idle()
-  await push(0,-.5,.05)
+  // A thumb in the middle of the ring does not walk yet, but the button comes up.
+  await fire('pointerdown',await middle());await fire('pointerup',await middle())
   await page.locator('#use').tap();await g.idle()
   expect((await g.where()).view).toBe('mail')
 })

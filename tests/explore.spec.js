@@ -59,9 +59,9 @@ for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['t
     let looks=0
     for(let turn=0;turn<(eyes?4:2);turn++){
       const tried=new Set
-      // From each close-up pick something else in sight that has not been tried. Through Pip's own eyes a thing can be a sliver behind a button.
+      // From each close-up pick something else in sight that has not been tried. What is only a sliver behind a button or at the edge does not count.
       for(let n=0;n<14;n++){
-        const from=await g.where(),all=await page.evaluate(t=>window.bellweather.reach(t),!!g.mobile),next=all.find(p=>p.acts&&!p.own&&p.leads===undefined&&(p.clean||!eyes)&&!tried.has(p.key))
+        const from=await g.where(),all=await page.evaluate(t=>window.bellweather.reach(t),!!g.mobile),next=all.find(p=>p.acts&&!p.own&&p.leads===undefined&&p.clean&&!tried.has(p.key))
         if(!next)break
         tried.add(next.key);const words=await g.hear(()=>g.at(next.x,next.y))
         // The town calendar has a page to read before it opens.

@@ -1,5 +1,6 @@
 // Visual review: open puzzles or whole rooms at laptop and phone size and save a picture.
 // npm run build && npm run shots [ids or room:N]  →  screenshots/<size>-<name>.png
+// With EYES=1 everything is seen through Pip's own eyes.
 import {chromium} from '@playwright/test'
 import {readFileSync,mkdirSync} from 'node:fs'
 import {J,FIRST} from '../games/bellweather/chapters.js'
@@ -20,7 +21,7 @@ async function open(options,room,before){
   const page=await browser.newPage({...options,reducedMotion:'reduce'})
   page.on('pageerror',e=>{console.error('Room '+room+': '+e.message);process.exit(1)})
   await page.route('https://games.invalid/**',r=>r.fulfill({contentType:'text/html',body:html}))
-  await page.addInitScript(s=>{window.__BW_TEST__=true;localStorage.setItem('bellweather-1',s);localStorage.setItem('quiet','yes')},JSON.stringify(state))
+  await page.addInitScript(([s,eyes])=>{window.__BW_TEST__=true;localStorage.setItem('bellweather-1',s);localStorage.setItem('quiet','yes');localStorage.setItem('eyes',eyes)},[JSON.stringify(state),process.env.EYES==='1'?'yes':'no'])
   await page.goto('https://games.invalid/bellweather.html')
   const idle=async()=>{for(let i=0;i<100&&!await page.evaluate(()=>window.bellweather?.idle());i++)await page.waitForTimeout(100)}
   await idle()

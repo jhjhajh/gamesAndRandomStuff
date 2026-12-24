@@ -319,7 +319,7 @@ test('everybody has two things to say at each stage, and nobody is in two places
   const g=await play(page,baseURL,info,save(WORKS,'drum')),four=['Wilf','Rosa','Edda','Nils'],seven=[...four,'Ines','Otto','Mica'],heard={}
   const visit=async(room,done,more)=>{await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({...await g.save(),...save(room,'drum'),done,...more}));await page.reload();await g.idle()}
   const all=Object.fromEntries(order.map(k=>[k,true]))
-  const listen=async(where,who)=>{for(const name of who)for(let n=0;n<2;n++){await g.press(name);(heard[where+name]||=[]).push(await g.status().innerText())}}
+  const listen=async(where,who)=>{for(const name of who)for(let n=0;n<2;n++)(heard[where+name]||=[]).push(await g.hear(()=>g.press(name)))}
   for(const [room,done,who] of [[WORKS,before('drum'),four],[WORKS,before('keys'),four],[SQUARE,before('lanterns'),seven],[SQUARE,before('calendar'),seven],[SQUARE,all,seven.slice(0,-1)]]){
     await visit(room,done)
     await listen(room,who)
@@ -327,7 +327,7 @@ test('everybody has two things to say at each stage, and nobody is in two places
   // Anyone who stays a minute by the open cabinet still has company.
   await visit(WORKS,before('keys'),{pieces:{keys:keyOrder.slice(0,3)}});await g.start('Cabinet','keys')
   await g.tiles(...Array(keySides.indexOf(keyOrder[3])).fill(TURN_RIGHT),keyOrder[3]);await g.press('Stay a minute');await listen('open',four)
-  for(const [name,lines] of Object.entries(heard))expect(new Set(lines).size,name+': '+lines.join(' / ')).toBe(lines.length)
+  for(const [name,lines] of Object.entries(heard)){expect(lines.every(l=>l.length>9),name+' answers every time').toBe(true);expect(new Set(lines).size,name+': '+lines.join(' / ')).toBe(lines.length)}
   // Once the cabinet is open they have all gone down to the square. After supper Mica has gone home and left the napkin.
   await visit(WORKS,before('lanterns'));for(const name of four)expect(await about(g,page,name),name+' in the clockworks').toBe(false)
   await visit(SQUARE,all);expect(await about(g,page,'Mica'),'Mica at the table').toBe(false);await stand(g,page,-.45,1.6,.8)

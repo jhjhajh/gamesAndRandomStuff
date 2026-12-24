@@ -198,7 +198,7 @@ let lid=group(chest,0,.83,-.52,0,'part/music/lid')
 box(lid,oak,0,.106,.52,1.98,.21,1.09)
 for(let x of [-.81,.81])box(lid,gold,x,.111,.52,.1,.23,1.11)
 box(lid,navy,0,.22,.52,1.45,.046,.65)
-let cold=true,arrival=false,depart=0,ambientTime=0
+let cold=true,arrival=false,depart=0,rode=0,ambientTime=0
 // `focus` is the thing being looked at up close. `gaze` is what an open page of story is about, for as long as it is open.
 let focus=null,gaze=null,zoom=1
 // What was already solved when the player came into this room. People go home while nobody is looking.
@@ -250,11 +250,14 @@ function lay(){
   // Along the bottom, the paper takes what the puzzle leaves over.
   aside.style.maxHeight=''
   const flat=page.offsetLeft<w*.35
-  if(flat&&view&&page===aside){const [size,wide]=bounds(),foot=h-aside.offsetTop-aside.offsetHeight;aside.style.maxHeight=Math.max(h*.24,h-clear.t-foot-Math.min(size*w/wide,h*.62)-14)+'px'}
   if(flat){
-   // Room is kept for clues that are still to come. What is wide and low stands as near the middle as that allows.
-   const kept=view&&page===aside?Math.max(0,tallest-page.offsetHeight):0,[size,wide]=bounds();clear.b=Math.min(clear.b,page.offsetTop-6-kept)
-   clear.t+=Math.max(0,Math.min(kept,clear.b-clear.t-size*w/wide))
+   const [size,wide]=bounds()
+   if(view&&page===aside){
+    const foot=h-aside.offsetTop-aside.offsetHeight,most=Math.max(h*.24,h-clear.t-foot-Math.min(size*w/wide,h*.62)-14);aside.style.maxHeight=most+'px'
+    // Room is kept for clues that are still to come. What is wide and low stands as near the middle as that allows, and stays there when the last one is found.
+    const kept=Math.max(0,Math.min(tallest,most)-aside.offsetHeight);spare=Math.max(spare,kept);clear.b=Math.min(clear.b,aside.offsetTop-6-kept)
+    clear.t+=Math.max(0,Math.min(spare,clear.b-clear.t-size*w/wide))
+   }else clear.b=Math.min(clear.b,page.offsetTop-6)
   }
   else clear.r=page.offsetLeft-6
  }
@@ -470,8 +473,8 @@ function placeSpeech(){
  const [x,y,behind]=onto(speaker.who.getWorldPosition(new V).add(speaker.up)),heard=eyes&&(behind||x<0||x>w||y>h);msg.className=heard?'':'speech'
  if(heard){msg.style.transform='';return}
  const W=msg.offsetWidth,H=msg.offsetHeight
- // The name of the place and the goal under it stay readable.
- const {right:r,bottom:b}=tracker.getBoundingClientRect(),left=Math.max(14,Math.min(w-W-14,x-W/2)),top=Math.max(left<r+8?b+8:clear.t,Math.min(h-H-70,y-H-14))
+ // The name of the place and the goal under it stay readable. In a room on a phone the goal is at the foot of the screen.
+ const {right:r,bottom:b}=tracker.getBoundingClientRect(),left=Math.max(14,Math.min(w-W-14,x-W/2)),top=Math.max(left<r+8&&b<h/2?b+8:clear.t,Math.min(h-H-70,y-H-14))
  msg.style.transform='translate('+Math.round(left)+'px,'+Math.round(top)+'px)'
  msg.style.setProperty('--tail',Math.max(18,Math.min(W-18,x-left))+'px')
 }
@@ -1139,7 +1142,7 @@ function learn(id){
  return text
 }
 // An open puzzle keeps its instruction and every clue found for it at hand. `fresh` is the one found just now.
-let tallest=0
+let tallest=0,spare=0
 function bench(fresh){
  const id=view,all=links[id]||[],missing=all.filter(i=>!D[i]&&!N[i]),n=missing.length,rows=missing.map(i=>foundAt[i]??locations[i]),near=rows.filter(r=>r===state.room).length,open=state.folded!==id
   ,nearby=wild(state.room)?' close by':' in this room'
@@ -1147,7 +1150,8 @@ function bench(fresh){
   +(n?'<div class="missing10">'+['','One clue','Two clues','Three clues','Four clues','Five clues'][n]+' still to find'+(near===n?nearby:near?', '+(near>1?near:'one')+' of them'+nearby:rows.every(r=>r===rows[0])?'. Try '+theRoom(rows[0]):' in other places')+'.</div>':'')+'</div>'
   +helpList(id)+shown.map(evidence).join(''),open&&state.help?.[id]?helpMore(id):[])
  // The paper is as tall as all the clues need from the start, so that finding one moves nothing in the scene.
- tallest=0;if(open&&n){card(all);tallest=aside.offsetHeight}
+ tallest=0;if(!fresh)spare=0
+ if(open&&n){card(all);tallest=aside.offsetHeight}
  const found=all.filter(i=>!missing.includes(i));card(found)
  aside.querySelector('.fold').onclick=fold
  const at=open?found.indexOf(fresh):-1;if(at>=0){const news=aside.querySelectorAll('.fact10')[at];news.classList.add('new10');reveal(news)}
@@ -1804,7 +1808,8 @@ let glance=null,landed=0
 function blocks({x,z}){
  const m=machine(),yaw=m?m[4]:focus?.yaw;if(yaw===undefined)return false
  const c=m?m[0].localToWorld(new V(m[1],m[2],m[3])):focus.at,wide=m?m[7]||m[6]:focus.width,X=x-c.x,Z=z-c.z,near=X*sin(yaw)+Z*cos(yaw)
- return near>.2&&(wild(state.room)||Math.abs(X*cos(yaw)-Z*sin(yaw))<wide*.46)
+ // Something on the ground is looked at from above, so its far side has to be free as well.
+ return near>(m?.[5]>.9?-.6*wide:.2)&&(wild(state.room)||Math.abs(X*cos(yaw)-Z*sin(yaw))<wide*.46)
 }
 function paintPal(ease,now){
  // They wait in the garden until there is a way into the house. After that they come along.
@@ -3034,7 +3039,8 @@ box(minHand,navy,0,.195,0,.022,.39,.04)
 function breeze(now){
  const t=now*.001;if(!reduce)renderer.time=t
  if(arrival){
-  if(!depart)depart=now
+  // A picture that takes long to draw, as the first one can, uses up no more than a quarter of a second of the ride.
+  depart=depart?depart+Math.max(0,now-rode-250):now;rode=now
   const flown=Math.min(1,(now-depart)/FLIGHT)
   evening.put(evening.stops.start+4+flown**2*92)
   if(flown>=1)arrive()
