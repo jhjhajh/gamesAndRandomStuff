@@ -1,4 +1,4 @@
-import {test,expect,driver} from './helpers.js'
+import {test,expect,driver,built} from './helpers.js'
 import {puzzles,story} from './answers.js'
 
 // Something no number can be made of.
@@ -87,7 +87,7 @@ test('the game runs when storage is blocked',async({page,baseURL},info)=>{
 })
 
 test('a browser too old for the game says so',async({page,baseURL})=>{
-  test.skip(new URL(baseURL).hostname!=='games.invalid','only the packed page has to be unpacked first')
+  test.skip(!built(baseURL),'only the packed page has to be unpacked first')
   await page.addInitScript(()=>{delete window.DecompressionStream})
   await page.goto(baseURL)
   await expect(page.getByRole('alert')).toBeInViewport({ratio:1})

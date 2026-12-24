@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,serve} from './helpers.js'
 import {puzzles,story} from './answers.js'
 
 // Nothing a player does by accident may cost them their place: a double tap,
@@ -44,7 +44,7 @@ test('the older of two tabs never writes over the newer game',async({page,baseUR
   await seed(page,{room:1,done:done('mail','enter')})
   await page.goto(baseURL);await driver(page,info).idle()
   const newer=await context.newPage()
-  await newer.route(baseURL,r=>r.fulfill({path:process.env.GAME_HTML||'dist/bellweather.html',contentType:'text/html'}))
+  await serve(newer,baseURL)
   await newer.addInitScript(()=>{window.__BW_TEST__=true})
   await newer.goto(baseURL);const n=driver(newer,info);await n.idle()
   await solve(n,'photos')
