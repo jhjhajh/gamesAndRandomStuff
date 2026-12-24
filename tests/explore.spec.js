@@ -232,7 +232,6 @@ test('one pinch leaves a puzzle in Safari too, and does nothing more',async({pag
 
 test('nobody is in two places at once',async({page,baseURL},info)=>{
   test.skip(info.project.name!=='laptop','who is where does not depend on the screen')
-  test.setTimeout(300000)
   const g=driver(page,info),town=[0,...J.rooms.map((_,i)=>i+FIRST).filter(i=>i>12)],twice=[]
   await page.goto(baseURL)
   // The friends come home with the first morning of part two.

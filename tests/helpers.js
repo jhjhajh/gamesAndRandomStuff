@@ -8,7 +8,7 @@ export const test=base.extend({
       await page.route(baseURL,r=>r.fulfill({path:process.env.GAME_HTML||'dist/bellweather.html',contentType:'text/html'}))
     }
     // Firefox now and then drops a reload halfway. Asking again is all it takes.
-    const reload=page.reload.bind(page);page.reload=o=>reload(o).catch(e=>{if(!e.message.includes('NS_BINDING_ABORTED'))throw e;return reload(o)})
+    const reload=page.reload.bind(page);page.reload=o=>reload(o).catch(e=>{if(!/NS_BINDING_ABORTED|NS_ERROR_FAILURE/.test(e.message))throw e;return reload(o)})
     const errors=[],lost=[]
     page.on('pageerror',e=>errors.push(e.message))
     await page.exposeFunction('__lost',text=>lost.push(text))
@@ -133,10 +133,32 @@ export function driver(page,info){
   const who=()=>page.evaluate(()=>window.bellweather.who())
   // Tap whatever makes this sound when it is poked, and read what there is to say about it. With a number behind the sound it is that one thing.
   const poke=async(sound,words)=>{
-    const spot=await page.evaluate(s=>{const is=(x,y)=>document.elementFromPoint(x,y)?.id==='world'&&!window.bellweather.means(x,y)&&(o=>/\d$/.test(s)?o===s:o.startsWith(s))(window.bellweather.pokes(x,y)||'');for(let y=90;y<innerHeight-90;y+=6)for(let x=6;x<innerWidth-6;x+=6)if(is(x,y)&&is(x+3,y+3))return [x,y];return null},sound)
+    const spot=await page.evaluate(s=>{
+      const says=(x,y)=>document.elementFromPoint(x,y)?.id==='world'&&!window.bellweather.means(x,y)&&window.bellweather.pokes(x,y)||'',is=(x,y)=>{const o=says(x,y);return /\d$/.test(s)?o===s:o.startsWith(s)}
+      for(let y=90;y<innerHeight-90;y+=6)for(let x=6;x<innerWidth-6;x+=6)if(is(x,y)&&is(x+3,y+3)){
+        // Not at its very edge. A blade of grass that sways can be in front there.
+        const all=[],o=says(x,y);for(let v=y;v<Math.min(y+48,innerHeight-90);v+=6)for(let u=Math.max(6,x-24);u<Math.min(x+48,innerWidth-6);u+=6)if(says(u,v)===o)all.push([u,v])
+        const [a,b]=[0,1].map(i=>all.reduce((n,p)=>n+p[i],0)/all.length),off=p=>Math.hypot(p[0]-a,p[1]-b)
+        return all.sort((p,q)=>off(p)-off(q))[0]
+      }
+      return null
+    },sound)
     expect(spot,'something in sight that says '+sound).toBeTruthy();await at(...spot)
     if(words)await expect(page.locator('#message')).toContainText(words)
     await idle()
   }
-  return {poke,mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
+  // Walk this far with a key or with the ring. The page itself lets go: from a slow machine the word comes too late, and Pip walks on meanwhile.
+  const walk=async(far,press,release)=>{
+    const done=page.evaluate(far=>new Promise(done=>{
+      const {pip}=window.bellweather,{x,z}=pip.at;let gone=0,still=0
+      const look=()=>{
+        const now=Math.hypot(pip.at.x-x,pip.at.z-z);still=now>gone+.001||!pip.busy()?0:still+1;gone=now
+        if(gone<far&&still<12)return requestAnimationFrame(look)
+        const {run}=pip;pip.keys.clear();pip.stick.fill(0);done({gone,run})
+      }
+      look()
+    }),far)
+    await press();const result=await done;await release();await idle();return result
+  }
+  return {poke,walk,mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
 }

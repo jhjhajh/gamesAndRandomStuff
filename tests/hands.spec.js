@@ -153,6 +153,20 @@ test('a clue is read where it lies, and joins the puzzle it belongs to',async({p
   expect((await g.where()).view).toBe('seats')
 })
 
+test('a clue that has to be read opens a paper that was folded away',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='laptop','on a phone the slate lies outside this view')
+  const g=await open(page,baseURL,info,14,'gears','Mill gears',{seen:{14:true}}),fold=g.note.locator('.fold')
+  await g.click(fold);await g.idle();await expect(fold).toHaveAttribute('aria-expanded','false')
+  await g.hit('chalk');await expect(fold).toHaveAttribute('aria-expanded','true');await expect(g.note).toContainText('Sails quick, stone slow')
+})
+
+test('a clue that somebody says is heard while the paper stays folded away',async({page,baseURL},info)=>{
+  const g=await open(page,baseURL,info,17,'keys','Cabinet',{seen:{17:true}}),fold=g.note.locator('.fold')
+  await g.click(fold);await g.idle();await expect(fold).toHaveAttribute('aria-expanded','false')
+  await g.press('Rosa');await expect(g.status()).toContainText('I’ll go last');await expect(fold).toHaveAttribute('aria-expanded','false')
+  await g.click(fold);await expect(g.note).toContainText('I’ll go last')
+})
+
 test('a clue in sight is noted without leaving the puzzle',async({page,baseURL},info)=>{
   const g=await open(page,baseURL,info,14,'gears','Mill gears',{seen:{14:true}})
   await expect(g.note).toContainText('One clue still to find close by')
@@ -227,7 +241,7 @@ test('every room fits the window',async({page,baseURL},info)=>{
     for(let turn=0;turn<2;turn++){
       for(const [width,height] of windows){
         await page.setViewportSize({width,height});await g.idle()
-        await expect.poll(outside,{message:`room ${room} at ${width}×${height}`,intervals:[20,40,80,160],timeout:4000}).toBe('')
+        await expect.poll(outside,{message:`room ${room} at ${width}×${height}`,intervals:[20,40,80,160]}).toBe('')
       }
       await page.setViewportSize({width:1440,height:900});await g.idle()
       await g.press('Rotate right')

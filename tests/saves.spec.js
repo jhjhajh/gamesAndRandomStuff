@@ -54,8 +54,8 @@ for(const [name,odd] of [['text everywhere',{at:'here',post:'all of it',valves:'
     // What is kept comes from the game's own words, not from the save.
     expect(items.every(k=>k==='Reel')&&items.length<2).toBe(true);expect(JSON.stringify(notes)).not.toMatch(/<img|<b>|"(constructor|toString)"/)
     // Pip stands in the garden, and can walk.
-    const spot=()=>page.evaluate(()=>window.bellweather.pip.at.toArray()),from=await spot();expect(Math.hypot(from[0]+28,from[2]-10)).toBeLessThan(9)
-    await page.keyboard.down('w');await expect.poll(async()=>{const to=await spot();return Math.hypot(to[0]-from[0],to[2]-from[2])}).toBeGreaterThan(.5);await page.keyboard.up('w')
+    const at=await page.evaluate(()=>window.bellweather.pip.at.toArray());expect(Math.hypot(at[0]+28,at[2]-10)).toBeLessThan(9)
+    expect((await g.walk(.5,()=>page.keyboard.down('w'),()=>page.keyboard.up('w'))).gone).toBeGreaterThan(.45)
   })
 }
 

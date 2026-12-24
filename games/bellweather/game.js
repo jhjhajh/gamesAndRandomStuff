@@ -1068,7 +1068,7 @@ function bench(fresh){
  tallest=0;if(open&&n){card(all);tallest=aside.offsetHeight}
  const found=all.filter(i=>!missing.includes(i));card(found)
  aside.querySelector('.fold').onclick=fold
- const at=found.indexOf(fresh);if(at>=0){const news=aside.querySelectorAll('.fact10')[at];news.classList.add('new10');reveal(news)}
+ const at=open?found.indexOf(fresh):-1;if(at>=0){const news=aside.querySelectorAll('.fact10')[at];news.classList.add('new10');reveal(news)}
 }
 // On a small screen the newest thing can start below the edge of the paper.
 function reveal(o){
@@ -1657,7 +1657,8 @@ function tap(id){
  if(arrival)return arrive()
  if(id==='lid'&&state.wound)return toggleLid()
  if(id)misses=0
- if(aids(id)&&!speaks(id)){tone(280,.12);return learn(id)}
+ // What has to be read opens a paper that was folded away. What is said is heard anyway.
+ if(aids(id)&&!speaks(id)){tone(280,.12);state.folded='';return learn(id)}
  // A close-up answers for its own parts. Anything else in sight works as it does from across the room.
  if((view||focus)&&(!id||own(id))){
   if(view==='music'&&state.lidClosed&&id)return say('Open the lid to play.')

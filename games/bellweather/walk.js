@@ -203,7 +203,7 @@ export function stroll(k){
   if(amount>.12){path=[];then=later=null;me.quiet=false;dx=cos(az)*x+sin(az)*y;dz=cos(az)*y-sin(az)*x;const l=hypot(dx,dz);dx/=l;dz/=l;want=amount*me.fast*(me.run?1.6:1)}
   else if(path.length||then){
    // A corner may be cut only where the next one can be walked to in a straight line.
-   while(path.length&&(left=hypot(path[0][0]-at.x,path[0][1]-at.z))<(path[1]?.3:.1)&&(!path[1]||left<.06||floor.straight([at.x,at.z],path[1],me.foot))){path.shift();least=99}
+   while(path.length&&(left=hypot(path[0][0]-at.x,path[0][1]-at.z))<(path[1]?.3:.03)&&(!path[1]||left<.06||floor.straight([at.x,at.z],path[1],me.foot))){path.shift();least=99}
    if(left<least-.02){least=left;stuck=0}
    if(path.length){dx=(path[0][0]-at.x)/left;dz=(path[0][1]-at.z)/left;const all=path.length>1?9:left;want=min(me.fast*(path.length>3?1.35:1.1),all*5+.7)}
    else finish()

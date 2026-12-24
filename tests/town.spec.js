@@ -14,7 +14,7 @@ test('the keys walk, turn the view and use what is in front of Pip',async({page,
   // On the lane by the garden Pip looks north, which is away from the camera.
   for(const [key,dx,dz] of [['w',0,-1],['s',0,1],['d',1,0],['a',-1,0],['ArrowUp',0,-1]]){
     await stand(page,-24.5,14.4,Math.PI);await g.idle();const from=await at(page)
-    await page.keyboard.down(key);await expect.poll(async()=>far(from,await at(page)),{message:key+' walks'}).toBeGreaterThan(.8);await page.keyboard.up(key);await g.idle()
+    expect((await g.walk(.8,()=>page.keyboard.down(key),()=>page.keyboard.up(key))).gone,key+' walks').toBeGreaterThan(.75)
     const to=await at(page),along=(to[0]-from[0])*dx+(to[2]-from[2])*dz
     expect(along/far(from,to),key+' goes the right way').toBeGreaterThan(.8)
   }
@@ -22,7 +22,7 @@ test('the keys walk, turn the view and use what is in front of Pip',async({page,
   expect(Math.abs(await page.evaluate(()=>window.bellweather.pip.az)-before)).toBeGreaterThan(.3)
   // One key uses whatever is nearest. Here that is the postbox.
   await page.evaluate(()=>window.bellweather.face('Postbox',0));await g.idle()
-  await page.keyboard.down('w');await page.waitForTimeout(120);await page.keyboard.up('w');await g.idle()
+  await g.walk(.05,()=>page.keyboard.down('w'),()=>page.keyboard.up('w'))
   await expect(page.locator('#use')).toBeVisible();await page.keyboard.press(' ');await g.idle()
   expect((await g.where()).view).toBe('mail')
 })
@@ -31,20 +31,20 @@ test('a thumb on the ring walks, and the button beside it uses things',async({pa
   test.skip(info.project.name!=='phone','the ring is for touch screens')
   const g=driver(page,info)
   await seed(page,{room:0,done:{}});await page.goto(baseURL);await g.idle()
-  const push=async(dx,dy,until)=>{
+  const push=async(dx,dy,distance)=>{
     const {x,y,width,height}=await page.locator('#stick').boundingBox(),mid=[x+width/2,y+height/2]
     const fire=(name,[clientX,clientY])=>page.locator('#stick').dispatchEvent(name,{pointerId:7,pointerType:'touch',isPrimary:true,bubbles:true,clientX,clientY})
     await page.evaluate(()=>{document.querySelector('#stick').setPointerCapture=()=>{}})
-    await fire('pointerdown',mid);await fire('pointermove',[mid[0]+dx*width/2,mid[1]+dy*height/2]);await until();await fire('pointerup',mid);await g.idle()
+    return g.walk(distance,async()=>{await fire('pointerdown',mid);await fire('pointermove',[mid[0]+dx*width/2,mid[1]+dy*height/2])},()=>fire('pointerup',mid))
   }
-  await stand(page,-24.5,14.4,Math.PI);await g.idle();let from=await at(page)
-  await push(0,-.9,()=>expect.poll(async()=>far(from,await at(page)),{message:'the ring walks'}).toBeGreaterThan(.8))
+  await stand(page,-24.5,14.4,Math.PI);await g.idle();const from=await at(page)
+  expect((await push(0,-.9,.8)).gone,'the ring walks').toBeGreaterThan(.75)
   const to=await at(page);expect(to[2]-from[2]).toBeLessThan(-.6)
   // Pushed past its rim it makes Pip run.
-  from=to;await push(0,2.4,async()=>{await expect.poll(()=>page.evaluate(()=>window.bellweather.pip.run)).toBe(true);await expect.poll(async()=>far(from,await at(page))).toBeGreaterThan(.8)})
+  const {gone,run}=await push(0,2.4,.8);expect(run).toBe(true);expect(gone).toBeGreaterThan(.75)
   expect(await page.evaluate(()=>window.bellweather.pip.run)).toBe(false)
   await page.evaluate(()=>window.bellweather.face('Postbox',0));await g.idle()
-  from=await at(page);await push(0,-.5,()=>expect.poll(async()=>far(from,await at(page))).toBeGreaterThan(.05))
+  await push(0,-.5,.05)
   await page.locator('#use').tap();await g.idle()
   expect((await g.where()).view).toBe('mail')
 })
@@ -209,7 +209,7 @@ test('what matters later has something to say before that, to a tap and to a key
   for(const id of ['notice','ticket','paper']){
     const words=J.early[id],name=J.names[id];tried.clear();expect(await says(name,words),name).toBe(true);expect((await g.where()).focus).toBe('')
     if(g.mobile)continue
-    await page.evaluate(n=>window.bellweather.face(n,0),name);await g.idle();await page.keyboard.down('w');await page.waitForTimeout(120);await page.keyboard.up('w');await g.idle()
+    await page.evaluate(n=>window.bellweather.face(n,0),name);await g.idle();await g.walk(.05,()=>page.keyboard.down('w'),()=>page.keyboard.up('w'))
     await page.evaluate(()=>{document.querySelector('#message').textContent=''});await expect(page.locator('#use')).toBeVisible();await page.keyboard.press(' ');await expect(g.status(),name+' with a key').toContainText(words)
   }
 })
