@@ -290,14 +290,14 @@ export class BufferGeometry{
   if(index)this.setIndex(index)
  }
  setAttribute(name,a){this.attributes[name]=a;return this}
- setIndex(list){this.index=list&&{array:new (list.some(i=>i>65534)?Uint32Array:Uint16Array)(list),count:list.length};return this}
+ setIndex(list){let top=0;for(let i=list?.length;i--;)if(list[i]>top)top=list[i];this.index=list&&{array:new (top>65534?Uint32Array:Uint16Array)(list),count:list.length};return this}
  // Which way the surface looks at every corner: the way its faces look on average. Faces that share no corner keep their edge.
  // Without this a surface is drawn flat, and the shader finds out which way each face looks.
  computeVertexNormals(){
   const {position:{array:p,count}}=this.attributes,{index}=this,q=new Float32Array(count*3),n=index?index.count:count
   for(let i=0;i<n;i+=3){
    const a=3*(index?index.array[i]:i),b=3*(index?index.array[i+1]:i+1),c=3*(index?index.array[i+2]:i+2),x=p[a],y=p[a+1],z=p[a+2],u=p[b]-x,v=p[b+1]-y,w=p[b+2]-z,r=p[c]-x,s=p[c+1]-y,t=p[c+2]-z
-   const X=v*t-w*s,Y=w*r-u*t,Z=u*s-v*r;for(const k of [a,b,c]){q[k]+=X;q[k+1]+=Y;q[k+2]+=Z}
+   const X=v*t-w*s,Y=w*r-u*t,Z=u*s-v*r;q[a]+=X;q[a+1]+=Y;q[a+2]+=Z;q[b]+=X;q[b+1]+=Y;q[b+2]+=Z;q[c]+=X;q[c+1]+=Y;q[c+2]+=Z
   }
   // Where a sheet meets itself again, both ends look the same way. A ball looks away from its middle.
   for(const [from,nx,ny,round] of this.sheets){
@@ -694,7 +694,8 @@ export class WebGLRenderer{
  }
  begin(){
   const {gl}=this;this.life=(this.life||0)+1;this.programs={};this.shades=[];this.fresh=true;this.now={}
-  this.sharp=gl.getExtension('EXT_texture_filter_anisotropic');this.soft=gl.getParameter(gl.SAMPLES)>1
+  // Asking the card something means waiting for it, so each question is asked once.
+  this.sharp=gl.getExtension('EXT_texture_filter_anisotropic');this.sharpest=this.sharp&&gl.getParameter(this.sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT);this.soft=gl.getParameter(gl.SAMPLES)>1
   gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0)
  }
  setSize(w,h){const c=this.domElement;if(c.width!==w)c.width=w;if(c.height!==h)c.height=h}
@@ -757,7 +758,7 @@ export class WebGLRenderer{
    d=t.gpu={life:this.life,id:gl.createTexture(),version:0};t.free=()=>{gl.deleteTexture(d.id);t.gpu=null}
    gl.bindTexture(gl.TEXTURE_2D,d.id);const wrap=t.wrapS||gl.CLAMP_TO_EDGE,tall=t.data?.length===t.width*t.height
    set('WRAP_S',wrap);set('WRAP_T',wrap);set('MAG_FILTER',gl.LINEAR);set('MIN_FILTER',tall?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR)
-   if(this.sharp&&t.anisotropy>1)gl.texParameterf(gl.TEXTURE_2D,this.sharp.TEXTURE_MAX_ANISOTROPY_EXT,min(t.anisotropy,gl.getParameter(this.sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+   if(this.sharp&&t.anisotropy>1)gl.texParameterf(gl.TEXTURE_2D,this.sharp.TEXTURE_MAX_ANISOTROPY_EXT,min(t.anisotropy,this.sharpest))
   }else gl.bindTexture(gl.TEXTURE_2D,d.id)
   if(!t.data&&!t.image){t.draw(192);t.idle=0;this.painted.push(t)}
   if(d.version===t.version)return
@@ -821,9 +822,11 @@ export class WebGLRenderer{
   }
   visit(scene)
   this.wide=!!sun?.shades[1].reach
-  // Every program is started before the first one is waited for.
-  for(const o of all)if(o.castShadow)this.program(o.material,o.geometry,true)
-  for(const list of [solid,clear])for(const o of list){this.program(o.material,o.geometry,false);if(o.material.cel)this.program(o.material,o.geometry,false,true)}
+  // Every program is started before the first one is waited for, and all of them are there before anything is drawn.
+  const young=new Set,start=(o,...how)=>{const p=this.program(o.material,o.geometry,...how);if(!p.at)young.add(p)}
+  for(const o of all)if(o.castShadow)start(o,true)
+  for(const list of [solid,clear])for(const o of list){start(o,false);if(o.material.cel)start(o,false,true)}
+  for(const p of young)this.use(p)
   sun?.shades.forEach((s,i)=>{if(s.reach&&(s.stale||this.fresh||!this.shades[i])){this.dim(sun.way,s,i,all);s.stale=false}});this.fresh=false
   // Light arrives as an amount of energy, and a matt surface sends back one part in pi of it.
   const amount=(c,n)=>[c.r*n/pi,c.g*n/pi,c.b*n/pi],spots=new Float32Array(32),inks=new Float32Array(32)

@@ -143,7 +143,7 @@ const SEAT=.47
 export function stroll(k){
  const {T,scene,folk,reduce,sound}=k,V=T.Vector3,figure=folk.make('pip'),pip=figure.group,{move,cheer}=walker(figure),keys=new Set,stick=[0,0],head=new V,back=new V
  scene.add(pip);pip.traverse(o=>{o.keep=true})
- const me={figure:pip,change:figure.change,cheer,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null,eyes:0,aim:null}
+ const me={figure:pip,change:figure.change,get wears(){return figure.of.who},cheer,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null,eyes:0,aim:null}
  let speed=0,path=[],then=null,later=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0,nod=0,since=0,tall=0,rush=0
  // Put Pip somewhere at once. `y` is about how high the ground is there.
  me.put=(floor,x,z,yaw=me.yaw,y=max(-1,floor.base(x,z))+.4)=>{

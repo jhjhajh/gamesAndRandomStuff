@@ -25,15 +25,15 @@ export function life(k,land,{form,strew,open,trunks,taken,decks,plots,flues,buil
 
  // ── Smoke ──
  // A puff swells as it climbs and is gone before it gets anywhere.
- const smoke=new T.MeshLambertMaterial({vertexColors:true});smoke.look={name:'smoke',lib:'uniform vec3 cloudInk;uniform float stars;',
-  bend:'{float t=fract(time*.05+spot.w*.159155);at=spot.xyz+(at-spot.xyz)*(.45+1.7*t)*smoothstep(0.,.08,t)*(1.-smoothstep(.6,1.,t))*(1.-stars)+vec3(t*t*2.4+.2*sin(t*7.+spot.w),t*3.2,t*t);}',
-  skin:'base.rgb=mix(base.rgb*.75,cloudInk,.6);'}
- const puffs=flues.flatMap(({x,y,z},i)=>Array.from({length:9},(_,j)=>[x,y,z,(j/9+i*.37+.04*sin(j*4+i))*2*pi,.27+.07*sin(i*3+j*5)]))
+ const smoke=k.vapour({vertexColors:true,opacity:.9},{lib:'uniform vec3 cloudInk;uniform float stars;',
+  bend:'{float t=fract(time*.05+spot.w*.159155);st=vec2(t);at=spot.xyz+(at-spot.xyz)*(.7+3.*t)*smoothstep(0.,.05,t)*(1.-.7*stars)+vec3(t*t*2.4+.2*sin(t*7.+spot.w),t*3.2,t*t);}',
+  skin:'base.rgb=mix(base.rgb*.75,cloudInk,.6);base.a*=1.-smoothstep(.3,1.,st.x);'})
+ const puffs=flues.flatMap(({x,y,z},i)=>Array.from({length:14},(_,j)=>[x,y,z,(j/14+i*.37+.03*sin(j*4+i))*2*pi,.3+.08*sin(i*3+j*5)]))
  const fumes=strew(form(g=>{const m=k.mesh(g,new T.SphereGeometry(1,7,5),0xffffff,0,0,0);m.scale.y=.86}),puffs,{cell:400,cast:false,look:smoke,reach:5})
  // Nobody lights a fire in an empty house. `lit` says who has one going.
  let fires='';const smokes=lit=>{
   const on=flues.map((_,i)=>lit(i)),now=on.map(Number).join('');if(now===fires)return;fires=now
-  for(const {geometry:{attributes:{spot,grow}}} of fumes){for(let n=0;n<spot.count;n++){const i=flues.findIndex(v=>hypot(v.x-spot.array[n*4],v.z-spot.array[n*4+2])<.1),size=on[i]?.27+.05*sin(n*2.4+i):0;for(const j of [0,1,2])grow.array[n*4+j]=size}grow.version++}
+  for(const {geometry:{attributes:{spot,grow}}} of fumes){for(let n=0;n<spot.count;n++){const i=flues.findIndex(v=>hypot(v.x-spot.array[n*4],v.z-spot.array[n*4+2])<.1),size=on[i]?.3+.07*sin(n*2.4+i):0;for(const j of [0,1,2])grow.array[n*4+j]=size}grow.version++}
  }
 
  // ── Gulls ──
@@ -62,7 +62,7 @@ export function life(k,land,{form,strew,open,trunks,taken,decks,plots,flues,buil
  let swing
  {
   const [x,z]=clear(-18.6,-45.6)||[-18.6,-45.6],y=ground(x,z)-.1,turn=2.4,bark=new T.MeshLambertMaterial({vertexColors:true}),root=group(scene,x,y,z,turn),tree=new T.Mesh(shapes.oak,bark)
-  tree.scale.set(1.9,1.8,1.9);tree.castShadow=true;tree.raycast=()=>{};root.add(tree);built.push(group(root));const limb=built.at(-1)
+  tree.scale.set(1.9,1.55,1.9);tree.castShadow=true;tree.raycast=()=>{};root.add(tree);built.push(group(root));const limb=built.at(-1)
   rod(limb,C.wood,[0,2.7,0],[0,3.35,2.5],.13);rod(limb,C.wood,[0,3.3,2.3],[0,3.5,3],.09)
   swing=can(group(root,0,3.28,2.15),'wood',.5,D=>D.ropes?'Otto says it goes higher than the dome. Rosa says it does not.':'Rosa’s swing. She is usually right about how high it goes.');
   // It goes on for as long as Pip sits on it.

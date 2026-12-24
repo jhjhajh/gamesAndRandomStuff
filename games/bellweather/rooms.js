@@ -11,7 +11,7 @@ const later=(before,after)=>D=>D.name?after:before
 export const can=(g,sound,turn=.02,words='')=>{g.userData.own=true;g.userData.poke={sound,turn,words};return g}
 
 export function furnish(k){
- const {group,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,walls,zones,c:C}=k
+ const {plants,group,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,walls,zones,c:C}=k
  const [,hall,living,kitchen,study,bedroom,attic,shop,tower]=zones
  const each=(n,f)=>{for(let i=0;i<n;i++)f(i)}
  // A cupboard with a grid of drawers, or one row of doors.
@@ -37,7 +37,7 @@ export function furnish(k){
  // Hall: the front door, wet weather things and seven postcards nobody could deliver.
  const [,hallN,hallS,hallE]=walls(hall),t=can(stand(hallN,-2.3,.52,1.8,1.1,.66),'glass',.02,later('The flowers are fresh. They were fresh yesterday too.','The flowers have started to droop. It is about time.'))
  box(t,C.wood,0,.95,0,1.6,.2,.54);cyl(t,C.teal,-.42,1.34,0,.1,.38,.16,12)
- each(5,i=>{const a=i*1.3,x=-.42+.19*cos(a),z=.13*sin(a),y=1.9+i%3*.1;rod(t,leaf,[-.42,1.5,0],[x,y,z],.015);ball(t,i%2?rose:C.light,x,y+.03,z,.09)})
+ each(5,i=>{const a=i*1.3,x=-.42+.19*cos(a),z=.13*sin(a),y=1.9+i%3*.1;rod(t,leaf,[-.42,1.5,0],[x,y,z],.012);plants.bloom(t,i%2?rose:C.light,x,y+.03,z,.12,.8,pi/2-a)});plants.fern(t,-.42,1.5,0,.34,9)
  cyl(t,C.gold,.45,1.2,.02,.2,.09,.12,12)
  const glass=can(group(hallN,-2.3,2.78),'glass',.03,'You look like someone who has been here before.');disk(glass,C.gold,0,0,.09,.62,.09);disk(glass,0x9fd0d4,0,0,.14,.52,.04)
  box(hallS,straw,-1.82,.05,1.05,1.75,.05,.95);each(4,i=>box(hallS,C.wood,-1.82,.078,.75+i*.2,1.5,.01,.06))
@@ -101,7 +101,7 @@ export function furnish(k){
  each(4,i=>{const r=.36-i*.045,g=can(group(kitchenS,-2.95+i*.8,2.72,.24),'metal',.2,'Copper. He polished them when he was thinking.');rod(g,C.dark,[0,.02,0],[0,-.52,0],.03);disk(g,copper,0,-.48-r,0,r,.13);disk(g,0xdb8f57,0,-.48-r,.07,r*.8,.02)})
  const board=can(stand(kitchenS,-1.75,.82,2.5,1.08,1,linen,C.teal),'wood',.012,'Two stools. One of them is yours.')
  cyl(board,C.wood,-.65,1.16,0,.3,.06,.3,16);each(4,i=>ball(board,[C.red,0xd9a03a,0x7d9a4c,C.red][i],-.65+.13*cos(i*1.6),1.29,.13*sin(i*1.6),.12))
- cyl(board,C.navy,.55,1.35,0,.12,.44,.17,14);ball(board,C.navy,.75,1.4,0,.05,.11,.03);each(4,i=>rod(board,leaf,[.55,1.5,0],[.55+.17*cos(i*1.7),1.95,.17*sin(i*1.7)],.03))
+ cyl(board,C.navy,.55,1.35,0,.12,.44,.17,14);ball(board,C.navy,.75,1.4,0,.05,.11,.03);plants.fern(board,.55,1.52,0,.42,14)
  for(const x of [-2.4,-1.05]){cyl(kitchenS,C.oak,x,.72,1.72,.28,.09,.28,16);each(3,i=>rod(kitchenS,C.wood,[x,.7,1.72],[x+.26*cos(i*2.1),0,1.72+.26*sin(i*2.1)],.04))}
  const cold=can(group(kitchenE,-2.05),'hum',.008,'Milk, butter, and a note that says “milk, butter”.');box(cold,linen,0,1.4,.58,1.55,2.6,1);box(cold,0xe0d0ab,0,1.9,1.1,1.4,1.4,.05);box(cold,0xe0d0ab,0,.65,1.1,1.4,.9,.05);for(const y of [1.6,.85])box(cold,C.gold,.55,y,1.16,.08,.34,.08);for(const x of [-.55,.55])box(cold,C.dark,x,.06,.6,.2,.14,.8)
  const cake=can(group(kitchenE,-2.3,2.71,.55),'metal',.09,later('Half a cake. It is always half a cake.','Half a cake. You could finish it now.'));cyl(cake,rose,0,.15,0,.36,.3,.36,18);cyl(cake,linen,0,.32,0,.38,.06,.38,18);ball(cake,C.gold,0,.39,0,.06)

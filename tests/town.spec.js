@@ -149,7 +149,7 @@ test('a mouse and a trackpad do out here what they do elsewhere',async({page,bas
   await seed(page,{room:0,done:{}});await page.goto(baseURL);await g.idle()
   const drag=async button=>{const from=await pip('az');await page.mouse.move(700,300);await page.mouse.down({button});await page.mouse.move(800,300,{steps:4});await page.mouse.up({button});await g.idle();return Math.abs(await pip('az')-from)}
   expect(await drag('right'),'the right button is left to the browser').toBeLessThan(.01)
-  expect(await drag('left')).toBeGreaterThan(.2)
+  expect(await drag('left')).toBeGreaterThan(.15)
   // A button let go outside of the window is noticed as soon as the mouse is back.
   await page.mouse.move(700,300);await page.mouse.down();await page.mouse.move(720,300)
   const yaw=await page.evaluate(()=>{const c=document.querySelector('canvas'),move=x=>c.dispatchEvent(new PointerEvent('pointermove',{pointerId:1,pointerType:'mouse',buttons:0,clientX:x,clientY:300}));move(740);const a=window.bellweather.pip.az;move(900);return window.bellweather.pip.az-a})

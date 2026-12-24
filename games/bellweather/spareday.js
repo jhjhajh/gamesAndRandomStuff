@@ -196,7 +196,7 @@ export function build(k){
  for(const [y,r,c] of [[.9,.035,C.gold],[.5,.025,C.navy]]){rod(stairs,c,[.62,y,-.86],[.62,y,.9],r);rod(stairs,c,[.62,y,.9],[-.62,y,.9],r)}
  {const g=keep(group(stairs,-.55,.1,-.86));for(const y of [.14,.6])box(g,C.teal,.55,y,0,1.1,.07,.05);for(let i=0;i<5;i++)box(g,C.teal,.11+i*.22,.38,.02,.12,.66,.03);k.doors?.push({leaf:g,to:SQUARE,turn:-1.2,bare:true})}
  // There is no light to see behind a gate, so a lamp burns on the post.
- k.lantern(stairs,SQUARE,.62,1.2,-.86);cyl(stairs,C.navy,.62,1.06,-.86,.13,.06,.13,10);cyl(stairs,C.navy,.62,1.35,-.86,.03,.12,.17,8)
+ k.lantern(stairs,SQUARE,.62,1.2,-.86)
 
  // The back of the great glass dial. From in here the numbers run the wrong way round.
  const R=2.3,DIAL=[.15,2.72]
@@ -313,7 +313,7 @@ export function build(k){
  })
 
  // Everyone has climbed up to see. Once the cabinet is down they stand round it, and they step back when it opens.
- const crowd=group(works),stood=[[.2,3.05,.35],[-2.75,3.72,1.1],[3.1,2,-.2],[3.55,-1.15,.2]],gathered=[[-1.93,1.82,1.35],[-.29,.37,.1],[-1.95,1.03,1.05],[-1.04,.185,.45]],gazing=[[-2.07,1.55,1.35],[-.7,-.25,.05],[-3.36,.94,1.3],[-2.6,.37,1.05]]
+ const crowd=group(works),stood=[[.2,3.05,.35],[-2.75,3.72,1.1],[3.1,2,-.2],[3.55,-1.15,.2]],gathered=[[-1.87,1.93,1.3],[-2.13,2.46,1.5],[-2.13,1.16,1.05],[-.29,.37,.1]],gazing=[[-2.07,1.55,1.35],[-.7,-.25,.05],[-3.36,.94,1.3],[-2.6,.37,1.05]]
  const people=friends.map((name,i)=>keep(friend(crowd,name,stood[i][0],.03,stood[i][1])))
  letter(people[1],C.cream)
  const basket=group(people[0],.78,0,.2);cyl(basket,C.oak,0,.16,0,.4,.32,.32,14);cyl(basket,C.wood,0,.3,0,.42,.06,.42,14);for(let i=0;i<7;i++)ball(basket,i%2?0xd9a05b:0xe6b775,i?.22*cos(i):0,i?.38:.46,i?.22*sin(i):0,.15,.11,.13)
@@ -321,7 +321,7 @@ export function build(k){
  // ── The square ─────────────────────────────────────────────────────
  const at=i=>[(posts[i][0]-2)*1.4,(posts[i][1]-2)*1.4],TOP=3,CREAM=0xf3e4c6,SLATE=0x2f4a66,CORAL=0xd07a58,ROSE=0xe2ab93,SAND=0xe3d2ae,LEAF=0x5f9a4a,STONE=0x9a94a0
  const tiles=[0xa64037,0xc44d35,0xb8452f,0xd0583a],slates=[SLATE,0x35536f,0x294158,0x3b5a77],shingle=[0x7a4a35,0x8a553c,0x6b4030,0x80503a]
- const {windows:glaze,roof,pane,glass:panes,strew,shapes,grown}=k.world.town,before=panes.length,dimmed=[]
+ const {windows:glaze,roof,pane,glass:panes,strew,shapes}=k.world.town,before=panes.length,dimmed=[]
  // Anything that answers a tap without having to move costs nothing extra to draw.
  const answers=(g,sound,words,more)=>{g.userData.poke={sound,turn:0,words,...more};return g}
  // What nobody should climb is solid as a whole: an outline, and when it is there.
@@ -384,7 +384,7 @@ export function build(k){
  ball(v,CREAM,0,0,.72,.21,.08,.15);ball(v,C.navy,.22,0,.8,.085,.055,.07);ball(v,C.gold,.22,0,.67,.04);for(const s of [-1,1])box(v,C.navy,s*.1,0,.57,.03,.03,.18)}
  // A garden squeezed in between two houses.
  {const p=answers(group(square,-4.83,0,-1.79,pi/2),'leaf','Somebody waters this on Thursdays. Nobody has ever seen them do it.');box(p,STONE,0,.4,-.12,1.68,.8,.22);box(p,CREAM,0,.83,-.12,1.68,.1,.32);box(p,LEAF,0,.3,-1.4,1.68,.6,2.4);box(p,0x4d8c48,0,.9,-2.5,1.68,1.8,.4)
- for(let i=0;i<8;i++){grown.bloom(p,[0xf6776b,0xffdc61,CREAM][i%3],(i-3.5)*.21,.76+i%2*.06,-.36-i%3*.12,.11);grown.tuft(p,(i-3.5)*.2,.6,-.42-i%2*.16,.22)}}
+ for(let i=0;i<8;i++){k.plants.bloom(p,[0xf6776b,0xffdc61,CREAM][i%3],(i-3.5)*.21,.76+i%2*.06,-.36-i%3*.12,.11);k.plants.tuft(p,(i-3.5)*.2,.6,-.42-i%2*.16,.22)}}
  // The clock tower, seen from the front at last. Who comes out of its door is seen from over the table. It has a face on every side, so that the whole town can see what time it is.
  const tower=answers(group(square,-1.96,0,-6.03),'horn',D=>D.calendar?'It is telling the right time. You can check.':D.lanterns?'Ten to seven. It has made up the whole afternoon in one go.':D.shadow?'Twelve o’clock. It has been twelve o’clock since Saturday night.':D.name?'It is going again. Half the town is late for something.':D.dial?'Five past seven. That was you.':'It has stopped. Everybody knows, and everybody still looks.')
  tower.scale.setScalar(1.4);const four=f=>count(4,i=>f(group(tower,0,0,0,i*pi/2)))

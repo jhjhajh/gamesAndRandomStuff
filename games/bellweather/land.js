@@ -40,17 +40,22 @@ export function land(k){
  const pen=n=>{const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});x.scale(n/SIZE,n/SIZE);x.translate(-X0,-Z0);x.lineCap=x.lineJoin='round';return x}
  const round=(c,p)=>{const n=p.length;c.beginPath();c.moveTo((p[n-2]+p[0])/2,(p[n-1]+p[1])/2);for(let i=0;i<n;i+=2)c.quadraticCurveTo(p[i],p[i+1],(p[i]+p[(i+2)%n])/2,(p[i+1]+p[(i+3)%n])/2);c.closePath()}
  const curve=(list,closed)=>new T.CatmullRomCurve3(list.map(([x,z])=>new T.Vector3(x,0,z)),closed)
- const dots=(c,n,at=0)=>{const d=c.getImageData(0,0,n,n).data,o=new Float32Array(n*n);for(let i=0;i<o.length;i++)o[i]=d[i*4+at]/255;return o}
+ const dots=(d,at=0)=>{const o=new Float32Array(d.length/4);for(let i=0;i<o.length;i++)o[i]=d[i*4+at]/255;return o},read=(c,n)=>c.getImageData(0,0,n,n).data
  // Three passes of a plain average come close to a soft blur.
  function blur(a,n,r){
-  const b=new Float32Array(a.length),pass=(from,to,step,row)=>{for(let j=0;j<n;j++){let sum=0;const at=i=>from[j*row+clamp(i,0,n-1)*step];for(let i=-r;i<=r;i++)sum+=at(i);for(let i=0;i<n;i++){to[j*row+i*step]=sum/(2*r+1);sum+=at(i+r+1)-at(i-r)}}}
-  for(let i=0;i<3;i++){pass(a,b,1,n);pass(b,a,n,1)}return a
+  const b=new Float32Array(a.length),sums=new Float32Array(n),k=1/(2*r+1),row=j=>clamp(j,0,n-1)*n
+  for(let t=0;t<3;t++){
+   for(let j=0;j<n*n;j+=n){let s=0;for(let i=-r;i<=r;i++)s+=a[j+clamp(i,0,n-1)];for(let i=0;i<n;i++){b[j+i]=s*k;s+=a[j+min(n-1,i+r+1)]-a[j+max(0,i-r)]}}
+   sums.fill(0);for(let j=-r;j<=r;j++)for(let i=0,q=row(j);i<n;i++)sums[i]+=b[q+i]
+   for(let j=0;j<n;j++){const q=j*n,u=row(j+r+1),v=row(j-r);for(let i=0;i<n;i++){a[q+i]=sums[i]*k;sums[i]+=b[u+i]-b[v+i]}}
+  }
+  return a
  }
  const track=curve(line,true)
 
  // ── Heights ──
  const sea=pen(N);sea.fillStyle='#fff';round(sea,water);sea.fill()
- const wet=blur(dots(sea,N),N,5),tall=new Float32Array(N*N)
+ const wet=blur(dots(read(sea,N)),N,5),tall=new Float32Array(N*N)
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
   const x=X0+(i+.5)*cell,z=Z0+(j+.5)*cell,w=wet[j*N+i];let h=1.15+.16*bump(x,z)
   for(const [a,b,r,t] of hills){const d=hypot(x-a,z-b)/r;if(d<1)h+=t*(1-smooth(.1,1,d))*(1+.06*bump(x*1.4,z*1.4))}
@@ -81,27 +86,34 @@ export function land(k){
  // Nothing grows where something is built.
  top.strokeStyle=top.fillStyle='#00f';top.lineWidth=2.6;top.beginPath();for(const {p} of rails)top.lineTo(p.x,p.z);top.closePath();top.stroke()
  for(const [x,z,w,d] of pads)if(x!==-28)top.fillRect(x-w,z-d,2*w,2*d)
- const red=blur(dots(top,FINE,0),FINE,3),green=blur(dots(top,FINE,1),FINE,1),built=dots(top,FINE,2),cover=new Uint8Array(FINE*FINE*4)
+ const drawn=read(top,FINE),red=blur(dots(drawn),FINE,3),green=blur(dots(drawn,1),FINE,1),built=dots(drawn,2),cover=new Uint8Array(FINE*FINE*4)
  const free=(x,z)=>{const i=floor((x-X0)*8),j=floor((z-Z0)*8),n=j*FINE+i;return i>=0&&j>=0&&i<FINE&&j<FINE&&red[n]<.1&&green[n]<.1&&!built[n]}
  const dim=new Float32Array(N*N)   // how much of the sky is hidden
  const shade=(x,z,w,d,h=1)=>each(x-w/2,x+w/2-cell,z-d/2,z+d/2-cell,(a,b)=>{const i=floor((a-X0)/cell),j=floor((b-Z0)/cell);if(i>=0&&j>=0&&i<N&&j<N)dim[j*N+i]=max(dim[j*N+i],h)})
  function seal(){
-  const d=blur(dim.slice(),N,1)
-  for(let j=0;j<FINE;j++)for(let i=0;i<FINE;i++){
-   const n=j*FINE+i,s=FINE/N,u=clamp((i+.5)/s-.5,0,N-1.001),v=clamp((j+.5)/s-.5,0,N-1.001),a=floor(u),b=floor(v),q=b*N+a
-   cover[n*4]=red[n]*255;cover[n*4+1]=green[n]*255;cover[n*4+2]=255*(1-.72*mix(mix(d[q],d[q+1],u-a),mix(d[q+N],d[q+N+1],u-a),v-b));cover[n*4+3]=255*clamp(.5+.28*bump((X0+i/8)*.35,(Z0+j/8)*.35))
+  // Shade, and where the grass is darker, change slowly. They are worked out twice a unit, and in between for each finer dot.
+  const d=blur(dim.slice(),N,1),dark=d.map((_,i)=>clamp(.5+.28*bump((X0+(i%N+.5)*cell)*.35,(Z0+(floor(i/N)+.5)*cell)*.35))),s=N/FINE
+  for(let j=0;j<FINE;j++){
+   const v=clamp((j+.5)*s-.5,0,N-1.001),b=floor(v)
+   for(let i=0;i<FINE;i++){
+    const n=j*FINE+i,k=n*4,u=clamp((i+.5)*s-.5,0,N-1.001),a=floor(u),q=b*N+a,x=u-a,y=v-b,D=(1-x)*(1-y),E=x*(1-y),F=(1-x)*y,G=x*y
+    cover[k]=red[n]*255;cover[k+1]=green[n]*255;cover[k+2]=255-183.6*(d[q]*D+d[q+1]*E+d[q+N]*F+d[q+N+1]*G);cover[k+3]=255*(dark[q]*D+dark[q+1]*E+dark[q+N]*F+dark[q+N+1]*G)
+   }
   }
   renderer.sheets.cover.needsUpdate=true
  }
  let seed=77;const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647}
  const speck=new Uint8Array(128*128*4);for(let i=0;i<speck.length;i++)speck[i]=rnd()*255
  // What clouds are made of: soft lumps, finer and finer, laid over one another. The sheet meets itself on every side.
- const PUFF=256,fluff=new Uint8Array(PUFF*PUFF*4),dice=Array.from({length:4096},(_,i)=>abs(sin(i*127.1+3)*43758.5453)%1)
- for(let i=0;i<PUFF*PUFF;i++){
-  let a=0,b=0;const X=i%PUFF/PUFF,Y=floor(i/PUFF)/PUFF
-  for(let o=0,n=5,s=.5;o<6;o++,n*=2,s/=2){const x=X*n,y=Y*n,u=floor(x),v=floor(y),p=smooth(u,u+1,x),q=smooth(v,v+1,y),at=(g,h)=>dice[g%n+h%n*n+o*617&4095],w=mix(mix(at(u,v),at(u+1,v),p),mix(at(u,v+1),at(u+1,v+1),p),q);a+=s*(1-abs(2*w-1));b+=s*w}
-  fluff[i*4]=a*255;fluff[i*4+1]=b*255
+ const PUFF=256,fluff=new Uint8Array(PUFF*PUFF*4),dice=Float32Array.from({length:4096},(_,i)=>abs(sin(i*127.1+3)*43758.5453)%1),heaps=new Float32Array(PUFF*PUFF),soft=new Float32Array(PUFF*PUFF)
+ for(let o=0,n=5,s=.5;o<6;o++,n*=2,s/=2){
+  const e=Array.from({length:PUFF},(_,i)=>{const x=i/PUFF*n,u=floor(x);return [u,(u+1)%n,smooth(u,u+1,x)]})
+  for(let j=0,k=0;j<PUFF;j++){
+   const [v,V,q]=e[j],r=v*n+o*617,R=V*n+o*617
+   for(let i=0;i<PUFF;i++,k++){const [u,U,p]=e[i],a=dice[r+u&4095],b=dice[r+U&4095],c=dice[R+u&4095],d=dice[R+U&4095],w=a+(b-a)*p+(c-a+(a-b-c+d)*p)*q;heaps[k]+=s*(1-abs(2*w-1));soft[k]+=s*w}
+  }
  }
+ for(let k=0;k<PUFF*PUFF;k++){fluff[k*4]=heaps[k]*255;fluff[k*4+1]=soft[k]*255}
  renderer.sheets.fluff=new T.DataTexture(fluff,PUFF,PUFF,T.RepeatWrapping)
  renderer.sheets.land=new T.DataTexture(tall,N,N);renderer.sheets.cover=new T.DataTexture(cover,FINE,FINE);renderer.sheets.speck=new T.DataTexture(speck,128,128,T.RepeatWrapping)
 
@@ -211,7 +223,7 @@ float over(vec2 p){return textureLod(fluff,p*.052+time*.0005,0.).r*.62+textureLo
 float bank(vec2 q){return textureLod(fluff,vec2(q.x*2.+time*.0002,q.y*1.5),0.).r*.62+textureLod(fluff,vec2(q.x*7.,q.y*5.4+.3),0.).r*.27+textureLod(fluff,vec2(q.x*26.,q.y*21.),0.).g*.1;}`,skin:`
 vec3 d=normalize(near);float h=max(d.y,0.),s=max(dot(d,sunWay),0.);
 vec3 c=mix(skyLow,skyTop,pow(smoothstep(-.02,.75,h),.7));
-c+=sunDisc*(pow(s,6.)*.10+pow(s,48.)*.16+smoothstep(.9988,.9993,s)*1.6);
+c+=sunDisc*(pow(s,6.)*.10+pow(s,48.)*.16+pow(s,900.)*.5+smoothstep(.99945,.9998,s)*1.5);
 if(h>0.){
 vec2 to=normalize(sunWay.xz+1e-4),p=d.xz/(h+.17),q=vec2(atan(d.x,d.z)*.159155,h);float turn=clamp(dot(normalize(d.xz+1e-4),vec2(-to.y,to.x)),-1.,1.);
 vec3 lit=cloudInk*(above*.9+sunInk*.34),dark=mix(cloudInk*above,skyTop,.45)*.92;

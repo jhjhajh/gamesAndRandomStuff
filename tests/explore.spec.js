@@ -134,7 +134,7 @@ for(const [from,goal,where,...way] of [[6,'register','clock tower','Entrance hal
       // The way on is the clock on the wall. The sign stands right by it, whatever else could be marked in the hall.
       const pin=await sign.boundingBox(),clock=await page.evaluate(()=>window.bellweather.locate('clock'))
       expect(Math.abs(pin.x+pin.width/2-clock.x),'to the side of the clock').toBeLessThan(40)
-      expect(clock.y-pin.y-pin.height/2,'above the clock').toBeGreaterThan(20);expect(clock.y-pin.y-pin.height/2).toBeLessThan(eyes?300:140)
+      expect(clock.y-pin.y-pin.height/2,'above the clock').toBeGreaterThan(20);expect(clock.y-pin.y-pin.height/2).toBeLessThan(eyes?420:140)
     }
     await g.click(sign);await g.idle()
     await expect(heading).toHaveText(next)

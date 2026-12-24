@@ -93,11 +93,11 @@ export function post(k,world,{D,state,fronts,pip,pal,bird,say,panel,save,tone,re
   save();panel('Regulation','Six letters, seven years late. Nobody has complained.<br><br>Mica comes over the roofs with something teal. It is the spare cap. It is a size too small.<br><br>“It is regulation,” says Mica.',[['Put it on',redraw]])
  }
  return {
-  letters,found,porches,read,bag:()=>all(1),any:()=>all(1)+all(2),done:()=>all(2)===6,note:()=>all(2)+' of 6 delivered',
+  letters,found,porches,read,bag:()=>all(1),cap:()=>!!mail.cap,any:()=>all(1)+all(2),done:()=>all(2)===6,note:()=>all(2)+' of 6 delivered',
   paint(ease,now,still){
    found.forEach((g,i)=>{g.visible=!mail[i];if(!still&&g.visible&&i!==1)g.rotation.z=.05*sin(now*.004+i)*sin(now*.0007+i*2)})
    for(const {leaf} of porches)leaf.rotation.y=ease(leaf.rotation.y,ajar===leaf?.26:0)
-   cat.visible=mail[2]===2;pip.change(mail.cap?'capped':'pip')
+   cat.visible=mail[2]===2
    // Somebody lights the stove once the post has come.
    world.town.smokes(h=>{const i=letters.findIndex(l=>l[0]===h);return i<0||mail[i]===2&&(i!==4||!!D.ropes)})
    if(all(2)===6&&!mail.cap&&idle()){mail.cap=1;setTimeout(reward)}

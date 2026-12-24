@@ -19,7 +19,7 @@ export function greens(k){
   list.push(i,j,l,i,l,m)
  }
  // `lumps` holds the middle, the width and the height of each.
- function crown(lumps,{long=.34,gap=.27,inks=leaves,hang=.7,low=-.72}={}){
+ function crown(lumps,{long=.34,gap=.27,inks=leaves,hang=.7,low=-1}={}){
   const s=sheaf(),mid=lumps.reduce((a,l)=>plus(a,l,1/lumps.length),[0,0,0]),foot=min(...lumps.map(([,y,,,h])=>y-h)),top=max(...lumps.map(([,y,,,h])=>y+h))
   const inside=(q,own)=>lumps.some(([x,y,z,r,h],i)=>i!==own&&hypot((q[0]-x)/r,(q[1]-y)/h,(q[2]-z)/r)<.9)
   lumps.forEach(([x,y,z,r,h],k)=>{
@@ -30,7 +30,7 @@ export function greens(k){
    for(let i=0;i<n;i++){
     const v=1-2*(i+.5)/n,a=i*2.39996+k,w=sqrt(1-v*v),d=[w*sin(a),v,w*cos(a)],q=[x+d[0]*r*.96,y+v*h*.96,z+d[2]*r*.96];if(v<low||inside(q,k))continue
     const down=unit(plus([rnd()-.5,-hang,rnd()-.5],d,.35)),way=unit(plus(plus(down,d,-(down[0]*d[0]+down[1]*d[1]+down[2]*d[2])),d,.3+.35*rnd())),size=long*(.8+.45*rnd())
-    leaf(s,i%4?s.late:s.index,plus(q,way,-size*.4),way,d,size,size*.3,unit(plus(plus(d,plus(q,mid,-1),.45),way,.25)),tone(inks,.08+.62*(q[1]-foot)/(top-foot)+.22*v+.3*(rnd()-.4)))
+    leaf(s,i%4?s.late:s.index,plus(q,way,-size*.4),way,d,size,size*.3,unit(plus(plus(d,plus(q,mid,-1),.45),way,.25)),tone(inks,max(.12+.2*rnd(),.08+.62*(q[1]-foot)/(top-foot)+.22*v+.3*(rnd()-.4))))
    }
   })
   return s.done()
@@ -51,10 +51,26 @@ export function greens(k){
  const petals=(()=>{const s=sheaf();for(let i=0;i<5;i++){const a=i*1.2566,b=[cos(a),0,sin(a)],t=[-sin(a),0,cos(a)],o=s.dot([0,0,0],[0,1,0],[.5,.5,.5]);const w=[[.55,.42],[.95,.3],[.95,-.3],[.55,-.42]].map(([u,v])=>s.dot(plus(plus([0,.1+.22*u,0],b,u),t,v),unit(plus([0,1,0],b,-.3)),[1,1,1]));for(let j=0;j<3;j++)s.index.push(o,w[j+1],w[j],o,w[j],w[j+1])}return s.done()})()
  const bloom=(p,c,x,y,z,r,lean=.5,turn=rnd()*6.3)=>{const m=mesh(p,petals,c,x,y,z);m.scale.setScalar(r);m.rotation.set(lean*cos(turn),turn,lean*sin(turn));ball(p,c===0xffdc61?0xe88a3a:0xffd05c,x+.1*r*sin(turn),y+.16*r,z,r*.3);return m}
  return {crown,boughs,bloom,
-  oak:g=>{trunk(g,k.c.wood,[[.4,-.1],[.24,.22],[.17,.7],[.15,1.4],[.2,2.1]]);for(let i=0;i<3;i++){const a=i*2.1+.4;rod(g,k.c.wood,[0,1.35,0],[.55*sin(a),2.05,.55*cos(a)],.07)}
-   add(g,crown(Array.from({length:7},(_,i)=>[.62*sin(i*2.4),2.2+i*.2,.66*cos(i*2.4),i>5?.7:.92,.86])))},
+  // The crown begins well over Pip's head, so there is room to walk under it.
+  oak:g=>{trunk(g,k.c.wood,[[.42,-.1],[.26,.22],[.19,.8],[.16,2],[.2,2.9]]);for(let i=0;i<4;i++){const a=i*1.6+.4;rod(g,k.c.wood,[0,1.9+i*.1,0],[.62*sin(a),2.75,.62*cos(a)],.065)}
+   add(g,crown(Array.from({length:7},(_,i)=>[.62*sin(i*2.4),3.05+i*.2,.66*cos(i*2.4),i>5?.7:.92,.86])))},
   pine:g=>{trunk(g,k.c.dark,[[.27,-.1],[.17,.25],[.12,1.2]],8);add(g,boughs([[1.05,1.3,.5],[1.65,1.1,.5],[2.25,.9,.48],[2.8,.68,.46],[3.32,.46,.44],[3.8,.26,.5]],11))},
   poplar:g=>{trunk(g,k.c.wood,[[.24,-.1],[.14,.25],[.1,1.2]],8);add(g,crown(Array.from({length:4},(_,i)=>[.1*sin(i*3),1.6+i*1.02,.1*cos(i*3),.66-i*.09,1.05]),{hang:-.5,low:-.9,gap:.25,long:.32}))},
+  // Long leaves that rise from one place and arch over, each of two pieces.
+  fern:(p,x,y,z,r,many=26)=>{
+   const s=sheaf()
+   for(let i=0;i<many;i++){
+    const t=i/many,a=i*2.4+rnd()*.5,d=[sin(a),0,cos(a)],side=[d[2],0,-d[0]],high=1.35-.75*t+.2*rnd(),far=.28+.62*t+.12*rnd(),wide=.105+.03*rnd(),col=tone(leaves,.18+.5*(1-t)+.35*rnd())
+    let last=null;const N=5
+    for(let j=0;j<=N;j++){
+     const u=j/N,q=[d[0]*far*u**1.25,high*(u-.62*(.35+t)*u**3),d[2]*far*u**1.25],w=wide*sin(pi*min(1,.12+u*.92))**.8,light=unit(plus([d[0]*.75,1-.6*u,d[2]*.75],side,0)),c=col.map(v=>v*(.55+.65*u))
+     const ring=[s.dot(plus(q,side,w),unit(plus(light,side,.45)),c),s.dot([q[0],q[1]-w*.32,q[2]],light,c.map(v=>v*.72)),s.dot(plus(q,side,-w),unit(plus(light,side,-.45)),c)]
+     if(last)for(const k of [0,1])s.index.push(last[k],ring[k],last[k+1],last[k+1],ring[k],ring[k+1])
+     last=ring
+    }
+   }
+   const m=mesh(p,s.done(),0xffffff,x,y,z);m.scale.setScalar(r);return m
+  },
   // A small tuft of leaves, for boxes and beds.
   tuft:(p,x,y,z,r)=>{const s=sheaf();for(let i=0;i<7;i++){const a=i*.9+rnd(),d=[sin(a),0,cos(a)],way=unit([d[0],.7+rnd(),d[2]]);leaf(s,s.index,[0,0,0],way,unit(plus([0,1,0],d,-.6)),.9+.4*rnd(),.2,unit([d[0],1,d[2]]),tone(leaves,.35+.4*rnd()))}const m=mesh(p,s.done(),0xffffff,x,y,z);m.scale.setScalar(r);return m},
   bush:g=>{add(g,crown(Array.from({length:4},(_,i)=>[.34*sin(i*1.9),.3+.05*i,.32*cos(i*1.9),.46,.42]),{long:.24,gap:.19,low:-.4}))}}

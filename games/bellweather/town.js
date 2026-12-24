@@ -3,7 +3,6 @@ import {DECK} from './land.js'
 import {tints as C} from './kit.js'
 import {life} from './life.js'
 import {can} from './rooms.js'
-import {greens} from './greens.js'
 const {sin,cos,abs,max,hypot,floor,atan2,PI:pi}=Math
 // Who lives where: x, z, which way the front looks, and what the house is like.
 export const homes=[
@@ -41,7 +40,7 @@ export function town(k,land){
   }
   return out
  }
- const grown=greens(k),[oak,pine,poplar,bush]=['oak','pine','poplar','bush'].map(n=>form(grown[n]))
+ const {plants}=k,[oak,pine,poplar,bush]=['oak','pine','poplar','bush'].map(n=>form(plants[n]))
  const rock=form(g=>{for(let i=0;i<3;i++){const m=mesh(g,new T.DodecahedronGeometry(.42-i*.09),[0x6d6f7c,0x858694,0x787a88][i],i*.34-.2,.12,sin(i*2)*.24);m.scale.y=.75;m.rotation.y=i}})
  const steep=(x,z)=>hypot(ground(x+.7,z)-ground(x-.7,z),ground(x,z+.7)-ground(x,z-.7))/1.4
  const taken=[],open=(x,z,r)=>free(x,z)&&free(x+r,z)&&free(x-r,z)&&free(x,z+r)&&free(x,z-r)&&ground(x,z)>1&&steep(x,z)<.7&&!taken.some(([a,b,w])=>hypot(a-x,b-z)<w+r)
@@ -61,7 +60,7 @@ export function town(k,land){
    pane(g,x,y,.05,w,h,rnd()<.55)
    for(const s of [-1,1]){box(g,trim,x,y+s*h/2,.05,w+.16,.09,.12);box(g,trim,x+s*w/2,y,.05,.09,h,.12);if(shut)box(g,shut,x+s*(w/2+.2),y,.04,.28,h+.1,.07)}
    box(g,trim,x,y,.06,.045,h,.04);box(g,trim,x,y+.05,.06,w,.045,.04)
-   if(sill&&rnd()<.6){box(g,C.wood,x,y-h/2-.13,.16,w+.16,.2,.24);for(let i=0;i<6;i++)i%2?grown.tuft(g,x+(i-2.5)*w/6,y-h/2-.06,.2,.17):grown.bloom(g,pick([0xf6776b,0xffdc61,C.cream]),x+(i-2.5)*w/6,y-h/2+.04,.23,.1,.7,0)}
+   if(sill&&rnd()<.6){box(g,C.wood,x,y-h/2-.13,.16,w+.16,.2,.24);for(let i=0;i<6;i++)i%2?plants.tuft(g,x+(i-2.5)*w/6,y-h/2-.06,.2,.17):plants.bloom(g,pick([0xf6776b,0xffdc61,C.cream]),x+(i-2.5)*w/6,y-h/2+.04,.23,.1,.7,0)}
   }
  }
  // Two slopes of tiles over a body `w` wide and `d` deep. The ridge runs along x.
@@ -209,7 +208,7 @@ export function town(k,land){
  poles.forEach((a,i)=>{const b=poles[(i+1)%poles.length];if((b[6]-a[6]+n)%n>23)return;for(const [h,o] of [[4.42,-.5],[4.42,.5],[4.02,-.5],[4.02,.5]])for(let j=0;j<7;j++){const at=t=>[a[0]+(b[0]-a[0])*t+cos(a[3])*o,a[1]+(b[1]-a[1])*t+h-.55*4*t*(1-t),a[2]+(b[2]-a[2])*t-sin(a[3])*o],p=at(j/7),q=at((j+1)/7);wires.push(...p,...q,p[0],p[1]+.025,p[2],...q,q[0],q[1]+.025,q[2],p[0],p[1]+.025,p[2])}})
  const m=mesh(scene,new T.BufferGeometry(wires),0x2a3340,0,0,0);m.material=new T.MeshBasicMaterial({color:0x2a3340,side:T.DoubleSide});m.raycast=()=>{};m.castShadow=false}
  // ── Trees ──
- const list={oak:[],pine:[],poplar:[],bush:[],rock:[]},plant=(kind,x,z,s,r=.5)=>{list[kind].push([x,ground(x,z)-.06,z,rnd()*6.3,s,s*between(.88,1.12),between(.86,1.1)]);taken.push([x,z,r]);if(kind!=='bush')trunks.push([x,z,kind==='rock'?.55*s:.3*s])}
+ const list={oak:[],pine:[],poplar:[],bush:[],rock:[]},plant=(kind,x,z,s,r=.5)=>{list[kind].push([x,ground(x,z)-.06,z,rnd()*6.3,s,s*between(.88,1.12),between(.86,1.1)]);taken.push([x,z,r]);if(kind!=='bush')trunks.push([x,z,({rock:.55,pine:.85,poplar:.7}[kind]||.3)*s])}
  // A wood grows denser towards its middle.
  const wood=(kinds,x,z,r,many,s=1)=>{for(let i=0;i<many;i++){const a=rnd()*2*pi,d=r*rnd()**.7,X=x+cos(a)*d,Z=z+sin(a)*d;if(open(X,Z,.9))plant(pick(kinds),X,Z,s*between(.8,1.3),1.1)}}
  for(let x=-19;x<-7;x+=3.6)for(const s of [-1,1]){const z=15.9-(x+19)*.42+s*2.7;if(open(x,z,.5))plant('poplar',x,z,between(.9,1.15),.8)}
@@ -238,5 +237,5 @@ base.rgb=mix(vec3(.05,.10,.15),mix(skyLow,skyTop,clamp(d.y*1.6+.3,0.,1.))*.8,.3+
  for(const g of built)batch(T,[g],[])
 
  alive.pets.push(well,post.box,...boats)
- return {...alive,grown,porches,poles,strew,form,house,shapes:{oak,pine,poplar,bush,rock},open,taken,trunks,plots,walls,decks,wicket,glass,rails,side,over,pick,between,steep,windows,roof,pane,lamps,boats,post,cabin:{g:cabin,at:cabinDoor,y:.13,z:.06,w:.92,h:1.68},dome:{g:dome,at:domeDoor,y:.3,z:.1,w:1.28,h:2.1},built}
+ return {...alive,porches,poles,strew,form,house,shapes:{oak,pine,poplar,bush,rock},open,taken,trunks,plots,walls,decks,wicket,glass,rails,side,over,pick,between,steep,windows,roof,pane,lamps,boats,post,cabin:{g:cabin,at:cabinDoor,y:.13,z:.06,w:.92,h:1.68},dome:{g:dome,at:domeDoor,y:.3,z:.1,w:1.28,h:2.1},built}
 }

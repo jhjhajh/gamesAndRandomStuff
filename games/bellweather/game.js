@@ -11,6 +11,7 @@ import {furnish,can} from './rooms.js'
 import {drawMap} from './map.js'
 import {makers,tints,rand,fill,dot,line,label,caption} from './kit.js'
 import {outdoors,places,wild} from './outdoors.js'
+import {greens} from './greens.js'
 import {Floor,stroll} from './walk.js'
 import {carriage,train as local} from './train.js'
 import {post} from './post.js'
@@ -23,7 +24,7 @@ const hemi=new T.HemisphereLight(0xfff6ef,0xb6caff,1.65),sun=new T.DirectionalLi
 sun.way.set(-6,10,5).normalize()
 scene.add(hemi,sun)
 const make=makers(T,scene),{group,mesh,box,cyl,disk,ball,rod,paint,art,mat,mats}=make
-const {navy,blue,wood,oak,dark,gold,light,cream,teal}=tints
+const {navy,blue,wood,oak,dark,gold,light,cream,teal}=tints,plants=greens(make)
 let storage;try{storage=window.localStorage;storage.getItem('quiet')}catch{storage={getItem(){},setItem(){throw 0},removeItem(){}}}
 // `stored` is what this tab last loaded or saved. When something else is in its place, another tab has gone further, and that is never written over.
 let stored=storage.getItem('bellweather-1'),over=false,unsaved=false
@@ -84,7 +85,7 @@ for(let i=0;i<4;i++)book(desk,.93+i*.2,1.18,-.25,i,.18,.55+rand()*.25)
 function pot(p,x,y,z,s){
  let g=group(p,x,y,z);g.scale.setScalar(s)
  cyl(g,0xcc6238,0,.42,0,.44,.78,.32,14);cyl(g,0xec8b55,0,.8,0,.485,.14,.485,14);cyl(g,dark,0,.88,0,.44,.02)
- for(let i=0;i<23;i++){let a=i*2.4,h=.65+rand()*1.1,r=rand()*.68,l=group(g,cos(a)*r,.83+h*.49,sin(a)*r,-a);ball(l,[0x156451,0x37945d,0x62ad65,0x87bd54][i%4],0,0,0,.12,h*.49,.22).rotation.z=-r*1.24}
+ plants.fern(g,0,.84,0,1.12)
  return g
 }
 // The left pot stands in front of the tower bells, so it steps aside for that close-up.
@@ -371,7 +372,7 @@ function redraw(now){
  if(state.room===4)mirror.visible=focus?.id!=='drawers'
  bed.visible=focus?.id!=='music'
  hall.visible=state.room===1&&focus?.id!=='photos'
- paintParts(ease,now);paintTower(ease,now);paintJourney(ease,now);paintTrain(now);paintWicket(ease);if(wild(state.room))lost.paint(ease,now,reduce);paintDoors(ease,now);paintPal(ease,now);shake(now);carry(ease)
+ paintParts(ease,now);paintTower(ease,now);paintJourney(ease,now);paintTrain(now);paintWicket(ease);if(wild(state.room))lost.paint(ease,now,reduce);pip.change(lost.cap()?'capped':'pip');paintDoors(ease,now);paintPal(ease,now);shake(now);carry(ease)
  // Once the day is mended the wall clock keeps the player's own time.
  sewn.visible=!D.name;minHand.visible=!!D.name
  {const d=new Date;hand.rotation.z=ease(hand.rotation.z,D.name?-(d.getHours()%12+d.getMinutes()/60)*pi/6:D.final?-3:0);if(D.name)minHand.rotation.z=-d.getMinutes()*pi/30}
@@ -840,7 +841,9 @@ const rooms=['Front garden','Entrance hall','Living room','Kitchen','Study','Bed
 const zones=rooms.map(()=>group()),moving=[]
 // The rooms without a roof stand where they belong in the town. The others are built apart from it and entered through a door.
 for(const i in places)zones[i].position.set(...places[i].slice(0,3))
-const folk=figures(make),world=outdoors({...make,scene,renderer,hemi,sun,reduce,batch,embody}),pip=stroll({...make,scene,folk,reduce,sound:n=>tone(n%2?132:118,.05,0,.011)})
+const folk=figures(make),world=outdoors({...make,plants,scene,renderer,hemi,sun,reduce,batch,embody}),pip=stroll({...make,scene,folk,reduce,sound:n=>tone(n%2?132:118,.05,0,.011)})
+// The programs that draw all this are built beside the rest of the start, so that nobody has to wait for them.
+renderer.prepare(scene,cam,open())
 // The doors of the town's own buildings, and the train. Like everything in a room they answer to a tap.
 const fronts=[]
 const [garden,hall,living,kitchen,study,bedroom,attic,shop]=zones
@@ -875,7 +878,7 @@ for(let i=0;i<7;i++)box(garden,0xe9c79b,-.5,.25,i*.55+.36,1.64,.09,.5)
 let house=cottage(garden,-.5,.24,-1.66,1.21,'home')
 sign(house,'address',0,2.62,1.81,'17 • WREN')
 sign(house,'rear',0,2,-1.78,'2  4  1  3',1.38,pi)
-const plants=world.town.grown,hedge=[0,1,2].map(i=>plants.crown([[0,0,-.24,.45,.4],[.03*i-.03,.03,.02,.44,.41-.02*i],[0,0,.27,.44,.38]],{long:.2,gap:.165,low:-.6}))
+const hedge=[0,1,2].map(i=>plants.crown([[0,0,-.24,.45,.4],[.03*i-.03,.03,.02,.44,.41-.02*i],[0,0,.27,.44,.38]],{long:.2,gap:.165,low:-.6}))
 for(let i=0;i<18;i++){
  let x=i<9?-5.3:4.5,z=i%9*.89-3.64,near=x-.46*Math.sign(x)
  box(garden,cream,x,.72,z,.14,1,.17);box(garden,cream,x,.83,z,.1,.13,.92)
@@ -954,7 +957,7 @@ let stove=group(kitchen,-3,0,0,pi/2,'recipe')
 box(stove,cream,0,.82,0,2.5,1.6,1.4);box(stove,navy,0,.78,.72,1.88,.97,.07)
 for(let i of [-1,1]){cyl(stove,navy,i*.62,1.68,0,.47,.11);cyl(stove,i<0?oak:teal,i*.62,2,0,.4,.59);cyl(stove,gold,i*.62,2.32,0,.44,.06)}
 {const g=group(stove,0,1.98,.12);g.rotation.x=-.16;box(g,cream,0,0,0,.4,.56,.02);box(g,0xb94024,0,.21,.012,.4,.08,.005);for(let j=0;j<4;j++)box(g,wood,j%2?-.03:0,.1-j*.085,.013,j%2?.24:.3,.018,.004)}
-const steam=Array.from({length:6},(_,i)=>{const g=group(stove,i%2?.62:-.62,2.5,0);ball(g,0xf6f1e6,0,0,0,.15).castShadow=false;g.userData={own:true,mend:'steam'};return g})
+const steam=Array.from({length:6},(_,i)=>{const g=group(stove,i%2?.62:-.62,2.5,0);make.wisp(g,0xf6f1e6,0,0,0,.2,.7);g.userData={own:true,mend:'steam'};return g})
 let bed=group(bedroom,-1.85,0,-.5,0,'quilt')
 box(bed,wood,0,.52,0,2.76,.98,4.51);cushion(bed,cream,0,1.1,0,2.78,.5,4.5)
 for(let i=0;i<5;i++)cushion(bed,colors[i%3],0,1.38,1.83-i*.66,2.82,.21,.7)
@@ -2183,7 +2186,7 @@ box(chimney,wood,0,.96,0,.58,1.92,.64);box(chimney,dark,0,1.96,0,.71,.18,.76)
 for(let k=0;k<6;k++)box(chimney,cream,0,1.04+k*.14,0,.59,.022,.65)
 const doormat=can(group(garden,-.5,.31,.66),'cloth',.01,'You have already looked under it.');box(doormat,0x7b4a32,0,0,0,1.02,.035,.46);for(const j of [-1,1])box(doormat,0xc98f52,0,.004,j*.15,.86,.035,.04)
 for(let j of [-1,1]){
- for(let k=0;k<5;k++)ball(garden,j*1.17+.1>0?0xffa537:0xff839b,j*1.17+rand()*.22-.53,.33,.65+k*.72,.09)
+ for(let k=0;k<5;k++){const x=j*1.17+rand()*.22-.53,z=.65+k*.72;plants.tuft(garden,x,.2,z,.24);plants.bloom(garden,j>0?0xffa537:0xff839b,x,.4,z,.12,.35)}
 }
 
 // Physical clues on the objects they belong to.
@@ -2216,15 +2219,16 @@ rod(stairs,oak,[-2.05,1.16,1.98],[-2.05,3.01,-1.07],.076)
 cyl(stairs,navy,-2.05,3.1,-1.07,.13,.06);cyl(stairs,navy,-2.05,3.45,-1.07,.03,.12,.17,8)
 {const wall=new T.MeshBasicMaterial({color:light}),way=group(stairs);cyl(way,light,-2.05,3.26,-1.07,.11,.27,.11,10).material=wall;doors.push({id:'up',way,wall})}
 // The signpost by the path. Each arm goes up when there is somewhere new to go.
-const ways=[],posts=[],lamps=[]
+const ways=[],posts=[],lamps=[],clouded=new T.MeshLambertMaterial({color:0xd8cfae,transparent:true}),burning=new T.MeshBasicMaterial({color:0xfff1c4,transparent:true})
 // Out of doors there is no doorway to light, so a way out carries a lamp. Like the one on the stairs, it burns while there is something to find that way.
 function lantern(p,to,x,y,z,r=.11){
  const g=group(p,x,y,z),glass=ball(g,light,0,0,0,r),glow=ball(g,light,0,0,0,r*2.1);g.userData.own=true
- glass.material=new T.MeshBasicMaterial({transparent:true});glow.material=new T.MeshBasicMaterial({color:0xffcf70,transparent:true,opacity:.34,depthWrite:false})
+ for(const [h,a,b,l] of [[-.95,.55,.75,.3],[.95,.3,.85,.45],[1.3,.12,.12,.4]])cyl(g,navy,0,h*r,0,a*r,l*r,b*r,12)
+ glass.material=clouded;glow.material=new T.MeshBasicMaterial({color:0xffcf70,transparent:true,opacity:.34,depthWrite:false})
  lamps.push({to,glass,glow})
 }
 props({T,group,box,cyl,ball,art,paint,fill,label,caption,line,mesh,parts,c:tints,rooms,ways,posts,people,lantern}).fingerpost(garden,2.55,.22,1.25,[9],[13])
-const {atlas,letters}=furnish({group,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,zones,walls:zone=>wallsOf(zones.indexOf(zone)),c:tints})
+const {atlas,letters}=furnish({plants,group,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,zones,walls:zone=>wallsOf(zones.indexOf(zone)),c:tints})
 targets.atlas=[atlas,0,0,0,.15,.08,2.9];targets.letters=[letters,0,0,0,-1.42,.1,2.4]
 for(const [o,id,y] of [[atlas,'atlas',.85],[letters,'letters',.95]])points.push(mark(o,id,0,y,0))
 batch(T,[...zones,...trees,bed,mirror,projector.parent,gate,south,east,...passages,...hung.flat(),floor,chair,rug,chest,left,right,desk,photos,win,shelf,clock,frame,door,bird,sidePot,cornerPot],[sidePot,cornerPot,...catches.map(m=>m.parent),...frames.map(f=>f.pin),lid,pend,hand,...[left,right,south,east].map(w=>w.children[0]),...doors.map(d=>d.way)])
@@ -2316,7 +2320,7 @@ function markDoors(){
  // An arm goes up on a signpost once there is a way to go there.
  for(const way of ways)way.arm.visible=offered(way)
  for(const post of posts)post.visible=post.children.some(a=>a.visible&&a.name)
- for(const {to,glass,glow} of lamps){const on=!barred(to)&&bright.has(to);glass.material.color.setHex(on?0xfff1c4:0x86703f);glow.visible=on}
+ for(const {to,glass,glow} of lamps){const on=!barred(to)&&bright.has(to);glass.material=on?burning:clouded;glow.visible=on}
 }
 // ── On foot ────────────────────────────────────────────────────────
 // What Pip can walk on in a room with a roof. It is worked out the first time somebody goes in.
@@ -2361,7 +2365,9 @@ function arrived(from){
  // Whoever comes through a door looks at the room rather than at the wall across from it: at its middle, or where there is most to see.
  // A narrow picture goes past what would fill it.
  const enters=d=>{
-  const {x,y,z,nx,nz}=threshold(d),X=x+nx*1.15,Z=z+nz*1.15,ahead=Math.atan2(nx,nz),[u,v]={13:[-2.5,-1.4],16:[-1.2,-1.7],17:[3,1]}[i]||[0,0],by=eyes&&!wild(i)?Math.atan2(u-X,v-Z)-ahead:0,up=Math.max(.3,y)
+  // The door from the tower opens behind the chime drum. Pip has walked round it already.
+  if(eyes&&i===17&&doorTo(d)===8)return pip.put(f,2.7,3.3,Math.atan2(-3.3,-3.3),.5)
+  const {x,y,z,nx,nz}=threshold(d),X=x+nx*1.15,Z=z+nz*1.15,ahead=Math.atan2(nx,nz),[u,v]={13:[-2.5,-1.4],16:[-1.2,-1.7]}[i]||[0,0],by=eyes&&!wild(i)?Math.atan2(u-X,v-Z)-ahead:0,up=Math.max(.3,y)
   let way=ahead+Math.max(-1.1,Math.min(1.1,Math.atan2(sin(by),cos(by))))
   const before=k=>clutter(X,Z,up,way+k,2.8,f)+.3*Math.abs(k);if(by&&portrait()&&before(0)>1.5)way+=[.35,-.35,.7,-.7].sort((a,b)=>before(a)-before(b))[0]
   pip.put(f,X,Z,way,up)
@@ -3135,7 +3141,7 @@ function registerEnd(){tell([['The Register','The book opens at a page that was 
 const berth=()=>D.dial?state.berth||(!D.name&&(state.room===11||state.room===12)?'bridge':'start'):null
 let lightWave=null
 const luggage=[0x3c6e8f,0xb0483a,0x7c5a94,0x3f7d5c,0xd18a35]
-const tools={embody,mica,reshade(){sun.shades[0].stale=true},ashore(){pip.put(world.floor,...landingAt(state.room));pip.behind()},world,pip,can,rooms,ways,posts,people,lantern,doors:[],T,group,box,cyl,disk,ball,rod,art,paint,fill,dot,line,label,mesh,parts,mat,batch,luggage,rand,caption,car:carriage(make),c:tints,left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
+const tools={...make,embody,mica,plants,reshade(){sun.shades[0].stale=true},ashore(){pip.put(world.floor,...landingAt(state.room));pip.behind()},world,pip,can,rooms,ways,posts,people,lantern,doors:[],parts,batch,luggage,car:carriage(make),left,right,floor,walls:zone=>wallsOf(zones.indexOf(zone))}
 Object.assign(motifs,J.motifs);Object.assign(targetNames,J.names)
 // Out of doors nobody walks through the furniture either.
 function settle10(zone,engine){if(wild(zones.indexOf(zone)))world.floor.furnish(zone,o=>o===engine||o===pal);if(engine)world.floor.solid([[20.3,-24.7],[24.8,-24.7],[24.8,-23.3],[20.3,-23.3]],2.8,5,()=>!evening.lead)}
