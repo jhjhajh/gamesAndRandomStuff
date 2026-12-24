@@ -71,7 +71,7 @@ Everything can be seen through Pip's own eyes as well, and a room then stands al
 - The game closes a room by itself: all four walls, a ceiling, and plain walls further out when a close look has to step back through one. A room with walls of its own does that in `paint`. `s.eye` is where the camera is, and nothing in the other view. The carriage in `journey.js` is the example.
 - **Everything has a back.** Lettering, a clock face or a picture that hangs free needs something behind it, and so does a front door.
 - Pip stands on the floor and goes round the furniture. It is worked out from what is there, once, with nothing hidden. Leave a way of about half a unit between things, and a place to stand in front of each door and each target.
-- Whoever comes in stands a few steps inside the door they came by, and looks to where there is most room. The game finds that place by itself, so leave some free floor by each door. Eyes never come closer than an arm's length to a wall.
+- Whoever comes in stands a few steps inside the door they came by, and looks to where there is most room and whoever is in there can be seen. The game finds that place by itself, so leave some free floor by each door. Eyes never come closer than an arm's length to a wall.
 - A close look is taken from where a person could stand. If something is in the way, hide it while `s.focus` is that target.
 - If the ground under Pip can go, as the sand does when the tide comes in, call `k.ashore()`. It puts Pip where people arrive.
 - `EYES=1 npm test` plays every chapter this way. `window.bellweather.empty()` says how much of the picture has nothing in it.

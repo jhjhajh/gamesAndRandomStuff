@@ -384,7 +384,8 @@ export function build(k){
  rod(v,C.navy,[0,0,0],[0,0,.66],.025);rod(v,C.gold,[-.36,0,.46],[.32,0,.46],.022);cyl(v,C.gold,.38,0,.46,.1,.03,.1,3).rotation.z=-pi/2;box(v,C.gold,-.36,0,.46,.12,.03,.14)
  ball(v,CREAM,0,0,.72,.21,.08,.15);ball(v,C.navy,.22,0,.8,.085,.055,.07);ball(v,C.gold,.22,0,.67,.04);for(const s of [-1,1])box(v,C.navy,s*.1,0,.57,.03,.03,.18)}
  // A garden squeezed in between two houses.
- {const p=answers(group(square,-4.83,0,-1.79,pi/2),'leaf','Somebody waters this on Thursdays. Nobody has ever seen them do it.');box(p,STONE,0,.4,-.12,1.68,.8,.22);box(p,CREAM,0,.83,-.12,1.68,.1,.32);box(p,LEAF,0,.3,-1.4,1.68,.6,2.4);box(p,0x4d8c48,0,.9,-2.5,1.68,1.8,.4)
+ {const p=answers(group(square,-4.83,0,-1.79,pi/2),'leaf','Somebody waters this on Thursdays. Nobody has ever seen them do it.');box(p,STONE,0,.4,-.12,1.68,.8,.22);box(p,CREAM,0,.83,-.12,1.68,.1,.32);box(p,LEAF,0,.3,-1.4,1.68,.6,2.4);box(p,0x2f6a45,0,.85,-2.5,1.6,1.7,.24)
+  k.mesh(p,k.plants.crown(count(9,i=>[(i%3-1)*.52,.45+(i/3|0)*.56+i%2*.07,-2.5,.44,.46]),{long:.25,gap:.19,low:-.8}),0xffffff,0,0,0)
  for(let i=0;i<8;i++){k.plants.bloom(p,[0xf6776b,0xffdc61,CREAM][i%3],(i-3.5)*.21,.76+i%2*.06,-.36-i%3*.12,.11);k.plants.tuft(p,(i-3.5)*.2,.6,-.42-i%2*.16,.22)}}
  // The clock tower, seen from the front at last. Who comes out of its door is seen from over the table. It has a face on every side, so that the whole town can see what time it is.
  const tower=answers(group(square,-1.96,0,-6.03),'horn',D=>D.calendar?'It is telling the right time. You can check.':D.lanterns?'Ten to seven. It has made up the whole afternoon in one go.':D.shadow?'Twelve o’clock. It has been twelve o’clock since Saturday night.':D.name?'It is going again. Half the town is late for something.':D.dial?'Five past seven. That was you.':'It has stopped. Everybody knows, and everybody still looks.')
