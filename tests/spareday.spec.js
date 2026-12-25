@@ -86,7 +86,9 @@ test('Chapter VI, from the keeper’s hatch to the open cabinet',async({page,bas
   await g.tiles(...drumAnswer.slice().reverse().map((row,c)=>c*5+row));await g.hears(LEVER,'It plays 4, 4, 1, 3, 2, 2.')
   expect(await g.done('drum'),'the tune as the box plays it').toBe(false)
   await g.tiles(LEVER+3);expect(await g.now('drum'),'a bell rings and moves nothing').toEqual(drumAnswer.slice().reverse())
-  await g.tiles(...S.drum)
+  await g.tiles(...S.drum);await expect(page.locator('dialog')).toContainText('All four of them')
+  // It comes down while the page is open, and the camera waits for it where it ends.
+  await expect.poll(()=>page.evaluate(()=>{const [x,y]=window.bellweather.point('part/keys/tile0'),{left,top}=document.querySelector('dialog').getBoundingClientRect(),wide=innerWidth>innerHeight;return x>0&&x<(wide?left:innerWidth)&&y>0&&y<(wide?innerHeight:top)}),'the cabinet beside the page, once it is down').toBe(true)
   await g.about('lowering','All four of them are going through their pockets','Look at the cabinet')
   expect((await g.where()).view,'straight to the cabinet').toBe('keys');await expect(page.locator('#tracker')).toHaveAttribute('aria-label',/1 of 4/);await g.press('Back')
   await expect.poll(async()=>(await g.marks()).chain,'the cabinet hangs lower').toBeGreaterThan(5)

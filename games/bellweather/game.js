@@ -553,7 +553,10 @@ function settleIn(box){
 }
 // A story counts as told once its last page is put away. Until then `state.telling` brings it back after a reload.
 const told=()=>{if(state.telling){state.telling='';save()}}
-dlg.addEventListener('close',()=>{lay();if(!dlg.open&&!show&&dlg.className==='tale')told()})
+let closedAt=-1e9
+dlg.addEventListener('close',()=>{lay();if(dlg.open)return;closedAt=performance.now();if(!aside.hidden)settleIn(aside);if(!show&&dlg.className==='tale')told()})
+// The paper that lay under a page is back at once, and so is the button on it that was pressed last. The second half of a double press is not for that either.
+aside.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&performance.now()-closedAt<400)e.preventDefault()})
 // Where something on the page was tapped last, and when. A second tap in the same spot right after that was meant for it as well, and not for what it has uncovered.
 // Nor does the scene get a tap on a button that has only just come and does not answer yet.
 let clicked=[0,0,-1e9]
@@ -1846,7 +1849,7 @@ const pal=group(),perch=[,[-2.96,1.2,.76],[2.79,1.87,-.69],[.79,1.66,-1.2],[-1.5
 let glance=null,landed=0
 // Whoever would stand between the camera and the thing in a close-up steps aside. Out of doors that is anybody at all.
 function blocks({x,z}){
- const m=machine(),yaw=m?m[4]:focus?.yaw;if(yaw===undefined)return false
+ const m=machine(),yaw=m?m[4]:gaze?undefined:focus?.yaw;if(yaw===undefined)return false
  const c=m?m[0].localToWorld(new V(m[1],m[2],m[3])):focus.at,wide=m?m[7]||m[6]:focus.width,X=x-c.x,Z=z-c.z,near=X*sin(yaw)+Z*cos(yaw)
  // Something on the ground is looked at from above, so its far side has to be free as well.
  return near>(m?.[5]>.9?-.6*wide:.2)&&(wild(state.room)||Math.abs(X*cos(yaw)-Z*sin(yaw))<wide*.46)
@@ -3352,6 +3355,8 @@ function watch(id){
  const looks=here()?.looks||{},at=id&&(eyes&&looks[id+' eyes']||looks[id]||targets[id]);let o=at?.[0]
  while(o&&o!==zones[state.room]&&!(wild(state.room)&&(o===world.wilds||wild(zones.indexOf(o)))))o=o.parent
  if(!o){gaze=null;return}
+ // A puzzle that was opened in the meantime is put away first.
+ if(view)closeBoard()
  const [object,x,y,z,yaw,tilt,width,wide,veil]=at
  gaze={id,at:object.localToWorld(new V(x,y,z)),yaw,tilt,width,wide,veil}
  // Whoever comes and whatever steps aside for this page has done so before a place to see it from is looked for.

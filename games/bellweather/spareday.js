@@ -689,8 +689,8 @@ export function build(k){
   // For the last pages the two posts in front of the table step aside, and the one on the corner as well while the page
   // is about the chair, because from there it hides Nils. They are back once the camera has drawn away to see all of it.
   if(look!==shown){
-   // When the last page is shut you have just got up from the table. The calendar is a long way back by then.
-   if(!look&&lastLooks.indexOf(shown)>0){k.pip.put(k.world.floor,-1,3.65,2.8,1.7);k.pip.behind();s.again()}
+   // When the last page is shut you have just got up from the table. The calendar is a long way back by then. Whoever has read it again there still stands there.
+   if(!look&&!focus&&lastLooks.indexOf(shown)>0){k.pip.put(k.world.floor,-1,3.65,2.8,1.7);k.pip.behind();s.again()}
    ended||=!!shown&&!look;shown=look;shotAt=now
   }
   ended||=!!was.calendar
@@ -772,7 +772,7 @@ export function build(k){
 
  return {
   spots,targets,
-  looks:{lowering:[works,.1,2.3,.4,.75,.2,4.6,5],'lowering eyes':[cabinet,0,.2,0,.75,.2,3],rosa:[works,-2.5,.75,3.4,.75,.3,2.9],leaf:[works,HOOK[0]-.1,LOW,HOOK[1],.75,.2,1.4,2.5],supper:[feast,-.2,.9,-1.2,.05,.62,4.1,5.6,.7],chair:[feast,-.2,.6,0,.45,.5,3,5],'chair eyes':[yard,-1.37,.8,-.26,-2.38,.3,2.7],minute:[square,-.9,4,-2.2,.06,.1,9.4,6],post:[feast,-.1,.7,-.1,.12,.58,2.5,3.9],whole:[square,0,4.3,-1,-.02,.3,12,10],'whole eyes':[square,0,3.4,-1,-.02,.3,12]},
+  looks:{lowering:[works,.1,2.3,.4,.75,.2,4.6,5],get 'lowering eyes'(){return [cabinet,0,LOW+.2-cabinet.position.y,0,.75,.2,3]},rosa:[works,-2.5,.75,3.4,.75,.3,2.9],leaf:[works,HOOK[0]-.1,LOW,HOOK[1],.75,.2,1.4,2.5],supper:[feast,-.2,.9,-1.2,.05,.62,4.1,5.6,.7],chair:[feast,-.2,.6,0,.45,.5,3,5],'chair eyes':[yard,-1.37,.8,-.26,-2.38,.3,2.7],minute:[square,-.9,4,-2.2,.06,.1,9.4,6],post:[feast,-.1,.7,-.1,.12,.58,2.5,3.9],whole:[square,0,4.3,-1,-.02,.3,12,10],'whole eyes':[square,0,3.4,-1,-.02,.3,12]},
   machines:{drum:[engine,-.08,1.7,.3,.45,.12,3.55,3.8],keys:[cabinet,0,-.14,0,.75,.15,2.7,3.6],lanterns:[square,0,2.55,0,0,1.15,6.1,7.3],calendar:closeUp},
   gates:[[stairs,0,1.15,0],[gate,0,1.95,.1]],
   drags,
