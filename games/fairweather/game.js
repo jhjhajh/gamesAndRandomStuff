@@ -430,7 +430,8 @@ function keyOf(o){
  for(;o;top=o,o=o.parent){if(!o.visible)return '';id||=o.userData.as?.()||o.name;if(o===scene)break}
  // Until Pip can get there, a part of the valley has things to poke and nothing to find out.
  if(!id||wild(state.room)&&barred(zones.indexOf(top))&&!/^to\d/.test(id))return ''
- if(id.startsWith('part/')){const [,puzzle,k]=id.split('/');return puzzle===view?k:J.afield.has(puzzle)&&isOpen(puzzle)?puzzle+'/'+k:puzzle}
+ // So do those that would take what is in the open jar: the weather falls on them from anywhere.
+ if(id.startsWith('part/')){const [,puzzle,k]=id.split('/');return puzzle===view?k:(J.afield.has(puzzle)||J.takes[puzzle]?.includes(hand))&&isOpen(puzzle)?puzzle+'/'+k:puzzle}
  return id
 }
 // Screen point where a tap would land on this key now, or null if hidden or covered.
@@ -742,7 +743,7 @@ function mica(g){
 }
 
 // ── What there is to know ──────────────────────────────────────────
-const {games,links,locations,foundAt,whys,quests,names,motifs}=J,clues={pal:['Mica',()=>micaSays()],...J.clues,...J.stories},stories=Object.keys(J.stories),fresh=id=>J.fresh[id]?.()||[]
+const {games,links,locations,foundAt,whys,quests,names,motifs}=J,clues={pal:['Mica',()=>micaSays()],...J.clues,...J.stories},stories=Object.keys(J.stories),fresh=(id,was)=>J.fresh[id]?.(was)||[]
 // Which puzzle a clue is for: the one its area names, or the first one that it is laid beside.
 const solves={...J.solves};for(const id in links)for(const k of links[id])if(k in clues)solves[k]??=id
 // A puzzle is open when everything it waits for is solved. There is no single next one.
@@ -926,7 +927,7 @@ function letGo(){drag=null;if(grip){grip.over=-1;grip.stops=null;grip.how={...gr
 // Until then a tap beside a close-up leaves it open.
 let calm=0
 function closeBoard(keep){letGo();view='';focus=null;dirty=true;zoom=1;say('');updateMode(keep)}
-$('#undo').onclick=()=>{if(!view||D[view])return;pieces[view]=fresh(view);pick=-1;save();dirty=true;tone(215,.09);say('Reset',800)};back.onclick=closeBoard
+$('#undo').onclick=()=>{if(!view||D[view])return;pieces[view]=fresh(view,pieces[view]);pick=-1;save();dirty=true;tone(215,.09);say('Reset',800)};back.onclick=closeBoard
 // Zooming brings the camera nearer to Pip or further away. Through Pip's eyes it is a closer look.
 let closeness=1
 const zoomed=()=>!view&&!focus?closeness:zoom
@@ -1069,7 +1070,7 @@ function start(id){
  view=id;pick=-1;zoom=1;dirty=true
  pieces[id]??=fresh(id)
  updateMode();save();home(id)?.start?.(id,{tell})
- const near=J.legible[id];near&&!N[near]&&!D[id]?learn(near):bench()
+ const near=D[id]?[]:[J.legible[id]||[]].flat().filter(k=>!N[k]);near.length?near.forEach(learn):bench()
 }
 // The area that a puzzle belongs to.
 const home=id=>built[J.owner(id)]
@@ -1239,6 +1240,8 @@ canvas.onpointerup=e=>{
  if(free&&!view&&poke(x,y)){ripple(x,y,true);return}
  ripple(x,y,!!k);if(free&&near)return view||missed()
  if(free&&aside.hidden&&strollTo(x,y))return
+ // A tap above the middle of a wheel fetches what stands there, and any other tap what comes from below.
+ const i=view&&!D[view]&&partKey.test(k)?+k.slice(4):-1,rim=i>=0&&holds[view]?.above?.(i);if(rim&&y<onScreen(rim)[1])return step(i,holds[view].roll-1)
  if(k){clickFeedback();if(focus&&!view&&mine(k))poke(x,y)}
  tap(k)
 }
@@ -1963,7 +1966,10 @@ setInterval(()=>{
  if(++ticks%4===0&&!dlg.open&&!show&&performance.now()-lastInput<60000&&openNow().length&&++stuckFor>200)document.body.classList.add('stuck')
 },250)
 // Everything an area builds with. docs/chapters.md and docs/fairweather-build.md say how.
-const tools={...make,embody,mica,plants,reshade(){sun.shades[0].stale=true},ashore(){pip.put(world.floor,...landingAt(state.room));pip.behind()},world,pip,can,rooms,people,lantern,doors:[],D,pieces,
+const tools={...make,embody,mica,plants,
+ // Something that happens a moment later. It is told whether nobody has touched anything since: a view that turns by then would take away their aim.
+ soon(ms,then){const since=lastInput;setTimeout(()=>{then(lastInput===since);dirty=true},ms)},
+ reshade(){sun.shades[0].stale=true},ashore(){pip.put(world.floor,...landingAt(state.room));pip.behind()},world,pip,can,rooms,people,lantern,doors:[],D,pieces,
  door(...at){const d=door(...at);tools.doors.push(d);return d},parts:(parent,id,n,x,y,z)=>group(parent,x,y,z,0,'part/'+id+'/tile'+n),batch,walls:zone=>hung[zones.indexOf(zone)],who:{}}
 // The scenery of an area is built the first time somebody walks into it. Out in the valley every part of it can be seen.
 const built=[],here=()=>built[info().module],raiseAll=()=>modules.forEach((_,n)=>raise(n))

@@ -87,6 +87,20 @@ test('a door stays a door while the mouse rests on it',async({page},info)=>{
   await page.mouse.move(...rim);await g.idle();await page.mouse.down();await page.mouse.up();await g.idle();expect((await g.where()).room).toBe(1)
 })
 
+// Steam turns the view to the window, though never for somebody who is already busy with the next thing: it took their aim away.
+test('the view stays with whoever has gone on',async({page},info)=>{
+  // The turn comes a moment after the steam. Here it comes when the test says so.
+  await page.addInitScript(()=>{const real=window.setTimeout;window.setTimeout=(f,ms,...rest)=>window.__held&&ms===1500?window.__held.push(f):real(f,ms,...rest)})
+  await seed(page,{room:1,done:before('fine'),pieces:{fine:[1,1,0,0,0,0,0]}});await page.goto('');const g=driver(page,info),was=await g.save()
+  const view=()=>page.evaluate(()=>{const {az,pitch}=window.fairweather.pip;return [az,pitch].map(v=>+v.toFixed(2))})
+  for(const busy of [false,true]){
+    await page.evaluate(s=>localStorage.setItem('fairweather-1',s),JSON.stringify(was));await page.reload();await g.idle();await page.evaluate(()=>{window.__held=[]})
+    await g.pour(SUN,'Stove',{keep:true});if(busy)await g.jar(-1)
+    const before=await view();expect(await g.told(()=>page.evaluate(()=>window.__held.splice(0).forEach(f=>f())))).toContain('The window goes grey');await g.idle()
+    if(busy)expect(await view()).toEqual(before);else expect(await view()).not.toEqual(before)
+  }
+})
+
 test('nobody gets stuck: either hook first, and steam without a kettle',async({page},info)=>{
   // Whoever dries the room before they have looked at the window can still make steam: water on the hot stove.
   await seed(page,{room:1,done:before('stand'),pieces:{fine:[0,0,1,2,0,0,1]}});await page.goto('');const g=driver(page,info)

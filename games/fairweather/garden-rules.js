@@ -49,7 +49,8 @@ export const lit=(k,f=flowers)=>{let top=0;return stakes[k].filter(i=>f[i]>top&&
 const rows=[0,1,2,3].map(across),whole=a=>rows.filter(r=>r.every(i=>a[i]===flowers[i])).length,count=['No row looks','One row looks','Two rows look','Three rows look']
 // Parts 0 to 15 are the tags, 16 to 20 the stakes. Behind the tags the array keeps which stakes have been tried: the slate there remembers.
 export const bells={
- start:()=>Array(21).fill(0),
+ // To begin again leaves the slates as they are.
+ start:(was=[])=>Array.from({length:21},(_,i)=>i>15&&was[i]||0),
  tap(a,i,{jar=-1}){
   if(i>15){
    if(jar<0)return a[i]?false:'A stake with a slate on it. The slate is empty. It could do with some light behind it.'

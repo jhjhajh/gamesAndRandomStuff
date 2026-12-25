@@ -34,7 +34,7 @@ export const locations={gate:MEADOW,wheel:WHEEL,week:OFFICE,both:OFFICE},foundAt
 export const quests={gate:'Open the gate',wheel:'Make the house turn',week:'Write the forecast for a week',both:'Send them both out'}
 export const names={gate:'Gate',stood:'Brass plate',wheel:'Buckets',brake:'Plate on the brake',week:'Board',quarter:'Frame of the board',blue:'Blue door',yellow:'Yellow door',both:'Beam'}
 export const links={gate:['stood',...there('tildaDiary','brunoDiary','signeDiary','otisDiary')],wheel:['brake'],week:['quarter',...there('tilda','bruno','signe','otis')],both:[]},solves={blue:'week',yellow:'week'}
-export const legible={gate:'stood',wheel:'brake',week:'quarter'}
+export const legible={gate:'stood',wheel:'brake',week:['quarter',...there('tilda','bruno','signe','otis')]}
 export const clues={
  stood:['On the gate','THE HOUSE AS IT STOOD.<br><i>For observers.</i>'],
  brake:['On the brake','LIKE THIS AND I LET GO.'],
@@ -50,7 +50,7 @@ export const games={
  both:['The beam','When one end of it goes out, the other one comes in.',null,null,null,'A small yellow umbrella keeps the beam level. Both doors are open.']
 }
 export const tips={
- gate:['The neighbours wrote down what they got each day. Where one page is spoilt, another is not.','The four signs always go round the house in the same order. Whoever knows what one place got knows how the house stood.','In the garden: wind on Sunday, sun on Monday and Tuesday, rain on Wednesday. The rest follows.'],
+ gate:['Four neighbours wrote down what they got on those days. Their diaries lie in the garden, in the tea hut, on the ridge and by the sea. Where one page is spoilt, another is not.','The four signs always go round the house in the same order. Whoever knows what one place got knows how the house stood.','In the garden: wind on Sunday, sun on Monday and Tuesday, rain on Wednesday. The rest follows.'],
  wheel:['The plate on the brake shows how the four have to hang. Each turn of the crank moves all four at once.','Ice does not mind the rain or the wind. Whatever has to stay should be frozen early.','Start again. Right six times, left once, right three times, left once, right once.'],
  week:['Four forms hang beside the board, two wishes each. The two behind the doors want something as well. Ring the bell to hear it.','Without Thursday the week comes out in one way only. Thursday is the trouble. Look at the little weather house in the waiting room: both of them were half out.','In the garden: snow, wind, sun, rain and sun together, sun, rain, sun. A disc can stop between two quarters.'],
  both:['The beam only ever lets one of them out. It would have to stay in the middle.','There is a gap in it. You have been carrying something of that size since the first room.','Put the yellow umbrella into the gap in the beam.']
@@ -70,13 +70,14 @@ export const remarks={
  both:['“In my experience a door has a front and a back,” says Mica. “These two are both in the way.”']
 }
 export const scenes={
- gate:[['Behind the hedge','Behind the gate the ground is warm. The house breathes out through a grating, hard enough to lift a hat.<br><br>Upstairs on the left a curtain moves. Then one on the right.','Go in',{look:'windows'}]],
+ gate:[['Behind the hedge','Behind the gate the ground is warm. The house breathes out through a grating, hard enough to lift a hat. A few steps on, under a roof of grass, a door leads down.<br><br>Upstairs on the left a curtain moves. Then one on the right.','Look around',{look:'windows'}]],
  wheel:[['The width of a finger','The house lets go of the ground. It moves by the width of a finger and stops, as if it had startled itself.<br><br>Upstairs a cup falls. <i>“What was that?” says somebody on the left.</i><br><br><i>“What was what?” says somebody on the right.</i> It is the first thing they have said to each other in seven years.','Go upstairs',{to:OFFICE,stay:'Stay here'}]],
  week:[
   ['Both','<i>“Rain and sun,” says the blue door. “That isn’t a forecast. That’s both.”</i><br><br><i>“It is both,” says the yellow one.</i><br><br>It is quiet for a while.','Wait',{look:'doors'}],
   ['I signed it','<i>“I signed it,” says the blue door.</i><br><br><i>“You were asleep.”</i><br><br><i>“I was cross, and I wanted my supper. I said storm, and then I signed it.”</i><br><br><i>“I thought that was me,” says the yellow door.</i>','Go on',{look:'doors'}]
  ],
  both:[
+  ['A hand wide','The gap in the beam is as wide as a hand. So is a small yellow umbrella, and you have carried one since the waiting room.<br><br>It fits. The beam lies level. For the first time nobody has to go in so that somebody can come out.','Go outside',{look:'doors'}],
   [,,,{to:MEADOW,film:'thursday'}],
   ['Outside','They have lived in one house for sixty years and never once stood in front of it together.<br><br><i>“You’ve got old,” says Una.</i><br><br><i>“So have you,” says Ivo. “It suits you.”</i>','Go on',{look:'corner',film:'river'}],
   ['The river','On the hill something gives way. The river comes down the valley with a noise like applause and stops being a joke on a sign.<br><br>Tilda is standing at the hedge with Gerald. It is two hundred steps from the garden to the hill. She has never been.','Go on',{look:'hedge',film:'train'}],
@@ -99,7 +100,7 @@ export const pours={
  outlook:['The blue half likes it.',null,null,'The yellow half creaks with pleasure.'],
  plants:['The blue one lifts its last leaf out of the way. The yellow one drinks it in one go.','They both hold still. Snow is new to them.','The dry one rattles. The wet one only waves.','The blue one steams a little.']
 }
-export const fresh=Object.fromEntries(ids.map(id=>[id,()=>rules[id].start()]))
+export const fresh=Object.fromEntries(ids.map(id=>[id,was=>rules[id].start(was)]))
 
 export function build(k){
  const {T,world,mesh,paint,fill,caption,batch}=k,[out,below,top]=k.zones,kept=new Map
@@ -128,11 +129,10 @@ export function build(k){
   if(done&&!calm)quake=0
   return done
  }
- // Seven discs and a bell. The house turns against the clock, so a finger that goes with the clock turns a disc back.
+ // Seven discs and a bell.
  const count=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'],flags=n=>count[n]+(n===1?' flag goes':' flags go')+' up. '+count[10-n]+(n===9?' stays':' stay')+' down.'
  const forecast=(a,i,api)=>{
   if(api.jar>=0)return i<7?['The drop on the disc has seen one like that before.','It lies on the brass for a moment. That is not how it is done here.','The disc hums. It stays where it is.','The brass gets warm.'][api.jar]:'The bell sounds the same in all four weathers.'
-  if(i<7&&api.drag)a[i]=(a[i]+6)%8
   const spoken=a[7],r=week.tap(a,i,api);if(api.drag&&!api.D)return
   if(i<7){[0,1].forEach(j=>api.tone(240+a[i]*22+j*50,.05,j*.05,.035));return}
   if(r!==true&&r!==false){study.ring();[196,147].forEach((f,j)=>api.tone(f,.12,j*.09,.06));return {no:r}}
@@ -164,8 +164,6 @@ export function build(k){
    return end.film(id,beep)
   },
   operate(id,i,a,api){
-   // On the discs the house turns the way it does in the sky, against the clock. A finger that goes with the clock turns them back.
-   if(id==='gate'&&api.drag)a[i]=(a[i]+2)%4
    if(id==='wheel')return buckets(a,i,api)
    if(id==='week')return forecast(a,i,api)
    if(id==='both'){

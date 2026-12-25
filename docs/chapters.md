@@ -126,7 +126,7 @@ Things are moved, turned and traced where they are. A puzzle must play with taps
 | `… places:[[object,x,y,z],…], at:(a,i)=>n` | For a piece that steps through places when tapped. Dropped near place n, it is tapped until `at(a,i)` is n. |
 | `{trace:a=>i, only:(i,a)=>bool}` | Runs across parts, and each new one is a tap. `trace(a)` is where the line has got to, or -1. `only` leaves out parts a stroke should ignore. |
 | `{turn:(i,mesh)=>[object,x,y,z], steps:n}` | Turns it round that centre, n steps to a full turn. |
-| `{roll:n}` | Pushes a wheel of n values up or down. |
+| `{roll:n}` | Pushes a wheel of n values up or down. With `above:i=>[object,x,y,z]` a tap higher than that point turns it the other way, for a wheel that shows what comes next. |
 
 - `steps` and `roll` can be functions of the part when parts differ. A puzzle with no entry still works: a drag that starts on a part is a tap on it.
 - The piece itself must be a group that `paint` places. The game lifts it while it is held and lets it glide to wherever `paint` wants it afterwards.

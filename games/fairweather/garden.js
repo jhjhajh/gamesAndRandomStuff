@@ -33,12 +33,12 @@ export const said=['gardener']
 export const games={
  choir:['The frog choir','Tap a frog and it gets a leaf. Tap the music stand and they sing.',null,null,null,'They have sung it through, with the end. Eight frogs are in bed.'],
  boards:['Half a word','Turn the five wheels up or down.',null,null,null,'BEECH, says the lock. The door is open.'],
- bells:['Heads in the sun','Tap a tag to turn it. A slate keeps what its stake has seen.',null,null,null,'Sixteen sunflowers are looking at you. When you move they do it again.'],
+ bells:['Heads in the sun','Tap a tag to turn it. Whoever stands behind somebody taller gets no sun. A slate keeps how many heads its stake has reached.',null,null,null,'Sixteen sunflowers are looking at you. When you move they do it again.'],
  pumpkin:['It was for the picnic','As big as a shed. It was smaller.',null,null,null,'It stands at the head of the table and looks as if it had been invited.']
 }
 export const tips={
  choir:['A frog croaks on the beats it has spots for. Its nose is beat one.','Begin with a beat that only one frog can sing. Then look for a beat that is full.','Frogs 2, 4 and 6 get a leaf. The rest sing.'],
- boards:['There is a word in the pond. Only its upper half stands out of the water.','Still water would show the rest. This water is never still, because it rains on it.','Freeze the pond with the snow. The word is BEECH.'],
+ boards:['There is a word in the pond. Only the top of it stands out of the water and the weed.','Still water would show the rest. This water is never still, because it rains on it.','Freeze the pond with the snow. The word is BEECH.'],
  bells:['Hold the sun to one of the stakes and see how many heads it reaches. The slate remembers.','A tall one keeps the light off everybody behind it. If only two are lit, the second of them is the tallest in the row.','From the back: 2 3 1 4, then 4 1 3 2, then 3 4 2 1, then 1 2 4 3.'],
  pumpkin:['It has to go downhill to the table. Something runs that way already.','Water won’t carry it. Something smoother would. And the ditch is dry at the end.','Turn the board towards the meadow, fill the dry end with rain, freeze the ditch, and give the pumpkin the wind.']
 }
@@ -52,7 +52,7 @@ export const scenes={
   ['The tag','She sees the tag on the yellow umbrella. She counts something on her fingers and stops at the thumb.<br><br><i>“The small one,” she says. “You had a hat with ears.”</i> She sits down on an upturned pot. <i>“And the others?”</i><br><br>You tell her. All of them.','',{look:'potted'}],
   ['Four o’clock','<i>“The frogs stopped at four that day. They do that before a storm. I was meant to send it in. I thought, it’s only frogs.”</i><br><br>She takes a form out of her hat. It has said OBSERVATIONS at the top for seven years. She crosses that out and writes WISHES.','Read her form',{to:'tilda',look:'potted',stay:'Not now'}]]
 }
-export const fresh=Object.fromEntries(ids.map(id=>[id,()=>rules[id].start()]))
+export const fresh=Object.fromEntries(ids.map(id=>[id,was=>rules[id].start(was)]))
 export const afield=['pumpkin'],takes={choir:[SNOW,WIND],boards:[SNOW,SUN],bells:[SUN],pumpkin:[RAIN,SNOW,WIND,SUN]}
 // What gets some weather and has something to say to it: rain, snow, wind, sun.
 export const pours={
@@ -240,11 +240,11 @@ export function build(k){
  }
  // This one carries the lock: five wheels with nine letters each, and only the front of them looks out of the case. Once it is open it is only a door.
  const leaf=group(house,-1.03,.06,Z+.02),REEL=.56,ARC=.7,LOCK=1.32;leaf.userData.own=true;door_(leaf)
- const lock=group(leaf,1.03,LOCK,.05),wheels=paint(c=>{c.scale(100/1.02,100/1.17);c.strokeStyle='#1f4a33';[...letters].forEach((l,i)=>{const x=i%3*.34,y=floor(i/3)*.39;c.fillStyle='#f3e7c4';c.fillRect(x,y,.34,.39);c.fillStyle='#b9a878';c.fillRect(x,y,.34,.008);c.fillRect(x,y+.382,.34,.008);letter(c,l,x+.035,y+.05,.27,.29,.05)})},.87)
+ const wheelsOf=[],lock=group(leaf,1.03,LOCK,.05),wheels=paint(c=>{c.scale(100/1.02,100/1.17);c.strokeStyle='#1f4a33';[...letters].forEach((l,i)=>{const x=i%3*.34,y=floor(i/3)*.39;c.fillStyle='#f3e7c4';c.fillRect(x,y,.34,.39);c.fillStyle='#b9a878';c.fillRect(x,y,.34,.008);c.fillRect(x,y+.382,.34,.008);letter(c,l,x+.035,y+.05,.27,.29,.05)})},.87)
  // What turns through a few pictures, nine or fewer of them on one sheet: the wheels of the lock, 0 to 4, and the tags in front of the bells, 5 to 20.
  const REELS={name:'reel',firm:true,lib:'uniform vec4 reel[6];',skin:'{int i=int(tint.r*32.+.5);float p=reel[i/4][i%4]-st.y,q=floor(p+.5),f=.5+q-p;q=mod(q,floor(tint.g*16.+.5));base.rgb=texture(map,vec2((mod(q,3.)+st.x)/3.,1.-(floor(q/3.)+1.-f)/3.)).rgb*(1.-.55*smoothstep(.45,.95,abs(st.y)));}'};common.reel=each(24,()=>0)
  {
-  const p=[],uv=[],c=[],index=[];each(5,i=>{const wheel=parts(lock,'boards',i,(i-2)*.4,0,0);wheel.userData.as=()=>k.D.boards&&'to3';feel(wheel,0,0,.06,.4,.86,.2);for(let j=0;j<=8;j++){const a=(j/8-.5)*2*.6,n=p.length/3;for(const s of [-1,1]){p.push((i-2)*.4+s*.17,REEL*sin(a),REEL*(cos(a)-cos(.6))+.01);uv.push(s/2+.5,a/ARC);c.push(i/32,9/16,0)}if(j)index.push(n-2,n-1,n,n-1,n+1,n)}})
+  const p=[],uv=[],c=[],index=[];each(5,i=>{const wheel=wheelsOf[i]=parts(lock,'boards',i,(i-2)*.4,0,0);wheel.userData.as=()=>k.D.boards&&'to3';feel(wheel,0,0,.06,.4,.86,.2);for(let j=0;j<=8;j++){const a=(j/8-.5)*2*.6,n=p.length/3;for(const s of [-1,1]){p.push((i-2)*.4+s*.17,REEL*sin(a),REEL*(cos(a)-cos(.6))+.01);uv.push(s/2+.5,a/ARC);c.push(i/32,9/16,0)}if(j)index.push(n-2,n-1,n,n-1,n+1,n)}})
   const g=new T.BufferGeometry(p,uv,index);g.setAttribute('color',new T.Float32BufferAttribute(c,3));const m=new T.Mesh(g,looking(REELS,{map:wheels}));lock.add(m);alone(m)
   for(const s of [-1,1]){box(lock,C.gold,0,s*.37,.05,2.12,.09,.16);box(lock,0xb98232,0,s*.44,.03,2.06,.05,.1);box(lock,C.gold,s*1.03,0,.05,.07,.8,.17);for(const q of [-1,1])ball(lock,0xb98232,s*1.03,q*.37,.14,.035)}
   for(let i=0;i<4;i++)box(lock,0xc8913c,(i-1.5)*.4,0,.05,.055,.7,.16)
@@ -259,6 +259,13 @@ export function build(k){
  {
   const top=mesh(sign,new T.PlaneGeometry(PITCH*5,HIGH),face,0,HIGH/2,.001);top.material.transparent=true;alone(top)
   each(5,i=>{const x=(i-2)*PITCH,h=planks[i];box(sign,0xcdb98a,x,h/2-.3,-.03,.45,h+.6,.05);for(const s of [-1,1]){box(sign,0x7b6a48,x+s*.13,-.1,-.08,.05,.86,.05);ball(sign,0x5c5140,x+s*.13,h-.09,.002,.014)}})
+ }
+ // While it rains into the pond, its weed is washed up against the boards and hides what tells one letter from another. In the ice it lies still.
+ // Snow and sun on the boards mean the water they stand in.
+ let hand=-1;const weed=group(sign);weed.userData.own=true;sign.userData.as=()=>!k.D.boards&&[SNOW,SUN].includes(hand)?'part/boards/tile5':''
+ {
+  const leaf=cloth(4,4,(u,v)=>{const t=(u-.5)*2,w=sqrt(max(0,1-(2*v-1)**2))*(1-.25*v);return [.052*t*w,.1*v,.022*t*t-.03*v*v,...shade(ink(0x35652f),ink(0x9cc65c),abs(t)<.2?.95:.25+.6*v)]});leaf.green=true
+  for(const [r,n] of [[0,34],[1,33],[2,33],[3,32],[4,30]])each(n,i=>{const q=i*2.4+r*1.3,b=mesh(weed,leaf,0xffffff,((i+.5)/n-.5)*2.66+.03*sin(q*3),.054*r-.03+.02*sin(q),.18-.03*r+.015*cos(q));b.rotation.set(-.35-.35*(.5+.5*sin(q*1.7)),.9*sin(q*2.1),.5*cos(q));b.scale.setScalar(.95+.3*sin(q*2.7)**2)})
  }
 
  // ── The frog choir ──
@@ -527,7 +534,7 @@ base=vec4(c*(.85+.3*wet),mix(.96,.16+.5*f,smoothstep(.02,.4,up)));extra+=above*(
   for(let r=0;r<4;r++)rod(south,BARK,[-1.5,3.4,r-1.95],[1.5,3.4,r-1.95],.035);for(const s of [-1,1]){rod(south,BARK,[s*1.5,3.45,-2.6],[s*1.5,3.45,1.6],.045);rod(south,IRON,[s*1.5,3.45,-1.9],[s*1.5,4.6,-1.2],.015);rod(south,IRON,[s*1.5,3.45,1],[s*1.5,4.6,.9],.015)}
   // In front of each a tag with five sides.
   const tags=paint(c=>{c.scale(100/3,100/3);each(9,i=>{const x=i%3,y=floor(i/3);c.fillStyle='#f6efd8';c.fillRect(x,y,1,1);c.strokeStyle='#b9a878';c.lineWidth=.05;c.strokeRect(x+.07,y+.07,.86,.86);if(i&&i<5)label(c,String(i),x+.5,y+.54,.82,'#22364d');else{c.fillStyle='#d5c9a4';c.beginPath();c.arc(x+.5,y+.5,.07,0,tau);c.fill()}})}),tp=[],tu=[],tc=[],ti=[]
-  each(16,i=>{const [x,z]=spotOf(i),n=tp.length/3,g=parts(room,'bells',i,x,.3,z);feel(g,0,.24,.1,COL*.96,.6,.92);for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]){tp.push(x+a*.125,.405+b*.075,z+.36-b*.075);tu.push(a/2+.5,b/2);tc.push((i+5)/32,5/16,0)}ti.push(n,n+1,n+2,n+2,n+1,n+3);const t=group(room,x,.4,z+.345);t.rotation.x=-pi/4;box(t,BARK,0,0,0,.29,.25,.02);rod(room,BARK,[x,.28,z+.35],[x,.4,z+.34],.018)})
+  each(16,i=>{const [x,z]=spotOf(i),n=tp.length/3,g=parts(room,'bells',i,x,.3,z);feel(g,0,.16,.02,.5,.32,.34);feel(g,0,.11,.35,.42,.32,.06).rotation.x=-pi/4;for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]){tp.push(x+a*.125,.405+b*.075,z+.36-b*.075);tu.push(a/2+.5,b/2);tc.push((i+5)/32,5/16,0)}ti.push(n,n+1,n+2,n+2,n+1,n+3);const t=group(room,x,.4,z+.345);t.rotation.x=-pi/4;box(t,BARK,0,0,0,.29,.25,.02);rod(room,BARK,[x,.28,z+.35],[x,.4,z+.34],.018)})
   const tg=new T.BufferGeometry(tp,tu,ti);tg.setAttribute('color',new T.Float32BufferAttribute(tc,3));const tm=new T.Mesh(tg,looking(REELS,{map:tags}));room.add(tm);alone(tm)
  }
  // On the edge of the bed lies what Tilda wrote for herself, and later what she wrote for the house.
@@ -582,7 +589,7 @@ base=vec4(c*(.85+.3*wet),mix(.96,.16+.5*f,smoothstep(.02,.4,up)));extra+=above*(
   targets:{boards:[lock,0,0,0,pi/4,.12,3],word:[sign,0,.1,0,pi/4,.2,3.4],choir:[desk,0,.6,0,-pi/2,.7,3.6],sheet:[desk,0,.31,0,-pi/2,LEAN,3.2],gardener:[her,-.2,.75,0,pi/2+.1,.12,2.4],tildaDiary:[diary,0,.05,0,1.2,.9,.8],bells:[bed,0,.4,0,0,.8,4.6],planting:[card,0,0,0,0,.6,.8],tilda:[form,0,0,0,0,1,.8]},
   machines:{boards:[house,0,.12,4.4,pi/4,.28,3.5,3.3],choir:[stage,0,.3,-.02,-pi/2,.98,4.75,3.85],bells:[bed,0,.12,.12,0,.92,4.9,4.9]},
   looks:{pond:[stage,0,0,1.3,-pi/2-.5,.32,5.4],heads:[bed,0,.8,0,.25,.2,3.6],potted:[guest,.1,.8,0,.9,.1,1.9]},
-  drags:{boards:{roll:9},bells:{roll:5},choir:{carry:i=>i<8&&choirs[i].hat,places:choirs.flatMap(({seat})=>[[seat,.55,.03,.4],[seat,0,.5,-.3]]),at:(a,i)=>2*i+a[i]}},
+  drags:{boards:{roll:9,above:i=>[wheelsOf[i],0,.19,.05]},bells:{roll:5},choir:{carry:i=>i<8&&choirs[i].hat,places:choirs.flatMap(({seat})=>[[seat,.55,.03,.4],[seat,0,.5,-.3]]),at:(a,i)=>2*i+a[i]}},
   gates:[],
   operate(id,i,a,api){
    const {tone,jar}=api
@@ -617,12 +624,12 @@ base=vec4(c*(.85+.3*wet),mix(.96,.16+.5*f,smoothstep(.02,.4,up)));extra+=above*(
   },
   paint(ease,now,s){
    // A puzzle is solved a moment before its film begins. Until that has been seen, everything stays where the last move left it.
-   const {pieces,D,still}=s,a=pieces.boards||boards.start(),past=id=>scene[id]??+(!!D[id]&&!!(s.was[id]||aired[id]));quiet=still
+   hand=s.jar;const {pieces,D,still}=s,a=pieces.boards||boards.start(),past=id=>scene[id]??+(!!D[id]&&!!(s.was[id]||aired[id]));quiet=still
    for(const id in aired)if(!D[id])delete aired[id]
    // A wheel goes on in the direction it was turned, also past the last picture.
    const roll=(i,n,m)=>{let d=n-common.reel[i]%m;d-=m*Math.round(d/m);if(d<-m/2+.1)d+=m;common.reel[i]=ease(common.reel[i],common.reel[i]+d)}
    if(s.room===3)return glasshouse(ease,now,s,past,roll)
-   a.slice(0,5).forEach((n,i)=>roll(i,n,9));common.pondice[0]=ease(common.pondice[0],a[5]?1:0)
+   a.slice(0,5).forEach((n,i)=>roll(i,n,9));common.pondice[0]=ease(common.pondice[0],a[5]?1:0);weed.position.y=ease(weed.position.y,a[5]?-.36:0);weed.visible=weed.position.y>-.35
    common.cosy[0]=ease(common.cosy[0],past('boards')*(D.bells?1:.6))
    // The choir.
    {

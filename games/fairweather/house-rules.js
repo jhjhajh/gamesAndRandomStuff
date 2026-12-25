@@ -11,8 +11,9 @@ export const diaries=[[WIND,-1,SUN,RAIN],[SUN,RAIN,-1,SNOW],[RAIN,SNOW,SNOW,-1],
 export const stood=[2,3,3,0]
 export const gate={
  start:()=>[0,0,0,0],
- tap(a,i){a[i]=(a[i]+1)%4;return a.every((v,k)=>v===stood[k])},
- steps:stood.flatMap((n,i)=>Array(n).fill(i))
+ // The house turns against the clock, the way it does in the sky. A finger turns a disc with it, so every tap counts one back.
+ tap(a,i){a[i]=(a[i]+3)%4;return a.every((v,k)=>v===stood[k])},
+ steps:stood.flatMap((n,i)=>Array((4-n)%4).fill(i))
 }
 
 // ── Four buckets ───────────────────────────────────────────────────
@@ -51,13 +52,14 @@ export const forecast=[2,4,6,7,6,0,6]
 // Parts 0 to 6 are the discs, 7 the bell. The array has the seven discs and whether the twins have spoken yet.
 // A drag stops wherever it is let go, also between two quarters. A tap goes a whole quarter, until the twins have spoken: from then on it stops halfway too.
 export const week={
- start:()=>[0,0,0,0,0,0,0,0],
+ // What the twins have said stays said.
+ start:(was=[])=>[0,0,0,0,0,0,0,was[7]||0],
  tap(a,i,{drag=false}={}){
-  if(i<7){a[i]=(a[i]+(drag||a[7]?1:2))%8;return false}
+  if(i<7){a[i]=(a[i]+(drag||a[7]?7:6))%8;return false}
   const w=a.slice(0,7),wide=far(w);if(wide.length)return 'The ratchet between '+days[wide[0]]+' and '+days[wide[0]+1]+' holds the bell. That would be more than a quarter in one night.'
   a[7]=1;return wishes.every(f=>f(w))
  },
- steps:[0,1,1,2,2,2,3,3,3,4,4,4,6,6,6,7,3,7]
+ steps:[0,0,0,1,1,2,4,6,7,3,7]
 }
 
 // ── The beam ───────────────────────────────────────────────────────

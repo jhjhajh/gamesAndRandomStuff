@@ -566,8 +566,8 @@ export function build(k){
    const [on,,burning,hatchWas,steamed]=a,r=fine.tap(a,i,api)
    if(on!==a[0]){beep(620,.07,0,.05);beep(930,.09,.05,.03)}if(burning<a[2])for(const n of [0,1,2])beep(90+n*40,.16,n*.07,.06);if(burning>a[2])beep(1500,.5,0,.02);if(hatchWas!==a[3])beep(a[3]===2?330:a[3]?700:1100,.2,0,.05)
    if(jar>=0&&i===0)wetAt=[-2.4,.35]
-   // Whoever stands at the stove has the window behind them. It should not go grey unseen.
-   if(!steamed&&a[4]&&!pane.userData.seen){pane.userData.seen=true;setTimeout(()=>{if(last.room===ROOM&&!last.view){pip.face(...pane.getWorldPosition(new V).toArray().filter((_,j)=>j!==1),1.6);say('The window goes grey, from the bottom up.')}},1500)}
+   // Whoever stands at the stove has the window behind them. It should not go grey unseen, but whoever is busy by then keeps their view.
+   if(!steamed&&a[4]&&!pane.userData.seen){pane.userData.seen=true;k.soon(1500,quiet=>{if(last.room===ROOM&&!last.view){if(quiet)pip.face(...pane.getWorldPosition(new V).toArray().filter((_,j)=>j!==1),1.6);say('The window goes grey, from the bottom up.')}})}
    return r===true&&!D.stand?'It is fine in here. The lower hook waits for the upper one.':r
   },
   // `slow(n)` goes by time, so that a slow picture does not make a slow plant.
