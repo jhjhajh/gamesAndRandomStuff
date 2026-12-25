@@ -34,7 +34,7 @@ test('warm air carries Pip up, holds on, and lets go with the next tap',async({p
 })
 test('out over the sea Mica pulls Pip back to the shore',async({page},info)=>{
   await high(page);const g=driver(page,info);await g.idle();await stand(page,g,59.4,-47,Math.PI,14.2)
-  const said=await g.told(async()=>{await page.keyboard.down('ArrowUp');await page.waitForTimeout(1200);await page.keyboard.up('ArrowUp')})
+  const said=await g.told(()=>push(page,g,p=>p.air||near(p,[59.4,-47])>6))
   expect(said).toMatch(/Mica|water|wet|sea/i);const at=await place(page);expect(at.air).toBe(false)
   expect(await page.evaluate(()=>{const {pip,world}=window.fairweather,{x,z}=pip.at;return world.floor.stand(x,z,pip.at.y,.4)!==null})).toBe(true)
 })
@@ -92,6 +92,33 @@ test('from a cold rock in the sea Mica takes Pip to the land',async({page},info)
 test('a tap on the Needle goes to the Needle, also through the warm air one stands in',async({page},info)=>{
   const g=await rocks(page,info,[0,1],1,[58,-46]);await g.at(...await page.evaluate(()=>window.fairweather.spot(58.6,14.1,-47.6)));await g.idle()
   const at=await place(page);expect(near(at,[58,-46])).toBeLessThan(3.4);expect(at.y).toBeGreaterThan(13)
+})
+test('wherever one stands on a warm slate the air carries Pip up',async({page},info)=>{
+  await rocks(page,info,[4,0],4,[58,-46])
+  expect(await page.evaluate(()=>{
+    const {world,pip,stand}=window.fairweather,out=[];let tried=0
+    for(const l of world.lifts)if(l.on)for(let a=-1.5;a<1.6;a+=.3)for(let b=-1.5;b<1.6;b+=.3){
+      stand(l.x+a,l.z+b,0,l.low+.6);const x=pip.at.x-l.x,z=pip.at.z-l.z;if(Math.hypot(x,z)>l.r-.2||Math.abs(pip.at.y-l.low)>1)continue
+      tried++;if(!pip.ride(l))out.push([x,z].map(v=>v.toFixed(1))+' from the middle')
+    }
+    return tried>100?out:'only '+tried+' places'
+  })).toEqual([])
+})
+test('from warm air that is too low nobody gets to the Needle, and Pip stays up there',async({page},info)=>{
+  const g=await rocks(page,info,[4,-1],4,[58,-46]);await page.evaluate(([x,z])=>{const {world,pip}=window.fairweather;pip.ride(world.lifts.find(l=>Math.hypot(l.x-x,l.z-z)<1))},slates[4]);await g.idle()
+  const up=await place(page);expect(up.air).toBe(true);expect(up.y).toBeGreaterThan(10)
+  await page.evaluate(()=>window.fairweather.pip.face(58,-46,14));await g.idle();const at=await page.evaluate(()=>window.fairweather.spot(55.2,14.1,-45.6))
+  // Somebody who taps twice is not simply put there either.
+  expect(await g.told(()=>g.at(...at))).toMatch(/higher up/);await g.at(...at);await g.idle()
+  const p=await place(page);expect(p.air).toBe(true);expect(near(p,slates[4])).toBeLessThan(1);expect((await g.save()).done.needle).toBeFalsy()
+})
+test('from the edge of the ridge a tap on the side of a rock or on the gangway sends nobody down to the water',async({page},info)=>{
+  const g=await rocks(page,info,[],1,[58,-46])
+  for(const [what,x,y,z] of [['the wall of the wide rock',52.2,8.5,-57.5],['a post of the gangway',42.1,12.8,-53.1]]){
+    await page.evaluate(([x,z])=>window.fairweather.stand(39.1,-56.5,Math.atan2(x-39.1,z+56.5),13),[x,z]);await g.idle()
+    const p=await page.evaluate(a=>window.fairweather.spot(...a),[x,y,z]);expect(p,what+' is in the picture').toBeTruthy()
+    await g.at(...p);await g.idle();expect((await place(page)).y,what).toBeGreaterThan(10)
+  }
 })
 test('without warm air nobody gets to the Needle by tapping it, and it is answered',async({page},info)=>{
   const g=await rocks(page,info,[],1,[58,-46]);let tried=0

@@ -19,7 +19,7 @@ export const rooms=[
  {name:'The windy ridge',needs:'fine',locked:'“Not without an umbrella,” says the sign. Somebody has underlined it.',arrive:[
   ['The windy ridge','<p>Everything up here is tied to something. The hut is tied to the hill, and the woman is tied to the hut.</p><p><i>“You’ll have to shou!” she says.</i> The wind takes the ends off things.</p>','Look around',{look:'her'}]
  ]},
- {name:'The Needle',needs:'fine',arrive:[
+ {name:'The Needle',needs:'fine',from:RIDGE,arrive:[
   ['The Needle','<p>There is room for three up here, if two of them like each other.</p><p>From this side the Weather House has windows. Two of its curtains have moved.</p>','Look up',{look:'house'}]
  ]}
 ]

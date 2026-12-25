@@ -25,7 +25,8 @@ test('a door that is still shut says why',async({page},info)=>{
 // Rocks, flags and trees on a place far off are what one sees of it first, and they stand against the sky.
 test('what stands against the sky leads to its place',async({page},info)=>{
   await seed(page,{room:0,done:before('choir')});await page.goto('');const g=driver(page,info);await g.idle()
-  for(const [i,what,x,y,z] of [[6,'a rock on the ridge',29,16.5,-56],[8,'the big cone',33.6,16.4,4],[8,'a pine at the cove',38,9,8]]){
+  // Nothing leads across to the Needle yet. As near as Pip gets is the ridge in front of it.
+  for(const [i,what,x,y,z] of [[6,'a rock on the ridge',29,16.5,-56],[6,'the Needle',58,18,-46],[8,'the big cone',33.6,16.4,4],[8,'a pine at the cove',38,9,8]]){
     await page.evaluate(([x,z])=>window.fairweather.stand(0,25,Math.atan2(x,z-25),7),[x,z]);await g.idle();expect((await g.where()).room).toBe(0)
     const p=await page.evaluate(a=>window.fairweather.spot(...a),[x,y,z]);expect(p,what+' is in the picture').toBeTruthy()
     await g.at(...p);await g.idle();expect((await g.where()).room,what).toBe(i)

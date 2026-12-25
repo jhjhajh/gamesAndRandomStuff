@@ -74,7 +74,7 @@ There is no bag of tools. Whatever Pip carries is a jar, the umbrella, or someth
 
 `station.js` has one of everything and is the best place to look first: two doors that lead to the same room, a room, a close look with parts and dragging, a puzzle that is `afield`, weather, clues, story pages, the opening.
 
-**Rooms.** Next to what `chapters.md` says, a room indoors has the measures of its own shell: `size:[wide,deep,high]`, `paper` and `wall` (a wallpaper of `paper.js` and its colour), `panel` (what is as high as a chair, `null` leaves it out), `trim`, `floor`, `flags` (stone instead of boards), `beams` (`null` for none), `ceiling`. The engine builds four walls, a floor and a ceiling out of that, before `build` is called. `round:true` brings its own walls, and `size` says how large it is. North is -z, as outside.
+**Rooms.** Next to what `chapters.md` says, a room indoors has the measures of its own shell: `size:[wide,deep,high]`, `paper` and `wall` (a wallpaper of `paper.js` and its colour), `panel` (what is as high as a chair, `null` leaves it out), `trim`, `floor`, `flags` (stone instead of boards), `beams` (`null` for none), `ceiling`. The engine builds four walls, a floor and a ceiling out of that, before `build` is called. `round:true` brings its own walls, and `size` says how large it is. North is -z, as outside. A place out of doors that nothing may lead to names the one in front of it in `from`: a tap on it from afar leads there.
 
 | | |
 | --- | --- |

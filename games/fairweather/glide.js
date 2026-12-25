@@ -74,6 +74,10 @@ export function glide(k,me,{world,can,heard}){
   if(t<1.6)return
   const X=x+u*t,Z=z+v*t,Y=y-t/FAR,wet=afloat(X,Z,Y+.6),[a,b,h]=wet?shore(X,Z):[X,Z,floor.stand(X,Z,Y+.4,.8)];return h===null?undefined:{a,b,h,t,wet,end:[X,Y,Z]}
  }
+ // Whether the last search for a way that went everywhere had more to walk on than a rock.
+ const large=()=>floor.maze.done.reduce((sum,d)=>sum+d,0)>=600
+ // The top of a rock, with hardly anything to walk on round it. Afterwards `floor.maze` has the ways from there.
+ const lone=([x,y,z])=>{if(floor.stand(x,z,y+.6,1.6)===null)return false;floor.route([x,z],[1e4,1e4],y,.3);return !large()}
  // Where nothing leads straight to a place, one glides down to somewhere that it can be walked to from. From every edge one looks round in all directions.
  function hop(to){
   const {maze:{cost,tall,done},low,nx,nz,cell}=floor,edges=[],mid=n=>[floor.x+(n%nx+.5)*cell,floor.z+((n/nx|0)+.5)*cell];let best=null
@@ -83,7 +87,7 @@ export function glide(k,me,{world,can,heard}){
    for(let a=0;a<16;a++){const u=sin(a*pi/8),v=cos(a*pi/8),m=floor.at(x+u*1.5,z+v*1.5);if(m>=0&&!(low[m]>y-.8))edges.push([cost[n]/me.fast,x,y,z,u,v])}
   }
   // Now from the goal to everywhere, which is just as far as the other way round. Round a goal on a rock there is nothing to walk on, and the straight ways have been tried.
-  floor.route([to[0],to[2]],[1e4,1e4],to[1],.3);if(done.reduce((sum,d)=>sum+d,0)<600)return
+  if(lone(to))return
   const every=ceil(edges.length/2400)
   for(const [near,x,y,z,u,v] of edges.sort((a,b)=>a[0]-b[0]).filter((_,i)=>i%every===0)){
    if(best&&near>best.far)break
@@ -117,11 +121,16 @@ export function glide(k,me,{world,can,heard}){
   if(wing)return aim(perch(x,z,y)||[x,bare(x,z),z],to)
   const r=floor.route([at.x,at.z],[x,z],me.foot,close,ease),none=r.left>close+.7
   let long=0,[a,b]=[at.x,at.z];for(const [u,v] of r.path){long+=hypot(u-a,v-b);[a,b]=[u,v]}
-  const end=r.path.at(-1),off=hypot(x-at.x,z-at.z),vain=whole>1&&long>15&&(abs(end[2]-y)>3&&hypot(off,y-at.y)-hypot(x-end[0],z-end[1],y-end[2])<long*.5||me.foot-end[2]>3&&long>whole*off)
+  const end=r.path.at(-1),off=hypot(x-at.x,z-at.z),dull=()=>hypot(off,y-at.y)-hypot(x-end[0],z-end[1],y-end[2])<long*.5
+  // Nobody climbs or flies down for something close by that is still high above them down there.
+  const under=h=>whole!==true&&min(y,me.foot)-h>(whole>1?3:5)&&(whole>1||off<8)
+  const vain=long>4&&under(end[2])&&dull()||whole>1&&long>15&&(abs(end[2]-y)>3&&dull()||me.foot-end[2]>3&&long>whole*off)
   if(vain&&!none)return false
   const goal=none?perch(x,z,y):r.path.length?[r.path.at(-1)[0],r.path.at(-1)[2],r.path.at(-1)[1]]:null
   // Where there is a way on foot, if only to right beside it, the air has to be a good deal quicker, and downhill.
   const n=goal?floor.at(goal[0],goal[2]):-1,apart=none&&!(floor.maze.done[n]&&abs(floor.maze.tall[n]-goal[1])<.5)
+  // Only somebody on a rock of their own takes what they get.
+  if(none&&goal&&under(goal[1])&&large())return false
   if(goal&&(apart||long>12&&me.foot-goal[1]>1.5)){const way=leap(goal)||apart&&hop(goal);if(way&&(apart||way.far<long/me.fast*.7&&long/me.fast-way.far>2.5))return set_off(way,to)}
   if(vain||none&&whole===true)return false
   floor.route=()=>r;try{return walk(x,z,after,close,ease,quiet,tries)}finally{delete floor.route}
@@ -129,6 +138,8 @@ export function glide(k,me,{world,can,heard}){
  // Into a column of warm air, and up. False when there is no way there.
  me.ride=l=>{
   if(wing)return aim(l,{})
+  // Whoever stands in it already only has to open the umbrella.
+  if(inside(l)&&at.y<l.top-1)return set_off({x:at.x,z:at.z,legs:[[l.x,l.top,l.z]]},{})
   floor.route([at.x,at.z],[l.x,l.z],me.foot,.2);const way=leap(l);return !!way&&set_off(way,{})
  }
  // Somebody in the air just goes that way, and comes down wherever that is. For the sea, and for a tap on the sky.
@@ -139,9 +150,10 @@ export function glide(k,me,{world,can,heard}){
   trip=to;if(hypot(way.x-at.x,way.z-at.z)<.3)go();else walk(way.x,way.z,go,.2,to.ease,true)
   return true
  }
- // Somebody in the air is sent somewhere. Without a way they go as near as they get, and the rest on foot.
+ // Somebody in the air is sent somewhere. Without a way they go as near as they get, and the rest on foot. For a rock in the sea that is no good, and they stay where they are.
  function aim(goal,to){
-  const column=goal.top!==undefined,legs=flight([at.x,at.y,at.z],goal,warm(),air)||[column?[goal.x,goal.top,goal.z]:goal]
+  const column=goal.top!==undefined,way=flight([at.x,at.y,at.z],goal,warm(),air),legs=way||[column?[goal.x,goal.top,goal.z]:goal]
+  if(!way&&lone(column?[goal.x,goal.low,goal.z]:goal))return false
   if(reduce)return sail(legs,to),true
   Object.assign(wing,{legs,to,since:looked,open:false,look:0,least:99,stuck:0});if(wing.lift&&legs[0][0]===wing.lift.x&&legs[0][2]===wing.lift.z)legs.shift()
   return true

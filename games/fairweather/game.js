@@ -502,7 +502,9 @@ const SIGHT=45
 function ahead(x,y){
  ray.setFromCamera({x:2*x/w-1,y:1-2*y/h},cam)
  // What has faded in the picture is not there for a tap either. gl.js has the same rule.
- const {hole:[a,b,deep,wide],aim:[i,j,l,foot]}=world.common,{from,way}=ray,k=canvas.width/w,up=canvas.height-y*k-b,inside=Math.hypot((x*k-a)*1.5,up*(up<0?1.5:1))<wide*.87,past=inside?(deep-.15)/Math.max(.2,way.x*i+way.y*j+way.z*l):0
+ const {hole:[a,b,deep,wide],aim:[i,j,l,foot]}=world.common,{from,way}=ray,k=canvas.width/w,up=canvas.height-y*k-b,inside=Math.hypot((x*k-a)*1.5,up*(up<0?1.5:1))<wide*.87,level=(deep-.15)/Math.max(.2,way.x*i+way.y*j+way.z*l),past=inside?level:0
+ // An empty place for a piece of some puzzle cannot be seen. Between the camera and Pip nobody means it.
+ const near=wild(state.room)&&!eyes&&!view&&!focus?level-.35:0,vacant=o=>o.layers.mask&2&&!o.userData.baked&&/^part\//.test(o.parent.name)&&!J.afield.has(o.parent.name.split('/')[1])
  const aside=d=>{
   let gone=0,wall=-1,rim=.2,loose=false
   for(const [[X,Z,W,D,a],l,signs] of world.beside){
@@ -511,7 +513,7 @@ function ahead(x,y){
   }
   return (wall>=0&&!(loose&&rim>.06)?wall:gone)>.12
  }
- const hits=ray.intersectObjects(things(),false).filter(({distance:d,object:o})=>d>veiled&&(d>past||o.keep||from.y+way.y*d<foot+.3)&&!aside(d));if(!hits.length||!wild(state.room))return hits
+ const hits=ray.intersectObjects(things(),false).filter(({distance:d,object:o})=>d>veiled&&(d>past||o.keep||from.y+way.y*d<foot+.3)&&!(d<near&&vacant(o))&&!aside(d));if(!hits.length||!wild(state.room))return hits
  const start=Math.max(veiled,past)
  const far=start+world.clear(ray.from.clone().addScaledVector(ray.way,start),ray.way,hits.at(-1).distance-start);return hits.filter(o=>o.distance<far+1.2)
 }
@@ -1156,7 +1158,7 @@ function tap(id){
 const NEAR=7
 function handle(key){
  const c=middleOf(bodyOf(key)),act=()=>{pip.face(c.x,c.z,c.y,.3);J.strays[key]?meet(key):operate(...key.split('/'))}
- if(!pip.wing&&Math.hypot(c.x-pip.at.x,c.z-pip.at.z)<NEAR||!pip.walk(c.x,c.z,act,NEAR-2,world.pull,true,2,c.y,J.distant.has(key.split('/')[0])?1.7:undefined))act();dirty=true
+ if(!pip.wing&&Math.hypot(c.x-pip.at.x,c.z-pip.at.z)<NEAR||!pip.walk(c.x,c.z,act,NEAR-2,world.pull,true,2,c.y,J.distant.has(key.split('/')[0])?1.7:undefined)){if(pip.wing&&!J.strays[key]){pip.face(c.x,c.z,c.y,.3);nowhere()}else act()}dirty=true
 }
 const middleOf=o=>{const {x0,x1,z0,z1,top}=hull(o);return new V((x0+x1)/2,(top+o.getWorldPosition(new V).y)/2,(z0+z1)/2)}
 // Furniture with nothing to hide still answers. It gives a sound and a small shake.
@@ -1208,13 +1210,14 @@ function goSee(at,o,size,face,then,most=9){
  const look=Object.assign(()=>{pip.face(at.x,at.z,at.y,.3);then?.()},{at}),spot=outlook(at,frontOf(at,face),size,o,most),pull=wild(state.room)?world.pull:undefined
  // For a look at something nobody goes further away from it than they were when they tapped it.
  if(spot&&(Math.hypot(spot[0]-pip.at.x,spot[1]-pip.at.z)<.2||!then&&Math.hypot(spot[0]-at.x,spot[1]-at.z)>Math.hypot(pip.at.x-at.x,pip.at.z-at.z))){pip.halt();look();return true}
- return spot?pip.walk(...spot,look,.15,pull,true):pip.walk(at.x,at.z,look,Math.min(2.2,most-.3),pull,true)
+ if(spot?pip.walk(...spot,look,.15,pull,true):pip.walk(at.x,at.z,look,Math.min(2.2,most-.3),pull,true,2,at.y))return true
+ return !then&&at.distanceTo(pip.at)<12&&(pip.halt(),look(),true)
 }
 // What is further off, or shows only its side, Pip walks up to first.
 function upTo(o,at,face){
  // What hangs on a rock in the sea can be read from the shore.
  if(o.userData.poke.far&&at&&!pip.wing){if(eyes)pip.face(at.x,at.z,at.y,.3);return knock(o)}
- if(pip.wing&&at)return void pip.walk(at.x,at.z,()=>{pip.face(at.x,at.z);knock(o)},1.1,world.pull,true,2,at.y)
+ if(pip.wing&&at){if(!pip.walk(at.x,at.z,()=>{pip.face(at.x,at.z);knock(o)},1.1,world.pull,true,2,at.y)){pip.face(at.x,at.z,at.y,.3);knock(o)}return}
  if(eyes&&at){if(at.distanceTo(pip.at)<(o.userData.poke.close||4.5)&&(!face||cos(frontOf(at,face)-Math.atan2(pip.at.x-at.x,pip.at.z-at.z))>.5)||!goSee(at,o,hull(o).size,face,()=>knock(o),o.userData.poke.close)){if(cos(Math.atan2(at.x-pip.at.x,at.z-pip.at.z)-pip.az-pi)<.92)pip.face(at.x,at.z,at.y,.3);knock(o)}return}
  if(!at||at.distanceTo(pip.at)<(o.userData.poke.close||4.5)||!pip.walk(at.x,at.z,()=>{pip.face(at.x,at.z);knock(o)},1.1,world.pull,true,2,at.y))knock(o)
 }
@@ -1506,11 +1509,12 @@ function travel(i,fast,goal,door=wild(i)&&wild(state.room)?undefined:doorTo(i)){
  }
  const open=air&&wild(i)
  if(!fast&&(!reduce||open)&&!(heading===i&&pip.busy())){
-  const to=afoot(i,door),up=open?to[3]:undefined,off=()=>to?Math.hypot(pip.at.x-to[0],pip.at.z-to[1],open?pip.at.y-up:0):0,far=off(),miss=()=>{admire(i,undefined,goal);if(off()>3)say('There is no way across from here.')}
+  const to=afoot(i,door),up=open?to[3]:undefined,off=()=>to?Math.hypot(pip.at.x-to[0],pip.at.z-to[1],open?pip.at.y-up:0):0,far=off(),miss=()=>{admire(i,undefined,goal);if(off()>3)nowhere()}
   if(pip.wing||far>(air?2.4:1.2)){
    const way=pip.walk(to[0],to[1],()=>{heading=null;open?miss():travel(i,false,goal,door)},.45,air?world.pull:undefined,true,2,up,open)
    if(way){retreat();dirty=true;if(!reduce){heading=i;if(far>16)say('Off to '+theRoom(i)+'. Tap again to be there at once.')}return}
-   if(open)return miss()
+   // Where nothing leads across, Pip goes to the place that lies in front of it and looks over from there.
+   if(open){const by=J.rooms[i].from,[x,z]=world.stops[by]||[1e4,1e4];return by===state.room||locked(by)||pip.wing||Math.hypot(x-to[0],z-to[1])>Math.hypot(pip.at.x-to[0],pip.at.z-to[1])?miss():travel(by,false,goal)}
   }
  }
  heading=null;tone(262,.24);tone(392,.28,.09)
@@ -1605,9 +1609,9 @@ function outlook(c,yaw,size,o,most=9,ideal=0){
  const off=(x,z)=>Math.hypot(x-c.x,z-c.z),here=off(at.x,at.z),side=Math.atan2(at.x-c.x,at.z-c.z)-yaw
  if(!ideal&&here>want-.7&&here<Math.min(want+1.6,most+.1)&&cos(side)>.3&&fine(at.x,at.z,at.y))return [at.x,at.z]
  const spots=[];for(let r=Math.max(Math.min(1.5,most-.3),want-1.9);r<Math.min(most+.2,Math.max(4.6,want+1.2));r+=.3)for(let k=ideal?-13:-5,n=-k;k<=n;k++){const x=c.x+sin(yaw+k*.24)*r,z=c.z+cos(yaw+k*.24)*r;spots.push([Math.abs(r-want)*(ideal?.4:1)+Math.abs(k)*.22+(ideal?0:.12*Math.hypot(x-at.x,z-at.z))+clutter(x,z,floor.base(x,z)>-9?floor.base(x,z):at.y,Math.atan2(c.x-x,c.z-z),r-.5),x,z])}
- // A search that finds no way has been everywhere one can get to, so the next spots need none of their own.
+ // A search that finds no way has been everywhere one can get to, so the next spots need none of their own. And nobody climbs down to look up at something.
  let been;for(const [,x,z] of spots.sort((a,b)=>a[0]-b[0])){
-  const y=floor.stand(x,z,floor.base(x,z)+.1,1.2);if(y===null||y<-9||been&&!been[floor.at(x,z)]||!fine(x,z,y))continue
+  const y=floor.stand(x,z,floor.base(x,z)+.1,1.2);if(y===null||y<-9||been&&!been[floor.at(x,z)]||y<Math.min(at.y-4,c.y-6)||!fine(x,z,y))continue
   if(been||floor.route([at.x,at.z],[x,z],pip.foot,.15,air?world.pull:undefined).left<.4)return [x,z]
   been=floor.maze.done
  }
@@ -1624,7 +1628,7 @@ const gazing=(c,x,y,z)=>{const X=x-c.x,Y=y-c.y,Z=z-c.z,r=Math.hypot(X,Z);return 
 function reach(id,then,tapped){
  const c=beside(id)[2],far=Math.hypot(pip.at.x-c.x,pip.at.z-c.z)
  // Out of the air Pip comes down first.
- if(pip.wing)return void pip.walk(...beside(id).slice(0,2),()=>{pip.face(c.x,c.z,c.y,.2);then()},.5,undefined,true,2,c.y)
+ if(pip.wing){if(!pip.walk(...beside(id).slice(0,2),()=>{pip.face(c.x,c.z,c.y,.2);then()},.5,undefined,true,2,c.y))nowhere();return}
  // What somebody tapped they could see. So Pip only leans in to it, and stepping back leads to the same place and the same view as before. Out of doors that goes for what is close by.
  if(eyes&&tapped&&(far<5||!wild(state.room))){pip.halt();return then()}
  const look=()=>pip.face(c.x,c.z,c.y,.2),turn=Object.assign(()=>{look();then()},{at:c}),[o,,,,yaw,,size]=placeOf(id),spot=eyes&&outlook(c,yaw,size,o);let [x,z]=spot||beside(id)
@@ -1680,6 +1684,8 @@ pip.down=()=>{
  district(pip.at.x,pip.at.z);remember();save();if(barredAt<0)welcome(state.room)
 }
 pip.short=()=>say('There is no way over there from here.',1800)
+// Nothing leads to where somebody wants to go. In the air it always is a matter of height.
+function nowhere(){pip.wing?say('“You would have to be higher up for that,” says Mica.',3600,null,pal):say('There is no way across from here.')}
 // What the umbrella and those under it sound like. Nobody drowns. Mica is waterproof.
 let dips=0
 const wet=['“That was the sea,” says Mica, and pulls.','“Tap the place you want to get to,” says Mica. “The umbrella finds the way.”','“You float,” says Mica. “Good to know.”','“Left sleeve,” says Mica. “It is the stronger one.”','Mica says nothing. They have done this before.']
@@ -1751,7 +1757,7 @@ function seekOut(i,goal,d=wild(i)?null:doorTo(i)){
  if(!d&&wild(i)&&!barred(i)){travel(i,false,goal);return true}
  const t=d?threshold(d):undefined,back=eyes?3:2.2,to=t?[t.x+t.nx*back,t.z+t.nz*back]:world.stops[i]
  const off=()=>Math.hypot(pip.at.x-to[0],pip.at.z-to[1]);if(!to||off()<3)return false
- const there=()=>{admire(i,t,goal);if(off()>2.4)say('There is no way across from here.')},way=pip.walk(to[0],to[1],there,.45,world.pull,true)
+ const there=()=>{admire(i,t,goal);if(off()>2.4)nowhere()},way=pip.walk(to[0],to[1],there,.45,world.pull,true)
  if(!way)there()
  else if(way===true&&!reduce)say('Off to '+theRoom(i)+'.')
  return true
@@ -1765,7 +1771,7 @@ function strollTo(x,y){
   // Ground under the finger hides what is further off. And a column right in front of the camera is what one looks through, not what one looks at.
   const sees=world.clear(from,way,far),land=world.spot(from,way,Math.min(far,sees+.7)),open=land?from.distanceTo(land):Math.min(far,sees)
   const lift=winged()&&columnAt(from,way,open,eyes?0:Math.min(5,from.distanceTo(pip.at)-1)),here=lift&&Math.hypot(pip.at.x-lift.x,pip.at.z-lift.z)<lift.r+2,behind=here&&(solid||land)
-  if(lift&&!(behind&&(solid||world.ground(behind.x,behind.z)>world.tide-.15))&&pip.ride(lift))return true
+  if(lift&&!(behind&&(solid||world.ground(behind.x,behind.z)>world.tide-.15))){if(pip.ride(lift))return true;if(pip.wing){nowhere();return true}}
   // Seen from the side a door is only a sliver.
   const edge=eyes&&!solid&&doors.find(d=>{if(!inSight(d))return;const t=threshold(d),[X,Y,behind]=onto(new V(t.x,t.y+1.1,t.z));return !behind&&Math.abs(X-x)<44&&Math.abs(Y-y)<130&&Math.hypot(t.x-from.x,t.z-from.z)<14});if(edge)return visit(edge)
   // A house or a hill in the line of sight is what was meant, not the meadow behind it.
@@ -1785,7 +1791,8 @@ function strollTo(x,y){
  // In front of a wall Pip's own eyes would see nothing but the wall. And only a tap on the doorway itself leads through a door.
  const off=Math.hypot(to.x-pip.at.x,to.z-pip.at.z),out=doors.some(d=>inSight(d)&&inDoor(d,to.x,to.z,.4)),pull=air?world.pull:undefined
  if(!bare&&air&&callAt(to))return true
- if(eyes&&!bare&&!pip.wing){if(goSee(to,solid?.object,4,solid?.face))return true}
+ // Nobody climbs down from a cliff to stand before the foot of a rock in the sea.
+ if(eyes&&!bare&&!pip.wing&&!(sea&&pip.foot>world.tide+3)){if(goSee(to,solid?.object,4,solid?.face))return true}
  else{
   // Through Pip's eyes a walk ends with the view still the way that was tapped, and not with a post or a wall right before it.
   const u=(to.x-pip.at.x)/(off||1),v=(to.z-pip.at.z)/(off||1),{floor}=pip;let end=[to.x,to.z],least=9
@@ -1796,7 +1803,8 @@ function strollTo(x,y){
   if(pip.walk(...end,eyes&&off>1?()=>{if(!pip.looked())pip.face(end[0]+u*4,end[1]+v*4)}:null,.3,pull,!out,2,to.y,Infinity))return true
  }
  if(off<3)return false
- tone(150,.05,0,.03);say('There is no way over there from here.',1800);return true
+ if(eyes)pip.face(to.x,to.z,to.y,.3)
+ tone(150,.05,0,.03);pip.wing?nowhere():pip.short();return true
 }
 // The column of warm air that a line of sight goes through, if there is one between `near` and `far`.
 const columnAt=(from,way,far,near=0)=>world.lifts.map(l=>{
