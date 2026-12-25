@@ -238,13 +238,13 @@ export function build(k){
   box(leaf,0x7aad92,1.03,.42,0,1.9,.66,.05);for(let i=0;i<9;i++)box(leaf,0x6d9f85,.13+i*.225,.42,.03,.012,.64,.012)
   for(const s of [-1,1])glazed(leaf,pane([[.1,.8],[.1,TALL-.08],[1.96,TALL-.08],[1.96,.8]]),0,0,s*.01);k.hoop(leaf,C.gold,1.9,.98,.09,.055,.013)
  }
- // This one carries the lock: five wheels with nine letters each, and only the front of them looks out of the case.
+ // This one carries the lock: five wheels with nine letters each, and only the front of them looks out of the case. Once it is open it is only a door.
  const leaf=group(house,-1.03,.06,Z+.02),REEL=.56,ARC=.7,LOCK=1.32;leaf.userData.own=true;door_(leaf)
  const lock=group(leaf,1.03,LOCK,.05),wheels=paint(c=>{c.scale(100/1.02,100/1.17);c.strokeStyle='#1f4a33';[...letters].forEach((l,i)=>{const x=i%3*.34,y=floor(i/3)*.39;c.fillStyle='#f3e7c4';c.fillRect(x,y,.34,.39);c.fillStyle='#b9a878';c.fillRect(x,y,.34,.008);c.fillRect(x,y+.382,.34,.008);letter(c,l,x+.035,y+.05,.27,.29,.05)})},.87)
  // What turns through a few pictures, nine or fewer of them on one sheet: the wheels of the lock, 0 to 4, and the tags in front of the bells, 5 to 20.
  const REELS={name:'reel',firm:true,lib:'uniform vec4 reel[6];',skin:'{int i=int(tint.r*32.+.5);float p=reel[i/4][i%4]-st.y,q=floor(p+.5),f=.5+q-p;q=mod(q,floor(tint.g*16.+.5));base.rgb=texture(map,vec2((mod(q,3.)+st.x)/3.,1.-(floor(q/3.)+1.-f)/3.)).rgb*(1.-.55*smoothstep(.45,.95,abs(st.y)));}'};common.reel=each(24,()=>0)
  {
-  const p=[],uv=[],c=[],index=[];each(5,i=>{feel(parts(lock,'boards',i,(i-2)*.4,0,0),0,0,.06,.4,.86,.2);for(let j=0;j<=8;j++){const a=(j/8-.5)*2*.6,n=p.length/3;for(const s of [-1,1]){p.push((i-2)*.4+s*.17,REEL*sin(a),REEL*(cos(a)-cos(.6))+.01);uv.push(s/2+.5,a/ARC);c.push(i/32,9/16,0)}if(j)index.push(n-2,n-1,n,n-1,n+1,n)}})
+  const p=[],uv=[],c=[],index=[];each(5,i=>{const wheel=parts(lock,'boards',i,(i-2)*.4,0,0);wheel.userData.as=()=>k.D.boards&&'to3';feel(wheel,0,0,.06,.4,.86,.2);for(let j=0;j<=8;j++){const a=(j/8-.5)*2*.6,n=p.length/3;for(const s of [-1,1]){p.push((i-2)*.4+s*.17,REEL*sin(a),REEL*(cos(a)-cos(.6))+.01);uv.push(s/2+.5,a/ARC);c.push(i/32,9/16,0)}if(j)index.push(n-2,n-1,n,n-1,n+1,n)}})
   const g=new T.BufferGeometry(p,uv,index);g.setAttribute('color',new T.Float32BufferAttribute(c,3));const m=new T.Mesh(g,looking(REELS,{map:wheels}));lock.add(m);alone(m)
   for(const s of [-1,1]){box(lock,C.gold,0,s*.37,.05,2.12,.09,.16);box(lock,0xb98232,0,s*.44,.03,2.06,.05,.1);box(lock,C.gold,s*1.03,0,.05,.07,.8,.17);for(const q of [-1,1])ball(lock,0xb98232,s*1.03,q*.37,.14,.035)}
   for(let i=0;i<4;i++)box(lock,0xc8913c,(i-1.5)*.4,0,.05,.055,.7,.16)

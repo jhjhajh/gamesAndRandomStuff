@@ -71,6 +71,8 @@ function fitDoor(d){
  leaf.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();box.union(o.geometry.boundingBox.clone().applyMatrix4(m.multiplyMatrices(back,o.matrixWorld)))}})
  const {min,max}=box,hinge=group(leaf.parent,...leaf.position.toArray(),leaf.rotation.y)
  d.rest=leaf.rotation.y;d.way=group(hinge,(min.x+max.x)/2,min.y,d.turn*(min.x+max.x)<0?min.z-.02:max.z+.02)
+ // What is named after the place behind it can be tapped. A leaf that comes without a name gets it here.
+ let named=leaf;while(named&&!/^to\d/.test(named.name))named=named.parent;if(!named)leaf.name=d.way.name='to'+d.to
  d.wide=max.x-min.x;if(!d.bare)Object.assign(d,glowing(d.way,max.x-min.x,(max.y-min.y)-(d.arch?(max.x-min.x)/2:0),d.arch,d.depth??1.2))
  doors.push(d)
 }
