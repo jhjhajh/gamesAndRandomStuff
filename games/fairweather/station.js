@@ -46,7 +46,7 @@ export const clues={
 }
 export const recalls={stand:{ledger:['The ledger','Blue for Wilf, red for Rosa, purple for Edda, green for Nils, and the small yellow one. <i>The stand opens when they stand in it the way their people stood on the platform.</i>'],pane:['The window',drawing]}}
 export const games={
- late:['The brass machine','Its slot says FORECASTS IN HERE. Mica holds out the card.',null,null,null,'It thought about the card and gave it back. LATE, says the stamp. The cabinet under it was full of weather.'],
+ late:['The brass machine','Its slot says FORECASTS IN HERE. Mica holds out the card.',false,null,null,'It thought about the card and gave it back. LATE, says the stamp. The cabinet under it was full of weather.'],
  stand:['Five umbrellas','Tap or drag an umbrella on to another and they change places. Tap a handle and it turns.',null,null,null,'They stand the way their people stood on the platform. The bar has let go, and the small yellow one is yours.'],
  fine:['Unless it is fine','The hook hangs on the little weather house. Everything in this room makes the air wetter or drier.',null,null,null,'The little man in the straw hat has come out. Both hooks are up, and the door is open.']
 }
