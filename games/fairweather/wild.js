@@ -60,7 +60,7 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
  const weather=(x,z)=>{const c=land.sky.at(x,z);return c.findIndex(v=>v>.5)}
 
  // Trees. Each is one shape for the whole valley.
- const leaves={rain:inks(0x0f4a34,0x2f7f45,0x86bb4a),pale:inks(0x747c58,0xaaab7c,0xdcd5a2),wind:inks(0x1f5040,0x47845a,0xa2bf6a),gold:inks(0x3d5a26,0x7f9a34,0xe0cf58),fir:inks(0x10383a,0x235e4c,0x5c9a68)}
+ const leaves={rain:inks(0x0f4a34,0x2f7f45,0x86bb4a),pale:inks(0x7f9a8a,0xb7cbb0,0xeef3dc),wind:inks(0x1f5040,0x47845a,0xa2bf6a),gold:inks(0x3d5a26,0x7f9a34,0xe0cf58),fir:inks(0x10383a,0x235e4c,0x5c9a68)}
  const crown=(g,l,o)=>mesh(g,plants.crown(l,o),0xffffff,0,0,0),trunk=(g,c,l,n=9)=>mesh(g,new T.LatheGeometry(l.map(([r,y])=>new T.Vector2(r,y)),n),c,0,0,0)
  const bark=0x6b4a38,grey=0x8a7f74
  const trees={
@@ -93,7 +93,7 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
   fern:form(g=>plants.fern(g,0,0,0,.95,18)),
   reed:form(g=>{for(let i=0;i<7;i++){const a=i*.9,x=.2*cos(a),z=.2*sin(a),l=1.1+.35*(i%3);mesh(g,new T.ConeGeometry(.022,l,3),i%2?0x5d8f4a:0x7ba65a,x,l/2,z).rotation.z=-.08*cos(a);if(i%2)cyl(g,0x7a4a2c,x*1.2,l*.94,z,.038,.24,.038,6)}}),
   // Tall dry grass that nobody has cut and nothing has bent.
-  straw:form(g=>{for(let i=0;i<13;i++){const a=i*2.4,r=.05+.025*i,l=.7+.3*((i*.618)%1),x=r*cos(a),z=r*sin(a);const m=mesh(g,new T.ConeGeometry(.02,l,3),i%3?0xd9cc9c:0xc3b783,x*1.4,l/2,z*1.4);m.rotation.set(.16*sin(a),0,-.16*cos(a));if(i%2)ball(g,0xe6dcb4,x*2.1,l*.98,z*2.1,.028,.09,.028)}}),
+  straw:form(g=>{for(let i=0;i<13;i++){const a=i*2.4,r=.05+.025*i,l=.7+.3*((i*.618)%1),x=r*cos(a),z=r*sin(a);const m=mesh(g,new T.ConeGeometry(.02,l,3),i%3?0xd3d6b6:0xb9c4a4,x*1.4,l/2,z*1.4);m.rotation.set(.16*sin(a),0,-.16*cos(a));if(i%2)ball(g,0xe9e6cc,x*2.1,l*.98,z*2.1,.028,.09,.028)}}),
   // Dandelion clocks. For seven years nothing has blown on them.
   clock:form(g=>{for(let i=0;i<5;i++){const a=i*2.4,r=.09+.07*i,x=r*cos(a),z=r*sin(a),h=.3+.1*((i*.618)%1);cyl(g,0x9aa872,x,h/2,z,.009,h,.011,5);ball(g,0xf4f2ea,x,h+.05,z,.068)}}),
   // Big red caps with white spots.
@@ -197,5 +197,7 @@ base.rgb=mix(vec3(.07,.20,.07),vec3(.30,.46,.12),clamp(.2+l.r*.6+s*.3,0.,1.))*ti
  for(const [x,y,z,,s,h] of list.willow)for(let i=0;i<9;i++){const t=rnd()*6.3,r=(1.3+.9*rnd())*s;drips.push([x+sin(t)*r,y+(1.5+rnd())*h,z+cos(t)*r])}
  strew(twigs(),list.willow,{look:strand,cell:30});delete list.big
  for(const [n,l] of Object.entries(list)){const s=trees[n]||bushes[n];s?strew(s,l,{cell:wood.includes(n)?34:24,cast:!['clock','lily','straw','iris','poppy','daisy','heather'].includes(n),far:wood.includes(n)?44:26}):strew(stones[n],l,{look:crag,cell:n==='small'?22:40,cast:n!=='small'})}
- return {drips,piles,form,strew,open,taken,steep,between,pick,crag,leafy,boulder,weather,put:put,list,places,atan2,rocks}
+ // Whether flowers grow at a point.
+ const petals=(x,z)=>['iris','poppy','daisy','heather'].some(n=>list[n]?.some(([a,,b])=>hypot(a-x,b-z)<.55))
+ return {petals,drips,piles,form,strew,open,taken,steep,between,pick,crag,leafy,boulder,weather,put,list,places,atan2,rocks}
 }

@@ -61,7 +61,7 @@ vec3 s0=mix(vec3(.30,.30,.36),vec3(.60,.56,.54),.35+.65*mid.g)*(.75+.4*fine.r)*m
 s0*=.93+.14*smoothstep(.3,.7,texture(grit,vec2(at.y*.045+(big-.5)*.25+(mid.b-.5)*.03+dot(at.xz,vec2(.002,.0013)),.37)).r);
 c=mix(c,s0,rock);
 // Snow keeps to the gullies and to whatever is not too steep, more of it the higher one gets, and all over next to the snow hill.
-float hill=skies(at.xz).y,snow=smoothstep(-.04,.05,side.y-.86+(at.y-21.)*.0125+(gully-.5)*.55+edge*.22+hill*.34);
+float hill=skies(at.xz).y,snow=smoothstep(-.04,.05,side.y-.86+min(.30,(at.y-21.)*.0125)+(gully-.5)*.75+edge*.22+hill*.34);
 c=mix(c,vec3(.90,.92,.96),snow);n=normalize(mix(n,side,.4*snow));
 base.rgb=c;extra+=snow*above*vec3(-.18,-.07,.05);`,far:VAULT,hung:'vec4 k=clouds();base.rgb=base.rgb*k.a+k.rgb;'}
  const all=[],n=STEPS.length

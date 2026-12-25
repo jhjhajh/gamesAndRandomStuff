@@ -1,7 +1,7 @@
 // Rocks that are too steep for a table of heights: the Needle, the five that carry slates, and the crags on the ridge and in the snow.
 import {rocks,crags,eye} from './valley.js'
 import {dice,mix,clamp} from '../common/land.js'
-const {sin,cos,floor,max,PI:pi}=Math
+const {sin,cos,floor,min,max,PI:pi}=Math
 
 // A rock is a pile of beds, and each lies a little differently on the one below. `line` goes up through its middle: x, y, z, how wide.
 // `flat` gives it a level top, otherwise it ends in a point.
@@ -19,6 +19,25 @@ function pile(line,{seed=1,sides=15,beds=1.05,rough=.15,flat}={}){
  const [x,z]=at(high),mid=p.length/3,top=(rings-1)*sides;p.push(x,high+(flat?0:.3*line.at(-1)[3]),z);for(let j=0;j<sides;j++)index.push(mid,top+j,top+(j+1)%sides)
  return [p,index]
 }
+// A slab that stands on its edge, and has broken off at a slant: `w` half as long as it is, `d` half as thick, `turn` the way its long side runs.
+// `lean` is how far its top hangs over, `slant` how much lower its far end is. Weather has knocked steps into that end.
+function slab(x,y,z,{h,w,d,turn,lean=.2,slant=.4,seed=1}){
+ const rnd=dice(seed*6151+7),p=[],index=[],N=9,L=5,s=sin(turn),c=cos(turn),pow=(v,e)=>Math.sign(v)*Math.abs(v)**e
+ const edge=Array.from({length:N},(_,i)=>{const a=(i+(rnd()-.5)*.55)/N*2*pi;return [pow(cos(a),.62)*(1+(rnd()-.5)*.16),pow(sin(a),.62)*(1+(rnd()-.5)*.3)]})
+ const top=u=>h*(1-slant*clamp(u*.5+.5)),steps=[.15+.3*rnd(),.5+.3*rnd()]
+ for(let j=0;j<=L;j++){
+  const t=j/L,thin=1-.3*t+(rnd()-.5)*.08,shift=(rnd()-.5)*.14
+  for(const [a,b] of edge){
+   // Where a step is broken out, the far end stands further back from there on up.
+   let u=a*(1-.1*t);if(j&&j<L&&u>.2)for(const e of steps)if(t>e)u-=.17
+   const Y=t<1?min(top(u)*t*(1+(rnd()-.5)*.12),top(u)*.93):top(u)*(1+(rnd()-.5)*.07),X=u*w,Z=(b*thin+shift)*d+lean*h*t*t
+   p.push(x+X*s+Z*c,y+Y,z+X*c-Z*s)
+  }
+ }
+ for(let j=0;j<L;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N;index.push(a,a+N,b,b,a+N,b+N)}
+ const m=p.length/3;let X=0,Y=0,Z=0;for(let i=0;i<N;i++){X+=p[(L*N+i)*3]/N;Y+=p[(L*N+i)*3+1]/N;Z+=p[(L*N+i)*3+2]/N}p.push(X,Y+.06*h,Z);for(let i=0;i<N;i++)index.push(m,L*N+(i+1)%N,L*N+i)
+ return [p,index]
+}
 export function stacks(k,land,{trunks},look){
  const {T,scene}=k,{ground}=land,all=[]
  // Several piles that belong together become one shape. It has no normals, so every face keeps its edge.
@@ -33,12 +52,16 @@ export function stacks(k,land,{trunks},look){
   }
   make(piles)
  })
- // Crags stand on the land: x, z, how high, how wide, and which way and how far they lean. Around them lies what has fallen off.
- for(const [x,z,h,r,a=0,l=0] of crags){
-  const y=ground(x,z)-1.2,s=Math.abs(floor(x*7+z*3))+1,piles=[],u=sin(a)*l*h,v=cos(a)*l*h
-  piles.push(pile([[x,y,z,r*1.1],[x+u*.2,y+h*.35,z+v*.2,r],[x+u*.6,y+h*.75,z+v*.6,r*.62],[x+u,y+h+1.2,z+v,r*.2]],{seed:s,sides:11,beds:max(.7,h/6)}))
-  for(let i=0;i<3;i++){const b=a+1.3+i*1.9,d=r*(.95+.25*i),q=h*(.62-.16*i),X=x+sin(b)*d,Z=z+cos(b)*d,Y=ground(X,Z)-1;piles.push(pile([[X,Y,Z,r*.66],[X+u*.3,Y+q*.6,Z+v*.3,r*.52],[X+u*.5,Y+q+1,Z+v*.5,r*.16]],{seed:s+i+5,sides:9,beds:max(.6,q/5)}));trunks.push([X,Z,r*.6])}
-  make(piles);trunks.push([x,z,r])
+ // Crags stand on the land: x, z, how high, how wide, which way their long side runs and how far they hang over.
+ // Each is a few slabs that have come apart, the tallest in the middle. Around them lies what has fallen off.
+ for(const [x,z,h,r,turn=0,lean=.15] of crags){
+  const s=Math.abs(floor(x*7+z*3))+1,piles=[],rnd=dice(s*31+5),put=(o,e,H,W)=>{
+   const X=x+cos(turn)*o+sin(turn)*e,Z=z-sin(turn)*o+cos(turn)*e,y=ground(X,Z)-1.1
+   piles.push(slab(X,y,Z,{h:H+1.1,w:W,d:r*(.36+.12*rnd()),turn:turn+(rnd()-.5)*.3,lean:lean*(.8+.4*rnd()),slant:.25+.35*rnd(),seed:s+piles.length}))
+   for(const i of [-.6,0,.6])trunks.push([X+sin(turn)*W*i,Z+cos(turn)*W*i,r*.42])
+  }
+  put(0,0,h,r*1.05);put(r*.8,r*.35,h*(.62+.1*rnd()),r*.9);put(-r*.78,-r*.2,h*(.44+.16*rnd()),r*.8);if(h>5)put(r*1.5,-r*.5,h*.34,r*.62);if(h>6)put(-r*.1,r*1.5,h*.4,r*.5)
+  make(piles)
  }
- return {all,make,pile}
+ return {all,make,pile,slab}
 }
