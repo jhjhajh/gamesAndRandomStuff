@@ -11,7 +11,7 @@ export function wild(k,land,W){
 
  // ── How they look ──
  // Leaves right in front of the camera thin out. In the wind crowns lean over and come back, everywhere else they hardly stir, and where there is no weather they do not.
- const leafy=new T.MeshLambertMaterial({vertexColors:true});leafy.look={name:'leafy',lib:'uniform float own;',skin:'dull=.55;{float d=length(near)*(1.+5.*own);if(d<4.4)thin(smoothstep(2.2,4.4,d));}',bend:`tint*=grow.w;
+ const leafy=new T.MeshLambertMaterial({vertexColors:true});leafy.look={name:'leafy',lib:'uniform float own;',skin:'dull=.55;nag=(texture(wool,at.xz*.27+at.y*vec2(.19,-.23)).g-.5)*1.5+nag*.12;hold=.44;{float d=length(near)*(1.+5.*own);if(d<4.4)thin(smoothstep(2.2,4.4,d));}',bend:`tint*=grow.w;
 {float h=max(0.,p.y-spot.y);vec4 w=airs(spot.xz,0.);float g=gust(spot.xz),live=min(1.,w.x+w.y*.4+w.z*2.+w.w);
 at.xz+=h*h*.0045*live*vec2(sin(time*1.2+spot.x*.4),cos(time*.9+spot.z*.5))+gale.xy*w.z*min(h*h,h*2.4)*(.05+.13*g);
 #ifdef PAINT
@@ -185,6 +185,8 @@ base.rgb=mix(vec3(.07,.20,.07),vec3(.30,.46,.12),clamp(.2+l.r*.6+s*.3,0.,1.))*ti
   const x=between(-58,56),z=between(-78,42),near=max(steep(x+2.2,z),steep(x-2.2,z),steep(x,z+2.2),steep(x,z-2.2));if(near<.62&&rnd()>.04)continue
   const s=between(.35,1.15)*(rnd()<.14?1.7:1);if(open(x,z,s*.8,{tilt:.8,low:.4})){rock(pick(['round','block','slab']),x,z,s);n++;if(rnd()<.6)for(let j=0;j<3;j++){const a=rnd()*6.3,X=x+cos(a)*s*1.5,Z=z+sin(a)*s*1.5;if(open(X,Z,.1,{low:.3}))put('small',X,Z,{s:between(.6,1.4),r:.2})}}
  }
+ // Boulders hold the stairs from the station on both sides.
+ {const [[a,b,h],[c,d,l]]=stairs,w=hypot(c-a,d-b);for(const o of [-1,1])for(let t=.02;t<1.04;t+=.125){const q=o*between(1.42,1.6),s=between(.36,.62),x=a+(c-a)*t-(d-b)/w*q,z=b+(d-b)*t+(c-a)/w*q;(list[pick(['round','block','slab'])]??=[]).push([x,max(ground(x,z)-.12,h+(l-h)*t-.34),z,rnd()*6.3,s,s*between(.8,1.15),between(.9,1.08)]);taken.push([x,z,s]);trunks.push([x,z,s*.7])}}
  // The dry river is full of stones, and of what it has brought down.
  river.slice(1).forEach((b,i)=>{const a=river[i],l=hypot(b[0]-a[0],b[1]-a[1]);for(let n=0;n<l*1.5;n++){const t=rnd(),o=(rnd()+rnd()-1)*1.5*b[3],x=a[0]+(b[0]-a[0])*t-(b[1]-a[1])/l*o,z=a[1]+(b[1]-a[1])*t+(b[0]-a[0])/l*o,s=between(.18,.5)*(rnd()<.12?2:1)
   if(ground(x,z)<.3||taken.some(([u,v,w])=>hypot(u-x,v-z)<w)||hypot(x-spots.bridge[0],z-spots.bridge[1])<1.6)continue;s>.3?rock(pick(['round','round','slab']),x,z,s,{solid:s>.55?s*.8:0}):put('small',x,z,{s:s*4,r:.2})}})

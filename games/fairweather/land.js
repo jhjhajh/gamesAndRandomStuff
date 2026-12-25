@@ -93,8 +93,9 @@ export function land(k){
  const lanes=p.lanes(paths)
  for(const {w,p:q} of lanes)p.lay(q,w/2+.1,1.2,()=>.6,.4)
  for(const l of ramps)line(l,2.4,(x,z,off,h)=>p.level(x,z,h,1-smooth(.95,2.4,off)))
- // Under the stairs there is room for them.
- line(stairs,1.5,(x,z,off,h)=>p.level(x,z,min(ground(x,z),h-.4),off<1.2?1:0))
+ // Under the stairs there is room for them, and at their upper end the grass is as high as the last step.
+ {const [[x,z,h]]=stairs;p.flat([[x,z+2,2.6,1.9,h,.8]])}
+ line(stairs,1.5,(x,z,off,h)=>z<stairs[0][1]+.3&&p.level(x,z,min(ground(x,z),h-.4),off<1.2?1:0))
  // Every place that has a height has just that one.
  p.flat([...Object.entries(spots).filter(([n])=>!/chimney|bridge|needle|buffers|tunnel|pond|stairs/.test(n)).map(([,s])=>s),...heaps].map(([x,z,h])=>[x,z,.5,.5,h,1.8]))
  // Rocks that stand alone. Their sides are nearly upright, and no two are quite round.

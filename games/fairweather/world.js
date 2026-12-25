@@ -2,6 +2,7 @@
 // Four weathers stand next to each other, and in between there is none. `climate.js` knows which is where.
 import {land} from './land.js'
 import {places,stops,spots,pools,stairs,X0,Z0,SIZE} from './valley.js'
+import {dice} from '../common/land.js'
 import {Floor} from '../common/walk.js'
 import {wild as nature} from './wild.js'
 import {vault} from './clouds.js'
@@ -44,14 +45,14 @@ export function outdoors(k){
  const house=group(wilds,...[0,2,1].map(i=>spots.house[i]));house.userData.own=true
 
  // ── The stairs and the footbridge ──
- // A flight of stone steps from `a` to `b`, each a point with its height. Every step reaches down into the ground.
- function flight(a,b,w,c){
-  const [x,z,h]=a,[u,v,l]=b,long=hypot(u-x,v-z),turn=Math.atan2(u-x,v-z),n=Math.round((h-l)/.23),up=(h-l)/n,g=group(wilds,x,h,z,turn),r=long/n
-  for(let i=0;i<n;i++){k.box(g,c,0,-up*(i+1)-.9,r*(i+.5),w,1.8,r+.02);const [m,o]=[r*i,r*(i+1)],at=(s,t)=>[x+cos(turn)*s*w/2+sin(turn)*t,z-sin(turn)*s*w/2+cos(turn)*t];decks.push([[at(-1,m),at(1,m),at(1,o),at(-1,o)],h-up*(i+1)])}
+ // A flight of stone steps from `a` to `b`, each a point with its height. Every step is two or three stones that reach down into the ground.
+ function flight(a,b,w,...c){
+  const [x,z,h]=a,[u,v,l]=b,long=hypot(u-x,v-z),turn=Math.atan2(u-x,v-z),n=Math.round((h-l)/.23),up=(h-l)/n,g=group(wilds,x,h,z,turn),r=long/n,odd=dice(8)
+  for(let i=0;i<n;i++){for(let a=-w/2-.1*odd(),end=w/2+.1*odd();a<end;){const b=end-a<1.1?end:a+.55+.6*odd(),o=k.box(g,c[floor(odd()*c.length)],(a+b)/2,-up*(i+1)-.9-.014*odd(),r*(i+.5)-.02+.05*odd(),b-a-.014,1.8,r+.06);o.rotation.set((odd()-.5)*.012,(odd()-.5)*.03,(odd()-.5)*.012);a=b}const [m,o]=[r*i,r*(i+1)],at=(s,t)=>[x+cos(turn)*s*w/2+sin(turn)*t,z-sin(turn)*s*w/2+cos(turn)*t];decks.push([[at(-1,m),at(1,m),at(1,o),at(-1,o)],h-up*(i+1)])}
   return g
  }
- flight(...stairs,2.2,0xb9ab95)
- {const [[x,z,h]]=stairs;k.box(wilds,0xb9ab95,x,h-.6,z+.55,2.5,1.2,1.2);decks.push([[[x-1.25,z-.05],[x+1.25,z-.05],[x+1.25,z+1.15],[x-1.25,z+1.15]],h])}
+ flight(...stairs,2.2,0xa59a86,0xb3a892,0x978f80)
+ {const [[x,z,h]]=stairs;for(const [a,b,w,d,c] of [[-.72,.3,1.1,.66,0xa59a86],[.55,.24,1.36,.6,0x978f80],[-.5,.92,1.5,.6,0xb3a892],[.8,.88,1,.64,0xa59a86]])k.box(wilds,c,x+a,h-.3+.02*Math.abs(a),z+b,w,.62,d).rotation.y=.02*a;decks.push([[[x-1.25,z-.05],[x+1.25,z-.05],[x+1.25,z+1.15],[x-1.25,z+1.15]],h])}
  {
   const [x,z,h]=spots.bridge,a=-.19,g=group(wilds,x,h,z,a);for(let i=-11;i<=11;i++)k.box(g,k.c.oak,0,-.06-.012*i*i*.12,i*.34,1.7,.09,.3)
   for(const s of [-1,1]){k.box(g,k.c.wood,s*.7,-.24,0,.14,.26,7.8);for(let i=-2;i<=2;i++)k.box(g,k.c.wood,s*.84,.38,i*1.75,.1,1.1,.1);k.box(g,k.c.wood,s*.84,.9,0,.09,.09,7.4)}
