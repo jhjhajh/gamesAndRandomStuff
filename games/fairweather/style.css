@@ -336,9 +336,13 @@ dialog.atlas{width:min(100vw - 32px,max(330px,(100dvh - 230px)*.95 + 60px));max-
 @media(pointer:coarse) and (max-aspect-ratio:11/10) and (min-height:561px){
  body:has(#stick):not(.focused,.working) #note{bottom:calc(var(--foot) + 122px)}
 }
-@media(max-width:400px){
+@media(max-width:520px){
  #back{width:40px;padding:0;justify-content:center;font-size:0}
  #back:before{margin:0 0 0 4px}
+ /* The name of this one can be long, and the row is full. An open ring with a tip says it as well: once more from the start. */
+ #undo{width:40px;padding:0;justify-content:center;font-size:0;position:relative}
+ #undo:before{content:"";width:11px;height:11px;border:2px solid;border-left-color:transparent;border-radius:50%;transform:rotate(-45deg)}
+ #undo:after{content:"";position:absolute;left:10px;top:12px;border:solid transparent;border-width:4px 0 4px 6px;border-left-color:currentColor;transform:rotate(-140deg)}
 }
 @media(max-height:560px){
  :root{--edge:10px;--foot:10px}

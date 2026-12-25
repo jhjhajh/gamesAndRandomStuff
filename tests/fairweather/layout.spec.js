@@ -46,6 +46,18 @@ test('a puzzle leaves room for its paper and its buttons',async({page},info)=>{
   const hidden=await page.evaluate(()=>Array.from({length:10},(_,i)=>'tile'+i).filter(k=>!window.fairweather.locate(k)));expect(hidden).toEqual([])
 })
 
+// The button that begins a puzzle again can have a long name, and on a phone the row along the top is full.
+test('at every puzzle the buttons along the top have room on a phone',async({page},info)=>{
+  test.skip(info.project.name!=='phone','a laptop has room')
+  const g=driver(page,info),ids=J.ids.filter(id=>!J.afield.has(id)),seen=been(...J.rooms.keys())
+  // Every time the page is opened it is about the next puzzle.
+  await page.addInitScript(states=>{const n=+(sessionStorage.n||0);sessionStorage.n=n+1;localStorage.setItem('fairweather-1',states[n]);localStorage.setItem('quiet','yes')},ids.map(id=>JSON.stringify({room:J.locations[id],done:before(id),pieces:{},notes:{},started:true,poured:9,seen})))
+  for(const id of ids){
+    await page.setViewportSize({width:360,height:640});await page.goto('');await g.idle();await g.game('approach',id);await g.idle();expect((await g.where()).view,id).toBe(id)
+    expect(await problems(page),id).toEqual([]);for(const [width,height] of [[390,844],[430,932]]){await page.setViewportSize({width,height});await g.idle();expect(await problems(page),id+' at '+width).toEqual([])}
+  }
+})
+
 test('on the map every name can be read wherever Pip stands, and a tap goes there',async({page},info)=>{
   const g=driver(page,info),done=before('week');await seed(page,{room:9,done,seen:been(...J.rooms.keys())});await page.goto('');await g.idle()
   const names=()=>page.evaluate(()=>{

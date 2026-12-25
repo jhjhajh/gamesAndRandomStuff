@@ -865,7 +865,7 @@ function updateMode(keep){
  document.body?.classList?.toggle('working',!!view)
  if(!view){cursorKey='';$('#cursor').hidden=true}
  document.body?.classList?.toggle('focused',!!focus)
- $('#undo').hidden=!view||!!D[view]||games[view]?.[2]===false;$('#undo').textContent=games[view]?.[2]||'Reset'
+ $('#undo').hidden=!view||!!D[view]||games[view]?.[2]===false;$('#undo').textContent=$('#undo').title=games[view]?.[2]||'Reset'
  const close=!!focus||!!view
  if(header.hidden&&!close)settleIn(header)
  header.hidden=close;back.hidden=!close
