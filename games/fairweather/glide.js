@@ -257,7 +257,7 @@ export function glide(k,me,{world,can,heard}){
  function paint(dt,now){
   const w=wing,has=can();if(has&&has!==cloth)dress(has);brolly.closed.visible=!!has&&!w;brolly.open.visible=!!w;over.visible=!!w&&!!me.eyes&&!w.swim?.wet
   if(over.visible){const {x,y,z}=me.head,e=min(1,w.age*5);over.position.set(x,y-.15+.5*(1-e),z);over.rotation.set(.1+.02*sin(now*.0029),me.az+pi,-.045*w.rate+.02*sin(now*.0021));over.scale.setScalar(.6+.4*e)}
-  if(w)brolly.pose(clamp(-w.rate/1.9,-1,1),now)
+  if(w)brolly.pose(clamp(-w.rate/1.9,-1,1),now);else if(has)brolly.land(now)
   me.air+=((w&&!w.swim?1:0)-me.air)*(reduce?1:min(1,dt*(w?2:2.6)));if(me.air<.01&&!w)me.air=0
   spot.visible=!!w&&!w.swim
   if(spot.visible){

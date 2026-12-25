@@ -9,16 +9,20 @@ export const near=(p,q)=>{const [a,b]=xy(p),[c,d]=xy(q);return p!==q&&Math.abs(a
 export const beside=p=>{const [x,y]=xy(p);return [[x+1,y],[x-1,y],[x,y+1],[x,y-1]].filter(([a,b])=>a>=0&&b>=0&&a<N&&b<N).map(([a,b])=>b*N+a)}
 // Parasols that touch another one. They tangle and shake.
 export const tangled=a=>[...a.keys()].filter(p=>a[p]===PARASOL&&[...a.keys()].some(q=>a[q]===PARASOL&&near(p,q)))
-// Does every towel have a parasol of its own? Each parasol can only serve one of the towels beside it.
-export function shaded(a){
+// Which towel each parasol gives its shade to, as far as that goes. It can only serve one of those beside it.
+export function pairs(a){
  const of=new Map,give=(t,seen)=>beside(t).some(p=>a[p]===PARASOL&&!seen.has(p)&&(seen.add(p),!of.has(p)||give(of.get(p),seen))&&(of.set(p,t),true))
- return towels.every(t=>give(t,new Set))
+ for(const t of towels)give(t,new Set)
+ return of
 }
-// A tap on free sand: a parasol, then a shell for "nothing here", then free again.
+// Does every towel have a parasol of its own?
+export const shaded=a=>pairs(a).size===towels.length
+// A tap on free sand: a parasol, then a shell for "nothing here", then free again. A finger that is drawn over the sand lays shells.
 export const shade={
  start:()=>Array(49).fill(FREE),
- tap(a,i){
+ tap(a,i,{drag}={}){
   if(beach[i]==='T')return 'The crab lifts one claw a little. It has booked.'
+  if(drag&&a[i]===FREE){a[i]=SHELL;return false}
   if(a[i]===FREE&&a.filter(v=>v===PARASOL).length===towels.length){a[i]=SHELL;return 'The barrel is empty. A shell, then.'}
   a[i]=(a[i]+1)%3;return a.filter(v=>v===PARASOL).length===towels.length&&!tangled(a).length&&shaded(a)
  },
@@ -46,7 +50,7 @@ export const reached=a=>a[LIT]?shells.filter(([x,z])=>tips(a).some(([u,v])=>Math
 export const evening={
  start:()=>[2,0,0],
  tap(a,i,{jar=-1}){
-  if(i<16){if(jar<0)a[PLACE]=i}
+  if(i<16){if(jar<0)a[PLACE]=i;else if(jar===SUN)a[LIT]=1}
   else if(jar===SUN||jar<0&&a[LIT]){a[HOOK]=i-16;a[LIT]=1}
   else return jar<0?'A hook, about the size of a jar.':false
   return reached(a)===shells.length
@@ -92,7 +96,7 @@ export const van={
   if(a[THERE])return jar===SUN&&i===3?'It gets a bit more like soup.':false
   if(jar<0){
    if(i===1)a[AWNING]=1-a[AWNING]
-   return i===2?'You push. The sand pushes back.':false
+   return i===2?'You push. The sand pushes back.':i?false:a[FIRM]?'Firm. It keeps the shape of your hand.':'Dry. It runs out of your hand again.'
   }
   if(i===0){if(jar===RAIN)a[FIRM]=1;if(jar===SUN)a[FIRM]=0;return false}
   if(jar===WIND&&(i===1||i===2)){
