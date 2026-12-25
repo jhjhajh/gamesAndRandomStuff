@@ -305,7 +305,7 @@ at=o+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9));at.y+=
 
  // ── The terrace ──
  // Seven squares by seven. Row by row from the back, as in the rules.
- world.land.shade(18.7,-52.6,6.5,6.5,.62);world.land.shade(30,-57,2.2,2.2,.5);world.land.seal()
+ world.land.shade(18.7,-52.6,6.5,6.5,.62);world.land.shade(30,-57,2.2,2.2,.5);for(const [x,z] of slates)world.land.shade(x,z,3.4,3.4,.7);world.land.seal()
  const yard=put(18.7,-52.6,0,'lee'),SQ=.9,at7=i=>[(i%7-3)*SQ,((i/7|0)-3)*SQ],square=i=>{const [x,z]=at7(i);return [x,.05,z]},free=i=>i<49&&terrace[i]==='.'
  each(49,i=>{const [x,z]=at7(i);box(yard,shade((i%7+(i/7|0))%2?0x858e94:0x727b82,.94+.1*sin(i*7)),x,-.01,z,SQ-.045,.12,SQ-.045)})
  const cask=(p,x,z,y=0)=>{const g=group(p,x,y,z);for(const [h,a,b] of [[.13,.25,.21],[.36,.28,.25],[.6,.25,.28]])cyl(g,WOOD,0,h+.02,0,b===.28?.25:a,.24,b,16);for(const [h,r] of [[.08,.225],[.25,.262],[.49,.268],[.66,.24]])cyl(g,IRON,0,h+.02,0,r,.045,r,16);cyl(g,DEEP,0,.735,0,.2,.02,.2,16);return g}
@@ -532,7 +532,7 @@ float r=grow.z;q=vec3(q.x*cos(r)-q.y*sin(r),q.x*sin(r)+q.y*cos(r),q.z);float s=s
 
  // ── Put together ──
  const sew=(all,p)=>{const g=new T.BufferGeometry;for(const [i,[name,n]] of [['position',3],['uv',2],['color',3]].entries())g.setAttribute(name,new T.Float32BufferAttribute(all[i],n));const m=new T.Mesh(g,gale);p.add(m);m.castShadow=true;m.raycast=()=>{};return m}
- sew(flown,alive);sew(trousers,slacks)
+ sew(flown,alive);sew(trousers,slacks);sew(kited,kite);sew(tailed,tail)
  k.batch(T,[ridge,rock],[alive])
 
  // ── What can be done, and what comes of it ──
