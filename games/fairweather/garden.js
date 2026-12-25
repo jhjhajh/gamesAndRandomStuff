@@ -573,7 +573,7 @@ base=vec4(c*(.85+.3*wet),mix(.96,.16+.5*f,smoothstep(.02,.4,up)));extra+=above*(
  for(const z of [garden,room])k.batch(T,[z],skip)
  // Nobody walks on lily pads, and nobody bumps into a frog.
  for(const g of airy)g.traverse(o=>{delete o.userData.baked})
- const scene={},ICE=toTable.l*.8
+ const scene={},aired={},ICE=toTable.l*.8
  let rocked=-1e9,lifted=-1e9,right=[],home=0
  // From behind the pumpkin, looking where it goes.
  const chase=(way,d,turn=0,tilt=.3,wide=8)=>{const n=min(way.l,d+2.4),[x,z,h]=way.at(n),[a,b]=way.at(n-4);return [x,h+1.1,z,atan2(a-x,b-z)+turn,tilt,wide,48]},dipping=t=>toPond.l*soft(.06,.82,t),stopping=t=>ICE*soft(.05,.5,t)*(1-soft(.6,.97,t))
@@ -607,7 +607,7 @@ base=vec4(c*(.85+.3*wet),mix(.96,.16+.5*f,smoothstep(.02,.4,up)));extra+=above*(
    return rules[id].tap(a,i,api)
   },
   film(id,{tone}){
-   const runs=(time,at,fly)=>({time,fly,draw(t){const was=scene[id]??-1;scene[id]=t<1?t:undefined;if(t<1)for(const [when,...notes] of at)if(was<when&&t>=when)tone(...notes)}}),slide=(n,a,b)=>each(n,i=>[mix(a,b,i/n),180+i*14,.16,0,.025,'triangle'])
+   const runs=(time,at,fly)=>({time,fly,draw(t){const was=scene[id]??-1;scene[id]=t<1?t:undefined;aired[id]=t>=1;if(t<1)for(const [when,...notes] of at)if(was<when&&t>=when)tone(...notes)}}),slide=(n,a,b)=>each(n,i=>[mix(a,b,i/n),180+i*14,.16,0,.025,'triangle'])
    if(id==='choir')return runs(5200,[...[262,330,392].map((f,i)=>[.02+.05*i,f,.5,0,.06]),[.2,523,1.2,0,.07],...each(8,i=>[(1.95+i*.42)/6,150+31*(i*3%8),.12,0,.09])],t=>[-32.6,1.55,7.8,-pi/2+mix(.75,.15,soft(0,1,t)),mix(.5,.32,t),mix(5.6,7,t),40])
    if(id==='boards')return runs(3400,each(5,i=>[.06+.07*i,420+40*i,.05,0,.06]).concat([[.45,196,.7,0,.05],[.5,294,.9,0,.05],[.56,392,1.1,0,.05]]),t=>[...house.localToWorld(vec(0,mix(1.1,1.9,soft(.2,1,t)),3)).toArray(),pi/4+mix(.1,-.35,soft(0,1,t)),mix(.12,.2,t),mix(3.4,9,soft(.15,1,t)),44])
    if(id==='bells')return runs(4800,[...each(8,i=>[.05+.05*i,[523,587,659,784][i%4]*(i>3?2:1),.6,0,.03]),[.62,392,.8,0,.05],[.68,494,.8,0,.05],[.74,587,1.2,0,.05]],t=>[0,mix(.5,1,soft(.1,.8,t)),-.45,mix(-.75,.25,soft(0,1,t)),mix(.55,.16,soft(.1,.9,t)),mix(4.6,3.9,t),46])
@@ -616,7 +616,9 @@ base=vec4(c*(.85+.3*wet),mix(.96,.16+.5*f,smoothstep(.02,.4,up)));extra+=above*(
    if(id==='short')return runs(3800,[...slide(6,.06,.4),[.5,140,.2,0,.05],...slide(5,.62,.9)],t=>chase(toTable,stopping(t),.15,.32,9))
   },
   paint(ease,now,s){
-   const {pieces,D,still}=s,a=pieces.boards||boards.start(),past=id=>scene[id]??+(!!D[id]&&s.view!==id);quiet=still
+   // A puzzle is solved a moment before its film begins. Until that has been seen, everything stays where the last move left it.
+   const {pieces,D,still}=s,a=pieces.boards||boards.start(),past=id=>scene[id]??+(!!D[id]&&!!(s.was[id]||aired[id]));quiet=still
+   for(const id in aired)if(!D[id])delete aired[id]
    // A wheel goes on in the direction it was turned, also past the last picture.
    const roll=(i,n,m)=>{let d=n-common.reel[i]%m;d-=m*Math.round(d/m);if(d<-m/2+.1)d+=m;common.reel[i]=ease(common.reel[i],common.reel[i]+d)}
    if(s.room===3)return glasshouse(ease,now,s,past,roll)
