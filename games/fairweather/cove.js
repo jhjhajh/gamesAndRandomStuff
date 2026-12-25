@@ -89,7 +89,7 @@ export const remarks={
  shade:['“They always sign with the left claw,” says Mica.','“I would not move the towels,” says Mica. “They have booked.”'],
  evening:['“At the post office we go by the clock,” says Mica. “This is prettier.”','“I once waited for a shadow,” says Mica. “It was late.”'],
  wax:['“It is an address,” says Mica. “I have had worse.”','“I carry letters. They dance them,” says Mica. “I can see the point.”'],
- van:['“I could push,” says Mica, and stays where she is.','“It is not stuck,” says Mica. “It is settled.”']
+ van:['“I could push,” says Mica, and does not.','“It is not stuck,” says Mica. “It is settled.”']
 }
 export const fresh=Object.fromEntries(ids.map(id=>[id,()=>rules[id].start()]))
 export const strays={tub:[COVE,'tap','“That’s not on the menu,” says Otis.']}
