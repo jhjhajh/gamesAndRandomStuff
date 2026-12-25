@@ -27,8 +27,9 @@ test('a wheel turns towards the finger, and the pond freezes from wherever the s
   await seed(page,{room:2,done:before('boards')});await page.goto('');const g=driver(page,info);await g.idle()
   const wheel=async(i,y)=>{await g.at(...(await g.game('point','part/boards/tile'+i,0,y,.1)).slice(0,2));await g.idle()},shown=async()=>(await g.save()).pieces.boards.slice(0,5).map(n=>letters[n]).join('')
   // From outside, on the water. Then in the close look, on the second of the boards that stand in it.
-  const [x,z]=spots.glass,S=Math.SQRT1_2,frozen=async()=>(await g.save()).pieces.boards?.[5];await g.game('face','Greenhouse door',.5);await g.idle();await g.jar(SNOW)
-  const pond=await g.game('find','boards/tile5');await g.at(pond.x,pond.y);await g.idle();expect(await frozen(),'snow from outside').toBe(1);await g.jar(-1)
+  const [x,z]=spots.glass,S=Math.SQRT1_2,frozen=async()=>(await g.save()).pieces.boards?.[5];await g.jar(SNOW)
+  // From the step in front of the door the pond lies behind Pip. It is looked for from wherever it can be seen.
+  const pond=await g.seek('boards/tile5');await g.at(pond.x,pond.y);await g.idle();expect(await frozen(),'snow from outside').toBe(1);await g.jar(-1)
   await g.look('Greenhouse door');await g.pour(SUN,(await g.game('spot',x+5.63*S-.52*S,pools[0][4]+.35,z+5.63*S+.52*S)).slice(0,2));expect(await frozen(),'sun on the boards').toBe(0)
   // What stands above the middle comes down, and what stands below comes up.
   expect(await shown()).toBe('OXIDE');await wheel(0,.27);expect(await shown()).toBe('KXIDE');await wheel(0,0);expect(await shown()).toBe('OXIDE');await wheel(0,-.27);expect(await shown()).toBe('XXIDE')

@@ -68,7 +68,7 @@ test('a mark that waits at the edge turns Pip to what it stands for',async({page
   test.skip(!eyes,'from outside whatever is close by is in the picture')
   const g=await open(page,info,before('bunting'),{hinted:'bunting',help:{bunting:1}})
   expect(await g.game('face','bunting/tile0')).toBeTruthy();await g.idle();expect(await g.game('find','bunting/tile0')).toBeTruthy()
-  await page.evaluate(()=>{window.fairweather.pip.az+=2});await g.idle();expect(await g.game('find','bunting/tile0')).toBeFalsy()
+  await page.evaluate(()=>{const {pip,stand}=window.fairweather,{x,y,z}=pip.at;stand(x,z,pip.az+Math.PI+2,y)});await g.idle();expect(await g.game('find','bunting/tile0')).toBeFalsy()
   const mark=page.locator('.spot[data-important=true]:not([hidden])');await expect(mark).toHaveAttribute('data-side',/left|right/);await g.click(mark);await g.idle()
   expect(await g.game('find','bunting/tile0'),'the flags are in the picture').toBeTruthy();await expect(page.locator('aside')).toContainText('For over the table')
 })

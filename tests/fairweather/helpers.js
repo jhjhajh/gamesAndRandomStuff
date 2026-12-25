@@ -90,8 +90,8 @@ export function driver(page,info){
   // Some tests switch to full motion by themselves, and without a graphics card a single picture can take a second or two.
   const idle=()=>expect.poll(()=>page.evaluate(()=>window.fairweather?.idle()),{message:'scene settles',timeout:135000}).toBe(true)
   const where=()=>game('where')
-  // Take a jar into the hand, or put it away with -1. The buttons are in the corner of the screen.
-  const jar=async i=>{const {hand}=await where();if(hand===i)return;await click(page.locator('.jar').nth(i<0?hand:i));expect((await where()).hand).toBe(i)}
+  // Take a jar into the hand, or put it away with -1. The buttons are in the corner of the screen. What it can be poured on is known with the next picture.
+  const jar=async i=>{const {hand}=await where();if(hand===i)return;await click(page.locator('.jar').nth(i<0?hand:i));expect((await where()).hand).toBe(i);await idle()}
   // Where something in the scene can be tapped: by its name, by a key like `van/tile2` or `tile3`, or a point as [x, y]. Pip turns to it and goes round it until it can.
   const seek=async name=>{
     if(Array.isArray(name))return {x:name[0],y:name[1]}
