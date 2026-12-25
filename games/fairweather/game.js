@@ -42,7 +42,7 @@ function save(){
 
 // ── Doors ──────────────────────────────────────────────────────────
 // A door is a leaf on a hinge, with the light of the next room behind it.
-const doors=[]
+const doors=[],AJAR=.27
 let spillLight
 // Through a door one sees a short passage with a lamp at its end, or the open air. None of it is built:
 // every dot works out for itself what its line of sight would meet in there.
@@ -543,6 +543,7 @@ function beyondIt(x,y){
 const bulk=o=>o.userData.bulk??=new T.Box3().setFromObject(o).getSize(new V).length()
 // The thing a name stands for.
 const bodyOf=id=>targets[id]?.[0]||scene.getObjectByName(farKey.test(id)?'part/'+id:id)
+const ringOf=r=>Array.from({length:8},(_,i)=>[r*cos(i*pi/4),r*sin(i*pi/4)])
 // What a tap means: the thing under it, or else the nearest one within a finger's width.
 function pointed(x,y,touch){
  const id=identify(x,y),seen=view?null:sight(x,y),thing=seen&&!acts(keyOf(seen))&&loose(x,y,seen)
@@ -552,8 +553,16 @@ function pointed(x,y,touch){
  // Someone standing beside an open puzzle can still be spoken to, and its own clues can be read from there.
  if(fits(id)||view&&id&&(speaks(id)||aids(id)))return id
  // A finger is wide, but a thing it lands on squarely gives way only to a part right beside it.
- for(const r of !touch?[7]:thing||acts(id)?[11]:[11,22])for(let i=0;i<8;i++){const k=identify(x+r*cos(i*pi/4),y+r*sin(i*pi/4));if(fits(k,r))return k}
- return acts(id)&&!thing?id:''
+ for(const r of !touch?[7]:thing||acts(id)?[11]:[11,22])for(const [a,b] of ringOf(r)){const k=identify(x+a,y+b);if(fits(k,r))return k}
+ return acts(id)&&!thing?id:!touch&&!view&&swung(x,y)?'to'+hot.to:''
+}
+// A door opens further under the pointer, and can swing out from under it. Where it stood before still means that door.
+function swung(x,y){
+ if(!hot||shut(hot))return false
+ const {leaf,rest=0,turn}=hot,now=leaf.rotation.y,near=contact(x,y)?.distance??1e9,parts=[];leaf.traverse(o=>{if(o.isMesh)parts.push(o)})
+ leaf.rotation.y=rest+turn*AJAR;leaf.updateMatrixWorld(true)
+ const hit=[[0,0],...ringOf(7)].some(([a,b])=>{ray.setFromCamera({x:2*(x+a)/w-1,y:1-2*(y+b)/h},cam);return ray.intersectObjects(parts,false)[0]?.distance<near+.05})
+ leaf.rotation.y=now;leaf.updateMatrixWorld(true);return hit
 }
 let drag=null,flick=null
 // ── Dragging ───────────────────────────────────────────────────────
@@ -1415,7 +1424,7 @@ const entranceOf=id=>{for(const {object:o} of ray.intersectObjects(things(),fals
 function paintDoors(ease,now){
  for(const d of doors){
   const {leaf,wall,spill}=d;if(!inSight(d))continue
-  const closed=shut(d),on=!closed&&bright.has(d.to),want=leaving?.door===d?.95:closed?0:hot===d?.5:.27
+  const closed=shut(d),on=!closed&&bright.has(d.to),want=leaving?.door===d?.95:closed?0:hot===d?.5:AJAR
   d.open=d.seen===state.room?ease(d.open,want):want;d.seen=state.room
   const t=(now-(d.tried||-1e9))/420,rattle=t<1&&!reduce?.035*sin(t*26)*(1-t):0;if(rattle)dirty=true
   leaf.rotation.y=(d.rest||0)+d.turn*d.open+rattle

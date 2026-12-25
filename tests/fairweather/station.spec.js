@@ -65,6 +65,28 @@ test('the first ten minutes, from the tunnel to the valley',async({page},info)=>
   await g.look('The waiting room');expect((await g.where()).room).toBe(1)
 })
 
+// A door opens further under the mouse and swings out from under it. Wherever it was found, a click still goes through it.
+test('a door stays a door while the mouse rests on it',async({page},info)=>{
+  test.skip(info.project.name!=='laptop','a finger does not rest on anything')
+  await seed(page,{room:0,done:before('choir')});await page.goto('');const g=driver(page,info);await g.idle()
+  for(const [from,to] of [[0,1],[1,0]])for(const side of [.35,-.35]){
+    if((await g.where()).room!==from)await g.go(from)
+    await page.mouse.move(5,5);await g.idle();await g.game('face','to'+to,side);await g.idle()
+    const spots=await page.evaluate(to=>{const out=[];for(let y=70;y<innerHeight-90;y+=14)for(let x=20;x<innerWidth-20;x+=14)if(window.fairweather.means(x,y,false)===to)out.push([x,y]);return out},'to'+to);expect(spots.length).toBeGreaterThan(20)
+    // The outermost ones on either side, and some in between.
+    spots.sort((a,b)=>a[0]-b[0]);const lost=[]
+    for(const k of [0,.02,.1,.3,.5,.7,.9,.98,1]){
+      const [x,y]=spots[Math.round(k*(spots.length-1))];await page.mouse.move(5,5);await g.idle();await page.mouse.move(x,y);await g.idle()
+      const means=await page.evaluate(([x,y])=>window.fairweather.means(x,y,false),[x,y]);if(means!=='to'+to&&means!=='fine')lost.push([x,y,means])
+    }
+    expect(lost,from+' to '+to+' from the side '+side).toEqual([])
+  }
+  // And with the mouse resting on its rim, the click goes through.
+  await g.go(0);await page.mouse.move(5,5);await g.idle();await g.game('face','to1',.35);await g.idle()
+  const rim=await page.evaluate(()=>{let best=null;for(let y=70;y<innerHeight-90;y+=8)for(let x=20;x<innerWidth-20;x+=8)if(window.fairweather.means(x,y,false)==='to1'&&(!best||x>best[0]))best=[x,y];return best})
+  await page.mouse.move(...rim);await g.idle();await page.mouse.down();await page.mouse.up();await g.idle();expect((await g.where()).room).toBe(1)
+})
+
 test('nobody gets stuck: either hook first, and steam without a kettle',async({page},info)=>{
   // Whoever dries the room before they have looked at the window can still make steam: water on the hot stove.
   await seed(page,{room:1,done:before('stand'),pieces:{fine:[0,0,1,2,0,0,1]}});await page.goto('');const g=driver(page,info)
