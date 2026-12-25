@@ -15,6 +15,7 @@ export const J={
  ids:all('ids'),said:all('said'),roads:all('roads'),afield:new Set(all('afield')),
  // Rooms are numbered in the order in which the areas list them.
  rooms:modules.flatMap((m,module)=>m.rooms.map(r=>({...r,module}))),
- gifts:station.gifts,opening:station.opening,
+ // Which puzzles give Pip the jars and the umbrella, and from which one on the umbrella is somebody else's, because Pip's own is needed in the house.
+ gifts:{...station.gifts,lent:'both'},opening:station.opening,
  owner,evidence:id=>modules[owner(id)]?.evidence?.(id)||''
 }

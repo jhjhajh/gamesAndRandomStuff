@@ -11,7 +11,7 @@ The second game, `games/fairweather/`. What happens in it stands in `fairweather
 | `places.js` | Puts the areas together, in this order, and numbers their rooms. |
 | `valley.js` | The valley as numbers. Nobody types a position into an area: it is read from here. |
 | `world.js`, `climate.js` | The open air: ground, water, sky, the four weathers and what they leave behind. |
-| `folk.js` | People and animals of this game. |
+| `folk.js`, `beasts.js` | People and animals of this game. See below. |
 | `station.js garden.js hill.js ridge.js cove.js house.js` | The areas: rooms, scenery, machines, words. |
 | `<area>-rules.js` | Answers, starting positions, pure functions and a solution for each puzzle. |
 | `tests/fairweather/`, `tests/unit/fairweather-*.test.js` | The tests. |
@@ -67,7 +67,7 @@ There is no bag of tools. Whatever Pip carries is a jar, the umbrella, or someth
 | `k.zones` | The groups of the area's rooms, in the order of `rooms`. Indoors 0 is the middle of the floor. Out of doors it is the point in `places`; use `k.world.put` there. |
 | `k.walls(zone)` | `[west,north,south,east]`: a group on each wall, with x along it, y up and z into the room. **Hang what hangs on a wall in there**, not in the zone. It is out of the way when a close look needs the room behind it. |
 | `k.door(parent,to,x,z,{wide,high,color,frame,side,y,…})` | A door that is ready to use, in a wall that faces +z. Whatever else is in the last argument goes along to `k.doors`: `when(D)` whether it is open, `locked` what is said when it is not, `by` a name that the door on the other side has as well (needed where two doors lead to the same room), `view` from which side the camera looks at somebody who comes out. A leaf of your own goes into `k.doors.push({leaf,to,turn,…})` as before. |
-| `air` in a room | `['fine',3]`: a puzzle that is `afield` and the part that stands for the room itself. It gets all weather that hits nothing with a name. It can also be a function of the point, which returns that pair or nothing. |
+| `air` in a room | `['fine',3]`: a puzzle that is `afield` and the part that stands for the room itself. It gets all weather that hits nothing with a name. It can also be a function `(at,jar,key)`: the point, the weather and the name of what was hit, if it has one. It is asked first, and if it returns such a pair, that is the answer. |
 | `k.who`, `k.world` | see below |
 
 Every room of the valley has `needs:'fine'`, so nobody gets there before the door is open. `exits` lists where the doors of a room lead, for the lights and the hints.
@@ -90,7 +90,7 @@ In `drags`, `trace(a,pick)` and `only(i,a,pick)` also get what is picked up. For
 
 A part of a puzzle that is `afield` answers at once within seven steps. From further off Pip walks up to it first. Weather gets there from wherever Pip can see it, up to 45 steps.
 
-`tips` can hold functions `(D,pieces)=>text`, for a hint that depends on how far somebody is. `waits[id]` is what a puzzle says while it is not open yet, a text or a function; without one it is *Nothing moves yet.* The third entry of `games[id]` is the name of the button that begins again, if *Reset* does not fit.
+`tips` can hold functions `(D,pieces)=>text`, for a hint that depends on how far somebody is. `waits[id]` is what a puzzle says while it is not open yet, a text or a function; without one it is *Nothing moves yet.* The third entry of `games[id]` is the name of the button that begins again, if *Reset* does not fit, or `false` for none.
 
 **Films.** `film(id,{tone,title,jars})` returns `{time,draw(t),fly,look,still}`. With `fly(t)=>[x,y,z,yaw,tilt,width,lens]` it takes the camera along: what it looks at, from which side, how steeply, how wide the picture is there. `title(true)` puts the name of the game over the picture. `jars(n)` puts the first `n` jars into their corner, for the film in which Pip gets them. `film('opening')` is played before the opening. A film called like a puzzle is played when that is solved, also when the puzzle has no `scenes`; its card comes up afterwards.
 
@@ -140,7 +140,64 @@ All of what `outdoors.js` gives the first game (`floor ground spot room pull cle
 - Seven units forward and 1.3 down in a second. `FAR` in `valley.js` is the ratio, and `LIFT` how far above a slate its warm air carries. Keys, stick and the view steer. A tap while gliding means: go there. If that is a column of warm air, stay in it, up at its top, until the next tap.
 - Everything can be done with taps alone: a tap on something that can be reached only through the air makes Pip walk to the best edge and glide.
 - The end: feet on the ground, no fall ever hurts. In the sea Mica pulls Pip out, back to the nearest shore.
-- With reduced motion a glide is worked out and Pip is simply there. `flight(from,to,lifts)` is a pure function and has unit tests.
+- With reduced motion a glide is worked out and Pip is simply there. `flight(from,to,lifts)` in `flight.js` is a pure function and has unit tests.
+
+What came of it, in `glide.js`, which wraps the walking of the first game:
+
+- `k.pip.walk(x,z,then,close,ease,quiet,tries,y)` finds the way for everybody, on foot or through the air. `y` is about how high the goal is, and worth giving wherever something stands on a rock. Pip takes the air when there is no way on foot, or when it saves a good few seconds. Where nothing leads straight to a place, Pip glides down to somewhere from where there is a path. So there is a way from everywhere in the valley to every place on foot, and **nobody has to build a way down**.
+- `k.pip.wing` is `null` on the ground. `k.pip.ride(lift)` takes Pip into a column of warm air, if there is a way.
+- A column takes hold of whoever comes in, on foot as well, between a step below `low` and `top`. At the top Pip hangs still and counts as somebody who stands: things can be tapped and jars poured from up there. The next tap or key goes on. Somebody on the way to a place only gets into the columns that are on that way.
+- Things that stand out of doors are solid in the air too. What is higher than a step and has no way down is landed on like a rock, so roofs are fine. In a hollow that nobody could leave Pip does not come to rest, they are pushed on to the nearest place that has a way out.
+- Six units before the edge of the world the wind turns everybody round.
+- Pages about arriving and things to read wait until Pip has landed. Nothing is saved in the air.
+- `warmth.js` draws the warm air. `k.world.lifts.push({x,z,r,low,top,on})` is all an area has to do.
+- From `both` on the yellow umbrella is in the beam of the house, and Pip glides with Una's, which is blue like her door (`J.gifts.lent`).
+
+## People and animals
+
+Everybody is modelled in code. `../common/figures.js` is the workshop, `../common/people.js` and `../common/beasts.js` hold who both games know (Pip, Mica, a sheep, a gull, a crab), `folk.js` the people of the valley and `beasts.js` its animals. Take all of it from `folk.js`. Sizes are in metres, everybody looks along +z and stands on y 0.
+
+```js
+import {stander} from '../common/acting.js'
+import {habits} from './folk.js'
+const tilda=k.embody(her,'tilda',stander);k.people.push(her)
+const holds=habits.tilda(k,tilda,{gerald:[-.75,.37,.15]})   // holds(false) puts it away, holds(true) takes it up again
+```
+
+`k.embody(group,name,movement)` gives the figure. A figure cannot be tapped itself: a simple shape that is in the group before that is no longer drawn, but it answers for the figure. What somebody does is up to their flags, which can be set at any time: `f.talks`, `f.glad`, `f.look` and `f.called` come from the engine for everybody who has a movement, `f.naps`, `f.waves` and `f.sits` (how far they lean, with `f.lap` for the height of their knees) from you. `f.on('handR')` is a group that goes along with a bone, with its places measured from the feet. `f.change(name)` puts somebody into other clothes.
+
+| Name | High | |
+| --- | --- | --- |
+| `tilda` | 1.43 | Gerald is on her left shoulder. `habits.tilda(k,f,{gerald})`: she bends over to her right and holds an umbrella over something about .75 to the side of her and no higher than .5. With `gerald`, a point measured from her feet, he sits there and not on her shoulder |
+| `bruno` | 1.74 | `habits.bruno(k,f)`: sits and knits. The step he sits on is .3 high and its edge is right behind his heels |
+| `signe` | 1.68 | Hair, flag and hem blow to her left. `f.change('calm')` when there is no wind, and she wears no rope then. `habits.signe(k,f,to)`: leans into the wind and holds on to a rope that is made fast at `to`, measured from her feet, at her right |
+| `otis` | 1.36 | `f.change('eyes')`: without his sunglasses. `habits.otis(k,f)`: asleep in a deckchair that stands where he stands and reaches .7 behind him, with the hat over his eyes. When he `talks` it is in his sleep |
+| `una`, `ivo` | 1.33 | Twins. `habits.una(k,f)`, `habits.ivo(k,f)`: very straight. `habits.una(k,f,{colour,open})`: with an umbrella, an `open` one over herself, a closed one held out to whoever is in front of her |
+| `woodenUna`, `woodenIvo` | .13, .09 | The two on the beam of the toy weather house. They do not move by themselves: `k.embody(group,'woodenUna')` |
+
+**Umbrellas.** `umbrella(k,parent,{colour,size,duck,open})` stands on its tip and is .9 high for somebody grown up. An open one is measured from where the hand holds it. `colour` is `blue red purple green clay yellow`. The yellow one is smaller, with the duck and the tag that says 5. `f.spread(true)` opens it.
+
+**Pip in the air.** `glider(pip,k)` gives `{closed,open,pose(lean,now)}`: the closed one on Pip's back, the open one in the right hand, both to be shown with `.visible`, and how Pip hangs from it. `pose` is called in every picture instead of the walker's `move`. `lean` is 1 for a sharp turn to Pip's right and -1 for one to the left.
+
+**Ropes and the scarf.** `line(k,parent).through([[x,y,z],…])` lays a rope through any points, as often as it is asked to. With `{scarf:true}` it is what Bruno has knitted, wide enough to be seen from afar and as long as it has to be.
+
+| Animal | High | Movement, and what it listens to |
+| --- | --- | --- |
+| `frog(k,parent,{spots,tint,size})` | .22 | Moves by itself. `spots` as in `garden-rules.js`, 1 to 8, from the nose and on as a clock goes. `tint` 0 to 3. `f.croaks` swells the throat, `f.leaf` puts the leaf on its head, `f.hops` 0 to 1 is how far it is on its way through the air (move the group along with it), `f.naps`, `f.look` |
+| `slug0 slug1 slug2` | .09 | `creeper`. They stretch and shrink by how far they are moved. `f.startled` takes the eyes in. `slug0` is Gerald |
+| `snail0 snail1 snail2` | .16 | `creeper`. For the race: 1, 2 and 3 stand on their houses |
+| `goat` | 1.41 | `climber`. `f.perched`: all four feet on one spot, for a post or a chimney. `f.shakes`: gets rid of what lies on its horns. A cloud belongs into `f.on('head')`, with its middle at about `[0,1.42,.1]` |
+| `hare` | .7 | `bounder`. Leaps when it is moved. `f.startled`: up on its toes. Washes its face when nobody is near |
+| `badger` | .41 | `digger`. Trots when it is moved. `f.digs` |
+| `magpie`, `gull` | .46, .39 | `finch` out of `acting.js`. `f.flies`, `f.talks` |
+| `woolly` | 1.15 | The sheep in a scarf, with `grazer` out of `acting.js` |
+| `bee` | .12 | `waggler`. `f.dances=[degrees,shakes]`: runs that way, shakes that often, and comes back in a bow, once on this side and once on that. The degrees count from +z and to the right for somebody who looks down on its back. On a plate that hangs or lies in a rack its group needs +y out of the wax and +z up. With reduced motion it stands still and points that way |
+| `smallbee` | .03 | For many of them: `cast(T,'smallbee')` is a geometry with colours in it, for a mesh of its own or for `strew` |
+| `bather` | .23 | The crab on its towel, `lounger`. `f.shaded` folds the claws, `f.naps` shuts the eyes, `f.lifts` raises one claw. It is .54 wide |
+
+What moves by how far it is moved only needs its group to be moved, at any speed. With `f.still`, which the engine sets for reduced motion, everybody holds still, and flags take effect at once.
+
+**For whoever models something more.** `plan[name]` is where the bones are, `wear[name]` what is put on them, `looks[name]` the face. `thing({bone:[parent,x,y,z]})` makes a plan for something that is no person: there is only one version of it (`plain`), and it takes no place among the three figures that are drawn finely. `also(f)` in a plan returns `(dt,now)=>…`, which is called after everything else that moves a figure.
 
 ## Checks
 

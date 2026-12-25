@@ -3,8 +3,9 @@
 import {plan,wear,looks,grown,ring,star,oak,at3,less3,HAIR,METAL,SKIN,LEATHER,GLOW,GOLD,CREAM,HIDE,DARK,RED,STITCH} from '../common/figures.js'
 import {sin,cos,sqrt,max,min,abs,hypot,atan2,pi,tau,bell,sides,each,through,turned,drawn,round,piece,edged,facing,off,plus,mix,ramp,ink,blend} from '../common/sculpt.js'
 import '../common/people.js'
-import '../common/beasts.js'
+import {YARN,steps,striped,thing,slug,creeper} from './beasts.js'
 export {figures,cast} from '../common/figures.js'
+export * from './beasts.js'
 
 // ── Bones and sizes ────────────────────────────────────────────────
 plan.tilda=grown({skirt:1,hip:.6,knee:.325,waist:.77,neck:1.05,wide:.142,legs:.076,head:[.156,.163,.156],skull:{cheek:.08,chin:.3},skin:0xf6c6a0,hair:[0x8f3216,0xcc562a,0xf59a62],more:{
@@ -53,7 +54,7 @@ const leaf=(w,a,[r,y],long,wide,[rise,fall],tint,vein,hold,n=3)=>{
 }
 
 // What Bruno knits with, one colour after the other. It is a rule of his. And what every rope in the valley is made of.
-const YARN=[RED,0xf2bf4e,0x2c7276,CREAM,0x7a5a96,0xe27f3c,0x6b9350,0x3f70a4].map(ink),ROPE=0xe3bf82
+const ROPE=0xe3bf82
 // Glasses that sit before the eyes. `box` below 1 makes them square, and a `lens` fills them. `T` puts them somewhere else.
 const glasses=({b,HEAD,HY,put},{r,tall=r,box=1,thick=.004,rim,lens,kind=METAL,T=S=>S,hold=HEAD,y=-.08,far=.96,folded,drops=[]})=>{
  const [hw,hh,hd]=b.head,Y=HY+y*hh,p=v=>Math.sign(v)*abs(v)**box
@@ -76,14 +77,8 @@ const straw=(w,{y=.064,r=.172,tall=.1,rows,brim=.092,dip=()=>0,fold,ax=-.07,az=.
 }
 // A bow: two loops with a knot between them at `at`, and two ends of the length `long`.
 const bow=(put,[x,y,z],r,long,tint,hold,back=1)=>{for(const q of sides){put(round(x+q*r*.95,y+r*.12,z,r,r*.62,r*.34,1,(i,o,k)=>[i,o*(.3+.7*ramp(-1,.3,i*q)),k*(.5+.5*ramp(-1,.3,i*q))]),14,10,tint,hold);if(long)put(drawn([[x+q*r*.1,y,z,r*.2,r*.12],[x+q*r*.5,y-long*.5,z+back*.012,r*.4,r*.1],[x+q*r*.85,y-long,z+back*.016,r*.5,r*.08]],[0,0,back]),8,8,tint,hold)}put(round(x,y,z+back*r*.1,r*.3,r*.34,r*.36),10,8,tint,hold)}
-// Cloth with `n` stripes round it, two colours in turn, with sharp edges between them. The rough version has two rows of corners to a stripe,
-// a quarter of a stripe further on than one would think, so that all of them come out equally wide.
-const steps=(n,rough)=>rough?each(4*n+1,i=>i/4/n):[0,...each(n-1,i=>[(i+.35)/n,(i+.68)/n,(i+1)/n-.0008,(i+1)/n+.0008]).flat(),(n-.5)/n,1],striped=(n,list,rough)=>(u,t)=>list[(t*n+(rough?.25:0)|0)%list.length]
 const awning=({put,rough},S,n,nt,two,hold,shade)=>{const f=striped(n,two.map(ink),rough);put(S,0,nt,u=>f(0,u),hold,0,{shade,us:steps(n,rough)})}
 const stripy=({put,rough},S,nu,n,two,hold,shade)=>put(S,nu,0,striped(n,two.map(ink),rough),hold,0,{shade,ts:steps(n,rough)})
-
-// Something that is no person. There is one version of it, with bones for what moves.
-const thing=more=>({plain:1,neck:0,head:[1,1,1],bones:{hip:['',0,0,0],...more}})
 
 // ── Umbrellas ──────────────────────────────────────────────────────
 // One that is closed stands on its tip with the handle up. In one that is open the hand is at 0. The crook of the handle opens towards +x, and a duck looks that way.
@@ -93,7 +88,7 @@ function* brolly({put,strip,line,badge},[cloth,edge],duck,open){
  tube([[0,open?-.03:.03,0],[0,.4,0],[0,open?.66:.69,0]],.0075,open?0x8a8f98:0x6a6f78,METAL,8,2)
  if(open){
   const S=(u,t)=>{const a=u*tau,s=sin(a*4)**2,v=t*(1-.075*s*t),r=.5*v*(1-.05*s);return [sin(a)*r,.65-.235*(1-cos(v*1.22))/.656-.012*s*sin(t*pi),cos(a)*r]}
-  put(S,64,12,blend(cloth,cloth,cloth,edge),0,0,{shade:(u,t)=>1-.12*sin(u*tau*4)**2});put(off(S,-.005,1),64,8,blend(edge,cloth),0,0,{shade:()=>1.5});put(round(0,.638,0,.035,.008),12,4,edge,0)
+  put(S,64,12,blend(cloth,cloth,cloth,edge),0,0,{shade:(u,t)=>1-.12*sin(u*tau*4)**2});put(off(S,-.005,1),64,8,blend(edge,cloth),0,0,{shade:()=>2.6});put(round(0,.638,0,.035,.008),12,4,edge,0)
   strip(S,ring(.93,64),.02,.003,hem,0,0,64);strip(S,ring(.985,64),.008,.005,edge,0,0,64)
   for(let i=0;i<8;i++){const u=i/8,[x,y,z]=S(u,1),[X,q,Z]=S(u,.52);strip(S,[[u,.03],[u,.5],[u,.99]],.006,.004,edge,0,0,10);put(round(x,y-.002,z,.0085),8,6,GOLD,0,METAL);tube([[0,.36,0],[X*.5,mix(.36,q,.52)-.004,Z*.5],[X,q-.008,Z]],.0026,0x9aa0a8,METAL,5,3)}
   put(turned([[.37,.009,.009],[.368,.015,.015],[.34,.014,.014],[.338,.009,.009]]),12,4,0x6a6f78,0,METAL);put(turned([[.71,.002,.002],[.705,.006,.006],[.665,.008,.008],[.66,.022,.022],[.645,.045,.045]]),12,8,(u,t)=>ink(t<.6?GOLD:edge),0,METAL)
@@ -123,17 +118,6 @@ function* brolly({put,strip,line,badge},[cloth,edge],duck,open){
 export function umbrella(k,parent,{colour='yellow',duck=colour==='yellow',size=duck?.62:1,open=false}={}){
  const name=on=>{const who=['umbrella',colour,duck,on].join(' ');plan[who]??=thing();wear[who]??=w=>brolly(w,cloths[colour],duck,on);return who}
  const g=new k.T.Group;parent.add(g);const f=k.embody(g,name(open));f.group.scale.setScalar(size);f.spread=on=>f.change(name(on));return f
-}
-
-// ── Slugs ──────────────────────────────────────────────────────────
-// One that lies along `way`, seven points from the tail to the nose, with its back towards `up`. The two stalks are bones, so that the eyes can look about.
-function slug({put,strip,badge,B},way,up,G,[tint,pale,dark]=[0xe08a3c,0xf6d49a,0x8a4420]){
- const wide=[[.004,.003],[.023,.017],[.033,.028],[.032,.029],[.026,.026],[.021,.021],[.004,.004]],S=drawn(way.map((p,i)=>[...p,...wide[i]]),up),[a,c]=[tint,pale].map(ink),[hx,hy,hz]=way[5]
- put(S,16,16,u=>a.map((v,i)=>mix(v,c[i],ramp(.32,.45,abs(u<.5?u:1-u)))),G,SKIN);put(drawn([1.1,2,3,3.4].map((t,i)=>[...plus(through(way,t/6),up,.8*[.013,.021,.021,.014][i]),...[[.012,.006],[.028,.017],[.028,.018],[.01,.008]][i]]),up),14,9,blend(dark,tint),G,SKIN)
- for(let i=0;i<9;i++)badge(S,.02+.13*((i*.618)%1)*(i%2?1:-1),.12+i*.05,()=>.0045+.002*(i%3),8,.003,dark,G)
- strip(S,each(7,i=>[-.12+.24*i/6,.9-.02*cos((i-3)*.9)]),.0025,.002,0x7a3a1c,G,0,8)
- for(const q of sides){const k=B(q<0?'eyeR':'eyeL'),x=hx+q*.012,y=hy+.004,z=hz+.004;put(drawn([[x,y,z-.008,.0065],[x+q*.007,y+.028,z-.002,.0048],[x+q*.01,y+.045,z+.004,.0045]]),8,6,tint,(_,Y)=>[G,k,ramp(y+.002,y+.02,Y)],SKIN);put(round(x+q*.0105,y+.05,z+.005,.0105),10,8,0xfffaf0,k);put(round(x+q*.011,y+.051,z+.0125,.0055),8,6,0x2a1a14,k)
-  put(drawn([[hx+q*.007,y-.004,z+.012,.003],[hx+q*.012,y-.012,z+.022,.0025],[hx+q*.013,y-.014,z+.025,.001]]),5,3,tint,G,SKIN)}
 }
 
 // ── Who wears what ─────────────────────────────────────────────────
@@ -450,7 +434,7 @@ wear.rope=function*({put}){put(drawn([[0,0,0,.0115],[1,0,0,.0115]]),7,LINKS*5,RO
 wear.wrap=function*({put,rough}){put(drawn([[0,0,0,.056,.012],[1,0,0,.056,.012]]),14,0,striped(56,YARN,rough),linked,0,{ts:steps(56,rough),shade:(u,t)=>.9+.16*abs(cos(u*tau*3+t*400))})}
 // `line(k,parent).through(points)` lays it, as often as it is asked to. With `scarf` it is Bruno's, wide and striped, standing on its edge.
 export function line(k,parent,{scarf}={}){
- const f=k.embody(parent,scarf?'wrap':'rope')
+ const g=new k.T.Group;parent.add(g);const f=k.embody(g,scarf?'wrap':'rope')
  f.through=points=>{for(let i=0;i<LINKS;i++){const t=i/(LINKS-1),a=through(points,min(1,t+.01)),b=through(points,max(0,t-.01)),[x,y,z]=a.map((v,k)=>v-b[k]),l=f.bones['l'+i];l.position.set(...through(points,t));l.rotation.set(0,atan2(-z,x),Math.asin(y/hypot(x,y,z)))}return f}
  return f
 }
@@ -473,8 +457,14 @@ const GRIP=[-.235,1.29,.05],LIFT={armR:[-2.03,.88,-.78],foreR:[-.28,-.59,.13],ha
 const taken=(f,rest,things,flags={})=>{const was=Object.fromEntries(Object.keys(flags).map(n=>[n,f[n]])),set=on=>{f.rest=on?rest:{};Object.assign(f,on?flags:was);for(const o of things)o.visible=on};set(true);return set}
 const held=(k,f,bone,at,turn)=>{const g=new k.T.Group;f.on(bone).add(g);g.position.set(...at);g.rotation.set(...turn);return g}
 export const habits={
- // An umbrella over something small at her right, about .7 to the side of her. She has nothing over herself.
- tilda(k,f){const g=held(k,f,'chest',[-.42,.68,.17],[.12,0,.42]);umbrella(k,g,{colour:'clay',size:.84,open:true});return taken(f,{armR:[-.78,-.75,-.4],foreR:[-.29,-.34,-.05],handR:[-.28,0,.32]},[g])},
+ // She bends over to something small at her right, about .75 to the side of her, and holds an umbrella over it. She has nothing over herself.
+ // `gerald` is where he sits, measured from her feet. Then he is not on her shoulder.
+ tilda(k,f,{gerald}={}){
+  const g=held(k,f,'chest',[-.42,.68,.17],[.02,0,.3]),things=[g],{gerald:{position,scale}}=f.bones,{y}=position;umbrella(k,g,{colour:'clay',size:.84,open:true})
+  if(gerald){const s=new k.T.Group;f.group.add(s);s.position.set(...gerald);k.embody(s,'slug0',creeper);things.push(s)}
+  const set=taken(f,{hip:[0,-.12,.03],chest:[.16,-.14,.13],legR:[0,0,-.03],legL:[0,0,-.03],armR:[-.78,-.75,-.4],foreR:[-.29,-.34,-.05],handR:[-.28,0,.32],armL:[-.1,0,.12],foreL:[-.5,-.5,0]},things),show=on=>{const away=on&&gerald;scale.setScalar(away?.001:1);position.y=away?y-.2:y};show(true)
+  return on=>{set(on);show(on)}
+ },
  // On the step of his hut, which is .3 high and behind his heels. He knits, and it does not get any shorter.
  bruno(k,f){
   const g=new k.T.Group;f.group.add(g);g.position.y=-.28;const {bones:{pinR,pinL}}=k.embody(g,'knitting')
