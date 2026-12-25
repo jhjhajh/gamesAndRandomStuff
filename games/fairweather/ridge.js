@@ -4,7 +4,7 @@ import {tone as shade} from '../common/joinery.js'
 import {habits} from './folk.js'
 import {stander} from '../common/acting.js'
 import {RAIN,SNOW,WIND,SUN,spots as S,slates,LIFT} from './valley.js'
-import {flags,kind,turned,up,log,asked,sense,sent,seen,terrace,flames,screens,calm,signal,reply,lee,needle,bunting} from './ridge-rules.js'
+import {flags,kind,turned,up,log,asked,sense,sent,seen,terrace,flames,calm,signal,reply,lee,needle,bunting} from './ridge-rules.js'
 
 const RIDGE=6,NEEDLE=7,rules={signal,reply,lee,needle,bunting}
 const {PI:pi,sin,cos,min,max,abs,hypot,atan2,round}=Math
@@ -133,6 +133,19 @@ export function build(k){
  const peg=(x,z,to)=>{const [a,b,c]=floor(x,z),u=a-to[0],v=c-to[2],l=hypot(u,v)||1;rod(ridge,DEEP,[a-u/l*.05,b-.2,c-v/l*.05],[a+u/l*.1,b+.24,c+v/l*.1],.04);return [a+u/l*.07,b+.15,c+v/l*.07]}
  const guy=(to,x,z,sag=.06)=>rope(ridge,to,peg(x,z,to),sag)
 
+ // One shape with many places. Each of them is a group that `paint` or a finger moves about, and where it stands is read off just before it is drawn.
+ // `write` tells what else the shader has to know of it: how wide, high and deep it is, and one more number.
+ const alive=group(ridge),crowd=(shape,look,most,write)=>{
+  const all=[],m=new T.Mesh(shape,look),at=new V;for(const name of ['spot','grow'])shape.setAttribute(name,new T.Float32BufferAttribute(new Float32Array(most*4),4))
+  shape.boundingSphere={center:new V,radius:200};alive.add(m);m.frustumCulled=false;m.castShadow=true;m.raycast=()=>{}
+  m.onBeforeRender=()=>{
+   let n=0;const {spot,grow}=shape.attributes
+   for(const f of all){let o=f.o;while(o&&o.visible)o=o.parent;if(o||!(f.size>.02))continue;ridge.worldToLocal(f.o.getWorldPosition(at));spot.array.set([at.x,at.y,at.z,f.yaw||0],n*4);grow.array.set(write(f),n*4);n++}
+   shape.many=n;spot.needsUpdate=grow.needsUpdate=true
+  }
+  return all
+ }
+
  // ── Cloth ──
  // Everything that flies is one shape. A corner knows how loose it is and which piece it belongs to, and the shader does the rest.
  const flown=[[],[],[]];let pieces=0
@@ -191,12 +204,12 @@ at.xz+=s*h*b*(.12*sin(time*9.-h*6.+q)+.04*sin(time*17.-h*11.+q*2.))-gale.xy*h*.7
  const bits=can(put(31.1,-58.9,.5),'wood',.03,'A red one, a yellow one and a very good one. You can see where they start.');{const g=group(bits,0,.75,0);g.rotation.set(-.28,0,.2);rod(g,WOOD,[0,-.8,0],[0,.7,0],.018);rod(g,WOOD,[-.5,.2,.02],[.5,.2,.02],.016);for(const [a,b] of [[[0,.7],[.5,.2]],[[.5,.2],[0,-.8]],[[0,-.8],[-.5,.2]],[[-.5,.2],[0,.7]]])rod(g,ROPE,[...a,0],[...b,0],.007);facets(g,AMBER,[[[0,.7,.01],[-.5,.2,.01],[0,.2,.01]],[[0,.7,-.01],[0,.2,-.01],[-.5,.2,-.01]]])
   const h=group(bits,.62,.5,.2,.6);h.rotation.x=-.4;rod(h,WOOD,[-.1,-.55,0],[.14,.5,0],.016);rod(h,WOOD,[-.36,.2,.02],[.4,.02,.02],.014);const s=group(bits,-.5,.1,.35);cyl(s,WOOD,0,0,0,.09,.2,.09,10).rotation.x=pi/2;cyl(s,ROPE,0,0,0,.075,.15,.075,12).rotation.x=pi/2}
  // The box with the thermometer in it, on legs of its own and four ropes.
- const box1=can(put(23.6,-57.2,.9),'wood',.02,'Seven years of wind, written down every hour. The last page says see page one.');each(4,i=>rod(box1,DEEP,[(i%2-.5)*.6,-.1,(i>>1)*.5-.25],[(i%2-.5)*.5,.95,(i>>1)*.4-.2],.035));box(box1,PALE,0,1.32,0,.72,.72,.6);each(6,i=>{const y=1.04+i*.11;box(box1,shade(PALE,.86),0,y,.31,.62,.075,.03).rotation.x=-.5;box(box1,shade(PALE,.86),0,y,-.31,.62,.075,.03).rotation.x=.5});box(box1,SAGE,0,1.73,0,.86,.06,.76);box(box1,SAGE,0,1.79,0,.6,.07,.5)
- both(a=>both(b=>{const g=box1,p=[a*.36,1.7,b*.3];guy(from(g,...p),23.6+a*1.15+b*.5,-57.2+b*1.05-a*.4,.02)}))
+ const box1=can(put(24.5,-59.4,.9),'wood',.02,'Seven years of wind, written down every hour. The last page says see page one.');each(4,i=>rod(box1,DEEP,[(i%2-.5)*.6,-.1,(i>>1)*.5-.25],[(i%2-.5)*.5,.95,(i>>1)*.4-.2],.035));box(box1,PALE,0,1.32,0,.72,.72,.6);each(6,i=>{const y=1.04+i*.11;box(box1,shade(PALE,.86),0,y,.31,.62,.075,.03).rotation.x=-.5;box(box1,shade(PALE,.86),0,y,-.31,.62,.075,.03).rotation.x=.5});box(box1,SAGE,0,1.73,0,.86,.06,.76);box(box1,SAGE,0,1.79,0,.6,.07,.5)
+ both(a=>both(b=>{const g=box1,p=[a*.36,1.7,b*.3];guy(from(g,...p),24.5+a*1.15+b*.5,-59.4+b*1.05-a*.4,.02)}))
  // A gate without a fence. The fence was not tied.
  const gate=can(put(29.7,-52.9,.5),'wood',.12,'It is locked. The fence was not tied.');both(s=>{const g=group(gate,s*.62,0,0);cyl(g,DEEP,0,.55,0,.055,1.3,.065,8);ball(g,DEEP,0,1.22,0,.075)});each(5,i=>box(gate,PALE,(i-2)*.22,.62,.02,.13,1-.05*abs(i-2),.035));for(const y of [.36,.86])box(gate,PALE,0,y,-.01,1.12,.09,.03);disk(gate,k.c.gold,.44,.62,.06,.035,.03)
  // The post comes up here once a week. The flap keeps talking in between.
- const mail=put(25.9,-51.1,-.75,'mail');cyl(mail,DEEP,0,.5,0,.05,1.2,.065,8);can(mail,'metal',.03,'There is nothing in it. The flap has been saying so since March.');box(mail,CRIMSON,0,1.2,0,.42,.3,.5);k.vault(mail,CRIMSON,0,1.35,0,.42,.13,.5);const flap=own(group(mail,0,1.33,.255));box(flap,shade(CRIMSON,.8),0,-.09,.01,.34,.18,.02)
+ const mail=put(27.3,-51.2,-.9,'mail');cyl(mail,DEEP,0,.5,0,.05,1.2,.065,8);can(mail,'metal',.03,'There is nothing in it. The flap has been saying so since March.');box(mail,CRIMSON,0,1.2,0,.42,.3,.5);k.vault(mail,CRIMSON,0,1.35,0,.42,.13,.5);const flap=own(group(mail,0,1.33,.255));box(flap,shade(CRIMSON,.8),0,-.09,.01,.34,.18,.02)
 
  // ── The windsocks ──
  // They stand straight out, all but one, and that has something in it.
@@ -213,23 +226,15 @@ at.xz+=s*h*b*(.12*sin(time*9.-h*6.+q)+.04*sin(time*17.-h*11.+q*2.))-gale.xy*h*.7
  const linen=new T.MeshLambertMaterial({map:sheet,side:2});linen.look={name:'linen',bend:`{float kind=floor(grow.w),calm=step(.25,fract(grow.w)),down=step(7.5,kind),h=position.x;kind=mod(kind,8.);
 vec2 q=position.xy;if(down>.5)st=vec2(1.-uv.x,1.-uv.y);else st=uv;st=(vec2(mod(kind,2.),3.-floor(kind*.5+.01))+mix(vec2(.012),vec2(.988),st))*vec2(.5,.25);
 q=(q-vec2(.5,0.))*grow.xy;float s=sin(grow.z),c=cos(grow.z);q=vec2(c*q.x-s*q.y,s*q.x+c*q.y)+vec2(.5*grow.x,0.);
-float v=airs(spot.xz,0.).z*(1.-calm),a=q.y*1.1-q.x*7.+time*8.+spot.y*2.6+spot.x;vec2 e=vec2(cos(spot.w),-sin(spot.w)),f=vec2(-e.y,e.x);
-at=spot.xyz+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9));at.y+=h*v*.022*sin(a*.8+1.)-(1.-v)*(1.-calm)*h*.12;}`,skin:'extra+=base.rgb*(above*.8+sunInk*.12);'}
- const flock=[],leaf=new T.PlaneGeometry(1,1,8).translate(.5,0,0),most=64
- for(const [n,name] of ['spot','grow'].entries())leaf.setAttribute(name,new T.Float32BufferAttribute(new Float32Array(most*4),4)),n
- leaf.many=0;leaf.boundingSphere={center:new V(0,0,0),radius:200}
- const linens=new T.Mesh(leaf,linen);ridge.add(linens);linens.frustumCulled=false;linens.castShadow=true;linens.raycast=()=>{}
- const wave=new V;linens.onBeforeRender=()=>{
-  let n=0;const {spot,grow}=leaf.attributes
-  for(const f of flock){let o=f.o;while(o&&o.visible)o=o.parent;if(o||!(f.size>.02))continue
-   f.o.getWorldPosition(wave);spot.array.set([wave.x,wave.y,wave.z,f.yaw],n*4);grow.array.set([f.w*f.size,f.h*f.size,f.roll,f.kind+(f.down?8:0)+(f.calm?.5:0)],n*4);n++}
-  leaf.many=n;spot.needsUpdate=grow.needsUpdate=true
- }
+vec3 o=(model*vec4(spot.xyz,1.)).xyz;float v=airs(o.xz,0.).z*(1.-calm),a=q.y*1.1-q.x*7.+time*8.+spot.y*2.6+spot.x;vec2 e=vec2(cos(spot.w),-sin(spot.w)),f=vec2(-e.y,e.x);
+at=o+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9));at.y+=h*v*.022*sin(a*.8+1.)-(1.-v)*(1.-calm)*h*.12;}`,skin:'extra+=base.rgb*(above*.8+sunInk*.12);'}
+ const flock=crowd(new T.PlaneGeometry(1,1,8).translate(.5,0,0),linen,64,f=>[f.w*f.size,f.h*f.size,f.roll,f.kind+(f.down?8:0)+(f.calm?.5:0)])
  const flag=(p,x,y,z,o={})=>{const f={o:own(group(p,x,y,z)),kind:0,down:false,roll:0,size:1,w:.76,h:.5,yaw:LEE,...o};flock.push(f);return f}
 
  // ── The mast ──
  // A pole with a rope that runs up to the yard and down again. There are four of them in the valley, and this one is the largest.
- const pole=(g,h,r=.075)=>{cyl(g,PALE,-.3,h/2,0,r*.6,h+.3,r,12);ball(g,k.c.gold,-.3,h+.2,0,r*1.5);rod(g,PALE,[-.3,h-.45,0],[.12,h-.45,0],r*.45);rod(g,ROPE,[0,h-.47,0],[0,.32,0],.014);rod(g,ROPE,[.07,h-.47,0],[.07,.32,0],.011);disk(g,IRON,.035,h-.47,0,.055,.04);each(3,i=>{const a=i*2.1+.5;ball(g,SLATE,-.3+sin(a)*.3,.04,cos(a)*.3,.24,.16,.2)})}
+ const rig=(g,h,r=.075)=>{rod(g,PALE,[-.3,h-.45,0],[.12,h-.45,0],r*.45);rod(g,ROPE,[0,h-.47,0],[0,.32,0],.014);rod(g,ROPE,[.07,h-.47,0],[.07,.32,0],.011);disk(g,IRON,.035,h-.47,0,.055,.04)}
+ const pole=(g,h,r=.075)=>{rig(g,h,r);cyl(g,PALE,-.3,h/2,0,r*.6,h+.3,r,12);ball(g,k.c.gold,-.3,h+.2,0,r*1.5);each(3,i=>{const a=i*2.1+.5;ball(g,SLATE,-.3+sin(a)*.3,.04,cos(a)*.3,.24,.16,.2)})}
  const mast=put(37,-61,LEE,'signal');pole(mast,8.2,.095)
  for(const [x,z] of [[40,-63.4],[39.6,-58.4],[34.4,-58.2]])guy(from(mast,-.3,7.1,0),x,z,.03)
  fly(mast,14,1,(u,v)=>[-.3+u*2.6,8.02-(v-.5)*(.34-.3*u)-.03*u,0],i=>i%4<2?CRIMSON:PALE,1.1)
@@ -270,8 +275,9 @@ at=spot.xyz+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9))
  // ── The three other masts ──
  // One on the hill, one in the cove, one in the garden. What they say from now on is an invitation.
  const abroad=can(group(ridge),'metal',0,'The rope knocks against the pole. It is waiting to be asked.')
- const others=[[-27.4,-51.4,6.6,-2.1],[42.6,-3.6,5.4,LEE],[-23.6,11.6,5.8,LEE]].map(([x,z,h,yaw])=>{const g=put(x,z,yaw);abroad.add(g);pole(g,h);return {g,h,flags:count(6,i=>flag(g,.03,h-.95-i*.68,0,{size:0,w:.98,h:.62,yaw,calm:true}))}}),[onHill,inCove,inGarden]=others
- const trousers=[[],[],[]],slacks=own(group(ridge));both(s=>fly(inGarden.g,8,2,(u,v)=>[.05+u*1.25,4.75+(u<.3?s*v*.33:s*(.03+.3*v+.05*u)),0],(i,j)=>s>0&&i===4&&j?CRIMSON:!i||i>6?0xd9962e:AMBER,.8,trousers))
+ // Bruno has a pole behind his hut already, in a knitted cap. If it is there, his flags hang on that.
+ const theirs=k.who.mast?.getWorldPosition(new V),others=[[theirs?.x??-27.6,theirs?.z??-51.5,6.6,-2.1],[42.4,-3.6,5.4,LEE],[-23.8,11.6,5.8,LEE]].map(([x,z,h,yaw],n)=>{const g=put(x+.3*cos(yaw),z-.3*sin(yaw),yaw);abroad.add(g);(n||!theirs?pole:rig)(g,h);return {g,h,flags:count(6,i=>flag(g,.03,h-.95-i*.68,0,{size:0,w:.98,h:.62,yaw,calm:true}))}}),[onHill,inCove,inGarden]=others
+ const trousers=[[],[],[]],slacks=group(alive);both(s=>fly(inGarden.g,8,2,(u,v)=>[.05+u*1.25,4.75+(u<.3?s*v*.33:s*(.03+.3*v+.05*u)),0],(i,j)=>s>0&&i===4&&j?CRIMSON:!i||i>6?0xd9962e:AMBER,.8,trousers))
  let answered=6,evening=1
  const calls=[[up(0),up(3),up(5)],[up(1),up(3),up(5)],[up(2),up(3),up(5)]]
  function replies(ease,D){
@@ -293,20 +299,94 @@ at=spot.xyz+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9))
 
  // ── The terrace ──
  // Seven squares by seven. Row by row from the back, as in the rules.
- world.land.shade(19.6,-52,6.5,6.5,.62);world.land.shade(30,-57,2.2,2.2,.5);world.land.seal()
- const yard=put(19.6,-52,0,'lee'),SQ=.9,at7=i=>[(i%7-3)*SQ,((i/7|0)-3)*SQ]
+ world.land.shade(18.7,-52.6,6.5,6.5,.62);world.land.shade(30,-57,2.2,2.2,.5);world.land.seal()
+ const yard=put(18.7,-52.6,0,'lee'),SQ=.9,at7=i=>[(i%7-3)*SQ,((i/7|0)-3)*SQ],square=i=>{const [x,z]=at7(i);return [x,.05,z]},free=i=>i<49&&terrace[i]==='.'
  each(49,i=>{const [x,z]=at7(i);box(yard,shade((i%7+(i/7|0))%2?0x858e94:0x727b82,.94+.1*sin(i*7)),x,-.01,z,SQ-.045,.12,SQ-.045)})
  const cask=(p,x,z,y=0)=>{const g=group(p,x,y,z);for(const [h,a,b] of [[.13,.25,.21],[.36,.28,.25],[.6,.25,.28]])cyl(g,WOOD,0,h+.02,0,b===.28?.25:a,.24,b,16);for(const [h,r] of [[.08,.225],[.25,.262],[.49,.268],[.66,.24]])cyl(g,IRON,0,h+.02,0,r,.045,r,16);cyl(g,DEEP,0,.735,0,.2,.02,.2,16);return g}
- const lamp=(p,x,z)=>{const g=group(p,x,.05,z);box(g,IRON,0,.03,0,.32,.06,.32);both(a=>both(b=>box(g,IRON,a*.13,.23,b*.13,.03,.36,.03)));cyl(g,IRON,0,.45,0,.07,.1,.24,4).rotation.y=pi/4;hoop(g,IRON,0,.54,0,.06,.012);cyl(g,PALE,0,.1,0,.05,.1,.055,12);return g}
- const table=group(yard,...[at7(terrace.indexOf('T'))].flatMap(([x,z])=>[x,.05,z]));box(table,WOOD,0,.6,0,.8,.05,.8);each(4,i=>box(table,DEEP,(i%2-.5)*.62,.29,((i>>1)-.5)*.62,.07,.58,.07));for(const y of [.14,.52])both(s=>{box(table,DEEP,0,y,s*.31,.6,.05,.04);box(table,DEEP,s*.31,y,0,.04,.05,.6)})
- each(49,i=>{const [x,z]=at7(i),c=terrace[i];if(c==='#')cask(yard,x,z,.04);if(c==='L')lamp(yard,x,z)})
+ // A lantern without its glass: a dish on a foot, and four wires that run together over it.
+ const lamp=(p,x,z)=>{const g=group(p,x,.05,z);cyl(g,IRON,0,.02,0,.13,.04,.15,12);cyl(g,IRON,0,.1,0,.03,.16,.045,8);cyl(g,IRON,0,.2,0,.15,.05,.07,14);each(4,i=>{const a=i*pi/2+pi/4,p=(r,y)=>[sin(a)*r,y,cos(a)*r];tube(g,IRON,[p(.14,.2),p(.17,.4),p(.15,.58),p(.03,.68)],.011)});ball(g,k.c.gold,0,.7,0,.03);hoop(g,IRON,0,.77,0,.045,.01);return g}
+ const table=group(yard,...square(terrace.indexOf('T')));box(table,WOOD,0,.6,0,.86,.05,.86);each(4,i=>box(table,DEEP,(i%2-.5)*.66,.29,((i>>1)-.5)*.66,.07,.58,.07));for(const y of [.14,.52])both(s=>{box(table,DEEP,0,y,s*.33,.62,.05,.04);box(table,DEEP,s*.33,y,0,.04,.05,.62)})
+ cyl(table,k.c.gold,.29,.632,.29,.065,.014,.05,14);cyl(table,PALE,.29,.665,.29,.024,.06,.026,10)
+ each(49,i=>{const [x,z]=at7(i);if(terrace[i]==='#')cask(yard,x,z,.04);if(terrace[i]==='L')lamp(yard,x,z)})
  // The house of cards. Each floor is a row of cards that lean on each other, and one that lies across.
- const cardhouse=own(group(table,.02,.625,-.04)),card=(p,c,x,y,a)=>{const g=group(p,x,y,0);g.rotation.z=a;box(g,0xfbf6e8,0,0,0,.008,.2,.14);box(g,c,(a>0?-1:1)*.0045,0,0,.003,.17,.11)}
+ const cardhouse=own(group(table,-.03,.625,-.04));cardhouse.scale.setScalar(.84);const card=(p,c,x,y,a)=>{const g=group(p,x,y,0);g.rotation.z=a;box(g,0xfbf6e8,0,0,0,.008,.2,.14);box(g,c,(a>0?-1:1)*.0045,0,0,.003,.17,.11)}
  const floors=[5,4,3,2].map((n,f)=>{const g=own(group(cardhouse,0,f*.2,0));each(n,i=>{const x=(i-(n-1)/2)*.13;card(g,i%2?0xb8472f:0x2f5f8a,x-.031,.096,-.3);card(g,i%2?0x2f5f8a:0xb8472f,x+.031,.096,.3)});each(n-1,i=>box(g,i%2?0xfbf6e8:0xf3e2c0,(i-(n-2)/2)*.13,.197,0,.2,.006,.14));return g})
+
+ // Every flame wants calm from four sides, so round each of them lie four fields: a side that is calm lights up, and stays lit.
+ const glows=new T.BufferGeometry,lit=[],fields=count(16,n=>{const p=flames[n>>2],[x,y,z]=square(p),h=terrace[p]==='T'?.629:.012,a=pi-(n&3)*pi/2,at=(u,v)=>[x+cos(a)*u+sin(a)*v,y+h,z-sin(a)*u+cos(a)*v];return [at(-.15,.2),at(.15,.2),at(.35,.4),at(-.35,.4)]})
+ glows.setAttribute('position',new T.Float32BufferAttribute(fields.flatMap(([a,b,c,d])=>[a,c,b,a,d,c].flat()),3));glows.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(16*18),3))
+ {const m=new T.Mesh(glows,new T.MeshBasicMaterial({vertexColors:true,side:2}));yard.add(m);m.castShadow=false;m.raycast=()=>{}}
+ const dull=[new T.Color(0x4b545b),new T.Color(0x6e5838)],warm=new T.Color(0xffd766)
+
+ // The flames. The more wind one gets, the further it leans, and the smaller and bluer it is.
+ const fire=new T.MeshBasicMaterial({color:0xffffff});fire.look={name:'fire',bend:`{vec3 o=(model*vec4(spot.xyz,1.)).xyz;float b=grow.w,y=position.y,q=time*11.+spot.x*5.;
+at=o+vec3(position.x,y*(1.-.5*b),position.z)*grow.xyz*(1.-.25*b);at.xz+=vec2(sin(spot.w),cos(spot.w))*y*y*b*.7*grow.y;at.xz+=y*y*(.012+.03*b)*vec2(sin(q),cos(q*1.3));at.y+=y*.02*sin(q*.7);
+tint=mix(mix(vec3(1.,.86,.36),vec3(.98,.42,.05),smoothstep(.15,.75,y)),mix(vec3(.5,.78,1.),vec3(.1,.32,.9),smoothstep(0.,.5,y)),b);}`,skin:'base.rgb=tint;',firm:true}
+ const drop=new T.LatheGeometry([[0,0],[.055,.05],[.078,.18],[.07,.36],[.044,.6],[.018,.84],[0,1]].map(([a,b])=>new T.Vector2(a,b)),10),fires=crowd(drop,fire,4,f=>[f.w,f.h,f.w,f.blown]);fires.push(...flames.map(p=>{const t=terrace[p]==='T',[x,y,z]=square(p);return {o:group(yard,t?x+.29:x,y+(t?.695:.22),t?z+.29:z),size:1,yaw:0,w:t?.7:1.7,h:t?.19:.46,blown:0}}))
+
+ // Six windbreaks on loan from the cove. Rolled up they lie in a heap, and on a square each stands on four poles with striped cloth all round.
+ const STRIPES=[CRIMSON,0x2f8f9a,AMBER,0x2f6394,0xd9723a,0x4f8a4a],booth=[[],[],[]],roll=[[],[],[]],KEY=0x00ff00
+ each(4,s=>{const a=s*pi/2,at=(x,z,y)=>[cos(a)*x+sin(a)*z,y,cos(a)*z-sin(a)*x];fly(ridge,10,1,(u,v)=>at((u-.5)*.7,.35,.12+v*.52),i=>i%2?PALE:KEY,1,booth);fly(ridge,1,5,(u,v)=>{const [x,,z]=at(-.35,.35);return [x+.024*sin(v*2*pi),u*.74,z+.024*cos(v*2*pi)]},()=>DEEP,0,booth);fly(ridge,1,5,(u,v)=>{const [x,,z]=at(-.35,.35);return [x+.035*sin(v*2*pi),.72+.05*u,z+.035*cos(v*2*pi)]},()=>k.c.gold,0,booth)})
+ fly(ridge,8,8,(u,v)=>[(u-.5)*.74,.08+.08*cos(v*2*pi),.08*sin(v*2*pi)],i=>i%2?PALE:KEY,0,roll);both(s=>{fly(ridge,1,8,(u,v)=>[s*(.37+.002*u),.08+.08*u*cos(v*2*pi),.08*u*sin(v*2*pi)],()=>0xd8cfb8,0,roll);fly(ridge,1,5,(u,v)=>[s*(.36+.09*u),.08+.022*cos(v*2*pi),.022*sin(v*2*pi)],()=>DEEP,0,roll)})
+ const canvas=new T.MeshLambertMaterial({vertexColors:true,side:2});canvas.look={name:'canvas',bend:`if(color.g>.9&&color.r<.1){int i=int(grow.w+.5);tint=${STRIPES.slice(0,5).map((c,i)=>{const {r,g,b}=new T.Color(c);return 'i=='+i+'?vec3('+[r,g,b].map(v=>v.toFixed(3))+'):'}).join('')}vec3(${(({r,g,b})=>[r,g,b].map(v=>v.toFixed(3)))(new T.Color(STRIPES[5]))});}
+{float w=sin(uv.x*3.1416)*smoothstep(.1,.4,position.y);vec2 c=normalize(position.xz+1e-4);at.xz+=c*w*(.035+.014*sin(time*7.+uv.y*2.+spot.x*3.));}`,skin:'extra+=base.rgb*above*.2;'}
+ const shape=a=>{const g=new T.BufferGeometry;for(const [i,[name,n]] of [['position',3],['uv',2],['color',3]].entries())g.setAttribute(name,new T.Float32BufferAttribute(a[i],n));return g}
+ const HEAP=[-2.5,3.62],booths=crowd(shape(booth),canvas,6,f=>[1,f.size,1,f.kind]),rolls=crowd(shape(roll),canvas,6,f=>[1,1,1,f.kind]),screens1=count(6,j=>{
+  const b={o:own(group(yard)),size:0,kind:j},r={o:own(group(yard)),size:1,kind:j};booths.push(b);rolls.push(r)
+  return {b,r,on:-1,at:0,home:[HEAP[0]+(j<3?(j-1)*.05:j<5?.04*(j-4):0),.02+(j<3?0:j<5?.145:.29),HEAP[1]+(j<3?(j-1)*.17:j<5?(j-3.5)*.17:0)]}
+ })
+ box(yard,DEEP,HEAP[0],-.02,HEAP[1],.95,.1,.64)
+ const plots=count(50,i=>{const g=i<49?parts(yard,'lee',i,...square(i)):parts(yard,'lee',i,HEAP[0],.1,HEAP[1]),m=i<49?box(g,PALE,0,.4,0,SQ-.02,.8,SQ-.02):box(g,PALE,0,.16,0,1.1,.5,.8);m.layers.set(1);return m})
+
+ // What the wind does up here: ribbons that run over the squares, from one side and then the next. Where something stands in their way they go up over it,
+ // and come down again two squares behind.
+ const RIBS=3*7,LONG=9,air=new T.BufferGeometry;air.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(RIBS*LONG*6),3));air.setIndex(count(RIBS*(LONG-1),n=>{const a=((n/(LONG-1)|0)*LONG+n%(LONG-1))*2;return [a,a+2,a+1,a+1,a+2,a+3]}).flat());air.boundingSphere={center:new V,radius:9}
+ const gusts=new T.Mesh(air,new T.MeshBasicMaterial({color:0xf6fbfd,transparent:true,opacity:.8,side:2,depthWrite:false}));yard.add(gusts);gusts.castShadow=false;gusts.raycast=()=>{};gusts.frustumCulled=false
+ // Which square lies `r` squares down the wind in lane `c`, when it comes from the back, the right, the front or the left.
+ const run=(s,c,r)=>r<0||r>6?-1:s===0?r*7+c:s===1?c*7+6-r:s===2?(6-r)*7+c:c*7+r,where=(s,c,r)=>{const u=(c-3)*SQ,v=(r-3)*SQ;return s===0?[u,v]:s===1?[-v,u]:s===2?[u,-v]:[v,u]}
+ const TURN=2900;let state=[],heights=[]
+ function wind(ease,now,s,a,done){
+  const stands=i=>i>=0&&(a[i]||terrace[i]!=='.'),key=a.join('');if(key!==state[0]){state=[key,calm(a)];heights=count(4,s=>count(7,c=>count(13,r=>[0,1,2].some(n=>stands(run(s,c,r-3-n)))?1:0)))}
+  const ok=state[1],near=s.far<20&&!s.still&&world.climate(18.7,-52.6)[2]>.3,side=s.still?-1:(now/TURN|0)%4,t=now/TURN%1,front=-3.2+t*13,v=air.attributes.position.array
+  gusts.visible=near
+  if(near){each(RIBS,n=>{
+   const c=n%7,head=front-(n/7|0)*1.15-.55*abs(sin(n*37.7)),l=heights[side][c],high=r=>{const q=clamp((r+3)/12)*12,i=min(11,q|0);return mix(l[i],l[i+1],soft((q-i)*1.6-.3))}
+   each(LONG,j=>{const f=j/(LONG-1),r=head-f*1.7,[x,z]=where(side,c+.16*sin(r*1.9+n),r),w=.026*sin(pi*f)*clamp((r+3)*1.5)*clamp((9-r)*1.5),y=.34+.12*sin(n*3)+.72*high(r),o=(n*LONG+j)*6,[p,q]=side%2?[0,w]:[w,0];v[o]=x-p;v[o+1]=y;v[o+2]=z-q;v[o+3]=x+p;v[o+4]=y+.02;v[o+5]=z+q})
+  });air.attributes.position.needsUpdate=true}
+  flames.forEach((p,n)=>{
+   // How far down the wind it stands decides when the gust gets there.
+   const [x,z]=at7(p).map(q=>round(q/SQ)+3),r=[z,6-x,6-z,x],bad=[0,1,2,3].filter(i=>!ok[n][i]),i=s.still?bad[0]??-1:ok[n][side]?-1:side,hit=i>=0&&(s.still||front>r[i]&&front<r[i]+4.4),f=fires[n]
+   if(hit)f.yaw=[0,-pi/2,pi,pi/2][i];f.blown=s.still?hit?1:0:f.blown+((hit?1:0)-f.blown)*(hit?.35:.12)
+  })
+  const c=glows.attributes.color;let moved=false
+  each(16,n=>{const to=ok[n>>2][n&3]?1:0,was=lit[n]??to,q=lit[n]=ease(was,to);if(q!==was||c.array[n*18]===0){moved=true;const d=dull[terrace[flames[n>>2]]==='T'?1:0];each(6,j=>c.array.set([mix(d.r,warm.r,q),mix(d.g,warm.g,q),mix(d.b,warm.b,q)],n*18+j*3))}});if(moved)c.needsUpdate=true
+  // The cards shake as long as wind gets in anywhere, and hardest when it gets in at the table.
+  const missing=ok.flat().filter(q=>!q).length,own1=ok[0].filter(q=>!q).length,amp=s.still||done?0:.004*own1+.0012*missing
+  floors.forEach((g,f)=>{g.rotation.z=amp*(f+1)*sin(now*.031+f*2);g.position.x=amp*.5*(f+1)*sin(now*.043+f)})
+ }
+ // A windbreak that has been put down rolls over to its square, stands up there and opens.
+ function shelter(ease,a){
+  const want=count(49,i=>i).filter(i=>a[i]);for(const q of screens1)if(q.on>=0&&!a[q.on])q.on=-1
+  for(const i of want)if(!screens1.some(q=>q.on===i))screens1.filter(q=>q.on<0).at(-1).on=i
+  for(const q of screens1){
+   const {b,r,on}=q;if(on>=0)q.to=on;const t=q.at=ease(q.at,on>=0?1:0),p=on>=0||t?square(q.to??0):q.home,u=clamp(t/.7)
+   r.o.position.set(mix(q.home[0],p[0],u),mix(q.home[1],p[1],u)+.7*sin(pi*u),mix(q.home[2],p[2],u));r.size=t<.8?1:0;b.o.position.set(...p);b.size=t<.7?0:.15+.85*soft((t-.7)/.3)
+  }
+  plots.forEach((m,i)=>{if(i<49){const h=a[i]?1:.15;m.scale.y=h;m.position.y=.4*h}})
+ }
+
  // One wall is left of the first hut. Somebody has painted on it what the wind does.
- const wall=put(16.6,-57.4,.16,'gusts');for(const [i,w] of [.5,.42,.55,.47,.5,.44,.38].entries())box(wall,i%2?WOOD:DEEP,-1.42+[0,.47,.96,1.48,1.98,2.46,2.88][i],1.02+.12*sin(i*5),0,w-.02,2.1+.24*sin(i*5),.06)
+ const wall=put(17.2,-56.7,.1,'gusts');for(const [i,w] of [.5,.42,.55,.47,.5,.44,.38].entries())box(wall,i%2?WOOD:DEEP,-1.42+[0,.47,.96,1.48,1.98,2.46,2.88][i],1.02+.12*sin(i*5),0,w-.02,2.1+.24*sin(i*5),.06)
  for(const y of [.5,1.66])box(wall,DEEP,-.02,y,-.07,3.3,.13,.07);both(s=>{rod(wall,DEEP,[s*1.2,1.7,-.1],[s*1.35,-.1,-1.2],.055);rod(wall,ROPE,[s*1.55,1.9,.05],[s*2.1,0,.7],.014)})
- art(wall,-.05,1.13,.045,2.5,1.4,c=>{fill(c,'#e9e6d8')})
+ art(wall,-.05,1.13,.045,2.6,1.62,c=>{
+  fill(c,'#e9e6d8');const ink='#3b4450',X=i=>10+i*20
+  // The wind comes from the left, goes over a windbreak, and only comes down behind the second square.
+  c.lineCap='round';for(let n=0;n<3;n++){const y=22+n*9,h=7+n*2.500;c.strokeStyle='#5f8a9e';c.lineWidth=1.700;c.beginPath();c.moveTo(4,y);c.lineTo(20,y);c.bezierCurveTo(27,y,27,h,35,h);c.lineTo(68,h);c.bezierCurveTo(78,h,79,y,87,y);c.lineTo(95,y);c.lineTo(92,y-2.500);c.moveTo(95,y);c.lineTo(92,y+2.500);c.stroke()}
+  for(let i=0;i<5;i++){c.fillStyle=i%2?'#f6f1e4':'#c8402c';c.fillRect(31+i*2.600,24,2.600,25)}
+  for(const [i,x] of [31,47,63].entries()){c.fillStyle=i?'#f2c14e':'#a9b0b0';c.fillRect(x,49,14,4.500)}
+  for(const x of [54,70]){c.fillStyle='#e8762c';c.beginPath();c.moveTo(x,27);c.quadraticCurveTo(x+5,39,x,44);c.quadraticCurveTo(x-5,39,x,27);c.fill();line(c,ink,1.600,x,43,x,49)}
+  for(const [i,l] of ['WHATEVER STANDS IN THE WIND','KEEPS TWO SQUARES','BEHIND IT CALM.','A FLAME WANTS CALM','FROM ALL FOUR SIDES.'].entries())label(c,l,50,61+i*8.300+(i>2?1.500:0),7.200,ink)
+ })
  // Out over the edge goes a gangway of planks, with a rope on each side, to a rock with nothing behind it.
  const quay=ridge;each(12,i=>{const g=group(quay,...floor(38.7+i*.36,-54).map((v,n)=>n===1?-.03:v));box(g,i%3?WOOD:DEEP,0,0,0,.33,.08,1.24)})
  both(s=>{box(quay,DEEP,11.7,-.14,2+s*.5,4.4,.14,.12);const top=[];each(4,i=>{const x=9.75+i*1.35,z=2+s*.62;cyl(quay,DEEP,x,.36,z,.045,1.1,.05,8);top.push([x,.84,z])});each(3,i=>{rope(quay,top[i],top[i+1],.05);rope(quay,...[top[i],top[i+1]].map(([a,b,c])=>[a,b-.4,c]),.05)})})
@@ -317,23 +397,27 @@ at=spot.xyz+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9))
 
  // ── Signe ──
  // She stands the other way round from how she was drawn, so that the wind comes from her other side and she can see who comes up the path.
- const her=put(27.3,-55.4,.25,'her');her.scale.x=-1;her.userData.who='Signe';cyl(her,SEA,0,.6,0,.2,1.2,.2,12);ball(her,PALE,0,1.35,0,.2)
- const signe=k.embody(her,'signe',stander);k.people.push(her);k.who.signe=signe;const {act}=signe;signe.act=(dt,now)=>{signe.look=-signe.look;act(dt,now)}
- signe.group.updateWorldMatrix(true,true);const leans=habits.signe(k,signe,signe.group.worldToLocal(kettle.localToWorld(new V(0,-.02,0))).toArray());void leans
+ // By the hut, at the edge of the terrace, at the table, and under the kite: she changes places while nobody looks, and is only ever at one of them.
+ const hosts=[[27.3,-55.4,.25],[20.5,-56.5,.1],[17.8,-53.5,0,.05],[27.3,-55.4,.25]].map(([x,z,a,up=0],i)=>{const g=own(put(x,z,a,'her'));g.position.y+=up;g.scale.x=-1;g.userData.who='Signe';g.visible=!i;for(const m of [cyl(g,SEA,0,.6,0,.2,1.2,.2,12),ball(g,PALE,0,1.35,0,.2)]){m.layers.set(1);m.userData.baked=m.material}k.people.push(g);return g})
+ const signe=k.embody(hosts[0],'signe',stander),{act}=signe;signe.act=(dt,now)=>{signe.look=-signe.look;act(dt,now)}
+ const held=(g,o,...p)=>{g.updateWorldMatrix(true,false);return g.worldToLocal(o.localToWorld(new V(...p))).toArray()},ends1=[held(hosts[0],kettle,0,-.02,0),held(hosts[1],box1,-.2,1.62,.2)],end1=ends1[0].slice(),leans=habits.signe(k,signe,end1)
+ let stage=0
+ const placed=n=>{if(n===stage)return;const g=hosts[n];hosts[stage].visible=false;stage=n;g.visible=true;g.add(signe.group);g.userData.figure=signe;signe.host=k.who.signe=targets.her[0]=g;if(n<2)end1.splice(0,3,...ends1[n]);leans(n<2);signe.change(n<2?'signe':n<3?'calm':'free')}
+ k.who.signe=hosts[0]
 
  // ── Put together ──
  const sew=(all,p)=>{const g=new T.BufferGeometry;for(const [i,[name,n]] of [['position',3],['uv',2],['color',3]].entries())g.setAttribute(name,new T.Float32BufferAttribute(all[i],n));const m=new T.Mesh(g,gale);p.add(m);m.castShadow=true;m.raycast=()=>{};return m}
- sew(flown,ridge);sew(trousers,slacks)
- k.batch(T,[ridge,rock],[])
+ sew(flown,alive);sew(trousers,slacks)
+ k.batch(T,[ridge,rock],[alive])
  const over=(o,x,y,z,...rest)=>[...o.localToWorld(new V(x,y,z)).toArray(),...rest]
  const spyglass={here:[glass,0,1.2,0,1.75,.2,1.7],there:[onHill.g,.4,3.6,0,1.75,.05,7.4]},targets={
-  signal:[mast,-.5,1.7,.2,LEE,.1,3.4],her:[her,0,1.1,0,.3,.05,1.8],telescope:spyglass.here.slice(),glass:spyglass.here.slice(),log:[log1,0,0,.1,LEE,.1,1],rule:[rule,0,0,.1,LEE,.1,1.2]
- };targets.reply=targets.signal
+  signal:[mast,-.5,1.7,.2,LEE,.1,3.4],her:[hosts[0],0,1.1,0,.3,.05,1.8],telescope:spyglass.here.slice(),glass:spyglass.here.slice(),log:[log1,0,0,.1,LEE,.1,1],rule:[rule,0,0,.1,LEE,.1,1.2]
+ };targets.reply=targets.signal;targets.lee=[yard,0,.4,0,0,.6,6.5];targets.gusts=[wall,-.05,1.13,0,.1,.05,2.9]
  const looks={hill:spyglass.there,house:[rock,0,1,0,0,.1,6],trousers:[inGarden.g,.3,4,0,.6,.06,6],floors:[table,0,.9,0,0,.2,1.6]}
- let last=0
+ let last=0;const bare=Array(49).fill(0),solved=bare.map((_,i)=>lee.steps.includes(i)?1:0)
  return {
-  spots:[],targets,machines:{signal:[mast,-.68,2.02,0,LEE,.03,3.95,2.95],reply:[mast,-.68,2.02,0,LEE,.03,3.95,2.95]},
-  drags:Object.fromEntries(['signal','reply'].map(id=>[id,{carry:(i,a)=>i<6?a[i]?strung[i].o:null:i<14?nest[i-6].o:null}])),gates:[],looks,
+  spots:[],targets,machines:{signal:[mast,-.68,2.02,0,LEE,.03,3.95,2.95],reply:[mast,-.68,2.02,0,LEE,.03,3.95,2.95],lee:[yard,0,0,-.78,0,.95,8,7.1]},
+  drags:{...Object.fromEntries(['signal','reply'].map(id=>[id,{carry:(i,a)=>i<6?a[i]?strung[i].o:null:i<14?nest[i-6].o:null}])),lee:{carry:(i,a)=>i<49?a[i]?screens1.find(q=>q.on===i)?.b.o:null:screens1.filter(q=>q.on<0).at(-1)?.r.o}},gates:[],looks,
   tales:{glass:[['Through the telescope',({D})=>talks.glass(...D.reply?['On the hill somebody folds a flag, and then folds it again.','The hill. He has seen you looking. He waves with a sock on two needles.']:['The hill. Somebody large is sitting very still in front of a small house.','The hill again. He has moved one hand. It was the wool.']),'Let go',{look:'hill'}]]},
   touch(id){if(id==='telescope')targets.telescope.splice(0,7,...spyglass.there)},
   operate(id,i,a,api){
@@ -348,6 +432,14 @@ at=spot.xyz+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9))
     }
     pulled=1;const r=rules[id].tap(a,i,api);if(r===true){raised=0;return true}
     const who=a.some(Boolean)?sense(a.filter(Boolean))?.who??-1:-1;return film('to'+who,()=>say(r,6000))
+   }
+   if(id==='lee'){
+    // How many sides are calm can be heard as well.
+    const on=()=>calm(a).flat().filter(Boolean).length,before=on(),ring=r=>{const n=on();tone(n>before?330+n*24:150,n>before?.16:.07,0,.05);return r}
+    if(!drag)return i>48?'Six of them, rolled up. On loan from the cove, and they would like them back.':ring(rules.lee.tap(a,i,api))
+    const was=pick();if(was<0){if(i>48||a[i])pick(i);return}
+    pick(-1);if(i>48){if(was<49)a[was]=0;return ring()}
+    if(!free(i)||a[i])return;if(was<49)a[was]=0;return ring(rules.lee.tap(a,i,api))
    }
    return rules[id].tap(a,i,api)
   },
@@ -365,7 +457,8 @@ at=spot.xyz+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9))
   },
   paint(ease,now,s){
    const {D,pieces,far}=s,dt=min(.2,(now-last)/1000);last=now;if(!s.still)s.stir()
-   lines(ease,D,pieces,far,s.still?9:dt);replies(ease,D)
+   placed(D.needle?3:D.lee?2:D.reply?1:0);lines(ease,D,pieces,far,s.still?9:dt);replies(ease,D)
+   const a=D.lee?solved:pieces.lee||bare;shelter(ease,a);wind(ease,now,s,a,D.lee);floors.forEach((g,i)=>{g.visible=i<2||i===2&&!!D.lee||i===3&&!!D.bunting})
    const spying=s.focus==='telescope'||s.look==='hill';eye.visible=spying;wide=7.4;if(!spying)targets.telescope.splice(0,7,...spyglass.here)
    glass.name=D.signal&&!D.reply?'telescope':'glass'
   }

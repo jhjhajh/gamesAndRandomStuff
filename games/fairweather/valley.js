@@ -127,7 +127,7 @@ export const pools=[[-36,7,5.8,5.3,1.4,.8],[-8,-66,6.6,5.2,7.9,.9],[-41.5,1.5,3.
 // What has to stay free of plants: x, z, how far. First the rain garden. Something of its own stands there, or one has to see over it.
 export const kept=[[-26,2,3.4],[-30,3.4,3.6],[-31.6,8,2.6],[-24.6,7.4,2],[-27.6,9.8,2.4],[-28.6,-3.4,3.4],[-32,-1,2.4],[-36.6,-6.6,4.4],[-41,-1,3.6],[-45,-1,3],[-27,11.6,3.6],[-31.6,14.6,2.2],[-38,-15,3.4],[-33,-13.6,3.2],[-27.6,-12,3.4],[-22,-10,3.2],[-17,-8,3],[-43.6,-18.4,3],[-20.6,-3,2.2],[-20.4,8,2],
  // and the windy ridge: the terrace, the wall of the first hut, the lookout, the way up, the mast with room to read its flags, the telescope, the line and the gangway
- [19.6,-52,4.7],[16.6,-57.6,2.6],[30,-57,2.7],[27.4,-54.6,2.2],[25,-51.4,1.6],[36.4,-61.4,2.8],[34.4,-65,2.4],[25,-61,1.7],[22.4,-61,1.4],[33,-52,2.4],[39.4,-54,1.8],
+ [18.7,-52.6,4.7],[17.2,-57,2.4],[30,-57,2.7],[27.4,-54.6,2.2],[25,-51.4,1.6],[36.4,-61.4,2.8],[34.4,-65,2.4],[25,-60.6,2],[22.4,-61,1.4],[33,-52,2.4],[39.4,-54,1.8],
  // Bruno's mast, and what lies between it and the telescope on the ridge
  [-27.4,-51.4,2.8],[-23,-52.2,2.6],[-18.6,-53,2.4],[-14.4,-53.8,2.2]]
 // The stairs from the station down to the meadow: from the top step to the foot, x, z, height.
