@@ -1,6 +1,7 @@
 // Keep the individual scene nodes for picking. Render their static surfaces in a
 // single indexed mesh per moving or independently visible assembly.
 // Anything marked `userData.own` can be shown and hidden alone, so it gets its own mesh.
+// Whoever wants to know what a merged mesh was put together from sets `batch.done(mesh, parts)`. A part is [the shape, its first corner, its first place in the index, how many places].
 import {tints} from './kit.js'
 const {min,max,sqrt}=Math
 // What a thing is made of shows in its colour: 1 is wood, 2 metal, 3 stone. Everything else is painted.
@@ -25,7 +26,7 @@ export function batch(T,assemblies,skip){
  const boundaries=new Set([...roots,...skip])
  for(const root of roots){
   root.updateWorldMatrix(true,true)
-  const inverse=root.matrixWorld.clone().invert(),m=new T.Matrix4;let corners=0,count3=0,casts=false
+  const inverse=root.matrixWorld.clone().invert(),m=new T.Matrix4,parts=[];let corners=0,count3=0,casts=false
   function visit(o){
    // What is hidden now, a lantern before its evening say, is merged all the same: it moves as one piece later on.
    if(o!==root&&(!o.visible||boundaries.has(o))||o.userData.figure===true)return
@@ -33,7 +34,7 @@ export function batch(T,assemblies,skip){
    if(o.isMesh&&!o.userData.baked&&o.layers.mask&1&&!o.geometry.attributes.face&&!o.material.map&&!o.material.transparent&&!(o.material instanceof T.MeshBasicMaterial)){
     m.multiplyMatrices(inverse,o.matrixWorld)
     const g=o.geometry,{array:a,count}=g.attributes.position,q=g.looks??=g.attributes.normal?.array||g.computeVertexNormals(),own=g.attributes.color?.array,uv=g.attributes.uv?.array,{index}=g,base=corners,e=m.elements,tint=o.material.color,last=(index||{count}).count
-    casts||=o.castShadow;corners+=count;P=more(P,corners*3);paints=more(paints,corners*4);looks=more(looks,corners*4);faces=more(faces,corners*4);ends=more(ends,count3+last)
+    casts||=o.castShadow;corners+=count;parts.push([g,base,count3,last]);P=more(P,corners*3);paints=more(paints,corners*4);looks=more(looks,corners*4);faces=more(faces,corners*4);ends=more(ends,count3+last)
     const p=P,c=paints,l=looks,f=faces,t=ends,to=index?.array
     // A direction is turned by the matrix of small determinants, so that it stays upright on a stretched surface.
     const [A,B,C,D,E,F,G,H,I]=[e[0],e[4],e[8],e[1],e[5],e[9],e[2],e[6],e[10]],n=[E*I-F*H,F*G-D*I,D*H-E*G,C*H-B*I,A*I-C*G,B*G-A*H,B*F-C*E,C*D-A*F,A*E-B*D],turn=A*n[0]+B*n[1]+C*n[2]<0?-127:127
@@ -75,6 +76,6 @@ export function batch(T,assemblies,skip){
   // Ceilings let the light through, and so do their copies.
   proxy.castShadow=casts;proxy.receiveShadow=true
   proxy.raycast=()=>{}
-  root.add(proxy);for(const seat of seats.splice(0))seat[0]=proxy
+  root.add(proxy);batch.done?.(proxy,parts);for(const seat of seats.splice(0))seat[0]=proxy
  }
 }

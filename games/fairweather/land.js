@@ -23,15 +23,18 @@ function rubber(points){
 const bend=d=>d?(d/64)**2*log(d/64):0
 // Small shape for the ground: soft lumps of no regular kind, `size` across, from -1 to 1. Two layers, and the finer one is turned.
 const lump=(x,z)=>{const n=sin(x*127.1+z*311.7)*43758.5453;return n-floor(n)}
-const lumps=(x,z)=>{const i=floor(x),j=floor(z),a=smooth(0,1,x-i),b=smooth(0,1,z-j);return mix(mix(lump(i,j),lump(i+1,j),a),mix(lump(i,j+1),lump(i+1,j+1),a),b)*2-1}
+// The same ones are asked for again and again while the page opens, so each is worked out once.
+const known=new Float32Array(512*512).fill(9),held=(i,j)=>{if(i<-256||j<-256||i>255||j>255)return lump(i,j);const n=(i+256)*512+j+256,v=known[n];return v<9?v:known[n]=lump(i,j)}
+const lumps=(x,z)=>{const i=floor(x),j=floor(z);let a=x-i,b=z-j;a*=a*(3-2*a);b*=b*(3-2*b);const p=held(i,j),q=held(i,j+1);return (p+(held(i+1,j)-p)*a)*(2-2*b)+(q+(held(i+1,j+1)-q)*a)*2*b-1}
 const rough=(x,z,size)=>.68*lumps(x/size,z/size)+.32*lumps((x*.8-z*.6)*2.3/size+9,(x*.6+z*.8)*2.3/size)
 // How far a point lies inside the coast, and how steeply the land comes down there.
-const shore=[...shores[0],...coast,...shores[1]]
+// This is asked for every dot of the land and of the mountains, so the line lies ready as plain numbers.
+const shore=Float64Array.from([...shores[0],...coast,...shores[1]].flat())
 export function inland(x,z){
  let best=1e9,side=1,steep=0
- for(let i=1;i<shore.length;i++){
-  const [a,b,s]=shore[i-1],[c,d,e]=shore[i],u=c-a,v=d-b,t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v)),X=x-a-u*t,Z=z-b-v*t,l=X*X+Z*Z
-  if(l<best){best=l;side=u*Z-v*X<0?1:-1;steep=mix(s,e,t)}
+ for(let i=3;i<shore.length;i+=3){
+  const a=shore[i-3],b=shore[i-2],s=shore[i-1],u=shore[i]-a,v=shore[i+1]-b,k=((x-a)*u+(z-b)*v)/(u*u+v*v),t=k<0?0:k>1?1:k,X=x-a-u*t,Z=z-b-v*t,l=X*X+Z*Z
+  if(l<best){best=l;side=u*Z-v*X<0?1:-1;steep=s+(shore[i+2]-s)*t}
  }
  return [side*sqrt(best),steep]
 }
@@ -49,12 +52,12 @@ function billow({data}){
 }
 // How near a point lies to a line of points, and what the line is like there: [distance, x, z, and the rest mixed].
 function along(line,x,z){
- let best=1e9,out
+ let best=1e9,at=1,far=0
  for(let i=1;i<line.length;i++){
-  const p=line[i-1],q=line[i],u=q[0]-p[0],v=q[1]-p[1],t=clamp(((x-p[0])*u+(z-p[1])*v)/(u*u+v*v)),d=hypot(x-p[0]-u*t,z-p[1]-v*t)
-  if(d<best){best=d;out=p.map((n,k)=>mix(n,q[k],t))}
+  const p=line[i-1],q=line[i],u=q[0]-p[0],v=q[1]-p[1],t=clamp(((x-p[0])*u+(z-p[1])*v)/(u*u+v*v)),X=x-p[0]-u*t,Z=z-p[1]-v*t,d=X*X+Z*Z
+  if(d<best){best=d;at=i;far=t}
  }
- return [best,...out]
+ return [sqrt(best),...line[at-1].map((n,k)=>mix(n,line[at][k],far))]
 }
 
 export function land(k){
@@ -66,8 +69,9 @@ export function land(k){
  p.raise((x,z)=>{const u=(x-X0+1)/2,v=(z-Z0+1)/2,i=floor(u),j=floor(v),a=u-i,b=v-j,n=j*C+i;return mix(mix(broad[n],broad[n+1],a),mix(broad[n+C],broad[n+C+1],a),b)})
  p.blur(tall,N,2)
  const tables=mesas.map(([h,r,...o])=>[h,p.inside(o,r)])
- // Along what slides, rolls or falls the ground is smooth. How far a point lies from all of that:
- const tracks=[runs.bench,runs.van,runs.ditch,runs.spill,stairs],calm=(x,z)=>min(...tracks.map(l=>along(l,x,z)[0]))
+ // Along what slides, rolls or falls the ground is smooth. How far a point lies from all of that, if it is less than five metres:
+ const tracks=[runs.bench,runs.van,runs.ditch,runs.spill,stairs].map(l=>[l,...[0,1].flatMap(k=>[min(...l.map(p=>p[k]))-5,max(...l.map(p=>p[k]))+5])])
+ const calm=(x,z)=>{let d=5;for(const [l,a,b,c,e] of tracks)if(x>a&&x<b&&z>c&&z<e)d=min(d,along(l,x,z)[0]);return d}
  p.raise((x,z,n)=>{
   let h=tall[n]
   // Small rises and hollows, more of them the higher one gets.
@@ -93,8 +97,9 @@ export function land(k){
  const lanes=p.lanes(paths)
  for(const {w,p:q} of lanes)p.lay(q,w/2+.1,1.2,()=>.6,.4)
  for(const l of ramps)line(l,2.4,(x,z,off,h)=>p.level(x,z,h,1-smooth(.95,2.4,off)))
- // Under the stairs there is room for them.
- line(stairs,1.5,(x,z,off,h)=>p.level(x,z,min(ground(x,z),h-.4),off<1.2?1:0))
+ // Under the stairs there is room for them, and at their upper end the grass is as high as the last step.
+ {const [[x,z,h]]=stairs;p.flat([[x,z+2,2.6,1.9,h,.8]])}
+ line(stairs,1.5,(x,z,off,h)=>z<stairs[0][1]+.3&&p.level(x,z,min(ground(x,z),h-.4),off<1.2?1:0))
  // Every place that has a height has just that one.
  p.flat([...Object.entries(spots).filter(([n])=>!/chimney|bridge|needle|buffers|tunnel|pond|stairs/.test(n)).map(([,s])=>s),...heaps].map(([x,z,h])=>[x,z,.5,.5,h,1.8]))
  // Rocks that stand alone. Their sides are nearly upright, and no two are quite round.
@@ -152,10 +157,13 @@ c=mix(c,c*vec3(.62,.6,.62),(1.-smoothstep(.05,.42,at.y+edge*.4)));
 float bare=lean.y+edge*.26,rock=1.-smoothstep(.76,.81,bare);hold=.72-.1*rock+.32*S4.y*(1.-steep)*smoothstep(.60,.72,texture(wool,at.xz*.045+.3).g+(texture(wool,at.xz*.29).g-.5)*.22+(fine.g-.5)*.05);nag=(mid.r-.5)*.22+(texture(wool,at.xz*.05+at.y*.03).r-.5)*.5+(texture(wool,at.xz*.17+at.y*.11).g-.5)*.4;c*=mix(vec3(1.),vec3(.62,.60,.62),L4.y*(1.-flat1));
 c*=1.-.3*smoothstep(.90,.82,bare);
 ${stone}
-// Snow lies in long low waves with a sharp edge, as something has combed it that has gone since.
-if(L4.y>0.&&rock<1.){vec2 q=vec2(at.x*.93+at.z*.37,at.z*.93-at.x*.37)+(textureLod(wool,at.xz*.023,0.).rg-.5)*7.,e=vec2(.0045,0.),s=vec2(.047,.0135);float d=smoothstep(60.,20.,length(near));
-float up1=texture(wool,q*s).r-texture(wool,q*s+e).r,up2=texture(wool,q*s*3.7+.4).r-texture(wool,q*s*3.7+.4+e*1.6).r;
-n=normalize(n+(vec3(.93,0.,.37)*(up1*5.2+up2*2.1*d)+vec3(fine.r-.5,0.,fine.b-.5)*.12*d)*L4.y*(1.-rock)*(1.-.6*path));}
+// Snow lies in long low drifts. Each has a soft back towards the sea, and a sharp edge with blue shade behind it, as something has combed it that has gone since.
+if(L4.y>0.&&rock<1.){vec2 q=vec2(at.x*.93+at.z*.37,at.z*.93-at.x*.37),e=vec2(.0072,0.);float d=smoothstep(60.,20.,length(near)),slope=0.;q.x+=(textureLod(wool,at.xz*.016,0.).g-.5)*10.+(textureLod(wool,at.xz*.06,0.).g-.5)*1.2;
+for(int i=0;i<2;i++){float l=i==0?3.9:1.2,w=.014+2.*foot/l,t=fract(.4*float(i)-q.x/l),much=smoothstep(.43,.60,textureLod(wool,q*vec2(.13,.05)/l+.3*float(i),0.).b)*(i==0?smoothstep(150.,60.,length(near)):.4*smoothstep(.035,.012,foot)),lee=smoothstep(0.,w,t)*smoothstep(.30,.05,t);
+slope+=(.30*smoothstep(.45,.94,t)*smoothstep(1.,1.-w,t)-.62*lee)*much;dim*=1.-.2*lee*much*L4.y*(1.-rock);}
+vec2 s=q*vec2(.174,.05)+.4;slope+=2.4*d*(texture(wool,s).r-texture(wool,s+e).r);
+// What is only light and shade must not decide where snow lies.
+float up0=n.y;n=normalize(n+(vec3(.93,0.,.37)*slope+vec3(fine.r-.5,0.,fine.b-.5)*.12*d)*L4.y*(1.-rock)*(1.-.6*path));hold-=max(0.,up0-n.y);}
 // Where it rains, water stands in every hollow, and each drop makes a ring.
 float pool=W4.x*flat1*(1.-rock)*smoothstep(.56,.60,textureLod(wool,at.xz*.045,0.).g+(k.r-.4)*.13+(mid.r-.5)*.05);
 if(pool>0.){c=mix(c,c*vec3(.45,.47,.5),pool);vec2 r=ripples(at.xz,smoothstep(26.,12.,length(near)));
@@ -168,13 +176,22 @@ base.rgb=c;dim*=k.b;`}
   const lists=[1,2,4].map(s=>{const o=[],at=(i,j)=>j*(n+1)+i;for(let j=0;j<n;j+=s)for(let i=0;i<n;i+=s){const a=at(i,j),b=at(i+s,j),c=at(i,j+s),d=at(i+s,j+s);(i/s+j/s)%2?o.push(a,c,b,b,c,d):o.push(a,c,d,a,d,b)}
    const rim=(n+1)**2;for(let e=0;e<4;e++)for(let i=0;i<n;i+=s){const p=j=>e<2?at(j,e?n:0):at(e>2?n:0,j),q=j=>rim+e*(n+1)+j,[a,b]=e===0||e===3?[i+s,i]:[i,i+s];o.push(p(a),q(a),p(b),p(b),q(a),q(b))}return o})
   for(let a=0;a<Q;a++)for(let b=0;b<Q;b++){
-   const v=[],q=[],x=i=>X0+a*SIZE/Q+(i+.5)*cell,z=j=>Z0+b*SIZE/Q+(j+.5)*cell
-   const put=(i,j,down)=>{const u=x(i),w=z(j),e=.6;v.push(u,rocks.some(([a,b,,r])=>hypot(a-u,b-w)<r+2)?-3:ground(u,w)-down,w);const M=new T.Vector3(ground(u-e,w)-ground(u+e,w),2*e,ground(u,w-e)-ground(u,w+e)).normalize();q.push(M.x,M.y,M.z)}
+   const v=[],q=[],x=i=>X0+a*SIZE/Q+(i+.5)*cell,z=j=>Z0+b*SIZE/Q+(j+.5)*cell,near=rocks.filter(([u,w,,r])=>u>x(0)-r-2&&u<x(n)+r+2&&w>z(0)-r-2&&w<z(n)+r+2)
+   const put=(i,j,down)=>{const u=x(i),w=z(j),e=.6,X=ground(u-e,w)-ground(u+e,w),Z=ground(u,w-e)-ground(u,w+e),l=sqrt(X*X+4*e*e+Z*Z);v.push(u,near.some(([a,b,,r])=>hypot(a-u,b-w)<r+2)?-3:ground(u,w)-down,w);q.push(X/l,2*e/l,Z/l)}
    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)put(i,j,0)
    for(let e=0;e<4;e++)for(let i=0;i<=n;i++)e<2?put(i,e?n:0,.8):put(e>2?n:0,i,.8)
    const g=new T.BufferGeometry(v,null,lists[0]),norm=new T.Float32BufferAttribute(q,3);g.setAttribute('normal',norm)
    const far=lists.slice(1).map(l=>{const f=new T.BufferGeometry;Object.assign(f.attributes,g.attributes);f.setIndex(l);f.boundingSphere=g.boundingSphere;return f})
-   const m=new T.Mesh(g,soil),mid=new T.Vector3(x(n/2),6,z(n/2));m.castShadow=true;m.renderOrder=1;m.raycast=()=>{};shape.add(m)
+   // Level ground throws no shadow. Only what is steep does, and it is seen from both sides, because the ground behind an edge is left out.
+   // Sixteen parts of it have a shadow of their own, and for the wide one every second point will do.
+   const m=new T.Mesh(g,soil),mid=new T.Vector3(x(n/2),6,z(n/2)),up=norm.array,steep=(l,i)=>min(up[l[i]*3+1],up[l[i+1]*3+1],up[l[i+2]*3+1])<.93,F=[],starts=[0],balls=[],S=n/4
+   for(let c=0;c<16;c++){
+    let low=1e9,high=-1e9;for(let j=(c>>2)*S;j<((c>>2)+1)*S;j++)for(let i=(j*n+c%4*S)*6;i<(j*n+(c%4+1)*S)*6;i+=3)if(steep(lists[0],i))for(let k=0;k<3;k++){const o=lists[0][i+k];F.push(o);low=min(low,v[o*3+1]);high=max(high,v[o*3+1])}
+    if(F.length>starts.at(-1)){starts.push(F.length);balls.push(x((c%4+.5)*S),(low+high)/2,z(((c>>2)+.5)*S),hypot(S*cell*.71,(high-low)/2))}
+   }
+   m.castShadow=F.length>0;k.merged.shadow(m,F,starts,balls)
+   {const l=lists[1].slice(0,n*n*1.5),w=m.wide=new T.BufferGeometry;w.attributes.position=g.attributes.position;w.setIndex(l.filter((_,i)=>steep(l,i-i%3)));w.boundingSphere=g.boundingSphere;w.open=true;if(!w.index.count)w.many=0}
+   m.renderOrder=1;m.raycast=()=>{};shape.add(m)
    m.onBeforeRender=(r,_,cam)=>{const d=mid.distanceTo(cam.position);m.geometry=d<42?g:far[d<78?0:1]}
   }
  }
@@ -193,7 +210,7 @@ at=vec3(o.x+lift.x,y+h-.02,o.y+lift.y);
 vec3 c=turf(o,k.a,w);
 tint=mix(c*.6,mix(c*1.24,vec3(.95,.86,.42),grow.w*k.a*.4+.25*w.w),color.r)*(1.+.35*w.z*g*color.r);tint=mix(tint,vec3(.86,.88,.92),step(.5,raw.y)*color.r*.6);tint=mix(tint,vec3(.80,.92,.82),none*color.r*(.25+.35*fract(grow.w*3.)));
 if(color.g>.5)tint=mix(vec3(.62,.36,.08),mix(vec3(.96,.92,.86),mix(vec3(.95,.66,.14),vec3(.86,.26,.34),step(.5,fract(grow.w*7.))),step(.35,fract(grow.w*13.))),color.r);
-lean=vec3(0.,1.,0.);}`,skin:'dim*=texture(cover,sheet(at.xz)).b;',bare:true},{size:PATCH,tufts:900,far:FAR,petals:corner=>{for(let i=0;i<5;i++){const a=i*1.2566,put=(b,r,y,c)=>corner(cos(b)*r,y,sin(b)*r,c,1);put(a,.012,.455,0);put(a+.42,.062,.475,1);put(a,.105,.49,1);put(a,.012,.455,0);put(a,.105,.49,1);put(a-.42,.062,.475,1)}}})
+lean=vec3(0.,1.,0.);}`,skin:'dim*=texture(cover,sheet(at.xz)).b;',bare:true},{size:PATCH,tufts:900,far:FAR,blooms:2.3,petals:corner=>{for(let i=0;i<5;i++){const a=i*1.2566,put=(b,r,y,c)=>corner(cos(b)*r,y,sin(b)*r,c,1);put(a,.012,.455,0);put(a+.42,.062,.475,1);put(a,.105,.49,1);put(a,.012,.455,0);put(a,.105,.49,1);put(a-.42,.062,.475,1)}}})
 
  // ── The sea ──
  const surface=sea(k,{name:'sea',firm:true,bare:true,lib:lib+'uniform vec3 deep,shallow,skyLow;',skin:`

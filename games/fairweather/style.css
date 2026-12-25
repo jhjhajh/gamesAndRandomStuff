@@ -329,6 +329,10 @@ dialog.atlas{width:min(100vw - 32px,max(330px,(100dvh - 230px)*.95 + 60px));max-
  #note{top:auto;right:var(--side-r);left:var(--side);bottom:var(--foot);width:auto;max-width:560px;margin:0 auto;max-height:42dvh;padding:15px 18px 14px}
  body:has(#jars:not([hidden])) #note{bottom:calc(var(--foot) + 76px);max-height:42dvh}
 }
+/* On foot it leaves the ring for the thumb free as well. */
+@media(pointer:coarse) and (max-aspect-ratio:11/10) and (min-height:561px){
+ body:has(#stick):not(.focused,.working) #note{bottom:calc(var(--foot) + 122px)}
+}
 @media(max-width:400px){
  #back{width:40px;padding:0;justify-content:center;font-size:0}
  #back:before{margin:0 0 0 4px}

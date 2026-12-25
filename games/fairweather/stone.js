@@ -43,6 +43,7 @@ export function stacks(k,land,{trunks},look){
  // Several piles that belong together become one shape. It has no normals, so every face keeps its edge.
  const make=piles=>{const p=[],index=[];for(const [q,i] of piles){const o=p.length/3;for(const v of q)p.push(v);for(const v of i)index.push(v+o)}const m=new T.Mesh(new T.BufferGeometry(p,null,index),look);m.castShadow=true;m.raycast=()=>{};scene.add(m);all.push(m)}
  // The rocks in the sea: wide at the foot, thin in the middle where the waves have been at them, and wide again under the level top.
+ const near={},put1=(x,z,piles)=>(near[floor(x/30)+'/'+floor(z/30)]??=[]).push(...piles)
  rocks.forEach(([x,z,h,r],i)=>{
   const w=r+.45,thin=h>8?.5:.72,foot=-3.4,put=[[x+.5,foot,z-.3,w*1.25],[x+.3,.6,z-.2,w*1.02],[x+.35*sin(i*2),h*.42,z+.35*cos(i*2),w*thin],[x+.2*sin(i*2),h*.72,z,w*(thin+.1)],[x,h-.9,z,w*.93],[x,h,z,w]],piles=[pile(put,{seed:i+2,flat:true,beds:h>8?1.15:.8,sides:17})]
   if(!i){
@@ -50,10 +51,11 @@ export function stacks(k,land,{trunks},look){
    const [ex,ez,ey]=eye,[u,v]=[.79,.61],leg=s=>[[ex+u*s*.25,ey-3.4,ez+v*s*.25,.72],[ex+u*s*.86,ey-1.9,ez+v*s*.86,.47],[ex+u*s*1.12,ey,ez+v*s*1.12,.4],[ex+u*s*.98,ey+1.7,ez+v*s*.98,.42],[ex+u*s*.42+.1,ey+3,ez+v*s*.42,.56]]
    piles.push(pile([[ex-.5,h-1.6,ez+.4,1.75],[ex-.25,h+1.2,ez+.2,1.25],[ex,ey-3.8,ez,.92],[ex,ey-2.7,ez,.72]],{seed:31,sides:12,beds:.8}),pile(leg(-1),{seed:33,sides:9,beds:.62,rough:.22}),pile(leg(1),{seed:35,sides:9,beds:.62,rough:.22}),pile([[ex+.1,ey+2.5,ez,.74],[ex+.28,ey+3.6,ez-.1,.62],[ex+.62,ey+5.2,ez-.3,.34],[ex+1.05,ey+7,ez-.5,.06]],{seed:37,sides:9,beds:.7}))
   }
-  make(piles)
+  i?put1(x+9,z+1,piles):make(piles)
  })
  // Crags stand on the land: x, z, how high, how wide, which way their long side runs and how far they hang over.
  // Each is a few slabs that have come apart, the tallest in the middle. Around them lies what has fallen off.
+ // Those that stand near each other are drawn as one.
  for(const [x,z,h,r,turn=0,lean=.15] of crags){
   const s=Math.abs(floor(x*7+z*3))+1,piles=[],rnd=dice(s*31+5),put=(o,e,H,W)=>{
    const X=x+cos(turn)*o+sin(turn)*e,Z=z-sin(turn)*o+cos(turn)*e,y=ground(X,Z)-1.1
@@ -61,7 +63,8 @@ export function stacks(k,land,{trunks},look){
    for(const i of [-.6,0,.6])trunks.push([X+sin(turn)*W*i,Z+cos(turn)*W*i,r*.42])
   }
   put(0,0,h,r*1.05);put(r*.8,r*.35,h*(.62+.1*rnd()),r*.9);put(-r*.78,-r*.2,h*(.44+.16*rnd()),r*.8);if(h>5)put(r*1.5,-r*.5,h*.34,r*.62);if(h>6)put(-r*.1,r*1.5,h*.4,r*.5)
-  make(piles)
+  put1(x,z,piles)
  }
+ Object.values(near).forEach(make)
  return {all,make,pile,slab}
 }

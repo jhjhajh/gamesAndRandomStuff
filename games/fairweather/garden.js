@@ -395,7 +395,7 @@ vec2 o=at.xz*11.,k=floor(o);vec4 one=pick(k*5.+.5);vec2 d=o-k-.3-.4*one.rg;float
   const piece=(t,w,tall,c,stripe,shape)=>{const g2=cloth(8,10,(u,v)=>{const s=shape(v),q=(u-.5)*2*w*s[0]+(s[1]||0)*w*(u<.5?-1:1),p=rope(clamp(t+q/l)),b=.09*v*sin(q*7+t*20);return [p[0]-uz*b,p[1]-tall*v-.02,p[2]+ux*b,...(stripe&&floor(v*9)%2?ink(stripe):ink(c)).map(m=>m*(.82+.18*cos(q*7+t*20)))]});const m=mesh(g,g2,0xffffff,0,0,0);m.userData.soft=true;return m}
   const shirt=v=>[v<.3?1:.58],pants=v=>v<.28?[1]:[.42,.5],sheet=()=>[1]
   ;[[.11,.42,.8,0xf4efe0,0x5f93b5,shirt],[.27,.3,.95,0xd9604a,0,pants],[.44,.44,.82,0xf0c04a,0,shirt],[.66,.36,.78,0xf4efe0,0,shirt],[.83,.3,.9,0xf6e9ec,0xd98aa0,pants],[.94,.09,.4,0x7d57ad,0xf0c04a,sheet]].forEach(a=>piece(...a))
-  const [x,y,z]=rope(.55),nest=group(garden,x+g.position.x,y+g.position.y-.42,z+g.position.z,atan2(-uz,ux)+pi,'washing');feel(nest,0,0,0,.5,.5,.4)
+  const [x,y,z]=rope(.55);group(garden,x+g.position.x,y+g.position.y-.42,z+g.position.z,atan2(-uz,ux)+pi,'washing')
  }
  // Three snails, and nobody has told them that it is raining.
  const race=group(garden),SNAILS=[.62,.44,.71]
@@ -414,7 +414,7 @@ vec2 o=at.xz*11.,k=floor(o);vec4 one=pick(k*5.+.5);vec2 d=o-k-.3-.4*one.rg;float
  }
  // A watering can that is larger than it has to be.
  const [cx,cz]=yard(2.35,3.35),tin=put(cx,cz,pi/4+.5)
- {const o=can(tin,'metal',.03,'It is as heavy as a cloud.');cyl(o,ZINC,0,.32,0,.36,.62,.4,20);cyl(o,tint(ZINC,1.1),0,.64,0,.375,.05,.375,20);cyl(o,0x3b4a4c,0,.655,0,.33,.04,.33,20);rod(o,ZINC,[.3,.16,0],[.86,.72,0],.055);const r=cyl(o,tint(ZINC,1.1),.9,.76,0,.15,.05,.07,14);r.rotation.z=-.85;k.hoop(o,ZINC,-.36,.42,0,.21,.026,pi*1.25,16).rotation.z=pi*.42;k.hoop(o,ZINC,0,.62,0,.27,.026,pi,16).rotation.y=pi/2;moss(o,[-.2,.68,.2,.09]);feel(group(tin,0,.78,0,0,'can'),0,0,0,.6,.4,.6)}
+ {const o=can(tin,'metal',.03,'It is as heavy as a cloud.');cyl(o,ZINC,0,.32,0,.36,.62,.4,20);cyl(o,tint(ZINC,1.1),0,.64,0,.375,.05,.375,20);cyl(o,0x3b4a4c,0,.655,0,.33,.04,.33,20);rod(o,ZINC,[.3,.16,0],[.86,.72,0],.055);const r=cyl(o,tint(ZINC,1.1),.9,.76,0,.15,.05,.07,14);r.rotation.z=-.85;k.hoop(o,ZINC,-.36,.42,0,.21,.026,pi*1.25,16).rotation.z=pi*.42;k.hoop(o,ZINC,0,.62,0,.27,.026,pi,16).rotation.y=pi/2;moss(o,[-.2,.68,.2,.09]);group(tin,0,.78,0,0,'can')}
 
  // ── Tilda ──
  // She bends over Gerald and holds an umbrella over him. She has nothing over herself.

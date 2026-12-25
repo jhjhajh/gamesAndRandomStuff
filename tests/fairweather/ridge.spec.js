@@ -49,6 +49,7 @@ test('a windbreak can be dragged, a reload keeps it, and then the third floor st
 
 test('two small clouds are found up here, and the flags hang over the table',async({page},info)=>{
   const g=await open(page,info,{...before('bunting'),bunting:true})
-  await g.look('sock');await g.look('top');expect((await g.save()).strays).toMatchObject({sock:true,top:true})
+  // One is stuck in a wind sock and wants wind, the other only wants to be found.
+  await g.pour(WIND,'sock');await g.look('top');expect((await g.save()).strays).toMatchObject({sock:true,top:true})
   await g.pour(RAIN,'Signe');await g.pour(WIND,'Signal mast');expect(await g.game('stale')).toEqual([])
 })

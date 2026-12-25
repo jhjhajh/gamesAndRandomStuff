@@ -114,7 +114,7 @@ c=mix(c,r,rock);n=normalize(n+rock*((one.gba-.5)*vec3(.9,.5,.9)+vec3(0.,.45*smoo
 
 // ── Grass ──
 // One square of tufts, `size` wide, is drawn again and again round the camera, `far` squares to every side. Each tuft finds its own height, and stays away from paths.
-export function field({T,scene},{X0,Z0,SIZE},ground,rnd,look,{size:PATCH,tufts,far:FAR,petals}){
+export function field({T,scene},{X0,Z0,SIZE},ground,rnd,look,{size:PATCH,tufts,far:FAR,petals,blooms=FAR+1}){
  const field=[]
  // Five blades to a tuft. One tuft in fourteen is a flower.
  const make=(blades,bloom)=>{
@@ -128,7 +128,7 @@ export function field({T,scene},{X0,Z0,SIZE},ground,rnd,look,{size:PATCH,tufts,f
  const seeds=n=>{const s=[],g=[];for(let i=0;i<n;i++){const v=.62+rnd()*.5;s.push((rnd()-.5)*PATCH,0,(rnd()-.5)*PATCH,rnd()*6.3);g.push(v,v*(.75+rnd()*.5),v,rnd())}return [s,g]}
  const shapes=[[make(5),seeds(tufts)],[make(2,true),seeds(tufts/14|0)]].map(([[p,c,q],[s,g]])=>{const o=new T.BufferGeometry(p);for(const [name,list,n] of [['color',c,3],['normal',q,3],['spot',s,4],['grow',g,4]])o.setAttribute(name,new T.Float32BufferAttribute(list,n));o.boundingSphere={center:new T.Vector3,radius:PATCH*.72+1.5};return o})
  const stuff=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});stuff.look=look
- for(let i=-FAR;i<=FAR;i++)for(let j=-FAR;j<=FAR;j++)if(hypot(i,j)<FAR+.5)for(const g of shapes){
+ for(let i=-FAR;i<=FAR;i++)for(let j=-FAR;j<=FAR;j++)if(hypot(i,j)<FAR+.5)for(const g of hypot(i,j)<blooms?shapes:[shapes[0]]){
   const m=new T.Mesh(g,stuff);m.userData.at=[i,j];m.raycast=()=>{};m.visible=false;scene.add(m);field.push(m)
   m.onBeforeRender=()=>{g.many=m.userData.many}
  }

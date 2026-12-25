@@ -14,7 +14,7 @@ function wear(h,free,rnd,drops){
   for(let s=0;s<46;s++){
    const i=floor(x),j=floor(y),a=x-i,b=y-j,n=j*N+i;if(!free[n])break
    const p=h[n],q=h[n+1],r=h[n+N],t=h[n+N+1],old=(p*(1-a)+q*a)*(1-b)+(r*(1-a)+t*a)*b
-   u=u*.12-.88*((q-p)*(1-b)+(t-r)*b);v=v*.12-.88*((r-p)*(1-a)+(t-q)*a);const l=hypot(u,v);if(l<1e-5)break
+   u=u*.12-.88*((q-p)*(1-b)+(t-r)*b);v=v*.12-.88*((r-p)*(1-a)+(t-q)*a);const l=sqrt(u*u+v*v);if(l<1e-5)break
    x+=u/=l;y+=v/=l;if(x<2||y<2||x>N-4||y>N-4)break
    const fall=high(x,y)-old,room=max(-fall,.02)*speed*water*2.6
    if(fall>0||load>room){const k=fall>0?min(fall,load):(load-room)*.25;load-=k;h[n]+=k*(1-a)*(1-b);h[n+1]+=k*a*(1-b);h[n+N]+=k*(1-a)*b;h[n+N+1]+=k*a*b}
@@ -26,10 +26,10 @@ function wear(h,free,rnd,drops){
 // How far out from the edge of the square the mesh has its corners.
 const STEPS=[-1.2,.5,2,3.6,5.4,7.4,9.6,12,14.6,17.4,20.4,23.6,27,30.6,34.4,38.4,42.6,47,51.6,56.4,61.6,67.2,73.2,79.8,87,95,104,114,126,140,157,178,205,240,290],PIECES=8,ROUND=42
 export function mountains(k,{ground,inland,rough,lib,green,rnd}){
- const {T,scene,renderer}=k,x1=X0+SIZE-.3,z1=Z0+SIZE-.3,cx=2,cz=-20,edge=(x,z)=>hypot(x-clamp(x,X0+.3,x1),z-clamp(z,Z0+.3,z1))
+ const {T,scene,renderer}=k,x1=X0+SIZE-.3,z1=Z0+SIZE-.3,cx=2,cz=-20,edge=(x,z)=>{const u=x-clamp(x,X0+.3,x1),v=z-clamp(z,Z0+.3,z1);return sqrt(u*u+v*v)}
  // Every mountain is a pyramid with a few ribs of its own, and between them the land goes up and down.
  function plain(x,z){
-  let h=6;for(const [u,v,t,r] of peaks){const d=hypot(x-u,z-v)/r;if(d<1.4){const w=Math.atan2(x-u,z-v),c=t*max(0,1-d*(1+.2*sin(w*3+u)+.12*sin(w*5+v)+.07*sin(w*11+t)))**1.12;h=max(h,c)+.3*min(h,c)}}
+  let h=6;for(const [u,v,t,r] of peaks){const d=sqrt((x-u)*(x-u)+(z-v)*(z-v))/r;if(d<1.4){const w=Math.atan2(x-u,z-v),c=t*max(0,1-d*(1+.2*sin(w*3+u)+.12*sin(w*5+v)+.07*sin(w*11+t)))**1.12;h=max(h,c)+.3*min(h,c)}}
   const crest=1-abs(rough(x+50,z,19)),fine=1-abs(rough(x,z+90,7))
   return h+smooth(6,26,h)*(h*(.42*crest*crest-.16)+3.4*fine-1.7)+rough(x,z,8)*1.4
  }
