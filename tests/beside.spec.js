@@ -36,7 +36,8 @@ for(const [name,ids] of Object.entries(parts))test('a tap beside a puzzle or a c
     await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({room,done:upTo(id),seen:everySeen,pieces:{thursday:true},items:[],notes:{},physical:true,v8:true,linked:true,fitted:{},started:true,turned:true,dusk:id!=='final'}))
     await page.reload();await g.idle()
     await g.open(title);expect((await g.where()).view).toBe(id)
-    const {pieces}=await g.save(),gap=await spot(page,g,false)
+    // A near miss of something that moves is not one any more a moment later, so that is only tried while all is at rest.
+    const {pieces}=await g.save(),gap=!process.env.MOTION&&await spot(page,g,false)
     if(gap){
       await settled(page);await g.at(...gap);await g.idle()
       expect((await g.where()).view,id+' stays open').toBe(id);expect((await g.save()).pieces).toEqual(pieces)
