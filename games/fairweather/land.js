@@ -189,5 +189,5 @@ vec4 v=between(d,900.);c=c*v.a+v.rgb;
 base.rgb=c+(grain(gl_FragCoord.xy).r-.5)*.008;`})
 
  mountains(k,{ground,inland,rough,lib,green})
- return {...p,free,shade,seal,lanes,surface,rnd,grow,sky,lib}
+ return {...p,free,shade,seal,lanes,surface,rnd,grow,sky,lib,stone,green,along}
 }
