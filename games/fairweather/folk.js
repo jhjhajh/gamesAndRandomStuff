@@ -82,6 +82,9 @@ const steps=(n,rough)=>rough?each(4*n+1,i=>i/4/n):[0,...each(n-1,i=>[(i+.35)/n,(
 const awning=({put,rough},S,n,nt,two,hold,shade)=>{const f=striped(n,two.map(ink),rough);put(S,0,nt,u=>f(0,u),hold,0,{shade,us:steps(n,rough)})}
 const stripy=({put,rough},S,nu,n,two,hold,shade)=>put(S,nu,0,striped(n,two.map(ink),rough),hold,0,{shade,ts:steps(n,rough)})
 
+// Something that is no person. There is one version of it, with bones for what moves.
+const thing=more=>({plain:1,neck:0,head:[1,1,1],bones:{hip:['',0,0,0],...more}})
+
 // ── Umbrellas ──────────────────────────────────────────────────────
 // One that is closed stands on its tip with the handle up. In one that is open the hand is at 0. The crook of the handle opens towards +x, and a duck looks that way.
 const cloths={blue:[0x3f7fc0,0x28548c],red:[0xcf3f38,0x8f2530],purple:[0x7d57ad,0x523678],green:[0x3f9a63,0x256843],yellow:[0xffcf33,0xf0932b],clay:[0xc9774a,0x8f4a30]}
@@ -110,13 +113,15 @@ function* brolly({put,strip,line,badge},[cloth,edge],duck,open){
   for(const q of sides){put(round(X+.02,hy+.014,q*.032,.0085,.0105,.0065),10,8,0x1c1a20,0,LEATHER);put(round(X+.025,hy+.019,q*.0375,.0028),6,4,0xffffff,0,GLOW)}
   for(const [a,l] of [[-.5,.03],[0,.04],[.5,.028]])tube([[X-.012,hy+.034,0,.008],[X-.02+a*.02,hy+.034+l*.7,0,.007],[X-.034+a*.03,hy+.036+l,0,.002]],0,0xffe88a,HAIR,6)
   put(turned(open?[[.075,.01,.01],[.074,.016,.016],[.056,.016,.016],[.055,.01,.01]]:[[.65,.01,.01],[.649,.017,.017],[.63,.017,.017],[.629,.01,.01]]),12,4,edge,0)
+  // The tag hangs on both sides, and it says 5.
+  const a=open?.062:.638,z=open?.021:.05;for(const q of sides){const S=drawn([[0,a-.022,q*z,.014,.002],[0,a-.03,q*z,.031,.003],[0,a-.1,q*(z+.004),.031,.003],[0,a-.104,q*(z+.004),.029,.0015]],[0,0,q]);put(S,16,6,CREAM,0);tube([[q*.004,a+.003,q*.012],[0,a-.012,q*(z-.002)],[0,a-.03,q*(z+.003)]],.002,RED,0,5,4);strip(S,[[.08,.39],[.08,.39],[-.07,.39],[-.07,.39],[-.08,.485],[-.08,.485],[.02,.47],[.095,.53],[.04,.605],[-.085,.595]],.009,.0015,RED,0,0,40)}
  }else{
   tube([at(0,-.03),at(0,.05),at(0,.13),at(.017,.19),at(.06,.216),at(.104,.19),at(.118,.135),at(.118,.1),at(.118,.092).concat(.003)],.0135,WOOD,LEATHER,10,30);for(const y of [-.022,.0])put(turned([[Y+up*y+.009,.013,.013],[Y+up*y+.008,.0172,.0172],[Y+up*y-.008,.0172,.0172],[Y+up*y-.009,.013,.013]]),12,4,GOLD,0,METAL);put(round(.118,Y+up*.098,0,.0155,.011,.0155),10,6,GOLD,0,METAL)
  }
 }
 // Puts one up in `parent` and gives back its figure. `size` 1 is for somebody grown up. `f.spread(on)` opens and closes it.
-export function umbrella(k,parent,{colour='yellow',size=1,duck=colour==='yellow',open=false}={}){
- const name=on=>{const who=['umbrella',colour,duck,on].join(' ');plan[who]??={neck:0,head:[1,1,1],bones:{hip:['',0,0,0]}};wear[who]??=w=>brolly(w,cloths[colour],duck,on);return who}
+export function umbrella(k,parent,{colour='yellow',duck=colour==='yellow',size=duck?.62:1,open=false}={}){
+ const name=on=>{const who=['umbrella',colour,duck,on].join(' ');plan[who]??=thing();wear[who]??=w=>brolly(w,cloths[colour],duck,on);return who}
  const g=new k.T.Group;parent.add(g);const f=k.embody(g,name(open));f.group.scale.setScalar(size);f.spread=on=>f.change(name(on));return f
 }
 
@@ -422,7 +427,7 @@ looks.otis=looks.eyes={skin:'#f0a884',shade:'#b9563e',iris:['#0f4550','#3aa7a4',
 // `habits.tilda(k,figure)` puts somebody into the pose that is their own, with what belongs to it in their hands. What comes back is a function
 // that ends it, `(false)`, and takes it up again, `(true)`.
 // Two needles, what hangs on them, the pile it has come to, and the ball. It is measured from the feet of somebody who sits .28 lower than he stands.
-plan.knitting={neck:0,head:[1,1,1],bones:{hip:['',0,0,0],pinR:['hip',-.08,.83,.39],pinL:['hip',.08,.83,.39]}}
+plan.knitting=thing({pinR:['hip',-.08,.83,.39],pinL:['hip',.08,.83,.39]})
 wear.knitting=function*({put,strip,B}){
  const band=(rows,front,n,o,many)=>put(drawn(rows.map(p=>[...p,.055,.0105]),front),14,n,(u,t)=>YARN[t*many+o&7],0,0,{shade:(u,t)=>.9+.16*abs(cos(u*tau*3+t*many*4))})
  band([[0,.85,.42],[.02,.8,.43],[.07,.755,.455],[.12,.69,.485],[.15,.56,.5],[.17,.42,.495],[.18,.29,.5]],[0,.2,1],56,0,24);for(let i=0;i<7;i++){const x=.19+.016*sin(i*2.6),y=.294+.0215*i,z=.015*sin(i*1.9),q=i%2?-1:1;band([[x,y-.004,.635-q*.13+z],[x+.004,y+.003,.635+z],[x,y,.635+q*.13+z],[x,y+.011,.635+q*.142+z]],[0,1,0],16,i*3,9)}
@@ -430,7 +435,7 @@ wear.knitting=function*({put,strip,B}){
  const [x,y,z]=[-.27,.345,.42],ball=round(x,y,z,.066);put(ball,18,12,0xf2bf4e,0);for(let i=0;i<6;i++)strip(ball,each(17,k=>{const a=k/16*tau;return [i/6+.09*sin(a),.5+.42*cos(a+i)]}),.008,.004,i%2?0xf7d27c:0xdca53a,0,0,30);put(drawn([[x+.03,y+.05,z+.02,.0035],[-.2,.5,.53,.0035],[-.1,.71,.53,.0035],[-.05,.85,.44,.0035]]),6,16,0xf2bf4e,0)
 }
 // A deckchair: canvas that hangs between two rails, on two frames that cross, and a strut that keeps them from closing.
-plan.deckchair={neck:0,head:[1,1,1],bones:{hip:['',0,0,0]}}
+plan.deckchair=thing()
 wear.deckchair=function*(w){
  const {put}=w,BEECH=blend(0xe2b578,0xc99455),bar=(a,b,r=.016,d=.022)=>put(drawn([[...a,r*.5,d*.5],[...a.map((v,i)=>mix(v,b[i],.01)),r,d],[...a.map((v,i)=>mix(v,b[i],.99)),r,d],[...b,r*.5,d*.5]],[0,1,.01]),8,8,BEECH,0,LEATHER)
  const line=[[.86,-.7],[.7,-.6],[.53,-.45],[.36,-.3],[.19,-.18],[.105,-.06],[.115,.07],[.215,.215]],S=(u,t)=>{const [y,z]=through(line,t),k=(u-.5)*2;return [k*.262,y+.018*k*k*sin(t*pi),z]}
@@ -440,7 +445,7 @@ wear.deckchair=function*(w){
 }
 // Something long that can be laid through any points: a rope, or a scarf that is long enough for everybody.
 const LINKS=26,linked=(x,y,z,u,t)=>{const a=t*(LINKS-1),i=min(LINKS-2,a|0);return [i+1,i+2,a-i]}
-plan.rope=plan.wrap={neck:0,head:[1,1,1],bones:{hip:['',0,0,0],...Object.fromEntries(each(LINKS,i=>['l'+i,['hip',i/(LINKS-1),0,0]]))}}
+plan.rope=plan.wrap=thing(Object.fromEntries(each(LINKS,i=>['l'+i,['hip',i/(LINKS-1),0,0]])))
 wear.rope=function*({put}){put(drawn([[0,0,0,.0115],[1,0,0,.0115]]),7,LINKS*5,ROPE,linked,0,{shade:(u,t)=>1-.24*max(0,sin(t*560+u*tau))})}
 wear.wrap=function*({put,rough}){put(drawn([[0,0,0,.056,.012],[1,0,0,.056,.012]]),14,0,striped(56,YARN,rough),linked,0,{ts:steps(56,rough),shade:(u,t)=>.9+.16*abs(cos(u*tau*3+t*400))})}
 // `line(k,parent).through(points)` lays it, as often as it is asked to. With `scarf` it is Bruno's, wide and striped, standing on its edge.
@@ -450,7 +455,7 @@ export function line(k,parent,{scarf}={}){
  return f
 }
 // The two on the beam of the little weather house, a thumb high, turned from wood and painted. They are a bit too stiff.
-plan.woodenUna=plan.woodenIvo={neck:0,head:[1,1,1],bones:{hip:['',0,0,0]}}
+plan.woodenUna=plan.woodenIvo=thing()
 const wooden=(w,ivo)=>{
  const put=(S,a,c,tint,o)=>w.put((u,t)=>S(u,t).map(v=>v*.1),a,c,tint,0,LEATHER,o),pin=(a,b,r,tint)=>put(drawn([[...a,r],[...a.map((v,i)=>mix(v,b[i],.5)),r*.92],[...b.map((v,i)=>mix(a[i],v,.97)),r*.8],[...b,.002]]),9,6,tint),SKINNED=0xb27a52
  put(turned([[.05,.01,.01],[.05,.17,.17],[.03,.18,.18],[.005,.18,.18],[0,.01,.01]]),26,6,ivo?0xf2c14e:0x5f93b5)
@@ -464,6 +469,7 @@ const wooden=(w,ivo)=>{
 }
 wear.woodenUna=function*(w){wooden(w)};wear.woodenIvo=function*(w){wooden(w,1)}
 const STRAIGHT={hip:[0,0,0],chest:[-.04,0,0],legR:[0,0,0],legL:[0,0,0],footR:[0,-.08,0],footL:[0,.08,0],armR:[.03,0,-.02],armL:[.03,0,.02],foreR:[-.05,0,0],foreL:[-.05,0,0],handR:[0,0,0],handL:[0,0,0]}
+const GRIP=[-.235,1.29,.05],LIFT={armR:[-2.03,.88,-.78],foreR:[-.28,-.59,.13],handR:[-.01,-.12,.55]}
 const taken=(f,rest,things,flags={})=>{const was=Object.fromEntries(Object.keys(flags).map(n=>[n,f[n]])),set=on=>{f.rest=on?rest:{};Object.assign(f,on?flags:was);for(const o of things)o.visible=on};set(true);return set}
 const held=(k,f,bone,at,turn)=>{const g=new k.T.Group;f.on(bone).add(g);g.position.set(...at);g.rotation.set(...turn);return g}
 export const habits={
@@ -492,4 +498,26 @@ export const habits={
   const g=held(k,f,'chest',open?[-.15,.9,.2]:[-.1,.16,.4],open?[-.08,0,-.1]:[.06,0,0]);umbrella(k,g,{colour,open,duck:false});return taken(f,{...STRAIGHT,...open?{armR:[-.02,.39,-.08],foreR:[-2.03,.03,0],handR:[-.01,0,-.16]}:{armR:[-1.05,.21,.27],foreR:[-.44,-.23,.02],handR:[-.18,.04,-.19]}},[g])
  },
  ivo:(k,f)=>taken(f,STRAIGHT,[])
+}
+
+// ── Under the small yellow one ─────────────────────────────────────
+// Pip's umbrella: `closed` on the back and `open` in the right hand, both to be shown and hidden, and how Pip hangs from it. While Pip is in the air `pose` takes the
+// place of the walker's `move`. `lean` is 1 for a sharp turn to Pip's right and -1 for one to the left. The legs swing after it, and the free arm steers.
+export function glider(f,k){
+ const {bones:B}=f,closed=held(k,f,'cape',[.0,.6,-.215],[.1,0,.33]),open=held(k,f,'chest',GRIP,[0,0,0])
+ umbrella(k,closed).group.rotation.y=2.1;umbrella(k,open,{open:true}).group.rotation.y=-1.2;open.visible=false
+ let last=-1e4,up=0,swing=0,way=0,from
+ return {closed,open,pose(lean,now){
+  // Whoever jumps off gets there in a quarter of a second, from whatever they were doing.
+  const dt=min(.05,(now-last)/1000),t=f.still?0:now*.001;if(now-last>250){up=0;swing=lean;way=0;from={}}last=now
+  for(let i=3;i--;){way+=((lean-swing)*46-way*6)*dt/3;swing+=way*dt/3}up=f.still?1:min(1,up+dt*4)
+  const late=lean-swing,wave=(i,n=.05)=>f.still?0:n*sin(t*9-i*1.1)+n*.6*sin(t*5.3-i),z=.32*swing-.1,e=up*up*(3-2*up),[x,y]=GRIP,h=f.of.bones.hip[2]
+  const to={hip:[.12,-.1*swing,z],chest:[-.1,-.12*lean,.05*lean],head:[-.04,-.3*lean,-.22*swing+.08],...LIFT,armL:[-.25+.06*sin(t*1.7),0,1.75+.45*lean+.05*sin(t*2.3)],foreL:[-.25,0,.25-.2*lean],handL:[.1,0,-.2],
+   legR:[.36+.07*sin(t*2.2),0,.3*late-.04],shinR:[.62-.1*sin(t*2.2),0,0],footR:[.6,0,0],legL:[.1-.07*sin(t*2.2),0,.3*late+.07],shinL:[.3+.12*sin(t*2.2),0,0],footL:[.55,0,0],
+   tail0:[1.25+wave(0),0,.35-.25*swing],tail1:[-.3+wave(1,.16),0,.1-.2*swing],tail2:[.5+wave(2,.24),0,-.15],tie0:[1.05+wave(1),0,-.25-.2*swing],tie1:[-.1+wave(2,.2),0,0],cape:[.5+wave(0,.04),0,-.12*swing],braid:[.7+wave(3),0,-.2*swing],bag:[.2,0,-.12+.25*late]}
+  for(const n in to){const r=B[n].rotation,a=from[n]??=[r.x,r.y,r.z];r.set(...to[n].map((v,i)=>mix(a[i],v,e)))}
+  // The hand stays where it is, and the rest of Pip swings below it.
+  B.hip.position.x=e*(x*.6-x*cos(z)+(y-h)*sin(z));B.hip.position.y=mix(h,y+.05-x*sin(z)-(y-h)*cos(z),e)
+  open.rotation.set(-.12+.03*sin(t*2.9),0,.06*lean-.17+.03*sin(t*2.1));open.scale.setScalar(mix(.3,1,e)+.15*sin(up*pi))
+ }}
 }
