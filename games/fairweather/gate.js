@@ -84,6 +84,6 @@ export function mound(k,zone,{says,flat,patches,rnd}){
  const [cx,cz]=spots.cellar,turn=.62,K=world.put(zone,cx-sin(turn)*.6,cz-cos(turn)*.6,turn);K.position.y=spots.cellar[2]-zone.position.y
  for(const [x,w] of [[-.86,.42],[.86,.42]])box(K,stone,x,.85,-.3,w,2.3,1.9).userData.laid=3;box(K,stone,0,1.0,-1.1,1.6,2,.34).userData.laid=3;box(K,stone,0,2.0,.5,2.16,.36,.34).userData.laid=3
  {const m=k.vault(K,0x7d9a62,0,1.98,-.34,2.2,.5,2.44);m.rotation.set(0,0,pi/2);const l=k.vault(K,tone(stone,.86),0,1.95,.42,.36,.46,2.5);l.rotation.z=pi/2;l.rotation.y=pi/2}
- const door=k.door(K,1,0,.42,{wide:1.06,high:1.86,color:0x5b4a3c,frame:0x8a7a68,by:'cellar',when:D=>D.gate})
+ const door=k.door(K,10,0,.42,{wide:1.06,high:1.86,color:0x5b4a3c,frame:0x8a7a68,by:'cellar',when:D=>D.gate})
  return {G,discs,leaves,hat,lift,door,rung:()=>rang,cellar:K,shaft:V}
 }

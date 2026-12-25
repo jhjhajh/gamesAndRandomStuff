@@ -3,12 +3,13 @@
 import {abode} from './abode.js'
 import {meadow} from './meadow.js'
 import {mound,within,RING,GATE} from './gate.js'
+import {cellar} from './cellar.js'
 import {gate,wheel,week,both} from './house-rules.js'
 import * as garden from './garden.js'
 import * as hill from './hill.js'
 import * as ridge from './ridge.js'
 import * as cove from './cove.js'
-const {sin,min,max,PI:pi,round}=Math
+const {sin,min,max,atan,tan,PI:pi,round}=Math
 // The diaries and the forms come from the neighbours. Only what is there already can be laid beside a puzzle.
 const told={...garden.clues,...hill.clues,...ridge.clues,...cove.clues},there=(...l)=>l.filter(id=>id in told)
 const MEADOW=9,WHEEL=10,OFFICE=11,rules={gate,wheel,week,both}
@@ -19,7 +20,7 @@ export const rooms=[
  {name:'The meadow',needs:'fine',exits:[WHEEL],arrive:[
   ['The meadow','A table, laid for eleven. Nobody has sat down.<br><br>No rain has fallen on it, and no leaf. Nothing has happened here for seven years, not even dust.','Look around',{look:'spread'}]
  ]},
- {name:'The wheel room',needs:'gate',locked:'The gate is shut. It has four discs on it.',exits:[MEADOW,OFFICE],size:[8.4,8.4,4.6],arrive:[
+ {name:'The wheel room',needs:'gate',locked:'The gate is shut. It has four discs on it.',exits:[MEADOW,OFFICE],round:true,size:[11.2,11.2,5.9],arrive:[
   ['The wheel room','The whole house rests on one wooden wheel. It has not gone round since that Thursday.<br><br>Four pipes come down from above. Out of each comes one weather, day and night, and nobody has come down to look.','Look around']
  ]},
  {name:'The forecast office',needs:'wheel',locked:'The stairs end under a hatch. The brake has hold of that as well.',exits:[WHEEL],size:[8.4,8.4,4.6],arrive:[
@@ -83,37 +84,61 @@ export const pours={
 export const fresh=Object.fromEntries(ids.map(id=>[id,()=>rules[id].start()]))
 
 export function build(k){
- const {T,world,mesh,paint,fill,caption,batch}=k,[out]=k.zones,kept=new Map
+ const {T,world,mesh,paint,fill,caption,batch}=k,[out,below]=k.zones,kept=new Map
  // A picture that takes the light like everything else, and a small sign of brass.
  k.lit=(t,light=1)=>{if(!kept.has(t)){const m=new T.MeshLambertMaterial({map:t});m.color.setRGB(light,light,light);kept.set(t,m)}return kept.get(t)}
  k.plaque=(p,s,x,y,z,w,h,ink='#3a2413',bg='#e0a851')=>{const m=mesh(p,new T.PlaneGeometry(w,h),0,x,y,z);m.material=k.lit(paint(c=>{fill(c,bg);caption(c,s,ink,80)},w/h));return m}
- const home=abode(k),field=meadow(k,out),yard=mound(k,out,field)
- batch(T,[out,world.house],[])
- let peep=null,swing=null,calm=false
+ const home=abode(k),field=meadow(k,out),yard=mound(k,out,field),engine=cellar(k,below,field)
+ batch(T,[out,world.house,below],[])
+ let peep=null,swing=null,quake=null,calm=false
  const soft=(t,a=0,b=1)=>{const e=min(1,max(0,(t-a)/(b-a)));return e*e*(3-2*e)}
+ // Indoors the camera has to stay between the walls: `d` is how far back it may stand. The lens opens until everything fits, and if that is not enough there is less to see.
+ const near=(x,y,z,yaw,tilt,width,d)=>{const tall=max(1,innerHeight/innerWidth*1.08),lens=min(80,atan(width*tall/2/d)*360/pi);return [x,y,z,yaw,tilt,2*d*tan(lens*pi/360)/tall,lens]},blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
+ // What is heard at which moment of a film. Whoever skips it does not hear all of it at once.
+ const cues=list=>{let from=-1;return t=>{if(t<1)for(const [at,f] of list)if(at>from&&at<=t)f();from=t}}
+ // The four buckets. A finger that turns the crank or the ring is counted first: once round the clock is three steps one way, or one the other way.
+ let hushed=0
+ const amount=b=>!b?'It is empty.':(b%10>1?'It is full':'It is half full')+(b>=10?' of ice.':'.')
+ const buckets=(a,i,api)=>{
+  if(api.jar>=0)return i>2?['A jarful. The bucket does not notice.','It settles on the rim, and is gone.','The bucket sways a little.','The number shines for a moment.'][api.jar]:undefined
+  if(api.drag&&!api.D){hushed++;return}
+  const n=hushed+1;hushed=0
+  if(i>2&&!api.drag)return 'Number '+['one','two','three','four'][i-3]+'. '+amount(a[i-2])
+  if(i===2){engine.tip(performance.now());[0,1,2].forEach(j=>api.tone(150-j*22,.2,j*.08,.05));[0,1,2,3].forEach(j=>api.tone(300-j*40,.16,.3+j*.07,.03));const any=a.slice(1).some(b=>b);wheel.tap(a,2);return any?'All four tip over at once. It gurgles in the drain for a while.':'All four tip over at once. There was nothing in them.'}
+  let left=api.drag?n===3:i===1,done=false;if(i>2)left=!left
+  for(let j=0;j<(api.drag&&n===2?2:1);j++){const was=a.slice();done=wheel.tap(a,left?1:0);engine.turned(left?-1:1);heard(api,was,a);if(done)break}
+  if(done&&!calm)quake=0
+  return done
+ }
+ const heard=(api,was,a)=>{[0,1,2].forEach(j=>api.tone(180+j*12,.05,j*.09,.04));a.slice(1).forEach((b,i)=>{const o=was[i+1];if(b===o)return;const [f,d]=b>=10&&o<10?[1180+i*60,.3]:b>o&&b<10?[330+b*70,.22]:o>=10?[520,.35]:[230,.28];api.tone(f,d,.36+i*.03,.04)})}
  // Where something round is going, by the shorter way.
- const near=(to,now)=>to+2*pi*round((now-to)/2/pi)
+ const shortly=(to,now)=>to+2*pi*round((now-to)/2/pi)
  return {
   spots:[[yard.G,'gate',0,1.5,.4]],
-  targets:{gate:[yard.G,0,1.2,0,0,.05,3.6],stood:[yard.G,0,2.23,.14,0,0,2.9]},
+  targets:{gate:[yard.G,0,1.2,0,0,.05,3.6],stood:[yard.G,0,2.23,.14,0,0,2.9],wheel:[below,0,1.6,0,0,.45,4.4],brake:[engine.slope,0,0,0,0,.72,2.6]},
   looks:{spread:[field.table,0,.6,0,0,.5,9,9.6],windows:[world.house,0,4.55,1.7,.2,.3,3.4,3.4]},
-  machines:{gate:[yard.G,0,1.5,0,0,.05,2.9,3.72]},
-  drags:{gate:{turn:i=>[yard.discs[i],0,0,0],steps:4}},
+  machines:{gate:[yard.G,0,1.5,0,0,.05,2.9,3.72],wheel:[below,0,1.27,.35,0,.5,4.8,3.66]},
+  drags:{gate:{turn:i=>[yard.discs[i],0,0,0],steps:4},wheel:{turn:i=>i===2?null:i>2?[below,0,1.5,0]:[engine.crank,0,0,0],steps:4}},
   gates:[],
   film(id,{tone:beep}){
    // The gate swings open, and somebody upstairs has seen it. So has somebody else.
-   if(id==='gate'){let heard=0;const at=(t,k,f)=>{if(t>=k&&heard<k&&t<1){heard=k;f()}};return {time:5200,draw(t){at(t,.02,()=>{beep(196,.5,0,.05);beep(147,.7,.12,.05)});at(t,.52,()=>beep(880,.06,0,.02));at(t,.74,()=>beep(988,.06,0,.02));swing=t<1?t:null;peep=t<1?[soft(t,.56,.68),soft(t,.74,.86)]:null},
+   if(id==='gate'){const hear=cues([[.02,()=>{beep(196,.5,0,.05);beep(147,.7,.12,.05)}],[.56,()=>beep(880,.06,0,.02)],[.74,()=>beep(988,.06,0,.02)]]);return {time:5200,draw(t){hear(t);swing=t<1?t:null;peep=t<1?[soft(t,.56,.68),soft(t,.74,.86)]:null},
     fly(t){const e=soft(t,.12,.66);return [-1+e,5.9+e*4.65,-10.8-e*7.5,.12+.08*e,.1+.2*e-.35*e*(1-e),5.6-e*2.2,46]}}}
+   // The lever falls, the big wheel groans and gives by the width of a finger, and something breaks upstairs.
+   if(id==='wheel'){const hear=cues([[.09,()=>{beep(262,.09,0,.06);beep(131,.3,.05,.07)}],[.4,()=>{beep(62,1.5,0,.09);beep(78,1.2,.18,.07);beep(55,1.1,.6,.08)}],[.8,()=>{beep(1480,.12,0,.04);beep(1975,.1,.07,.04);beep(1245,.16,.13,.04);beep(2349,.08,.2,.03)}]]),from=near(0,1.3,.4,0,.46,4.5,4.7),to=near(.3,4.35,-1.2,.45,-.2,5.4,4.6)
+    return {time:5600,draw(t){hear(t);quake=t<1?t:null;engine.fall(t<.42?0:(t-.42)/.58)},fly(t){const s=t>.42&&t<.66?.018*sin(t*260)*(1-(t-.42)/.24):0,v=blend(from,to,soft(t,.16,.42));v[0]+=s;v[1]+=s*.7;return v}}}
   },
   operate(id,i,a,api){
    // On the discs the house turns the way it does in the sky, against the clock. A finger that goes with the clock turns them back.
    if(id==='gate'&&api.drag)a[i]=(a[i]+2)%4
+   if(id==='wheel')return buckets(a,i,api)
    const done=rules[id].tap(a,i,api);if(id==='gate'&&done===true&&!calm)swing=0
    return done
   },
   paint(ease,now,s){
    const {D,pieces,still}=s,at=k.pip.at,a=pieces.gate||gate.start(),t=still?0:now/1000
-   calm=still;yard.discs.forEach((d,i)=>{d.rotation.z=ease(d.rotation.z,near(a[i]*pi/2,d.rotation.z))})
+   calm=still;engine.stir(now,{a:pieces.wheel||wheel.start(),still,ease,done:D.wheel&&(quake===null||quake>.09),shake:quake===null?null:-.035*soft(quake,.42,.6)+(quake>.42&&quake<.7?.004*sin(quake*300):0)})
+   yard.discs.forEach((d,i)=>{d.rotation.z=ease(d.rotation.z,shortly(a[i]*pi/2,d.rotation.z))})
    // It opens inwards. From the inside it was never locked.
    const wide=D.gate||within(at.x,at.z,RING-.3)&&Math.hypot(at.x-GATE[0],at.z-GATE[1])<4;yard.leaves.forEach((l,i)=>{const q=i?-1.9:1.9;l.rotation.y=swing===null?ease(l.rotation.y,wide?q:0):q*soft(swing,.02,.4)})
    yard.lift.on=!!D.gate;yard.hat.position.y=1.45+.09*sin(t*1.7)+.04*sin(t*4.1);yard.hat.rotation.y=.3*sin(t*.6);yard.hat.rotation.x=.08*sin(t*2.3)
