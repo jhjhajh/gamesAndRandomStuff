@@ -31,7 +31,7 @@ float fall=textureLod(grit,vec2(s*n+p.y*.0012,p.y*.0034+time*.05),0.).r,fold=tex
 float k=1.-exp(-w.x*part*(.03-.016*bow)*(.25+1.1*fold)*(.55+.9*fall)*smoothstep(19.,14.,p.y));c+=t*k*mix(vec3(.20,.265,.315),vec3(.66,.66,.62),.75*bow)*(.8+.5*fall);t*=1.-k;}
 if(w.y>.01){float k=1.-exp(-w.y*part*.011*(.5+textureLod(wool,p.xz*.012+p.y*.01+vec2(time*.006,0.),1.).g)*smoothstep(34.,24.,p.y));c+=t*k*vec3(.74,.80,.88);t*=1.-k;}
 if(w.w>.01){vec2 q=p.xz-sunWay.xz*p.y/sunWay.y;float beam=smoothstep(.42,.72,textureLod(wool,q*.017+time*.0008,1.).r);
-float k=1.-exp(-w.w*part*.0052*(.35+1.7*beam)*smoothstep(34.,12.,p.y));c+=t*k*mix(vec3(1.25,.92,.52),vec3(1.4,.55,.26),dusk)*(.8+1.6*glare*glare*glare);t*=1.-k*.75;}
+float k=1.-exp(-w.w*part*.0040*(.30+1.8*beam)*smoothstep(34.,12.,p.y));c+=t*k*mix(vec3(1.16,.90,.58),vec3(1.4,.55,.26),dusk)*(.74+.7*glare*glare*glare);t*=1.-k*.75;}
 }
 if(bow>0.&&far>20.)c+=bow*arc(way)*(above*.16+sunInk*.15)*smoothstep(20.,95.,far)*smoothstep(-.12,.04,way.y);
 return vec4(c,t);}
@@ -62,9 +62,9 @@ base.rgb*=1.-.2*L4.x;
 if(base.a>.99){
 float up=n.y,light=dot(base.rgb,vec3(.3,.55,.15));vec3 v=normalize(near);
 base.rgb=mix(base.rgb,light*vec3(1.10,1.16,1.08)+.02,dull*none);
-if(woke>0.)base.rgb*=mix(vec3(1.),vec3(.78,1.,.56),dull*still*woke);
+if(woke>0.)base.rgb*=mix(vec3(1.),vec3(.70,.98,.44),min(1.,dull*1.7)*still*woke);
 if(dusk>0.)base.rgb*=mix(vec3(1.),vec3(1.04,.60,.40),dusk*smoothstep(24.,12.,distance(at.xz,vec2(38.,6.))));
-base.rgb*=mix(vec3(1.),vec3(1.07,1.,.84),W4.w);
+base.rgb*=mix(vec3(1.),vec3(1.06,1.,.89),W4.w);
 // What is wet is darker, and deeper in colour. The brighter side of the sky shines back from it in small sharp spots, where drops stand on it.
 if(W4.x>0.){base.rgb=mix(base.rgb,max(vec3(0.),mix(vec3(light),base.rgb,1.3))*vec3(.50,.58,.63),W4.x);
 float far=length(near),low=1.-max(-dot(v,n),0.);low*=low;low*=low;vec3 m=normalize(n+(texture(grit,at.xz*.21+at.y*vec2(.17,.12)).rgb-.5)*.42),day=normalize(vec3(sunWay.x,.5,sunWay.z));
@@ -113,14 +113,17 @@ float gap=min(1.,min(t*h,j*1.4)/(.09+.12*B.g+f)),lip=smoothstep(.17+f,.04,(1.-t)
 vec3 r=mix(dark,pale,.25+.45*one+.3*lot(i*5.+3.))*(.74+.18*A.a+.30*C.g+.16*(B.b-.5)+.20*(E.r-.5)+.26*(G.r-.5)*smoothstep(.03,.006,f));
 r*=mix(1.,mix(.38,1.,smoothstep(0.,1.,gap)),close)*mix(.78,1.08,smoothstep(0.,.9,t));r+=r*.45*lip*gap;
 push=vec3(one-.5,two*.3-.1,lot(id+3.)-.5)*vec3(.75,.4,.75)+vec3(0.,.5*lip-.3*smoothstep(.3,0.,t)+.5*(C.r-.5),0.)+(E.gba-.5)*.35+(G.gba-.5)*.4*smoothstep(.03,.006,f);
-return mix(r,moss*(.65+.4*B.r+.4*E.g),smoothstep(.42,.72,A.g*.5+t*.45+up*.5)*smoothstep(.0,.45,up+.25*(D.r-.35)));}
+// Moss lies in patches, most of it on what looks up and along the upper edges, and none in the gaps.
+return mix(r,moss*(.62+.38*B.r+.3*E.g+.3*(G.g-.5))*mix(.5,1.,gap),smoothstep(.60,.74,D.g*.55+t*.28+up*.34+(A.g-.5)*.4+(E.r-.5)*.16)*smoothstep(.0,.45,up+.25*(D.r-.35)));}
 `
 export const crag={lib:HASH+SIDE,skin:(dark,pale,moss,size='1.')=>`
-if(rock>0.){vec3 o=at/(${size}),dark=${dark},pale=${pale},moss=${moss},push,push2,r;vec2 far=wide.xz/(${size})+wide.y/(${size});float f=far.x+far.y,close=1.-smoothstep(.12,.7,f);
+if(rock>0.){vec3 o=at/(${size}),dark=${dark},pale=${pale},moss=${moss},push,push2,r;float l1=length(dFdx(near)),l2=length(dFdy(near)),f=2.*pow(min(l1,l2),.6)*pow(max(l1,l2),.4)/(${size}),close=1.-smoothstep(.12,.7,f);
 // On top it is painted from above, on a side from that side. Where two sides meet, both are.
-float turn=smoothstep(.36,.64,lean.x*lean.x/max(dot(lean.xz,lean.xz),1e-4)+(pick(o.xz*4.+o.y*3.).r-.5)*.16);
-if(lean.y>.78)r=side(o,o.xz,o.x,lean.y,f,close,dark,pale,moss,push);
-else{if(turn<1.)r=side(o,o.xy,o.x,lean.y,f,close,dark,pale,moss,push);
-if(turn>0.){vec3 q=side(o,o.zy,o.z,lean.y,f,close,dark,pale,moss,push2);if(turn<1.){r=mix(r,q,turn);push=mix(push,push2,turn);}else{r=q;push=push2;}}}
+// Which side that is, its corners say as well as its soft shape, or there would be streaks where the two do not agree.
+vec3 g=normalize(cross(dFdx(near),dFdy(near)));g=normalize(lean+g*sign(dot(g,lean)));
+float turn=smoothstep(.36,.64,g.x*g.x/max(dot(g.xz,g.xz),1e-4)+(pick(o.xz*4.+o.y*3.).r-.5)*.16);
+if(g.y>.78)r=side(o,o.xz,o.x,g.y,f,close,dark,pale,moss,push);
+else{if(turn<1.)r=side(o,o.xy,o.x,g.y,f,close,dark,pale,moss,push);
+if(turn>0.){vec3 q=side(o,o.zy,o.z,g.y,f,close,dark,pale,moss,push2);if(turn<1.){r=mix(r,q,turn);push=mix(push,push2,turn);}else{r=q;push=push2;}}}
 c=mix(c,r,rock);n=normalize(n+rock*close*push);}
 `}

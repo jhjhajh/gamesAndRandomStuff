@@ -98,10 +98,10 @@ if(kind<.5){at=vec3(spot.x,low+u*H,spot.z)+side*position.x*grow.x*(.92+.2*u);lea
 else{float l=kind<1.5?min(H*.6,2.4+3.*s):.0,t=fract(time*(kind<1.5?.9+.6*s:.55+.3*s)*1.9/(H+l)+phase),y=t*(H+l)-l+u*l,R=.30+.66*fract(s*7.3);
 #define UP(Y) vec3(spot.x+cos(s*40.+(Y)*.75+time*.5)*grow.x*R*(.9+.25*(Y)/H),low+(Y),spot.z+sin(s*40.+(Y)*.75+time*.5)*grow.x*R*(.9+.25*(Y)/H))
 float there=smoothstep(0.,.8,y)*smoothstep(H,H-2.2,y);q=UP(y);float way=distance(q,eye);
-if(kind<1.5){vec3 z=UP(y+.1);at=q+normalize(cross(z-q,q-eye))*position.x*(.010+.0017*way);lean.y=grow.w*there*sin(u*3.1416);}
+if(kind<1.5){vec3 z=UP(y+.1);at=q+normalize(cross(z-q,q-eye))*position.x*(.011+.0023*way);lean.y=grow.w*there*sin(u*3.1416);}
 else{float a=time*(1.6+s)+phase*9.,b=(.05+.035*s)*(1.+.02*way);at=facing(q,vec2(position.x*(.5+.5*abs(cos(a)))*(1.-pow(u*2.-1.,2.))*.55,u*2.-1.)*b,a*.7);lean.y=grow.w*there;}}}}`,`{float a=lean.y;vec3 c=vec3(1.12,1.02,.80);
 if(lean.x<.5){float x=st.x*2.-1.,y=lean.z,m=textureLod(wool,vec2(st.x*.35,y*.05-time*.16),0.).g;a*=(1.-x*x)*(.05+.30*smoothstep(.35,.75,m))*smoothstep(0.,1.5,y)*smoothstep(1.,.8,st.y);}
-else if(lean.x<1.5)a*=.62*(1.-pow(abs(st.x*2.-1.),2.));
+else if(lean.x<1.5)a*=.85*(1.-pow(abs(st.x*2.-1.),2.));
 else c=lean.z<.4?vec3(1.05,1.03,.98):lean.z<.75?vec3(.60,.74,.28):vec3(.90,.66,.32);
 if(a<.01)discard;base=vec4(c*(above*.9+sunInk*.32),a);}`,{parts:32})
  function warm(dt){

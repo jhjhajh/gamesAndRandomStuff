@@ -8,6 +8,7 @@ import {vault} from './clouds.js'
 import {odd} from './climate.js'
 import {air as flying} from './air.js'
 import {pours} from './pour.js'
+import {posts} from './posts.js'
 const {sin,cos,abs,min,max,hypot,floor,exp,PI:pi}=Math
 export {places}
 export const wild=i=>i in places
@@ -29,7 +30,7 @@ const moods={
  0:{way:EAST,sun:[0xffeed2,3.3],air:[0xc4d4e6,0x8f9a86,2.5],sky:[0x5b86ae,0xc3d2d8,0xffeccc],haze:[0xaebfc8,.0042],sea:[0x2b6484,0x6fa9aa],cloud:0xe6e9ea,over:.5},
  1:{way:EAST,sun:[0xfff1dc,2.7],air:[0xcfe0f8,0xc6cfdc,1.75],sky:[0x5c94c8,0xd9e6ee,0xfff0d8],haze:[0xcbdae6,.0040],sea:[0x2b6c8c,0x7fb6bd],cloud:0xffffff,over:.42},
  2:{way:EAST,sun:[0xffeccb,3.1],air:[0xcfe4ff,0xb4b08c,1.7],sky:[0x3480cc,0xc6e0ee,0xffefc6],haze:[0xbcd6e6,.0036],sea:[0x17648f,0x4dbcb8],cloud:0xffffff,over:.4},
- 3:{way:EAST,sun:[0xffdda2,3.2],air:[0xe6e2dc,0xceb07c,1.7],sky:[0x4a96cf,0xf2dcb8,0xffe2a0],haze:[0xe6d3b0,.0042],sea:[0x1b7a9c,0x62d0c0],cloud:0xfff4de,over:.3},
+ 3:{way:EAST,sun:[0xffe0ae,3.4],air:[0xd2e6fa,0xcab488,1.75],sky:[0x1279d6,0xcfe9ee,0xffdc94],haze:[0xcfe2e2,.0032],sea:[0x0a78ac,0x46dcd0],cloud:0xfff6e4,over:.26},
  none:{way:EAST,sun:[0xfff3e2,2.8],air:[0xdce9f4,0xb2bcaa,1.95],sky:[0x5b9aca,0xdde9ec,0xfff2da],haze:[0xbfd3dd,.0050],sea:[0x256f90,0x64b6b4],cloud:0xfbfaf6,over:.42},
  evening:{way:[-.92,.24,.12],sun:[0xff9a58,2.9],air:[0xb4a6cc,0x9a7a6a,1.45],sky:[0x4a5c98,0xf2ac78,0xffb56e],haze:[0xdca488,.0046],sea:[0x2c4f7c,0x9a8f9c],cloud:0xf6b893,lamps:1,stars:.15,over:.4}
 }
@@ -56,6 +57,11 @@ export function outdoors(k){
   for(const s of [-1,1]){k.box(g,k.c.wood,s*.7,-.24,0,.14,.26,7.8);for(let i=-2;i<=2;i++)k.box(g,k.c.wood,s*.84,.38,i*1.75,.1,1.1,.1);k.box(g,k.c.wood,s*.84,.9,0,.09,.09,7.4)}
   const at=(s,t)=>[x+cos(a)*s+sin(a)*t,z-sin(a)*s+cos(a)*t];decks.push([[at(-.9,-4),at(.9,-4),at(.9,4),at(-.9,4)],h]);for(const s of [-1,1])walls.push([at(s*.84,-3.7),at(s*.84,3.7),h])
  }
+
+ // What people have put up between the places. The engine lets it be tapped, as it does the house.
+ const works=posts(kit,{wilds,ground,W:{trunks,walls},nature:n0,rnd:l.rnd,along:l.along})
+ // The street lamps that burn give light, the nearest three of them.
+ const bulbs=[0,1,2].map(()=>{const b=new T.PointLight(0xffb45a,0,8);wilds.add(b);return b});let lit=null
 
  // ── What one can walk on ──
  const cell=.25,n=SIZE/cell,known=new Int8Array(n*n);
@@ -110,7 +116,7 @@ export function outdoors(k){
  const jars=pours(k,{wilds,ground,water,rnd:l.rnd,soil,out:()=>wilds.visible}),{lifts}=jars
 
  const me={
-  floor:feet,land:l,wild:n0,town:{plots,trunks,decks,walls},wilds,ground,water,stops,common,house,lifts,soil,shower:jars.shower,puff:jars.puff,
+  floor:feet,land:l,wild:n0,posts:works.group,town:{plots,trunks,decks,walls},wilds,ground,water,stops,common,house,lifts,soil,shower:jars.shower,puff:jars.puff,
   climate:sky.at,mark:sky.mark,
   turn(h){sky.turn(h,k.reduce)},
   get river(){return flow},set river(on){if(on!==flow){flow=on;known.fill(0);feet.low=null}},
@@ -176,6 +182,8 @@ export function outdoors(k){
    common.mist[3]=haze/(1+max(0,eye.y-14)/16)
    common.feet=[at.x,at.z,at.y,0];l.grow(eye);specks.tick(eye,look,at,k.reduce?0:abs(at.y-ground(at.x,at.z))<.12&&water(at.x,at.z)===null&&hypot(at.x-spots.clearing[0],at.z-spots.clearing[1])>7.5&&(sky.at(at.x,at.z)[1]>.5||l.sandy(at.x,at.z)));renderer.focus=look
    if(jars.warm(dt))still=false
+   if(!lit||hypot(lit[0]-look.x,lit[1]-look.z)>2||!still){lit=[look.x,look.z];works.lamps.map(([x,y,z])=>[hypot(x-look.x,z-look.z),x,y,z,max(common.lights[0],sky.at(x,z)[0])]).filter(a=>a[4]>.05&&a[0]<30).sort((a,b)=>a[0]-b[0]).concat([[],[],[]]).slice(0,3).forEach(([d,x,y,z,on],i)=>{bulbs[i].intensity=d===undefined?0:9*on;if(d!==undefined)bulbs[i].position.set(x,y,z)})}
+   works.tick(common.flow?.[0]||0,renderer.time,k.reduce)
    return !still
   },
   // The same for what works indoors as well: what comes out of a jar. Returns whether there is any.

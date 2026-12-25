@@ -17,12 +17,12 @@ const FAST='uniform highp sampler2D land;'+BOX
 // `n` sheets, each `parts` pieces long. Every one gets eight numbers by chance, or `places` for the first four of them.
 export const sheets=({T,renderer},scene,rnd)=>{
  renderer.common.mid??=[0,0,0,0]
- return (name,n,bend,skin,{parts=1,places,add,far=''}={})=>{
+ return (name,n,bend,skin,{parts=1,places,add,far='',lib=''}={})=>{
   const p=[],uv=[],index=[];for(let i=0;i<=parts;i++){p.push(-1,i/parts,0,1,i/parts,0);uv.push(0,i/parts,1,i/parts);if(i)index.push(i*2-2,i*2-1,i*2,i*2,i*2-1,i*2+1)}
   const g=new T.BufferGeometry(p,uv,index),dice=Float32Array.from({length:n*8},rnd);if(places)places.forEach((v,i)=>dice.set(v,i*4))
   g.setAttribute('spot',new T.BufferAttribute(dice.subarray(0,n*4),4));g.setAttribute('grow',new T.BufferAttribute(dice.subarray(n*4),4))
   const m=new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});if(add)m.blending=T.AdditiveBlending
-  m.look={name,clear:true,firm:true,lib:FAST,far,bend,skin};const mesh=new T.Mesh(g,m);mesh.frustumCulled=mesh.castShadow=false;mesh.renderOrder=60;mesh.raycast=()=>{};scene.add(mesh);return mesh
+  m.look={name,clear:true,firm:true,lib:FAST+lib,far,bend,skin};const mesh=new T.Mesh(g,m);mesh.frustumCulled=mesh.castShadow=false;mesh.renderOrder=60;mesh.raycast=()=>{};scene.add(mesh);return mesh
  }
 }
 export function air(k,{rnd,ground,outer},{drips=[]}){
