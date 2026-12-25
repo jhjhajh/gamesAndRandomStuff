@@ -508,7 +508,7 @@ for(const C of [BoxGeometry,CylinderGeometry,SphereGeometry,PolyhedronGeometry])
 // ── Drawing ────────────────────────────────────────────────────────
 // One pair of shaders does everything. A material switches parts of them on, and may bring a few lines of its
 // own: `bend` moves a corner in the world, `skin` changes a colour before the light falls on it, and `lib` holds what they share.
-// `sun` is multiplied with how much sun gets there, and `air` says what the air in between does to a colour (`f` is how much of it there is).
+// `sun` is multiplied with how much sun gets there, `air` says what the air in between does to a colour (`f` is how much of it there is), and `far` holds what only that needs.
 // A game can add lines of its own to all of them at once: `renderer.weave` is given a material's lines and returns the ones to use.
 const corner=({lib='',bend=''})=>`
 layout(location=0)in vec3 position;layout(location=1)in vec2 uv;layout(location=2)in vec4 color;layout(location=3)in vec4 spot;layout(location=4)in vec4 grow;layout(location=5)in vec3 normal;
@@ -548,7 +548,7 @@ near=at-eye;gl_Position=lens*vec4(at,1.);
 gl_PointSize=size/gl_Position.w;
 #endif
 }`
-const surface=({lib='',skin='',sun='',air='base.rgb=mix(base.rgb,mist.rgb,f);'})=>`
+const surface=({lib='',skin='',sun='',far='',air='base.rgb=mix(base.rgb,mist.rgb,f);'})=>`
 in vec3 near,tint,lean;in vec2 st;out vec4 result;
 uniform vec3 eye,ink,glow,above,below,sunWay,sunInk;uniform float opacity,time,ease;uniform mat4 toShade,toWide;
 uniform vec3 lampInk[8];uniform vec4 lampAt[8],mist,hole,aim,home[4],yard[4];uniform float veil;uniform int lamps;
@@ -568,7 +568,7 @@ s=s*1.25-grain*.25;
 s=s>grain?1.:0.;
 #endif
 if(s<=0.)discard;whole=min(whole,s);}
-${lib}
+${lib+far}
 float sunny(vec3 at,vec3 n){
 vec3 q=(toShade*vec4(at+n*ease,1.)).xyz;vec2 e=abs(q.xy-.5);float edge=smoothstep(.44,.49,max(e.x,e.y)),s=0.;
 if(edge<1.&&q.z<1.){vec2 px=1./vec2(textureSize(shade,0));
