@@ -93,7 +93,40 @@ export const remarks={
 }
 export const fresh=Object.fromEntries(ids.map(id=>[id,()=>rules[id].start()]))
 export const strays={tub:[COVE,'tap','“That’s not on the menu,” says Otis.']}
-export const motifs={}
+// What things say to rain, snow, wind and sun. Asleep, Otis answers as well.
+const plate=['It runs off in small round drops. Wax does not mind.','The wax goes hard. Whoever dances there puts on a thicker coat.',null,'The wax goes soft and shines. Better leave it at that.']
+const otisSays=(a,b)=>D=>D.evening&&!D.wax?b:a
+export const pours={
+ castle:['The moat fills. It has been waiting for that.','A white castle. The flag stays as it is.','The flag does what it was put there for.','It gets a little drier. It was dry.'],
+ cards:['The ink would have run, if there were any.','Twelve views of the cove in winter.','It goes round by itself. Nobody finds one they like.','They cannot get any whiter. One of them tries.'],
+ candle:['The bottle fills up a little. It has been emptier.','It pulls itself together.','There is no flame to put out. The wind is polite about it.','It has nearly reached the table.'],
+ boat:['It floats for a moment, and remembers how.','It looks put away for the winter.','It rocks. The anchor holds, to everybody’s surprise.','The wood creaks. It sounds like soon.'],
+ hut:['“Is that the sea?” says somebody inside.','“I shall need the other trousers,” says somebody inside.','“Occupied,” says somebody inside, and holds the door.','“Nearly ready,” says somebody inside. “It is very warm in here.”'],
+ pool:['Three inches now. The duck goes up with it.','It freezes over. The duck stays where it is and waits.','The duck goes round. It seems to be a race.','Two inches of very warm water.'],
+ watch:['The gull looks at the sea, and then at you. It has its suspicions.','The gull puts one foot away.','The gull opens its wings, closes them again and stays on duty.','The gull has no hat. It looks as if it had thought about one.'],
+ menu:['The chalk runs. It still says soup.','Under the snow it says soup.','The menu turns over. It says soup on that side as well.','The chalk has gone pale. One has to know that it says soup.'],
+ bonnet:['The geranium grows while you look. It had been meaning to.','The geranium pulls in its leaves.','The geranium nods at everything.','The geranium turns round to look.'],
+ cone:['It runs down the pole and tastes of nothing.','At last there is some cream on it.','It sways a little up there. It has been out in worse.','It is the only one here that has not melted. It is made of tin.'],
+ chime:[null,null,'It rings by itself. Nobody comes.',null],
+ skeps:['They all go in and hold the door.','The humming goes lower, and warmer.','Everybody comes home on foot.','They hum a third tune.'],
+ honey:['The labels come off. It was clear what it was.','It goes thick and has to be spoken to.',null,'It goes so clear that you can read through it.'],
+ rules:['The ink has been through worse. The rules still apply.','Under the snow the rules still apply.','The parasols rattle in the barrel. They all want to go.','The barrel ticks. The rules still apply.'],
+ dance:['The lid drips. In there it stays dry, that is what it is for.','A hive with a white hat.','The lid swings and creaks.','Somebody comes out to look, and goes in again.'],
+ plate1:plate,plate2:plate,plate3:plate,plate4:plate,
+ seller:[otisSays('“Rain,” says Otis, and holds a cone under it. “Water ice.”','“No umbrellas indoors,” says Otis in his sleep.'),otisSays('Otis opens his mouth and shuts it again. “Vanilla,” he says.','Otis pulls something up to his chin that is not there.'),otisSays('Otis holds on to his hat. “We deliver,” he says.','His hat lifts, has a look round and settles again.'),otisSays('“I have one of those,” says Otis. “It does not switch off.”','“Five more minutes,” says Otis in his sleep.')],
+ shade:['The sand goes dark, and dries again while you look.','Eleven crabs pull their legs in.','Eleven towels lift one corner. Eleven claws put it down again.','They have sun. That is what the trouble is.'],
+ evening:['The shells open a little wider for it.','For a moment there are five white hats on five poles.','The stand rolls an inch and thinks better of it.',null],
+ wax:['It rains on the whole cove, and on the table as well.','The map shows the cove in winter. Nobody has seen that.','The pins hold the map down. That is what pins are for.','The paper goes a little yellower. It had been going that way.'],
+ van:['It drips from the roof.','From behind it looks like a cake.','The bell rings. It stays where it is.','It ticks.']
+}
+// The van answers where it stands: the sand, the awning, the van itself and the tubs. What moves it on has words of its own in the rules.
+const vanSays=[['It goes dark, and it stops running away.','The snow is surprised to be here.','It gets everywhere.','It is dry again. It runs out of your hand.'],['It drums on the stripes.','A white stripe between the white stripes.',null,'The stripes fade a little more. They have been red.'],['It has not been washed for seven years. It looks surprised.','From behind it looks like a cake.',null,'It ticks. It always ticked.'],['The soup gets a little thinner. It was thin.',null,'Three small waves.','It gets a bit more like soup.']]
+export const motifs={
+ shade:'M24 7v34M6 24C7 13 15 8 24 8s17 5 18 16c-3-3-7-3-9 0-3-3-6-3-9 0-3-3-6-3-9 0-2-3-6-3-9 0ZM18 41h12',
+ evening:'M5 34h38M11 34a13 13 0 0 1 26 0M24 13V7M9 19l-4-4M39 19l4-4M13 40h22',
+ wax:'M24 6l10 6v11l-10 6-10-6V12ZM14 23v11l10 6 10-6V23M24 29v11M20 17c3-2 5 2 8 0',
+ van:'M6 34V16h26l9 9v9h-4M17 34h13M6 34h1M12 38a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM34 38a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM11 21h14v6H11ZM32 17v8h8'
+}
 
 // ── The place ──────────────────────────────────────────────────────
 const CREAM=0xfff1d6,WHITE=0xfffaf0,CORAL=0xee6f57,TURQ=0x2fb0a8,DEEP=0x1c7f80,GOLD=0xf2b03c,ROSE=0xf6a08e,STONE=0xf1dcb4,GREEN=0x5f9a55,LEMON=0xffe37a,VANILLA=0xfff0c4,PISTACHIO=0xb9d58a
@@ -514,7 +547,7 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.1):vec3(1.,.95,.8),min(
   looks:{seller:shopfront},
   operate(id,i,a,api){
    const {jar}=api,had=a[2],r=rules[id].tap(a,i,api)
-   if(jar>=0&&id==='van')last[['sand','awning','van','tubs'][i]]=last[id]=[jar,clock]
+   if(jar>=0&&id==='van'){last[['sand','awning','van','tubs'][i]]=last[id]=[jar,clock];if(r===false&&!(a[2]&&!had)&&vanSays[i][jar])api.say(vanSays[i][jar],3200)}
    if(id==='wax'&&r!==true&&i<37&&!a.includes(-1))sent=clock
    if(id==='van'&&a[2]&&!had)api.film('drive',()=>{const {x,z}=lorry.position;k.pip.put(W.floor,x+zone.position.x-2.2,z+zone.position.z+2.6,2.4);k.pip.behind();api.say('“I have never been overtaken by a gull before,” says Otis. “Two of them.”')})
    if(id==='shade'&&beach[i]==='T')lifted[i]=clock

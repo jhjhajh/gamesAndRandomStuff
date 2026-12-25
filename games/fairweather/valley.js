@@ -147,14 +147,14 @@ export const peaks=[
 export const shores=[[[230,330,1],[140,190,1],[98,98,1]],[[4,-108,1],[14,-146,1],[2,-200,1],[36,-330,1]]]
 // What people have put up between the places. The twins' signs: x, z, which way they look, what Una wrote, what Ivo wrote below.
 export const signs=[
- [11.5,-28.7,.35,'NO SWIMMING.','No water.'],[-14.3,-34.4,.25,'SLIPPERY WHEN FROZEN.','Quicker, too.'],[18.2,-40.2,-.2,'HOLD ON TO YOUR HAT.','Let it see the world.'],[15.4,-5.6,-1.25,'KEEP TO THE SHADE.','What shade?']
+ [11.5,-28.7,.35,'NO SWIMMING.','No water.'],[-14.3,-34.4,.25,'SLIPPERY WHEN FROZEN.','Quicker, too.'],[18.2,-40.2,-.2,'HOLD ON TO YOUR HAT.','Let it see the world.'],[15.6,-7.7,-1.25,'KEEP TO THE SHADE.','What shade?']
 ]
 // The signpost where the ways part, and street lamps.
 export const post=[-7.7,9.4]
 export const lamps=[[-14.2,14.6],[-4.7,6.4],[-15.9,-.4],[-15.2,-12.6],[-18.4,-28.4],[8.4,-13.2],[12.1,-22],[17.4,-34.2],[6.6,-5],[17.8,-1.4],[-22.3,1.2],[-32.6,-14.7],[-39.4,-5.9],[-25.4,-39.6]]
 // Fences, each a line of points.
 export const fences=[
- [[-11.9,2.6],[-14.6,4.6],[-17,5.8]],[[5.4,-1],[9.6,-1.2],[14.8,-1.7]],[[11.2,-30.6],[7.4,-32.6],[3,-36.4],[-.6,-41.6]],[[16.5,-29.8],[21,-27.6],[26.4,-26.4],[32,-25]],[[-19.6,-35.2],[-22.7,-39.4],[-26.9,-41.7]],[[-1,14.6],[4.4,14.9],[9.6,14.2]]
+ [[-11.9,2.6],[-14.6,4.6],[-17,5.8]],[[5.8,-.3],[9.6,-1.1],[14.8,-1.7]],[[11.2,-30.6],[7.4,-32.6],[3,-36.4],[-.6,-41.6]],[[16.5,-29.8],[21,-27.6],[26.4,-26.4],[32,-25]],[[-19.6,-35.2],[-22.7,-39.4],[-26.9,-41.7]],[[-1,14.6],[4.4,14.9],[9.6,14.2]]
 ]
 // A boat that somebody has left in the river bed: x, z, which way it points.
 export const boat=[25.2,-31.2,.5]
