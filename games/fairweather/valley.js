@@ -50,7 +50,7 @@ export const runs={
 }
 // Level ground to build on: x, z, half its width and depth, height, and how far it takes to run out into the land round it.
 export const pads=[
- [0,30.5,16,10,7,1.2],[-24,38,14,2.4,7,1.5],           // the ledge of the station and the line to the tunnel
+ [0,30.5,16,10,7,1.2],[-21.6,38,11.6,2.4,7,1.5],       // the ledge of the station and the line to the tunnel
  [-6,-4,7.5,5,3,4],                                // the meadow
  [0,-20,7.6,7.6,6,5],                              // the mound
  [-36,7,7.4,7,1.5,4],[-47,-4,4.6,3.8,2,3],[-27,15,3.4,3,2.2,3],[-43.5,-15,3,2.4,6.5,4], // the garden
@@ -116,10 +116,10 @@ export const coast=[
 export const rocks=[[58,-46,14,3.1],[47.5,-51,6,1.7],[54.5,-57.5,12,2],[46,-61.5,3.4,1.8],[51.6,-41.6,4.4,1.7],[45,-43.4,2.6,1.6]]
 // The hole in the thin rock on the Needle: its middle.
 export const eye=[60.7,-48,21.6]
-// Rock that stands up out of the land: x, z, how high, how wide, which way it leans and how far. A broken comb along the ridge, and what looks out of the snow.
+// Rock that stands up out of the land: x, z, how high, how wide, which way its long side runs, and how far it hangs over. A broken comb along the ridge, and what looks out of the snow.
 export const crags=[
- [17.4,-64.6,4.4,1.5,1.9,.2],[21.4,-66.8,6.6,1.9,1.8,.24],[26.2,-68,5,1.6,1.8,.3],[30.6,-68.2,8.2,2.2,1.75,.26],[35.6,-68,5.6,1.7,1.8,.34],[39.8,-66.6,6.8,1.8,1.9,.3],
- [-46.5,-70.4,6,2.4,.5,.1],[-51.4,-66.6,7.4,2.6,.8,.12],[-41,-73.4,8.6,2.8,.2,.08],[-33.4,-73,6.4,2.4,-.2,.1],[-27.4,-69.4,4,1.7,.3,.1],[-39.4,-49.6,3.4,1.6,2.2,.1],[-19.4,-61.4,3.6,1.6,.6,.12],[-52.8,-48.6,5.2,2,1.2,.1]
+ [17.4,-64.6,4.2,1.5,1.2,-.16],[21.4,-66.8,7,1.9,1.35,-.2],[26.2,-68,4.6,1.6,1.5,-.22],[30.6,-68.2,9.4,2.2,1.4,-.2],[35.6,-68,5.4,1.7,1.6,-.24],[39.8,-66.6,7.2,1.8,1.75,-.2],
+ [-46.5,-70.4,6,2.4,.5,.1],[-51.4,-66.6,7.4,2.6,.8,.12],[-41,-73.4,8.6,2.8,1.3,.08],[-33.4,-73,6.4,2.4,1.7,.1],[-27.4,-69.4,4,1.7,1.1,.1],[-39.4,-49.6,3,1.5,2.2,.1],[-19.4,-61.4,3.6,1.6,.6,.12],[-52.8,-48.6,5.2,2,1.2,.1]
 ]
 // Water that stands: middle, half its width and depth, how high its surface is and how deep it gets. First the pond, then the frozen lake.
 // The third is the bay of the pond that has come right up to the greenhouse. It was not a pond then.
@@ -145,3 +145,16 @@ export const peaks=[
 ]
 // Where the coast goes on beyond the square, before the first of its points and after the last.
 export const shores=[[[230,330,1],[140,190,1],[98,98,1]],[[4,-108,1],[14,-146,1],[2,-200,1],[36,-330,1]]]
+// What people have put up between the places. The twins' signs: x, z, which way they look, what Una wrote, what Ivo wrote below.
+export const signs=[
+ [11.5,-28.7,.35,'NO SWIMMING.','No water.'],[-14.3,-34.4,.25,'SLIPPERY WHEN FROZEN.','Quicker, too.'],[18.2,-40.2,-.2,'HOLD ON TO YOUR HAT.','Let it see the world.'],[15.4,-5.6,-1.25,'KEEP TO THE SHADE.','What shade?']
+]
+// The signpost where the ways part, and street lamps.
+export const post=[-7.7,9.4]
+export const lamps=[[-14.2,14.6],[-4.7,6.4],[-15.9,-.4],[-15.2,-12.6],[-18.4,-28.4],[8.4,-13.2],[12.1,-22],[17.4,-34.2],[6.6,-5],[17.8,-1.4],[-22.3,1.2],[-32.6,-14.7],[-39.4,-5.9],[-25.4,-39.6]]
+// Fences, each a line of points.
+export const fences=[
+ [[-11.9,2.6],[-14.6,4.6],[-17,5.8]],[[5.4,-1],[9.6,-1.2],[14.8,-1.7]],[[11.2,-30.6],[7.4,-32.6],[3,-36.4],[-.6,-41.6]],[[16.5,-29.8],[21,-27.6],[26.4,-26.4],[32,-25]],[[-17,-38],[-20.4,-42.4],[-24.4,-45.6]],[[-1,14.6],[4.4,14.9],[9.6,14.2]]
+]
+// A boat that somebody has left in the river bed: x, z, which way it points.
+export const boat=[25.2,-31.2,.5]

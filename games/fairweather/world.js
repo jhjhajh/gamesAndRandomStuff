@@ -5,7 +5,10 @@ import {places,stops,spots,pools,stairs,X0,Z0,SIZE} from './valley.js'
 import {Floor} from '../common/walk.js'
 import {wild as nature} from './wild.js'
 import {vault} from './clouds.js'
+import {odd} from './climate.js'
 import {air as flying} from './air.js'
+import {pours} from './pour.js'
+import {posts} from './posts.js'
 const {sin,cos,abs,min,max,hypot,floor,exp,PI:pi}=Math
 export {places}
 export const wild=i=>i in places
@@ -21,19 +24,21 @@ const sights=[
 // the edge, the haze, the sea, the clouds, how many lamps are lit and how many stars are out, and how much of the sky is clouded far away.
 // The first four belong to the weathers, in the usual order. `none` is what lies between.
 const EAST=[.84,.54,.1]
+// When the house stands in between, the sun has gone round and is low over the station. A rainbow stands opposite the sun, so then it stands over the house and the hill.
+const LOW=[.38,.35,.855]
 const moods={
  0:{way:EAST,sun:[0xffeed2,3.3],air:[0xc4d4e6,0x8f9a86,2.5],sky:[0x5b86ae,0xc3d2d8,0xffeccc],haze:[0xaebfc8,.0042],sea:[0x2b6484,0x6fa9aa],cloud:0xe6e9ea,over:.5},
  1:{way:EAST,sun:[0xfff1dc,2.7],air:[0xcfe0f8,0xc6cfdc,1.75],sky:[0x5c94c8,0xd9e6ee,0xfff0d8],haze:[0xcbdae6,.0040],sea:[0x2b6c8c,0x7fb6bd],cloud:0xffffff,over:.42},
  2:{way:EAST,sun:[0xffeccb,3.1],air:[0xcfe4ff,0xb4b08c,1.7],sky:[0x3480cc,0xc6e0ee,0xffefc6],haze:[0xbcd6e6,.0036],sea:[0x17648f,0x4dbcb8],cloud:0xffffff,over:.4},
  3:{way:EAST,sun:[0xffdda2,3.2],air:[0xe6e2dc,0xceb07c,1.7],sky:[0x4a96cf,0xf2dcb8,0xffe2a0],haze:[0xe6d3b0,.0042],sea:[0x1b7a9c,0x62d0c0],cloud:0xfff4de,over:.3},
- none:{way:EAST,sun:[0xfff0d8,2.95],air:[0xd2e2f2,0xb6b49c,1.75],sky:[0x4f92c8,0xd6e4ea,0xfff0d0],haze:[0xb4cddc,.0050],sea:[0x256f90,0x64b6b4],cloud:0xfbfaf6,over:.42},
+ none:{way:EAST,sun:[0xfff3e2,2.8],air:[0xdce9f4,0xb2bcaa,1.95],sky:[0x5b9aca,0xdde9ec,0xfff2da],haze:[0xbfd3dd,.0050],sea:[0x256f90,0x64b6b4],cloud:0xfbfaf6,over:.42},
  evening:{way:[-.92,.24,.12],sun:[0xff9a58,2.9],air:[0xb4a6cc,0x9a7a6a,1.45],sky:[0x4a5c98,0xf2ac78,0xffb56e],haze:[0xdca488,.0046],sea:[0x2c4f7c,0x9a8f9c],cloud:0xf6b893,lamps:1,stars:.15,over:.4}
 }
 
 export function outdoors(k){
  const {T,scene,group,hemi,sun,renderer}=k,wilds=group(scene),kit={...k,scene:wilds},{common}=renderer
  const tone=c=>{const q=new T.Color(c);return [q.r,q.g,q.b]}
- Object.assign(common,{grassA:tone(0x7d9a62),grassB:tone(0xb4bf80),deep:[0,0,0],shallow:[0,0,0],skyTop:[0,0,0],skyLow:[0,0,0],sunDisc:[0,0,0],cloudInk:[1,1,1],stars:[0],cloudy:[.4],gale:[-.86,.5,1,0],bow:[0],lights:[0],tide:[0,0],feet:[999,999,0,0],mist:[0,0,0,0],hole:[0,0,0,0],aim:[0,0,1,0],veil:[0],own:[0],home:Array(16).fill(0),yard:Array(16).fill(-9)})
+ Object.assign(common,{grassA:tone(0x7d9a62),grassB:tone(0xb4bf80),deep:[0,0,0],shallow:[0,0,0],skyTop:[0,0,0],skyLow:[0,0,0],sunDisc:[0,0,0],cloudInk:[1,1,1],stars:[0],cloudy:[.4],gale:[-.86,.5,1,0],bow:[0],dusk:[0],woke:[0],lights:[0],tide:[0,0],feet:[999,999,0,0],mist:[0,0,0,0],hole:[0,0,0,0],aim:[0,0,1,0],veil:[0],own:[0],home:Array(16).fill(0),yard:Array(16).fill(-9)})
  vault(k,()=>wilds.visible);const l=land(kit),{ground,sky}=l,plots=[],trunks=[],decks=[],walls=[],n0=nature(kit,l,{trunks}),specks=flying(kit,l,n0);l.seal()
  // The Weather House turns on its mound. Whatever belongs to it goes in here.
  const house=group(wilds,...[0,2,1].map(i=>spots.house[i]));house.userData.own=true
@@ -52,6 +57,11 @@ export function outdoors(k){
   for(const s of [-1,1]){k.box(g,k.c.wood,s*.7,-.24,0,.14,.26,7.8);for(let i=-2;i<=2;i++)k.box(g,k.c.wood,s*.84,.38,i*1.75,.1,1.1,.1);k.box(g,k.c.wood,s*.84,.9,0,.09,.09,7.4)}
   const at=(s,t)=>[x+cos(a)*s+sin(a)*t,z-sin(a)*s+cos(a)*t];decks.push([[at(-.9,-4),at(.9,-4),at(.9,4),at(-.9,4)],h]);for(const s of [-1,1])walls.push([at(s*.84,-3.7),at(s*.84,3.7),h])
  }
+
+ // What people have put up between the places. The engine lets it be tapped, as it does the house.
+ const works=posts(kit,{wilds,ground,W:{trunks,walls},nature:n0,rnd:l.rnd,along:l.along})
+ // The street lamps that burn give light, the nearest three of them.
+ const bulbs=[0,1,2].map(()=>{const b=new T.PointLight(0xffb45a,0,8);wilds.add(b);return b});let lit=null
 
  // ── What one can walk on ──
  const cell=.25,n=SIZE/cell,known=new Int8Array(n*n);
@@ -97,18 +107,16 @@ export function outdoors(k){
  }
  const moodAt=(x,z)=>told?looks[told]:evening&&hypot(x-places[8][0],z-places[8][2])<20?looks.evening:blend(sky.at(x,z))
 
- // ── Clouds on call ──
- const guests=[]
- function shower(jar,{x,y,z},size=1){
-  const g=group(scene,x,y+1.5*size,z);for(let i=0;i<5;i++)k.wisp(g,[0x8d99a6,0xf4f7fb,0xe6eef0,0xfff0c8][jar],.26*(i-2)*size,.05*sin(i*2),.1*cos(i*3),(.3-.04*abs(i-2))*size)
-  guests.push({g,age:0})
+ // ── What the jars do ──
+ // What is on the ground at a point, in the words of `jars.js`.
+ function soil(x,z){
+  const h=water(x,z),cold=sky.at(x,z)[1]>.5;if(h!==null&&ground(x,z)<h-.04)return cold?'ice':'water'
+  return cold?'snow':l.sandy(x,z)?'sand':hypot(ground(x+.3,z)-ground(x-.3,z),ground(x,z+.3)-ground(x,z-.3))>.5||!l.free(x,z)?'stone':n0.petals(x,z)?'flowers':'grass'
  }
- // ── Columns of warm air ──
- const lifts=[],swirl=k.vapour({color:0xfff2d0,opacity:.35})
- const draw=o=>{const m=k.mesh(wilds,new T.CylinderGeometry(1,.8,1,20,1,true),0xffffff,o.x,(o.low+o.top)/2,o.z);m.material=swirl;m.scale.set(o.r,o.top-o.low,o.r);m.castShadow=false;m.raycast=()=>{};return m}
+ const jars=pours(k,{wilds,ground,water,rnd:l.rnd,soil,out:()=>wilds.visible}),{lifts}=jars
 
  const me={
-  floor:feet,land:l,wild:n0,town:{plots,trunks,decks,walls},wilds,ground,water,stops,common,house,lifts,shower,
+  floor:feet,land:l,wild:n0,posts:works.group,town:{plots,trunks,decks,walls},wilds,ground,water,stops,common,house,lifts,soil,shower:jars.shower,puff:jars.puff,
   climate:sky.at,mark:sky.mark,
   turn(h){sky.turn(h,k.reduce)},
   get river(){return flow},set river(on){if(on!==flow){flow=on;known.fill(0);feet.low=null}},
@@ -162,7 +170,9 @@ export function outdoors(k){
   // `look` is what the camera looks at, which is where the light has to be right.
   tick(t10,dt,at,eye,moved,look=at){
    let still=!sky.tick(dt);if(l.water.tick(dt,flow,k.reduce))still=false
-   want=moodAt(look.x,look.z);if(!have){have=want.slice();set(have)}
+   const both=odd(sky.h);want=moodAt(look.x,look.z);if(both&&!told){want=want.slice();LOW.forEach((v,i)=>want[i]+=(v-want[i])*both);want[6]*=1+.12*both}
+   // The rainbow, the land in between, and evening in the cove as it is seen from somewhere else.
+   const inside=hypot(look.x-places[8][0],look.z-places[8][2])<20;for(const [n,to,quick] of [['bow',both,1],['woke',flow?1:both,.4],['dusk',evening&&!inside?1:0,1.2]]){const v=common[n][0],d=to-v;if(abs(d)>.002){common[n]=[k.reduce?to:v+d*(1-exp(-dt*quick*2))];still=false}else if(d)common[n]=[to]}if(!have){have=want.slice();set(have)}
    if(have.some((v,i)=>abs(v-want[i])>.0015)){
     const q=k.reduce?1:1-exp(-dt*1.7);have=have.map((v,i)=>v+(want[i]-v)*q);still=false;set(have);if((since+=dt)>.25){since=0;sun.shades[1].stale=true}
    }
@@ -170,15 +180,14 @@ export function outdoors(k){
    if(moved||!still){const u=look.x-eye.x,v=look.z-eye.z,s=5/(hypot(u,v)||1);sun.shades[0].at.set(look.x+u*s,look.y,look.z+v*s);sun.shades[0].stale=true}
    // From high up the air is clearer.
    common.mist[3]=haze/(1+max(0,eye.y-14)/16)
-   common.feet=[at.x,at.z,at.y,0];l.grow(eye);specks.tick(eye,look);renderer.focus=look
-   for(const o of lifts){o.mesh??=draw(o);o.mesh.visible=!!o.on}
+   common.feet=[at.x,at.z,at.y,0];l.grow(eye);specks.tick(eye,look,at,k.reduce?0:abs(at.y-ground(at.x,at.z))<.12&&water(at.x,at.z)===null&&hypot(at.x-spots.clearing[0],at.z-spots.clearing[1])>7.5&&(sky.at(at.x,at.z)[1]>.5||l.sandy(at.x,at.z)));renderer.focus=look
+   if(jars.warm(dt))still=false
+   if(!lit||hypot(lit[0]-look.x,lit[1]-look.z)>2||!still){lit=[look.x,look.z];works.lamps.map(([x,y,z])=>[hypot(x-look.x,z-look.z),x,y,z,max(common.lights[0],sky.at(x,z)[0])]).filter(a=>a[4]>.05&&a[0]<30).sort((a,b)=>a[0]-b[0]).concat([[],[],[]]).slice(0,3).forEach(([d,x,y,z,on],i)=>{bulbs[i].intensity=d===undefined?0:9*on;if(d!==undefined)bulbs[i].position.set(x,y,z)})}
+   works.tick(common.flow?.[0]||0,renderer.time,k.reduce)
    return !still
   },
-  // The same for what works indoors as well: the clouds that come when a jar is opened. Returns whether there are any.
-  drift(dt){
-   for(const o of [...guests]){o.age+=dt;const t=o.age/2.6;o.g.scale.setScalar(max(.01,sin(pi*min(1,t))**.5));if(t>=1){scene.remove(o.g);guests.splice(guests.indexOf(o),1)}}
-   return guests.length>0
-  }
+  // The same for what works indoors as well: what comes out of a jar. Returns whether there is any.
+  drift:jars.drift
  }
 
  wilds.visible=false
