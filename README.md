@@ -151,7 +151,9 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | Season Two: `tests/fairweather` | Covers |
 | --- | --- |
 | each.spec.js | Every puzzle by itself: the way there, every move by tap or by jar, and the pages that follow |
-| whole.spec.js | The whole story in one go, from the train to the table in the meadow, with every clue it needs read on the way |
+| whole.spec.js | The whole story in one go, from the train to the table in the meadow, with every page in its order |
+| order.spec.js | The four corners of the valley in a shuffled order, with a reload now and then (`ORDER_SEED`) |
+| ways.spec.js | Every door with one tap from both sides, why a shut one is shut, and every clue that lies about |
 | station.spec.js, garden.spec.js, hill.spec.js, ridge.spec.js, cove.spec.js, house.spec.js | What is special about each area: moves by hand, wrong tries, papers to read, and what stays changed |
 | glide.spec.js | Over the edge with the umbrella and without it, warm air, the sea, and a way home from wherever one can come down |
 | strays.spec.js | The small lost clouds, and the page they get |
