@@ -542,7 +542,7 @@ float r=grow.z;q=vec3(q.x*cos(r)-q.y*sin(r),q.x*sin(r)+q.y*cos(r),q.z);float s=s
  const spyglass={here:[glass,0,1.2,0,1.75,.2,1.7],there:[onHill.g,.4,3.6,0,1.75,.05,7.4]},targets={
   signal:[mast,-.5,1.7,.2,LEE,.1,3.4],her:[hosts[0],0,1.1,0,.3,.05,1.8],telescope:spyglass.here.slice(),glass:spyglass.here.slice(),log:[log1,0,0,.1,LEE,.1,1],rule:[rule,0,0,.1,LEE,.1,1.2]
  };targets.reply=targets.signal;targets.lee=[yard,0,.4,0,0,.6,6.5];targets.gusts=[wall,-.05,1.13,0,.1,.05,2.9]
- const looks={hill:spyglass.there,house:[world.house,0,9,0,1.99,.04,13],trousers:[inGarden.g,.3,4,0,.6,.06,6],floors:[table,0,.86,0,.12,.16,1.9]}
+ const looks={hill:spyglass.there,house:[world.house,0,9,0,1.99,.04,13],trousers:[inGarden.g,.3,4,0,.6,.06,6],floors:[table,0,.98,0,.12,.44,1.9]}
  let last=0,hushed=false,third=k.D.lee?1:0;const bare=Array(49).fill(0),solved=bare.map((_,i)=>lee.steps.includes(i)?1:0)
  // On the page about the third floor there is no wind to be heard at all.
  const {climate}=world;world.climate=(x,z)=>{const c=climate(x,z);return hushed?[c[0],c[1],0,c[3]]:c}
@@ -608,13 +608,13 @@ float r=grow.z;q=vec3(q.x*cos(r)-q.y*sin(r),q.x*sin(r)+q.y*cos(r),q.z);float s=s
    if(name==='reply')return {time:6200,still:true,draw(t){const n=t<1?6-round(clamp((t-.06)/.4)*6):6;if(n!==answered){answered=n;if(t<1)tone(392-n*22,.1,0,.04)}evening=t<1?clamp((t-.58)/.3):1;if(evening>0&&evening<1)pull(evening)},
     fly:t=>t<.52?over(...hill,1.75,.06,7.4+1.4*t,30):over(inGarden.g,.3,3.4,0,.6,.06,8.4-2*t,30)}
    // The third floor comes down from her two hands, and nothing moves.
-   if(name==='lee')return {time:4600,still:true,draw(t){third=max(.001,clamp((t-.1)/.62));signe.rest=t<.9?holding(1-soft((t-.1)/.62)):{};if(t>.72&&!floors[2].set){floors[2].set=true;tone(1568,.05,0,.03);tone(1976,.05,.05,.025)}},fly:t=>over(table,0,.92,0,.12,.14,2.5-.5*soft(t),30)}
+   if(name==='lee')return {time:4600,still:true,draw(t){third=max(.001,clamp((t-.1)/.62));signe.rest=t<.9?holding(1-soft((t-.1)/.62)):{};if(t>.72&&!floors[2].set){floors[2].set=true;tone(1568,.05,0,.03);tone(1976,.05,.05,.025)}},fly:t=>over(table,0,1.02,0,.12,.44,2.7-.8*soft(t),30)}
    // Mica pulls it off the rock and takes it along.
    if(name==='needle')return {time:5200,still:true,draw(t){loose=t<.3?.0001:.0001+.62*((t-.3)/.7)**1.5;const p=kiteAt(loose),u=soft(t/.24),q=[p[0]-.1,p[1]+.55,p[2]+.1],from1=near3(57.2,15.4,-45.6);if(t===1)return carries();carries(q.map((v,n)=>mix(from1[n],v,u)),t<.24?q:kiteAt(loose+.02));if(t>.26&&t<.3)pull(t*9)},
     fly:t=>{const p=out3(kiteAt(.62*clamp((t-.34)/.66)**1.5));return [p[0],p[1]-.4,p[2],1.05-.35*soft(t),-.02,5.6+5*soft((t-.2)/.8),36]}}
    // Then it goes up on its string, and stays there.
    if(name==='home')return {time:6000,still:true,draw(t){loose=t<.36?mix(.62,1,soft(t/.36)):1+soft((t-.36)/.6);const p=kiteAt(loose);if(t<.44)carries([p[0]-.1,p[1]+.55,p[2]+.1],kiteAt(loose+.02));else carries();if(t>.4&&t<.95)pull((t-.4)*2.4)},
-    fly:t=>{const u=soft((t-.3)/.6),p=out3(kiteAt(1+u));return [mix(28.8,(p[0]+28.75)/2,u),mix(16.6,(p[1]+14)/2+1,u),mix(-55.6,(p[2]-56)/2,u),.5,mix(.02,-.06,u),mix(8,20,u),40]}}
+    fly:t=>{const u=soft((t-.3)/.6),p=out3(kiteAt(1+u));return [mix(28.8,(p[0]+28.75)/2,u),mix(16.6,(p[1]+14)/2+1,u),mix(-55.6,(p[2]-56)/2,u),mix(1,1.5,u),mix(.02,-.06,u),mix(8,20,u),40]}}
    // Over the valley, with Mica at the front. If it hangs there already, it only has to get dry.
    if(name==='bunting'){
     if(gone>=1)return {time:2800,still:true,draw(t){if(t<1)pull(t)},fly:t=>[...out3(between(...hook(),.5,.5)),.12,.06,14-1.5*soft(t),36]}
