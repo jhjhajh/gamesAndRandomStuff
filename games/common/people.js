@@ -1,6 +1,6 @@
 // The people who are in both games: Pip, Mica, Rosa, Wilf, Edda, Nils, Ines and Otto. How they are put together stands in figures.js.
 // Whoever is in only one of the games is in the folder of that game.
-import {plan,wear,looks,grown,ring,star,oak,at3,HAIR,METAL,SKIN,LEATHER,GLOW,GOLD,CREAM,NAVY,NIGHT,HIDE,DARK,RED,TEAL,STITCH} from './figures.js'
+import {plan,wear,looks,grown,ring,star,oak,at3,HAIR,METAL,LEATHER,GLOW,GOLD,CREAM,NAVY,NIGHT,HIDE,DARK,RED,TEAL,STITCH} from './figures.js'
 import {sin,cos,sqrt,max,min,abs,pi,tau,bell,sides,each,through,turned,drawn,round,piece,edged,facing,off,plus,mix,ramp,ink,blend} from './sculpt.js'
 
 // ── Bones and sizes ────────────────────────────────────────────────
@@ -180,7 +180,7 @@ Object.assign(wear,{
  },
  // The baker: a blue jacket over an apron with a loaf on it, a checked cloth round the neck, and a moustache. Without the jacket the sleeves are rolled up.
  *wilf(w,bare){
-  const {b,B,put,strip,badge,CHEST,HIP,HEAD,trunk,j}=w,BLUE=0x3f7599,DEEP=0x27506f,LINEN=0xfff6e3,sway=w.sway(1),n=b.neck,m=b.waist
+  const {b,put,strip,badge,CHEST,HIP,HEAD,trunk,j}=w,BLUE=0x3f7599,DEEP=0x27506f,LINEN=0xfff6e3,sway=w.sway(1),n=b.neck,m=b.waist
   w.legs(blend(0x5a4a44,0x6b5850,0x4a3c38),.078,.073,.13);w.boots({top:.17,tint:0x7a4a30,low:0x56321f,laces:0,fold:0,strap:0,wide:1.12})
   put(turned([[.74,.17,.11,.02],[.66,.172,.115,.015],[.6,.166,.116,.005],[.52,.12,.1],[.48,.04,.04]]),28,10,0x5f4e47,HIP)
   const S=w.torso({belly:1.26,chest:1.12}),SHIRT=0xf6ead2;put(S,38,20,(u,t)=>ink(cos(u*tau*16)>.86&&t>.1?0xa9c4d6:SHIRT),trunk,0,{shade:w.creased})
@@ -196,10 +196,8 @@ Object.assign(wear,{
   // The loaf.
   {const [x,y,z]=S(0,.6),L=w.tipped(round(x,y,z+.009,.05,.03,.02,.9,(i,o,k)=>[i,o*(1-.12*i*i),k*(1+.1*cos(i*12))]),-.12,.08,[x,y,z]);put(L,20,12,blend(0xf0b765,0xdd9444,0xb4692c),trunk);for(const i of [-1,0,1])strip(L,[[.03+i*.055,.3],[-.02+i*.055,.48],[-.05+i*.055,.62]],.007,.002,0xffe6b8,trunk,0,8)}
   yield
-  if(bare){
-   // Sleeves rolled up over the elbow, and bare arms.
-   w.sleeves(SHIRT,.056,.2,.6);w.sided((q,n)=>{const f=(t,r)=>[...w.along(n,t),r],R=drawn([f(.02,.05),f(-.02,.064),f(.1,.069),f(.24,.066),f(.27,.05)]);put(R,24,10,0xe8d6b4,B('fore'+n));w.line(R,.55,.004,.002,0xc9b28a,B('fore'+n),0,30);put(drawn([f(.2,.043),f(.45,.044),f(.75,.034),f(1,.028)]),16,8,b.skin,B('fore'+n),SKIN)})
-  }else{
+  if(bare)w.rolled(SHIRT,0xe8d6b4,0xc9b28a)
+  else{
    const coat=w.coat(S,{tint:[BLUE,DEEP],open:[.1,.17,.2],low:.44,out:[.225,.2],lining:0xdfe9ef,trim:0x9fd0e6,lift:.016,folds:.05,n:6});for(const u of [.16,.84])w.pocket(coat,u,.2,.05,.42,BLUE,DEEP,sway)
    // Lapels, and wooden buttons nobody has done up.
    for(const [u,t,r] of [[.175,.66,.018],[.42,.5,.03],[.6,.34,.022]])badge(off(S,.0175),u,t,a=>r*(1+.25*sin(a*3)+.2*sin(a*5+1)),18,.003,0xfff8ea,trunk)
