@@ -3,7 +3,7 @@
 import {plan,wear,looks,grown,ring,star,oak,at3,less3,HAIR,METAL,SKIN,LEATHER,GLOW,GOLD,CREAM,HIDE,DARK,RED,STITCH} from '../common/figures.js'
 import {sin,cos,sqrt,max,min,abs,hypot,atan2,pi,tau,bell,sides,each,through,turned,drawn,round,piece,edged,facing,off,plus,mix,ramp,ink,blend} from '../common/sculpt.js'
 import '../common/people.js'
-import {YARN,steps,striped,thing,slug} from './beasts.js'
+import {YARN,steps,striped,thing,slug,creeper} from './beasts.js'
 export {figures,cast} from '../common/figures.js'
 export * from './beasts.js'
 
@@ -457,8 +457,14 @@ const GRIP=[-.235,1.29,.05],LIFT={armR:[-2.03,.88,-.78],foreR:[-.28,-.59,.13],ha
 const taken=(f,rest,things,flags={})=>{const was=Object.fromEntries(Object.keys(flags).map(n=>[n,f[n]])),set=on=>{f.rest=on?rest:{};Object.assign(f,on?flags:was);for(const o of things)o.visible=on};set(true);return set}
 const held=(k,f,bone,at,turn)=>{const g=new k.T.Group;f.on(bone).add(g);g.position.set(...at);g.rotation.set(...turn);return g}
 export const habits={
- // An umbrella over something small at her right, about .7 to the side of her. She has nothing over herself.
- tilda(k,f){const g=held(k,f,'chest',[-.42,.68,.17],[.12,0,.42]);umbrella(k,g,{colour:'clay',size:.84,open:true});return taken(f,{armR:[-.78,-.75,-.4],foreR:[-.29,-.34,-.05],handR:[-.28,0,.32]},[g])},
+ // She bends over to something small at her right, about .75 to the side of her, and holds an umbrella over it. She has nothing over herself.
+ // `gerald` is where he sits, measured from her feet. Then he is not on her shoulder.
+ tilda(k,f,{gerald}={}){
+  const g=held(k,f,'chest',[-.42,.68,.17],[.02,0,.3]),things=[g],{gerald:{position,scale}}=f.bones,{y}=position;umbrella(k,g,{colour:'clay',size:.84,open:true})
+  if(gerald){const s=new k.T.Group;f.group.add(s);s.position.set(...gerald);k.embody(s,'slug0',creeper);things.push(s)}
+  const set=taken(f,{hip:[0,-.12,.03],chest:[.16,-.14,.13],legR:[0,0,-.03],legL:[0,0,-.03],armR:[-.78,-.75,-.4],foreR:[-.29,-.34,-.05],handR:[-.28,0,.32],armL:[-.1,0,.12],foreL:[-.5,-.5,0]},things),show=on=>{const away=on&&gerald;scale.setScalar(away?.001:1);position.y=away?y-.2:y};show(true)
+  return on=>{set(on);show(on)}
+ },
  // On the step of his hut, which is .3 high and behind his heels. He knits, and it does not get any shorter.
  bruno(k,f){
   const g=new k.T.Group;f.group.add(g);g.position.y=-.28;const {bones:{pinR,pinL}}=k.embody(g,'knitting')
