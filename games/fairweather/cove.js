@@ -24,14 +24,14 @@ export const legible={shade:'rules',wax:'dance'}
 
 // ── What the bees wrote, as a picture ──────────────────────────────
 // In a box of 100 by 100: cells, a dashed line straight up, and the line of the dance with a bulge for every shake. The table shows the same picture.
-const CELLS=count(48,i=>{const x=(i%8)*14+(floor(i/8)%2)*7+1,y=floor(i/8)*17.500+6;return 'M'+x+' '+(y-8)+'l7 4v9l-7 4l-7 -4v-9Z'}).join('')
+const CELLS=count(48,i=>{const x=(i%8)*14+(floor(i/8)%2)*7+1,y=floor(i/8)*17.5+6;return 'M'+x+' '+(y-8)+'l7 4v9l-7 4l-7 -4v-9Z'}).join('')
 const run=([,turn,shakes])=>{
  const u=sin(turn*pi/180),v=-cos(turn*pi/180),L=20+shakes*12,x=50-u*L/2+(turn===180?0:4),y=(turn===180?46:56)-v*L/2,at=(d,o=0)=>(x+u*d-v*o).toFixed(1)+' '+(y+v*d+u*o).toFixed(1)
- return {up:'M'+at(0)+'V'+(y-36).toFixed(1),line:'M'+at(0)+'L'+at(5)+count(shakes,i=>'C'+at(3+i*12,13)+' '+at(14+i*12,13)+' '+at(12+i*12)+'L'+at(17+i*12)).join('')+'L'+at(L),head:'M'+at(L+11)+'L'+at(L-7,6.500)+'L'+at(L-3)+'L'+at(L-7,-6.500)+'Z',from:[x,y],way:[u,v],L}
+ return {up:'M'+at(0)+'V'+(y-36).toFixed(1),line:'M'+at(0)+'L'+at(5)+count(shakes,i=>'C'+at(3+i*12,13)+' '+at(14+i*12,13)+' '+at(12+i*12)+'L'+at(17+i*12)).join('')+'L'+at(L),head:'M'+at(L+11)+'L'+at(L-7,6.5)+'L'+at(L-3)+'L'+at(L-7,-6.5)+'Z',from:[x,y],way:[u,v],L}
 }
 const runs4=plates.map(run),HOURS=['six in the morning','ten','two','six in the evening'],ROMAN=['I','II','III','IV'],INK='#5a3410',PINS=[0xe8604c,0x1f9c98,0x7b5ca8,0xfff6e0]
-const comb=n=>{const {up,line,head,from}=runs4[n];return '<svg viewBox="0 0 100 100" style="display:block;margin:auto;width:min(100%,210px)" role="img" aria-label="'+(plates[n][1]===180?'A line straight down':'A line 60 degrees to the left of straight up')+', with '+plates[n][2]+' shakes"><path fill="#f2bd4e" d="M4 0H96L100 4V96L96 100H4L0 96V4Z"/><path fill="none" stroke="#d79a34" stroke-width="1.200" d="'+CELLS+'"/><path stroke="'+INK+'" stroke-width="1.600" stroke-dasharray="3.500 3" d="'+up+'"/><path fill="none" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round" d="'+line+'"/><path fill="'+INK+'" d="'+head+'"/><circle cx="'+from[0]+'" cy="'+from[1]+'" r="4.500" fill="'+INK+'"/></svg><p style="text-align:center">'+['Three','Two','Three','Three'][n]+' shakes. Scratched into the edge: <b>'+HOURS[n]+'</b>.</p>'}
-const LID='<svg viewBox="0 0 120 64" style="display:block;margin:auto;width:min(100%,220px)" role="img" aria-label="A bee dancing straight up a comb, and above it the sun"><path fill="#f2bd4e" d="M34 18H86V62H34Z"/><path stroke="'+INK+'" stroke-width="3" d="M60 56V30"/><path fill="'+INK+'" d="M60 21L66 32H54Z"/><circle cx="60" cy="9" r="6" fill="#e8963c"/><path stroke="#e8963c" stroke-width="2" d="M60 1V0M50 9H47M70 9H73M53 2L51 0M67 2L69 0"/></svg>'
+const comb=n=>{const {up,line,head,from}=runs4[n];return '<svg viewBox="0 0 100 100" style="display:block;margin:auto;width:min(100%,210px);height:auto;stroke:none" role="img" aria-label="'+(plates[n][1]===180?'A line straight down':'A line 60 degrees to the left of straight up')+', with '+plates[n][2]+' shakes"><path fill="#f2bd4e" d="M4 0H96L100 4V96L96 100H4L0 96V4Z"/><path fill="none" stroke="#d79a34" stroke-width="1.2" d="'+CELLS+'"/><path stroke="'+INK+'" stroke-width="1.6" stroke-dasharray="3.5 3" d="'+up+'"/><path fill="none" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round" d="'+line+'"/><path fill="'+INK+'" d="'+head+'"/><circle cx="'+from[0]+'" cy="'+from[1]+'" r="4.5" fill="'+INK+'"/></svg><p style="text-align:center">'+['Three','Two','Three','Three'][n]+' shakes. Scratched into the edge: <b>'+HOURS[n]+'</b>.</p>'}
+const LID='<svg viewBox="0 0 120 64" style="display:block;margin:4px auto 0;width:min(56%,170px);height:auto;stroke:none" role="img" aria-label="A bee dancing straight up a comb, and above it the sun"><path fill="#f2bd4e" d="M34 18H86V62H34Z"/><path stroke="'+INK+'" stroke-width="3" d="M60 56V30"/><path fill="'+INK+'" d="M60 21L66 32H54Z"/><circle cx="60" cy="9" r="6" fill="#e8963c"/><path stroke="#e8963c" stroke-width="2" d="M60 1V0M50 9H47M70 9H73M53 2L51 0M67 2L69 0"/></svg>'
 
 // ── Words ──────────────────────────────────────────────────────────
 const days=[['Sunday','<i>Bleached white.</i>'],['Monday','Sold one cone. The customer ran after it.'],['Tuesday','Found the awning on the roof.'],['Wednesday','Queue.'],['Thursday','<i>Empty. Something has been rubbed out here.</i>']]
@@ -50,9 +50,9 @@ export const clues={
 }
 export const names={shade:'Eleven towels',evening:'Five poles',wax:'Map of the cove',van:'The van',rules:'Barrel',dance:'Lid of the hive',plate1:'Plate I',plate2:'Plate II',plate3:'Plate III',plate4:'Plate IV',otisDiary:'Otis’s diary',otis:'Otis’s form',seller:'Otis',tub:'The tub marked vanilla'}
 export const games={
- shade:['Eleven towels','Eleven crabs have booked. There are eleven parasols in the barrel.<br><br>A tap puts a parasol up. Another lays a shell there, for nothing here. A third clears the square.','Clear the beach',null,null,'Eleven parasols, one for each of them, and not two that touch.'],
+ shade:['Eleven towels','Eleven crabs have booked. There are eleven parasols in the barrel.<br><br>A tap puts a parasol up. Another lays a shell there, for nothing here. A third clears the square.','Clear',null,null,'Eleven parasols, one for each of them, and not two that touch.'],
  evening:['Closing time','<i>“When the shadows got to the shells I used to shut,” says Otis. “They never get there.”</i><br><br>There is a stand on the rail, with three hooks. It can be pushed all the way round.',null,null,null,'The sun hangs in the west, on the lowest hook. Every shadow lies on its shell.'],
- wax:['What the bees wrote','A map of the cove, with the hive in the middle and the hours of the sun round the rim. Four plates of wax, and four pins for where the good flowers are.','Take the pins out',null,null,'From the hive: I three fields up to the right, II two up to the left, III three down to the right, IV three down to the left.'],
+ wax:['What the bees wrote','A map of the cove, with the hive in the middle and the hours of the sun round the rim. Four plates of wax, and four pins for where the good flowers are.',null,null,null,'From the hive: I three fields up to the right, II two up to the left, III three down to the right, IV three down to the left.'],
  van:['It was going to be free','<i>“I’d said I’d come,” says Otis. “With the van. Everything free.”</i> It stands up to the axles in dry sand.',null,null,null,'It stands at the table, with three sorts of real ice cream.']
 }
 export const tips={
@@ -130,14 +130,16 @@ export function build(k){
  yard.position.y+=.07;cyl(yard,STONE,0,-.03,0,6.25,.24,6.3,72).userData.laid=3
  const floor1=mesh(yard,new T.CircleGeometry(6.02,72),0xf7e8cb,0,.1,0);floor1.rotation.x=-pi/2;floor1.castShadow=false
  // Paved in rings. The shadows of the poles are drawn here, one for each: a line with a round head. `casts` says where each begins and how far it reaches.
- floor1.material=surface('terrace',{color:0xf7e8cb},{lib:'uniform vec4 casts[5],beam;',skin:`
+ floor1.material=surface('terrace',{color:0xf7e8cb},{lib:`uniform vec4 casts[5],beam;const vec2 dens[5]=vec2[5](${shells.map(([x,z])=>'vec2('+(x*FIELD).toFixed(3)+','+(z*FIELD).toFixed(3)+')')});`,skin:`
 vec2 p=at.xz-vec2(${X0}.,${Z0}.);float r=length(p),e=max(fwidth(p.x),fwidth(p.y));
 float ring=floor(r/.94),many=ring<1.?1.:ring*5.,a=atan(p.x,-p.y)/6.28318*many+ring*.37,w=r*6.28318/many,d=min(min(fract(a),1.-fract(a))*(ring<1.?9.:w),min(fract(r/.94),1.-fract(r/.94))*.94);
 float tile=fract(sin(floor(a)*12.9898+ring*78.233)*43758.5453);base.rgb*=.93+.12*tile;base.rgb*=1.-.24*smoothstep(.014+e,.008,d)*smoothstep(.12,.02,e);
-base.rgb=mix(base.rgb,vec3(.80,.36,.24),.5*smoothstep(e,0.,abs(r-4.2)-.02));
+base.rgb=mix(base.rgb,vec3(.8,.36,.24),.5*smoothstep(e,0.,abs(r-4.2)-.02));
+for(int i=0;i<5;i++){float o=length(p-dens[i])-.43;base.rgb=mix(base.rgb,mix(vec3(.86,.55,.18),vec3(.06,.42,.42),smoothstep(-.03,-.03-e,o)),smoothstep(e,0.,o));}
 float k=0.;for(int i=0;i<5;i++){vec2 u=p-casts[i].xy,v=casts[i].zw;float t=clamp(dot(u,v)/max(dot(v,v),1e-4),0.,1.),s=min(length(u-v*t)-.052,length(u-v)-.135);k=max(k,smoothstep(.5*e+.004,-.5*e-.004-.03*t*(1.-beam.w),s));}
-gleam*=1.-k;dim*=1.-.34*k;
-vec3 lit=vec3(1.,.80,.42)*beam.w*(1.-k);float far=length(p-beam.xy);extra+=base.rgb*lit*(.34+1.1/(1.+far*far*.5));`})
+// The jar is stronger than the sun of the day, so that one steps back.
+gleam*=(1.-k)*(1.-.5*beam.w);dim*=1.-(.34+.16*beam.w)*k-.12*beam.w;
+float far=length(p-beam.xy);extra+=base.rgb*vec3(1.,.76,.36)*beam.w*(1.-k)*(.3+.75/(1.+far*far*.6));`})
  // Where the wind comes from, in stone.
  for(const [t,list] of [[0,[[-.13,0,.07,.46],[.13,0,.07,.46],[0,0,.07,.5,.52]]],[pi/2,[[-.12,0,.07,.46],[.02,-.2,.3,.07],[.02,0,.24,.07],[.02,.2,.3,.07]]],[pi,[[0,-.2,.32,.07],[0,0,.32,.07],[0,.2,.32,.07],[-.13,-.1,.07,.2],[.13,.1,.07,.2]]],[-pi/2,[[-.2,0,.07,.46,.18],[-.07,.04,.07,.38,-.2],[.07,.04,.07,.38,.2],[.2,0,.07,.46,-.18]]]])
   {const g=group(yard,5.42*sin(t),.115,-5.42*cos(t));for(const [x,z,w,d,a=0] of list)box(g,0xc9694c,x,0,z,w,.02,d).rotation.y=a}
@@ -158,9 +160,10 @@ vec3 lit=vec3(1.,.80,.42)*beam.w*(1.-k);float far=length(p-beam.xy);extra+=base.
   const g=group(sticks,x*FIELD,.1,z*FIELD),[a,b]=coats[i],n=round(h/.3);cyl(g,STONE,0,.05,0,.17,.1,.21,16);each(n,j=>cyl(g,j%2?b:a,0,.1+(j+.5)*(h-.2)/n,0,.052,(h-.2)/n,.052,12));cyl(g,C.gold,0,h-.1,0,.075,.03,.075,12);ball(g,a,0,h,0,.12)
  });still1(sticks)
  // Five clams. They are open as long as it is day for them.
- const fan=(p,c,R,dome)=>{const rim=[],mid=[],n=14;each(n+1,i=>{const a=-1.25+2.5*i/n,q=R*(1+.035*cos(i*pi));rim.push([q*sin(a),i%2*.02,q*cos(a)]);mid.push([q*.55*sin(a),dome*(i%2?1:.86),q*.55*cos(a)])});band(p,c,mid,rim);facets(p,hue(c,.94),count(n,i=>[[0,.01,0],mid[i],mid[i+1]]))}
+ // One half of a shell, with ribs. `s` is the side one sees: 1 from above, -1 from below.
+ const fan=(p,c,R,dome,s=1)=>{const rim=[],mid=[],n=14;each(n+1,i=>{const a=(1.25-2.5*i/n)*s,q=R*(1+.035*cos(i*pi));rim.push([q*sin(a),i%2*.02,q*cos(a)]);mid.push([q*.55*sin(a),dome*(i%2?1:.86),q*.55*cos(a)])});band(p,c,mid,rim);facets(p,hue(c,.94),count(n,i=>[[0,.01,0],mid[i+1],mid[i]]))}
  const lids=shells.map(([x,z],i)=>{
-  const g=group(yard,x*FIELD,.11,z*FIELD,-1.2+i*.35),b=group(g,0,0,-.18);fan(b,0xf3b7a4,.4,.05);ball(b,WHITE,0,.1,.2,.075);const lid=own(group(b,0,.03,0));fan(lid,0xf7c4ae,.42,.13);const under=group(lid);under.scale.y=-.6;fan(under,0xffe9dc,.4,.05);still1(b);return lid
+  const g=group(yard,x*FIELD,.115,z*FIELD,[.45,-.5,-.25,.2,.1][i]),b=group(g,0,0,-.2);fan(b,0xffd9c4,.42,.06);ball(b,0xffffff,0,.1,.2,.085);const lid=own(group(b,0,.03,0));fan(lid,0xf0735a,.44,.15);fan(lid,0xffc2ae,.42,.12,-1);still1(b);return lid
  })
  // The stand: a tall one on four wheels, with a sun on top and three hooks for a jar.
  const stand=own(group(yard)),hooks=HANG.map((h,i)=>parts(stand,'evening',16+i,0,h,.5))
@@ -228,7 +231,7 @@ vec3 lit=vec3(1.,.80,.42)*beam.w*(1.-k);float far=length(p-beam.xy);extra+=base.
  const weave=new T.BufferGeometry(flat.flatMap(()=>[0,0,0]),null,faces);weave.setAttribute('color',new T.Float32BufferAttribute(inks,3));const sheet=mesh(cloth,weave,0xffffff,0,0,0);sheet.material=surface('awning',{vertexColors:true,side:2},{});sheet.raycast=()=>{}
  function spread(up,now,wind){
   const p=weave.attributes.position;flat.forEach(([u,v],i)=>{
-   const a=v*7.500,X=-.36+u*1.84,Y=2.42+.075*sin(a),Z=.98+.075*cos(a),q=u*2-1,puff=sin(pi*(v*.86+.12))*(1-q*q*.45),f=wind*(.05*sin(now*.009+v*5+u*4)+.03*sin(now*.017-v*7))
+   const a=v*7.5,X=-.36+u*1.84,Y=2.42+.075*sin(a),Z=.98+.075*cos(a),q=u*2-1,puff=sin(pi*(v*.86+.12))*(1-q*q*.45),f=wind*(.05*sin(now*.009+v*5+u*4)+.03*sin(now*.017-v*7))
    p.setXYZ(i,mix(X,.42-puff*(.5+.16*wind)+f*v,up),mix(Y,2.44+v*1.95,up)+.3*sin(up*pi)*v,mix(Z,-q*.92*(1-.14*v),up))
   });p.needsUpdate=true;weave.boundingBox=weave.boundingSphere=null
  }
@@ -256,7 +259,7 @@ float wob=.05*sin(at.x*2.3+at.z*1.1)+.04*sin(at.z*3.7-at.x),u=((odd<.5?f.x:f.y)+
 float d=min(min(f.x,1.-f.x),min(f.y,1.-f.y));if(wide>0.)d=wide;
 k=-.42*smoothstep(.022+e,.008,d)+.3*smoothstep(.03+e,.0,abs(d-.055));
 if(wide<0.)k+=.2*sin(u*6.28318)*smoothstep(.08,.03,e)*smoothstep(.08,.13,d)+.09*(odd-.5);
-k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),min(.75,abs(k)*1.25));`})
+k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.1):vec3(1.,.95,.8),min(.75,abs(k)*1.25));`})
  const tiles=count(49,i=>{const [x,z]=sandy(i),g=parts(shore,'shade',i,x-BX,0,z-BZ);touch(g,0,.03,0,SQ,.06,SQ);return g})
  // Eleven towels: two colours each, and a pattern.
  const CLOTH=[[CORAL,WHITE,0],[TURQ,CREAM,1],[GOLD,WHITE,2],[0x7b5ca8,ROSE,3],[WHITE,TURQ,4],[DEEP,GOLD,5],[ROSE,CORAL,1],[0x4f86c6,WHITE,0],[LEMON,CORAL,4],[PISTACHIO,WHITE,3],[0xd64f6e,CREAM,5]]
@@ -272,14 +275,14 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
  // Parasols, the shade they give, and shells. Of each there is one shape. A parasol leans towards the towel it has: `grow.w` says which way and how far.
  const lean=surface('parasol',{vertexColors:true},{bend:'#ifdef MANY\n{float a=floor(grow.w)*.785398,l=fract(grow.w);vec3 o=at-(model*vec4(spot.xyz,1.)).xyz,d=vec3(sin(a),0.,cos(a));at+=d*o.y*l;at.y-=dot(o,d)*l;}\n#endif\n'})
  const canopy=(g,r,y,h,c1,c2)=>each(8,i=>{const a=i*pi/4,b=a+pi/4,p=(t,q,Y)=>[q*sin(t),Y,q*cos(t)],m=(a+b)/2;facets(g,i%2?c1:c2,[[p(a,r*.5,y-h*.34),p(b,r*.5,y-h*.34),[0,y,0]],[p(a,r,y-h),p(b,r,y-h),p(b,r*.5,y-h*.34)],[p(a,r,y-h),p(b,r*.5,y-h*.34),p(a,r*.5,y-h*.34)],[p(a,r,y-h),p(m,r*1.02,y-h-.07),p(b,r,y-h)],[p(b,r,y-h),p(m,r*1.02,y-h-.07),p(a,r,y-h)]])})
- const parasol=many(shore,form(g=>{rod(g,C.oak,[0,0,0],[0,.6,0],.025);canopy(g,.64,.66,.17,CORAL,WHITE);ball(g,C.gold,0,.69,0,.04);cyl(g,0xe2c088,0,.02,0,.05,.05,.12,10)}),11,lean,9)
+ const parasol=many(shore,form(g=>{rod(g,C.oak,[0,0,0],[0,.5,0],.025);canopy(g,.62,.56,.16,CORAL,WHITE);ball(g,C.gold,0,.59,0,.04);cyl(g,0xe2c088,0,.02,0,.05,.05,.12,10)}),11,lean,9)
  const shadeOf=many(shore,new T.CircleGeometry(1,28).rotateX(-pi/2),11,surface('shadow',{plain:true,color:0x4a2f4f,transparent:true,opacity:.42,depthWrite:false},{skin:'base.a*=smoothstep(1.,.86,length(st*2.-1.));'}),9)
- const mark=many(shore,form(g=>{const h=group(g,0,.03,-.17);fan(h,0xfff6e6,.42,.12)}),49,plain,9)
+ const mark=many(shore,form(g=>{const h=group(g,0,.03,-.17);fan(h,0x4d6d9e,.42,.13)}),49,plain,9)
  // The barrel, with those that are left in it, how many that is, and the rules.
  const cask=own(at(S.barrel[0],S.barrel[1],0,'cask'));cyl(cask,C.oak,0,.4,0,.4,.8,.36,18);cyl(cask,C.oak,0,.42,0,.43,.4,.43,18);for(const y of [.14,.3,.54,.7])cyl(cask,C.navy,0,y,0,.415+(y>.2&&y<.6?.022:0),.045,.415+(y>.2&&y<.6?.022:0),18);cyl(cask,0x3a2417,0,.79,0,.35,.04,.35,18)
  const spare=many(cask,form(g=>{rod(g,C.oak,[0,-.3,0],[0,.62,0],.018);each(8,i=>{const a=i*pi/4,b=a+pi/4,p=(t,q,y)=>[q*sin(t),y,q*cos(t)];facets(g,i%2?CORAL:WHITE,[[p(a,.085,.02),p(b,.085,.02),[0,.56,0]]])});ball(g,C.gold,0,.63,0,.03)}),11,lean,2)
  const slate=own(group(cask,-.52,.3,.5,-pi/2));{const g=group(slate,0,.06,0);g.rotation.x=-.7;box(g,C.wood,0,0,0,.46,.46,.04);slate.digits=count(12,n=>{const m=sign(g,0,0,.025,.38,.38,c=>{fill(c,'#23424c');caption(c,''+n,'#fff1d6',74)});own(m);m.visible=false;return m})}
- const board=group(cask,-.66,.26,-.34,-pi/2,'rules');{const g=group(board,0,.12,0);g.rotation.x=-.75;box(g,C.wood,0,0,0,1.06,.76,.05);sign(g,0,0,.03,.96,.66,c=>{fill(c,'#fff4d8');label(c,'RULES OF THE BEACH',50,13,11,'#c2492f');['One parasol for each towel,','right beside it and not','across the corner. No parasol','may touch another, not even at','the corners. They fight.'].forEach((t,i)=>label(c,t,50,33+i*13,8.600))})}
+ const board=group(cask,-.66,.26,-.34,-pi/2,'rules');{const g=group(board,0,.12,0);g.rotation.x=-.75;box(g,C.wood,0,0,0,1.06,.76,.05);sign(g,0,0,.03,.96,.66,c=>{fill(c,'#fff4d8');label(c,'RULES OF THE BEACH',50,13,11,'#c2492f');['One parasol for each towel,','right beside it and not','across the corner. No parasol','may touch another, not even at','the corners. They fight.'].forEach((t,i)=>label(c,t,50,33+i*13,8.6))})}
 
  // What else lies about here. `last` tells when and with which weather each of them was watered, see `rain`.
  const castle=can(at(44.6,4.3,.3,'castle'),'sand',0,D=>'Four towers and a moat. The flag has been up since Thursday.'),SAND=0xe6bd7c
@@ -312,12 +315,12 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
   for(const f of fields){const [x,z]=spot(f),X=px(x),Y=px(z-DOWN);c.beginPath();each(6,j=>c.lineTo(X+r*.577*sin(j*pi/3),Y-r*.577*cos(j*pi/3)));c.closePath();c.fillStyle=['#d9e0a1','#ecdf9d','#c9d793'][((f[0]-f[1])%3+3)%3];c.fill();c.strokeStyle='#a98a4c';c.lineWidth=.55;c.stroke()}
   c.setLineDash([1.6,1.6]);c.strokeStyle='#d99a45';c.lineWidth=.7;c.beginPath();c.arc(50,px(-DOWN),r*4.05,0,pi);c.stroke();c.setLineDash([])
   each(7,i=>{const h=6+i*2,a=(sun(h)-180)*pi/180,X=50-r*4.05*sin(a),Y=px(-DOWN)+r*4.05*cos(a);c.fillStyle='#eda63c';c.beginPath();each(24,j=>{const q=r*(j%2?.36:.5),b=j*pi/12;c.lineTo(X+q*sin(b),Y+q*cos(b))});c.fill();dot(c,X,Y,r*.33,'#ffdf83');label(c,''+HOURS7[i],X,Y+.3,r*.46,'#6b3d12')})
-  label(c,'N',50,5.400,6,'#a4532d');for(const [x,y] of [[9,14],[14,20],[91,13],[86,20],[8,27],[92,27],[6,60],[94,60]]){dot(c,x,y,2,'#9fbf6e');dot(c,x+1.600,y+1.400,1.500,'#8bb05f')}
+  label(c,'N',50,5.4,6,'#a4532d');for(const [x,y] of [[9,14],[14,20],[91,13],[86,20],[8,27],[92,27],[6,60],[94,60]]){dot(c,x,y,2,'#9fbf6e');dot(c,x+1.6,y+1.4,1.5,'#8bb05f')}
  },true)
  fields.forEach((f,i)=>{const [x,z]=spot(f);cyl(parts(top,'wax',i,x*HEX,.03,(z-DOWN)*HEX),0xffffff,0,0,0,.577*HEX,.03,.577*HEX,6).layers.set(1)})
  {const g=group(top,0,.02,-DOWN*HEX);each(4,i=>cyl(g,i%2?0xe6b45a:0xd39b40,0,.018+i*.026,0,.062-i*.012,.028,.07-i*.009,14));ball(g,C.dark,0,.03,.066,.018,.02,.01)}
  // Four pins. Each has its number on its head.
- const HOME=[[-3.300,-2.750],[-3.950,-1.700],[3.300,-2.750],[3.950,-1.700]]
+ const HOME=[[-3.3,-2.75],[-3.95,-1.7],[3.3,-2.75],[3.95,-1.7]]
  const pins=PINS.map((c,n)=>{
   const g=own(parts(top,'wax',37+n,0,0,0)),b=n===3?C.navy:WHITE,bar=(x,a=0,h=.075)=>{const m=box(g,b,x,.098,0,.014,.012,h);m.rotation.y=a};rod(g,C.steel,[0,.005,0],[0,.07,0],.008);cyl(g,hue(c,.8),0,.074,0,.088,.016,.08,24);cyl(g,c,0,.086,0,.084,.014,.088,24)
   if(n<3)each(n+1,i=>bar((i-n/2)*.026));else{bar(-.03);bar(.006,.3);bar(.03,-.3)}const h=cyl(g,0xffffff,0,.06,0,.1,.12,.1,8);h.layers.set(1);return g
@@ -327,15 +330,17 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
  const rack=group(desk,0,1.18,-1.03);box(rack,C.wood,0,-.025,.02,1.96,.05,.16);box(rack,C.wood,0,.03,.1,1.96,.05,.02);const slope=group(rack);slope.rotation.x=-.42
  const SLAB=.44,wax4=plates.map((p,n)=>{
   const g=group(slope,(n-1.5)*.482,.235,.02,0,'plate'+(n+1));box(g,C.oak,0,0,-.012,SLAB+.03,SLAB+.03,.03)
-  sign(g,0,0,.006,SLAB,SLAB,c=>{const {up,line:l,head,from}=runs4[n],P=(d,w,q=INK)=>{c.strokeStyle=q;c.lineWidth=w;c.stroke(new Path2D(d))};fill(c,'#f2bd4e');P(CELLS,1.200,'#dba23c');c.lineJoin='round';c.setLineDash([3.500,3]);P(up,1.800);c.setLineDash([]);P(l,4.500);c.fillStyle=INK;c.fill(new Path2D(head));dot(c,...from,5,INK)
-   dot(c,13,14,11,'#'+new T.Color(PINS[n]).getHex().toString(16).padStart(6,'0'));label(c,ROMAN[n],13,15,12,n===3?'#1c3650':'#fff8e6');label(c,['6 in the morning','10','2','6 in the evening'][n],n%3?84:63,87,n%3?15:9.500,INK)})
+  sign(g,0,0,.006,SLAB,SLAB,c=>{const {up,line:l,head,from}=runs4[n],P=(d,w,q=INK)=>{c.strokeStyle=q;c.lineWidth=w;c.stroke(new Path2D(d))};fill(c,'#f2bd4e');P(CELLS,1.2,'#dba23c');c.lineJoin='round';c.setLineDash([3.5,3]);P(up,1.8);c.setLineDash([]);P(l,4.5);c.fillStyle=INK;c.fill(new Path2D(head));dot(c,...from,5,INK)
+   dot(c,13,14,11,'#'+new T.Color(PINS[n]).getHex().toString(16).padStart(6,'0'));label(c,ROMAN[n],13,15,12,n===3?'#1c3650':'#fff8e6');label(c,['6 in the morning','10','2','6 in the evening'][n],n%3?84:63,87,n%3?15:9.5,INK)})
   return g
  })
+ // A lantern hangs over the table, for whoever reads in the evening.
+ const LAMP=[1.14,1.86,-1];rod(desk,C.navy,[1.14,0,-1.24],[1.14,2.16,-1.24],.022);rod(desk,C.navy,[1.14,2.14,-1.26],[1.14,2.14,-.96],.018);rod(desk,C.navy,[1.14,2.14,-1],[1.14,2,-1],.008);cyl(desk,C.navy,1.14,1.99,-1,.03,.05,.09,10);cyl(desk,C.navy,1.14,1.735,-1,.09,.05,.08,10)
  // On the side that faces the path stand a few jars of honey.
  const honey=can(group(long1,0,.62,-.34,pi,'honey'),'glass',.01,'“Take one, leave one,” says the label. Nobody has ever left one.');box(honey,C.oak,0,0,.02,1.5,.04,.2);each(5,i=>{const x=(i-2)*.27;cyl(honey,i===3?0xcf7a1c:0xe89a24,x,.12,.03,.075,.19,.075,14);cyl(honey,i%2?CORAL:WHITE,x,.235,.03,.08,.05,.08,14)})
  // The hive that stands open. How a bee tells the way hangs in its lid.
  const open=group(yardB,-1.42,0,-.1,.12);both(a=>both(b=>rod(open,C.wood,[a*.22,0,b*.2],[a*.22,.2,b*.2],.035)));box(open,CORAL,0,.42,0,.6,.44,.54);box(open,WHITE,0,.65,0,.62,.03,.56);box(open,ROSE,0,.84,0,.6,.36,.54);box(open,0x3a2417,0,1.021,0,.5,.004,.44);each(6,i=>box(open,0xe9bd62,-.2+i*.08,1.022,0,.03,.02,.42));box(open,C.dark,0,.26,.275,.3,.03,.02);box(open,C.oak,0,.225,.34,.44,.03,.16)
- const lid=group(open,0,1.03,-.27,0,'dance');lid.rotation.x=-.24;box(lid,CORAL,0,.32,0,.66,.64,.07);box(lid,C.steel,0,.32,-.05,.68,.66,.03);sign(lid,0,.32,.04,.56,.54,c=>{fill(c,'#fff4d8');label(c,'How a bee tells the way',50,10,8.200,'#c2492f');c.fillStyle='#f2bd4e';c.fillRect(34,34,32,58);line(c,INK,2.200,50,86,50,52);c.fillStyle=INK;c.beginPath();c.moveTo(50,42);c.lineTo(56,54);c.lineTo(44,54);c.fill();dot(c,50,25,6,'#e8963c');each(8,i=>{const a=i*pi/4;line(c,'#e8963c',1.500,50+8*sin(a),25+8*cos(a),50+11*sin(a),25+11*cos(a))});for(const [x,y] of [[8,46],[72,46]])each(4,i=>line(c,'#8b7355',1.500,x,y+i*11,x+20-(i*7)%9,y+i*11))})
+ const lid=group(open,0,1.03,-.27,0,'dance');lid.rotation.x=-.24;box(lid,CORAL,0,.32,0,.66,.64,.07);box(lid,C.steel,0,.32,-.05,.68,.66,.03);sign(lid,0,.32,.04,.56,.54,c=>{fill(c,'#fff4d8');label(c,'How a bee tells the way',50,10,8.2,'#c2492f');c.fillStyle='#f2bd4e';c.fillRect(34,34,32,58);line(c,INK,2.2,50,86,50,52);c.fillStyle=INK;c.beginPath();c.moveTo(50,42);c.lineTo(56,54);c.lineTo(44,54);c.fill();dot(c,50,25,6,'#e8963c');each(8,i=>{const a=i*pi/4;line(c,'#e8963c',1.5,50+8*sin(a),25+8*cos(a),50+11*sin(a),25+11*cos(a))});for(const [x,y] of [[8,46],[72,46]])each(4,i=>line(c,'#8b7355',1.5,x,y+i*11,x+20-(i*7)%9,y+i*11))})
  // The others keep shut. Each has a colour, so that everybody finds home.
  const skeps=can(group(yardB,0,0,0,0,'skeps'),'hum',0,'They hum two tunes at once. It is nearly a chord.');for(const [x,z,a,c] of [[-2.7,-1.5,.5,TURQ],[-3,.5,1.3,GOLD],[2.3,-1.3,-.5,LEMON]]){const g=group(skeps,x,W.ground(HX+x,HZ+z)-W.ground(HX,HZ),z,a);both(p=>both(q=>rod(g,C.wood,[p*.2,0,q*.18],[p*.2,.22,q*.18],.034)));box(g,c,0,.42,0,.56,.42,.5);box(g,hue(c,.9),0,.8,0,.54,.32,.48);box(g,WHITE,0,.63,0,.58,.03,.52);const r=box(g,C.steel,0,.99,0,.66,.05,.6);r.rotation.x=.06;box(g,C.dark,0,.26,.255,.26,.03,.02);box(g,C.oak,0,.225,.31,.4,.03,.14)}
  {const g=group(skeps,2.6,W.ground(HX+2.6,HZ+.7)-W.ground(HX,HZ),.7);cyl(g,C.wood,0,.2,0,.3,.4,.34,12);each(6,i=>{const r=.32*Math.sqrt(1-(i/6.4)**2);cyl(g,i%2?0xe3b760:0xd3a24a,0,.45+i*.085,0,r*.94,.09,r,20)});ball(g,0xd3a24a,0,.97,0,.05);ball(g,C.dark,0,.46,.31,.055,.045,.03)}
@@ -360,16 +365,16 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
 
  // ── What stands about on the terrace ──
  // A stand with postcards. The sun has had them all.
- const cards=can(group(yard,-4.1,.1,-3.98,0,'cards'),'paper',0,()=>{whirl=6;return says.cards('Twelve views of the cove. They have all gone white.','One of them says greetings on the back. The front is white.','The best one is the one of the beach at noon, thinks Mica. It is white.')});let whirl=0,turned=0
+ const cards=can(group(yard,-5.24,.1,-1.3,0,'cards'),'paper',0,()=>{whirl=6;return says.cards('Twelve views of the cove. They have all gone white.','One of them says greetings on the back. The front is white.','The best one is the one of the beach at noon, thinks Mica. It is white.')});let whirl=0,turned=0
  cyl(cards,C.navy,0,.03,0,.24,.06,.27,14);cyl(cards,C.navy,0,.86,0,.022,1.7,.022,8);const drum=own(group(cards));ball(drum,CORAL,0,1.76,0,.06);each(3,j=>{const y=.62+j*.42;cyl(drum,C.gold,0,y-.15,0,.21,.02,.21,14);each(4,i=>{const g=group(drum,0,y,0,i*pi/2+j*.4),q=group(g,0,0,.17);q.rotation.x=-.16;box(q,0xfffdf6,0,0,0,.26,.19,.008);box(q,0xf2e6cf,0,-.02,.005,.2,.11,.002);box(q,C.gold,0,-.115,.012,.28,.02,.03)})})
  // A table for two, and a candle that has had seven years of the same afternoon.
- const cafe=group(yard,-5.02,.1,2.5);cyl(cafe,C.navy,0,.02,0,.2,.04,.24,14);cyl(cafe,C.navy,0,.36,0,.03,.7,.03,8);cyl(cafe,WHITE,0,.72,0,.42,.04,.42,24);cyl(cafe,CORAL,0,.695,0,.44,.03,.42,24);for(const [x,z,a] of [[-.36,.62,2.65],[.2,-.72,-.25]]){const g=can(group(cafe,x,0,z,a),'metal',.03,'It is still warm. So is everything.');both(q=>both(s=>rod(g,C.navy,[q*.17,0,s*.17],[q*.15,.42,s*.14],.014)));cyl(g,TURQ,0,.43,0,.2,.03,.2,18);both(q=>rod(g,C.navy,[q*.15,.42,-.16],[q*.15,.86,-.2],.014));box(g,TURQ,0,.78,-.2,.34,.12,.025)}
+ const cafe=group(yard,-4.86,.1,2.42);cyl(cafe,C.navy,0,.02,0,.2,.04,.24,14);cyl(cafe,C.navy,0,.36,0,.03,.7,.03,8);cyl(cafe,WHITE,0,.72,0,.37,.04,.37,24);cyl(cafe,CORAL,0,.695,0,.39,.03,.37,24);for(const [x,z,a] of [[-.33,-.66,.46],[.33,.66,-2.68]]){const g=can(group(cafe,x,0,z,a),'metal',.03,'It is still warm. So is everything.');both(q=>both(s=>rod(g,C.navy,[q*.17,0,s*.17],[q*.15,.42,s*.14],.014)));cyl(g,TURQ,0,.43,0,.2,.03,.2,18);both(q=>rod(g,C.navy,[q*.15,.42,-.16],[q*.15,.86,-.2],.014));box(g,TURQ,0,.78,-.2,.34,.12,.025)}
  const wine=can(group(cafe,.06,.74,.04,0,'candle'),'glass',.03,'It was a straight candle once.');cyl(wine,0x2f6b4c,0,.1,0,.055,.2,.055,14);cyl(wine,0x2f6b4c,0,.235,0,.022,.09,.05,12);each(5,i=>ball(wine,CREAM,.045*sin(i*1.3),.17-.02*(i%3),.045*cos(i*1.3),.018,.06,.018));const bent=own(group(wine,0,.27,0));tube(bent,CREAM,[[0,0,0],[.005,.1,0],[.05,.16,.01],[.12,.13,.02],[.145,.02,.03],[.135,-.1,.03]],.017);rod(bent,C.dark,[.135,-.11,.03],[.134,-.135,.03],.004);const upright=own(cyl(wine,CREAM,0,.42,0,.018,.3,.02,10));{const g=group(cafe,-.18,.74,-.12);cyl(g,WHITE,0,.05,0,.06,.1,.045,14);cyl(g,VANILLA,0,.095,0,.052,.01,.052,14);rod(g,C.steel,[.02,.1,0],[.09,.17,.02],.007)}
  // A line of bulbs from the cone to the palm by the beach.
  const from=[S.cone[0]-S.poles[0]+.12,3.7,S.cone[1]-S.poles[1]],to=[40.55-S.poles[0],W.ground(40.6,3.2)+4.1-S.poles[2],3.25-S.poles[1]],hang=t=>from.map((v,i)=>mix(v,to[i],t)-(i===1?3*t*(1-t):0));tube(yard,C.navy,count(9,i=>hang(i/8)),.014).castShadow=false
- const bulbs=lamps.map(([x,y,z])=>[x,y,z,.125]).concat(count(9,i=>{const [x,y,z]=hang((i+.5)/9);return [x,y-.09,z,.07]}))
- const shine=new T.MeshBasicMaterial({color:0xfff0cf}),globe=many(yard,k.smooth(14,10),bulbs.length,shine,9),haloes=many(yard,k.smooth(16,11),bulbs.length+1,surface('halo',{plain:true,color:0xffb95e,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0},{bend:'lean=mat3(model)*position;',skin:'float v=max(-dot(normalize(near),normalize(lean)),0.);base.a*=v*v*v*v;'}),9)
- bulbs.forEach(([x,y,z,r],i)=>globe(i,x,y,z,0,r));const street=[[-5.6,1.5,.5],[4.6,1.5,2.6],[3.2,2.8,-4.4]].map(q=>{const l=new T.PointLight(0xffad58,0,10);yard.add(l);l.position.set(...q);return l})
+ const bulbs=lamps.map(([x,y,z])=>[x,y,z,.125]).concat([[HX+LAMP[0]-X0,W.ground(HX,HZ)+LAMP[1]-yard.position.y-zone.position.y,HZ+.1+LAMP[2]-Z0,.095]],count(9,i=>{const [x,y,z]=hang((i+.5)/9);return [x,y-.09,z,.07]}))
+ const shine=new T.MeshBasicMaterial({color:0xfff0cf}),globe=many(yard,k.smooth(14,10),bulbs.length,shine,17),haloes=many(yard,k.smooth(16,11),bulbs.length+1,surface('halo',{plain:true,color:0xffb95e,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0},{bend:'lean=mat3(model)*position;',skin:'float v=max(-dot(normalize(near),normalize(lean)),0.);base.a*=v*v*v*v;'}),17)
+ bulbs.forEach(([x,y,z,r],i)=>globe(i,x,y,z,0,r));const street=[[-5.6,1.5,.5],[4.6,1.5,2.6],[3.2,2.8,-4.4],bulbs[lamps.length].map((v,i)=>v+[-.85,.45,.8,0][i]).slice(0,3)].map(q=>{const l=new T.PointLight(0xffad58,0,10);yard.add(l);l.position.set(...q);return l})
  // Air that swims over the hot sand: a few upright sheets, brighter and darker by turns.
  const heat=surface("heat",{plain:true,color:0xfff3cf,transparent:true,depthWrite:false,side:2},{skin:`vec2 q=st*vec2(15.,1.5);float a=sin(q.x*2.1+sin(q.y*5.-time*2.2)*.9+time*.7)*sin(q.x*.77-time*.5+sin(q.y*3.1-time*1.7));base.a*=smoothstep(.1,.9,a)*st.y*(1.-st.y)*4.*smoothstep(0.,.2,st.x)*smoothstep(1.,.8,st.x)*.3;`});const swim=group(shore);each(3,i=>{const m=mesh(swim,new T.PlaneGeometry(15,1.5),0xffffff,2.6-i*3.4,.72,i-1.5);m.rotation.y=-pi/2+(i-1)*.12;m.castShadow=false;m.raycast=()=>{};m.material=heat});own(swim)
 
@@ -395,15 +400,15 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
 
   // The stand goes round the shorter way, and the shadows with it.
   {const [place,hook,lit]=a2,aim=place*pi/8;ang??=aim;ang=ease(ang,ang+atan2(sin(aim-ang),cos(aim-ang)),slow(9));high=ease(high,HANG[hook],slow(9));stretch=ease(stretch,long[hook],slow(9));bright=ease(bright,lit?1:0,slow(4))
-   const s=sin(ang),c=cos(ang),r=RAIL-.45;stand.position.set(RAIL*s,.1,-RAIL*c);stand.rotation.y=-ang;jar.visible=!!lit;jar.position.set(0,high-.35,.45);blaze.intensity=bright*7
+   const s=sin(ang),c=cos(ang),r=RAIL-.45;stand.position.set(RAIL*s,.1,-RAIL*c);stand.rotation.y=-ang;jar.visible=!!lit;jar.position.set(0,high-.35,.45);blaze.intensity=bright*3.2
    common.beam=[r*s,-r*c,high,bright*(1-.55*dusk)]
    // By day they fall away from the real sun. The one in the jar outshines it.
    common.casts=poles.flatMap(([x,z,h])=>[x*FIELD,z*FIELD,mix(-1.5*h,-s*h*stretch*FIELD,bright),mix(-.18*h,c*h*stretch*FIELD,bright)])
    const tip=poles.map((_,i)=>[common.casts[i*4]+common.casts[i*4+2],common.casts[i*4+1]+common.casts[i*4+3]])
-   lids.forEach((lid,i)=>{const [x,z]=shells[i],shut=lit&&tip.some(([u,v])=>hypot(u-x*FIELD,v-z*FIELD)<.24);lid.rotation.x=ease(lid.rotation.x,shut?.05:-.95,slow(10))})
-   haloes(bulbs.length,r*s,.1+high-.35,-r*c,0,bright*.85);haloes.m.material.opacity=.75}
+   lids.forEach((lid,i)=>{const [x,z]=shells[i],shut=lit&&tip.some(([u,v])=>hypot(u-x*FIELD,v-z*FIELD)<.24);lid.rotation.x=ease(lid.rotation.x,shut?.05:-1.95,slow(10))})
+   haloes(bulbs.length,r*s,.1+high-.35,-r*c,0,bright*.7);haloes.m.material.opacity=.62}
   // The lamps come on one after the other.
-  bulbs.forEach(([x,y,z,r],i)=>{const on=soft(dusk*2.6-(i/bulbs.length)*1.4)*(.94+.06*sin(t*3+i*2));haloes(i,x,y,z,0,on*(i<lamps.length?.75:.42));globe(i,x,y,z,0,r,r,on)});street.forEach((l,i)=>{l.intensity=7*soft(dusk*2.6-i*.4)})
+  bulbs.forEach(([x,y,z,r],i)=>{const on=soft(dusk*2.6-(i/bulbs.length)*1.4)*(.94+.06*sin(t*3+i*2));haloes(i,x,y,z,0,on*(i<=lamps.length?.62:.2));globe(i,x,y,z,0,r,r,on)});street.forEach((l,i)=>{l.intensity=7*soft(dusk*2.6-i*.4)})
 
   // The van, and who is in it.
   const there=a4[2]||D.van;if(!riding)trip=there?1:0;drive(trip)
@@ -411,13 +416,13 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
   if(m!==mode){mode=m;nap(m==='nap');him.change(m==='eyes'?'eyes':'otis')}
   if(m==='nap'){const x=lorry.position.x+zone.position.x,z=lorry.position.z+zone.position.z,a=lorry.rotation.y,u=1.05,v=2.15;otis.position.set(u,W.ground(x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v)-lorry.position.y-zone.position.y,v);otis.rotation.y=.35}else{otis.position.set(.5,.62,.12);otis.rotation.y=0}
   lamp.intensity=5*(D.wax?flown:dusk*(1-dusk))
-  const rolled=still||firstPaint?a4[1]:up+(a4[1]-up)*slow(4),gale=riding?1:max(0,1-since('van',WIND)/2.500)*.7;if(rolled!==up||gale>0||up>.5&&!still){up=abs(rolled-a4[1])<.002?a4[1]:rolled;spread(up,now,riding?1:.12+gale);if(up!==a4[1])stir()}
+  const rolled=still||firstPaint?a4[1]:up+(a4[1]-up)*slow(4),gale=riding?1:max(0,1-since('van',WIND)/2.5)*.7;if(rolled!==up||gale>0||up>.5&&!still){up=abs(rolled-a4[1])<.002?a4[1]:rolled;spread(up,now,riding?1:.12+gale);if(up!==a4[1])stir()}
   spars.rotation.z=(1-up)*1.5;spars.visible=up>.02;crank.rotation.z=up*14;reef[0].visible=up<.5;reef[1].visible=up>=.5
   if(!!a4[0]!==!!wet){wet?.();wet=a4[0]?W.mark(RAIN,S.van[0],S.van[1],3.2,true):null}
   // Snow makes three sorts of it. At the cove that lasts for a moment.
-  cold=end('van')||soft((2.600-since('tubs',SNOW))/.9);ices.forEach((g,i)=>{const s=D.van?soft(cold*3.4-i*.8):cold;g.visible=s>.01;g.scale.setScalar(max(.01,s))})
+  cold=end('van')||soft((2.6-since('tubs',SNOW))/.9);ices.forEach((g,i)=>{const s=D.van?soft(cold*3.4-i*.8):cold;g.visible=s>.01;g.scale.setScalar(max(.01,s))})
   flora.scale.y=ease(flora.scale.y,since('bonnet',RAIN)<30||since('bonnet',SUN)<30?1.5:1,slow(2));flora.rotation.x=near&&!still?.12*sin(t*9)*max(0,1-since('bonnet',WIND)/3):0
-  card.rotation.x=since('menu',WIND)<1.600||since('van',WIND)<1.600&&!a4[1]?-tau*soft(min(since('menu',WIND),since('van',WIND))/1.500):0
+  card.rotation.x=since('menu',WIND)<1.6||since('van',WIND)<1.6&&!a4[1]?-tau*soft(min(since('menu',WIND),since('van',WIND))/1.5):0
   chime.rotation.z=riding?.5*sin(now*.02):0
 
   // The beach.
@@ -433,7 +438,7 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
     const [x,z]=sandy(p),X=x-BX,Z=z-BZ,s=grown[p]*(1+.25*sin(grown[p]*pi)),to=serves.get(p),tied=knot.has(p);let way=0,l=0,sx=X,sz=Z
     if(tied){const o=up1.find(q=>q!==p&&abs(q%7-p%7)<2&&abs(floor(q/7)-floor(p/7))<2),[u,v]=sandy(o);way=turnOf(u-x,v-z);l=.3+(still?0:.09*sin(now*.028+p));if(!still)stir()}
     else if(to!==undefined){const [u,v]=sandy(to);way=turnOf(u-x,v-z);l=.3;sx+=(u-x)*.52;sz+=(v-z)*.52}
-    parasol(i,X,.02,Z,p*.7,s,s,way+l);shadeOf(i,sx,.075,sz,0,(to!==undefined&&!tied?.74:.62)*grown[p])
+    parasol(i,X-.22,.02,Z,p*.7,s,s,way+l);shadeOf(i,sx,.075,sz,0,(to!==undefined&&!tied?.74:.62)*grown[p])
    })
    each(49,p=>{const [x,z]=sandy(p),s=dropped[p];mark(p,x-BX,.02,z-BZ,-pi/2+(p*37%11-5)*.09,s*(1+.4*sin(s*pi)))})
    const left=11-up1.length;each(11,i=>{const a=i*2.1,r=i?.13+.12*(i%2):0;spare(i,r*sin(a),i<left?.72:-9,r*cos(a),i,1,1,floor(i*1.7%8)+.16*(i>0))});slate.digits.forEach((m,n)=>{m.visible=n===left})
@@ -443,9 +448,9 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
   // What the weather does to the things that lie about.
   moat.visible=since('castle',RAIN)<25;flag.rotation.y=still?-.4:-.4+.25*sin(t*2)+(since('castle',WIND)<4?.8*sin(t*17):0)
   {const w=since('boat',RAIN),b=max(0,1-since('boat',WIND)/3);boat.children[0].rotation.x=.24*(1-.7*soft((9-w)/2))+(still?0:.09*sin(t*3)*soft((8-w)/2)+.08*sin(t*11)*b);boat.children[0].position.y=.06+.1*soft((9-w)/2)}
-  leaf.rotation.y=still?0:-.1*abs(sin(t*14))*max(0,1-since('hut',WIND)/2.500);each(2,i=>{const n=i*3;for(let j=n;j<n+3;j++)legs.children[j].position.y=[.24,.1,.04][j-n]+(still||since('hut')>3?0:.09*max(0,sin(t*13+i*pi)))})
+  leaf.rotation.y=still?0:-.1*abs(sin(t*14))*max(0,1-since('hut',WIND)/2.5);each(2,i=>{const n=i*3;for(let j=n;j<n+3;j++)legs.children[j].position.y=[.24,.1,.04][j-n]+(still||since('hut')>3?0:.09*max(0,sin(t*13+i*pi)))})
   {const w=since('pool',WIND)<5?3.4:.35,f=since('pool',SNOW)<9;ice.visible=f;if(!f&&!still)pool.turn=(pool.turn||0)+dt*w;const a=pool.turn||0;duck.position.set(.42*sin(a),.2+(still?0:.015*sin(t*2.3))+(since('pool',RAIN)<12?.09:0),.42*cos(a));duck.rotation.y=a+pi/2}
-  keeper.startled=since('watch')<1.600;whirl=since('cards',WIND)<.2?16:whirl*Math.exp(-dt*.9);if(whirl>.02&&!still){turned+=whirl*dt;stir()}drum.rotation.y=turned
+  keeper.startled=since('watch')<1.6;whirl=since('cards',WIND)<.2?16:whirl*Math.exp(-dt*.9);if(whirl>.02&&!still){turned+=whirl*dt;stir()}drum.rotation.y=turned
   upright.visible=since('candle',SNOW)<14;bent.visible=!upright.visible;bent.scale.y=since('candle',SUN)<20?1.25:1
   swim.visible=near&&view!=='shade'&&!D.evening&&!still
 
