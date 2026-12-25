@@ -157,10 +157,13 @@ c=mix(c,c*vec3(.62,.6,.62),(1.-smoothstep(.05,.42,at.y+edge*.4)));
 float bare=lean.y+edge*.26,rock=1.-smoothstep(.76,.81,bare);hold=.72-.1*rock+.32*S4.y*(1.-steep)*smoothstep(.60,.72,texture(wool,at.xz*.045+.3).g+(texture(wool,at.xz*.29).g-.5)*.22+(fine.g-.5)*.05);nag=(mid.r-.5)*.22+(texture(wool,at.xz*.05+at.y*.03).r-.5)*.5+(texture(wool,at.xz*.17+at.y*.11).g-.5)*.4;c*=mix(vec3(1.),vec3(.62,.60,.62),L4.y*(1.-flat1));
 c*=1.-.3*smoothstep(.90,.82,bare);
 ${stone}
-// Snow lies in long low waves with a sharp edge, as something has combed it that has gone since.
-if(L4.y>0.&&rock<1.){vec2 q=vec2(at.x*.93+at.z*.37,at.z*.93-at.x*.37)+(textureLod(wool,at.xz*.023,0.).rg-.5)*7.,e=vec2(.0045,0.),s=vec2(.047,.0135);float d=smoothstep(60.,20.,length(near));
-float up1=texture(wool,q*s).r-texture(wool,q*s+e).r,up2=texture(wool,q*s*3.7+.4).r-texture(wool,q*s*3.7+.4+e*1.6).r;
-n=normalize(n+(vec3(.93,0.,.37)*(up1*5.2+up2*2.1*d)+vec3(fine.r-.5,0.,fine.b-.5)*.12*d)*L4.y*(1.-rock)*(1.-.6*path));}
+// Snow lies in long low drifts. Each has a soft back towards the sea, and a sharp edge with blue shade behind it, as something has combed it that has gone since.
+if(L4.y>0.&&rock<1.){vec2 q=vec2(at.x*.93+at.z*.37,at.z*.93-at.x*.37),e=vec2(.0072,0.);float d=smoothstep(60.,20.,length(near)),slope=0.;q.x+=(textureLod(wool,at.xz*.016,0.).g-.5)*10.+(textureLod(wool,at.xz*.06,0.).g-.5)*1.2;
+for(int i=0;i<2;i++){float l=i==0?3.9:1.2,w=.014+2.*foot/l,t=fract(.4*float(i)-q.x/l),much=smoothstep(.43,.60,textureLod(wool,q*vec2(.13,.05)/l+.3*float(i),0.).b)*(i==0?smoothstep(150.,60.,length(near)):.4*smoothstep(.035,.012,foot)),lee=smoothstep(0.,w,t)*smoothstep(.30,.05,t);
+slope+=(.30*smoothstep(.45,.94,t)*smoothstep(1.,1.-w,t)-.62*lee)*much;dim*=1.-.2*lee*much*L4.y*(1.-rock);}
+vec2 s=q*vec2(.174,.05)+.4;slope+=2.4*d*(texture(wool,s).r-texture(wool,s+e).r);
+// What is only light and shade must not decide where snow lies.
+float up0=n.y;n=normalize(n+(vec3(.93,0.,.37)*slope+vec3(fine.r-.5,0.,fine.b-.5)*.12*d)*L4.y*(1.-rock)*(1.-.6*path));hold-=max(0.,up0-n.y);}
 // Where it rains, water stands in every hollow, and each drop makes a ring.
 float pool=W4.x*flat1*(1.-rock)*smoothstep(.56,.60,textureLod(wool,at.xz*.045,0.).g+(k.r-.4)*.13+(mid.r-.5)*.05);
 if(pool>0.){c=mix(c,c*vec3(.45,.47,.5),pool);vec2 r=ripples(at.xz,smoothstep(26.,12.,length(near)));

@@ -102,19 +102,23 @@ const HASH='float lot(float v){return fract(sin(v*127.1)*43758.5453);}float lot(
 // One side of it, painted from straight ahead: `s2` is where a dot lies on that side, `along` how far along it is. Returns the colour, and `push` is which way it turns.
 const SIDE=`
 vec3 side(vec3 o,vec2 s2,float along,float up,float f,float close,vec3 dark,vec3 pale,vec3 moss,out vec3 push){
-vec4 A=pick(s2*1.3),B=rub(s2*5.1,f*2.5),C=mix(rub(vec2(s2.x*5.5+B.r*.6,s2.y*11.),f*6.),rub(o.xz*8.,f*5.),smoothstep(.35,.7,up)),E=rub(s2*24.,f*12.),G=rub(s2*83.,f*41.),D=textureLod(wool,o.xz*.05+o.y*.013,0.);
+vec4 A=pick(s2*1.3),B=rub(s2*5.1,f*2.5),C=mix(rub(vec2(s2.x*5.5+B.r*.6,s2.y*11.),f*6.),rub(o.xz*8.,f*5.),smoothstep(.35,.7,up)),E=rub(s2*24.,f*12.),G=rub(s2*83.,f*41.),H=vec4(.5),D=textureLod(wool,o.xz*.05+o.y*.013,0.);
+// Right in front of the camera there is a finer grain, a thin crack in every joint, and lichen with a sharp edge.
+float here=smoothstep(.014,.003,f);if(here>0.)H=rub(s2*290.,f*145.);
 float y=o.y*.82+(D.g-.5)*2.4+(A.r-.5)*.34+(B.r-.5)*.07,i=floor(y),e=i+.7*(lot(i)-.5);if(y<e){i--;e=i+.7*(lot(i)-.5);}else{float g=i+1.+.7*(lot(i+1.)-.5);if(y>g){i++;e=g;}}
 float top=i+1.+.7*(lot(i+1.)-.5),t=(y-e)/(top-e),h=(top-e)/.82;along+=(A.g-.5)*.5;
 float w=1.+2.6*lot(i*3.+1.),s=along/w+lot(i+7.)*9.,k=floor(s),j=min(s-k,k+1.-s)*w;vec2 id=vec2(k,i);float one=lot(id),two=lot(id+9.);
 // Now and then a joint is closed, and two blocks are one.
 float nextTo=lot(vec2(s-k<.5?k-.5:k+.5,i));j=nextTo<.35?9.:j;
-float gap=min(1.,min(t*h,j*1.4)/(.09+.12*B.g+f)),lip=smoothstep(.17+f,.04,(1.-t)*h)*close;
+float gap=min(1.,min(t*h,j*1.4)/(.065+.11*B.g+f)),lip=smoothstep(.17+f,.04,(1.-t)*h)*close;
 // Fine beds run across every block, and it is rough to the touch.
 vec3 r=mix(dark,pale,.25+.45*one+.3*lot(i*5.+3.))*(.74+.18*A.a+.30*C.g+.16*(B.b-.5)+.20*(E.r-.5)+.26*(G.r-.5)*smoothstep(.03,.006,f));
 r*=mix(1.,mix(.38,1.,smoothstep(0.,1.,gap)),close)*mix(.78,1.08,smoothstep(0.,.9,t));r+=r*.45*lip*gap;
-push=vec3(one-.5,two*.3-.1,lot(id+3.)-.5)*vec3(.75,.4,.75)+vec3(0.,.5*lip-.3*smoothstep(.3,0.,t)+.5*(C.r-.5),0.)+(E.gba-.5)*.35+(G.gba-.5)*.4*smoothstep(.03,.006,f);
+r*=(1.+here*(.55*(H.r-.5)-.28*smoothstep(.72,.82,H.g)))*(1.-.6*smoothstep(.034,.010,f)*smoothstep(.022+f,.006,min(t*h,j*1.4)+(E.g-.5)*.022));
+r=mix(r,mix(vec3(.76,.77,.64),vec3(.80,.60,.27),step(.62,two))*(.62+.5*G.g+.4*here*(H.b-.5)),.6*close*smoothstep(.655,.675+2.*f,B.a*.5+E.b*.35+G.r*.15+(D.b-.5)*.25)*gap);
+push=vec3(one-.5,two*.3-.1,lot(id+3.)-.5)*vec3(.75,.4,.75)+vec3(0.,.5*lip-.3*smoothstep(.3,0.,t)+.5*(C.r-.5),0.)+(E.gba-.5)*.35+(G.gba-.5)*.4*smoothstep(.03,.006,f)+(H.gba-.5)*.45*here;
 // Moss lies in patches, most of it on what looks up and along the upper edges, and none in the gaps.
-return mix(r,moss*(.62+.38*B.r+.3*E.g+.3*(G.g-.5))*mix(.5,1.,gap),smoothstep(.60,.74,D.g*.55+t*.28+up*.34+(A.g-.5)*.4+(E.r-.5)*.16)*smoothstep(.0,.45,up+.25*(D.r-.35)));}
+return mix(r,moss*(.62+.38*B.r+.3*E.g+.3*(G.g-.5)+.4*here*(H.r-.5))*mix(.5,1.,gap),smoothstep(.60,.74,D.g*.55+t*.28+up*.34+(A.g-.5)*.4+(E.r-.5)*.16)*smoothstep(.0,.45,up+.25*(D.r-.35)));}
 `
 export const crag={lib:HASH+SIDE,skin:(dark,pale,moss,size='1.')=>`
 if(rock>0.){vec3 o=at/(${size}),dark=${dark},pale=${pale},moss=${moss},push,push2,r;float l1=length(dFdx(near)),l2=length(dFdy(near)),f=2.*pow(min(l1,l2),.6)*pow(max(l1,l2),.4)/(${size}),close=1.-smoothstep(.12,.7,f);
