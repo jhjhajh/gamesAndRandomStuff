@@ -1,8 +1,9 @@
 // The land of Fairweather: its shape, and how ground, grass and water look in every weather.
-import {plot,noise,field,sea,heaven,dice,clamp,mix,smooth,rock,lib as reading} from '../common/land.js'
-import {CLOUDS,weave} from './weave.js'
-import {X0,Z0,SIZE,lie,mesas,coast,rocks,pads,paths,river,spots,heaps,runs,stairs} from './valley.js'
+import {plot,noise,field,sea,heaven,dice,clamp,mix,smooth,lib as reading} from '../common/land.js'
+import {CLOUDS,weave,crag} from './weave.js'
+import {X0,Z0,SIZE,lie,mesas,coast,rocks,pads,paths,river,spots,heaps,runs,stairs,shores} from './valley.js'
 import {climate} from './climate.js'
+import {mountains} from './far.js'
 const {abs,sin,min,max,hypot,log,sqrt,floor}=Math
 
 // The smoothest land there is that goes through every one of the points: a sheet of rubber, stretched. Returns its height at x, z.
@@ -23,13 +24,26 @@ const lump=(x,z)=>{const n=sin(x*127.1+z*311.7)*43758.5453;return n-floor(n)}
 const lumps=(x,z)=>{const i=floor(x),j=floor(z),a=smooth(0,1,x-i),b=smooth(0,1,z-j);return mix(mix(lump(i,j),lump(i+1,j),a),mix(lump(i,j+1),lump(i+1,j+1),a),b)*2-1}
 const rough=(x,z,size)=>.68*lumps(x/size,z/size)+.32*lumps((x*.8-z*.6)*2.3/size+9,(x*.6+z*.8)*2.3/size)
 // How far a point lies inside the coast, and how steeply the land comes down there.
+const shore=[...shores[0],...coast,...shores[1]]
 export function inland(x,z){
  let best=1e9,side=1,steep=0
- for(let i=1;i<coast.length;i++){
-  const [a,b,s]=coast[i-1],[c,d,e]=coast[i],u=c-a,v=d-b,t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v)),X=x-a-u*t,Z=z-b-v*t,l=X*X+Z*Z
+ for(let i=1;i<shore.length;i++){
+  const [a,b,s]=shore[i-1],[c,d,e]=shore[i],u=c-a,v=d-b,t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v)),X=x-a-u*t,Z=z-b-v*t,l=X*X+Z*Z
   if(l<best){best=l;side=u*Z-v*X<0?1:-1;steep=mix(s,e,t)}
  }
  return [side*sqrt(best),steep]
+}
+// The third channel of the soft noise: round heads that press against each other, big ones made of small ones. The clouds are made of it.
+function billow({data}){
+ const N=256,put=(cells,k,seed)=>{
+  const at=Array.from({length:cells*cells},(_,i)=>[lump(i,seed),lump(seed,i+.5)]),s=cells/N
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+   const x=i*s,y=j*s,u=floor(x),v=floor(y);let best=9
+   for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const p=at[(v+b+cells)%cells*cells+(u+a+cells)%cells],X=u+a+p[0]-x,Y=v+b+p[1]-y,d=X*X+Y*Y;if(d<best)best=d}
+   data[(j*N+i)*4+2]+=k*max(0,1-best*1.25)
+  }
+ }
+ put(6,130,3);put(13,75,7);put(29,50,11)
 }
 // How near a point lies to a line of points, and what the line is like there: [distance, x, z, and the rest mixed].
 function along(line,x,z){
@@ -56,7 +70,8 @@ export function land(k){
   let h=tall[n]
   // Small rises and hollows, more of them the higher one gets.
   h+=((.5+.06*max(0,h-4))*rough(x,z,9)+.16*rough(x+40,z,3.1))*smooth(.5,5,calm(x,z))
-  for(const [top,m] of tables)if(m[n]>.002)h=mix(h,max(h,top),m[n])
+  // Raised ground breaks off along a ragged edge.
+  for(const [top,m] of tables)if(m[n]>.02)h=mix(h,max(h,top),smooth(.3,.62,m[n]+.16*rough(x+9,z,4.4)+.07*rough(x,z+30,1.7)))
   // Down to the sea: a beach, or a cliff.
   const [d,s]=inland(x,z)
   h=min(h,mix(-2.7,mix(.16*d+.1,9+d,s),smooth(-9,1,d)));if(d<0)h=mix(h,-2.7,smooth(0,mix(12,2,s),-d))
@@ -80,14 +95,16 @@ export function land(k){
  // Rocks that stand alone. Their sides are nearly upright, and no two are quite round.
  for(const [x,z,h,r] of rocks)p.each(x-r-3,x+r+3,z-r-3,z+r+3,(a,b)=>{const t=Math.atan2(a-x,b-z),d=hypot(a-x,b-z)-r*(1+.12*sin(t*3+x)+.07*sin(t*5+z));p.level(a,b,h,1-smooth(.1,1.3,d))})
  const {free,shade,seal}=p.cover(lanes,[],top=>{for(const [x,z,w,d] of pads.slice(0,2))top.fillRect(x-w,z-d,2*w,2*d)})
- noise(k,rnd);const sky=climate(k,p);k.renderer.weave=weave;Object.assign(k.renderer.sheets,{grit:k.renderer.sheets.speck,wool:k.renderer.sheets.fluff})
+ noise(k,rnd);billow(k.renderer.sheets.fluff);const sky=climate(k,p);k.renderer.weave=weave;Object.assign(k.renderer.sheets,{grit:k.renderer.sheets.speck,wool:k.renderer.sheets.fluff})
 
  // ── How the ground looks ──
- const lib=reading(here)
+ const lib=reading(here)+crag.lib
  // Grass has another green in every weather. Where there is none it is short and pale. It has not grown for seven years.
  const green=`vec3 turf(vec2 p,float dry,vec4 w){vec3 c=meadow(p,dry),g=c;
 c=mix(c,g*vec3(1.16,1.06,1.1)+.03,1.-min(1.,w.x+w.y+w.z+w.w));c=mix(c,g*vec3(.36,.72,.42),w.x);c=mix(c,g*vec3(.8,.94,.9),w.y);c=mix(c,g*vec3(.96,1.02,.62),w.z);return mix(c,g*vec3(1.12,.98,.45),w.w);}
 `
+ // Bleached where the sun is, green where it rains.
+ const stone=crag.skin('mix(vec3(.37,.34,.37),vec3(.56,.46,.36),L4.w)','mix(vec3(.70,.64,.58),vec3(.95,.83,.66),L4.w)','mix(vec3(.42,.45,.27),vec3(.16,.35,.12),L4.x)')
  const soil=new T.MeshLambertMaterial();soil.look={name:'soil',firm:true,lib:lib+green,skin:`
 // What is painted on the ground leans with the height, so that it does not run down a steep side in streaks.
 vec2 u=at.xz+at.y*vec2(.8,-.6);vec4 k=texture(cover,sheet(at.xz)),fine=grain(u*22.),mid=grain(u*5.);
@@ -104,7 +121,7 @@ c=mix(c,mix(vec3(.86,.72,.48),vec3(.96,.85,.62),mid.b)*(.93+.14*fine.r),sand);
 c=mix(c,c*vec3(.62,.6,.62),(1.-smoothstep(.05,.42,at.y+edge*.4)));
 float bare=lean.y+edge*.26,rock=1.-smoothstep(.66,.70,bare);
 c*=1.-.3*smoothstep(.79,.71,bare);
-${rock('mix(vec3(.36,.33,.36),vec3(.55,.46,.36),L4.w)','mix(vec3(.66,.60,.54),vec3(.92,.80,.62),L4.w)','mix(vec3(.40,.44,.24),vec3(.17,.36,.12),L4.x)')}
+${stone}
 // Where it rains, water stands in every hollow, and each drop makes a ring.
 float pool=W4.x*flat1*(1.-rock)*smoothstep(.56,.60,textureLod(wool,at.xz*.045,0.).g+(k.r-.4)*.13+(mid.r-.5)*.05);
 if(pool>0.){c=mix(c,c*vec3(.45,.47,.5),pool);vec2 r=vec2(0.);float close=1.-smoothstep(12.,26.,length(near));
@@ -167,9 +184,10 @@ c+=sunDisc*(pow(s,6.)*.14+pow(s,48.)*.2+pow(s,900.)*.5+smoothstep(.99945,.9998,s
 if(h>0.){vec2 p=d.xz/(h+.12)*.6;float m=textureLod(wool,p*.09+time*.0004,0.).r*.6+textureLod(wool,p*.33-time*.0006,0.).r*.3+textureLod(wool,p*1.1,0.).g*.1,k=smoothstep(.0,.13,m-.66+cloudy*.3)*smoothstep(.03,.16,h);
 if(k>0.)c=mix(c,mix(cloudInk*above*.95,cloudInk*(above*.8+sunInk*.4),smoothstep(-.03,.1,m-textureLod(wool,(p+sunWay.xz*.5)*.09+time*.0004,1.).r*.62-.24)),k*.85);}
 c=mix(mist.rgb,c,smoothstep(-.01,.13,h));
-vec4 k=clouds(d,900.);c=c*k.a+k.rgb*(above*.85+sunInk*.42);
+vec4 k=clouds(d,900.);c=c*k.a+k.rgb;
 vec4 v=between(d,900.);c=c*v.a+v.rgb;
 base.rgb=c+(grain(gl_FragCoord.xy).r-.5)*.008;`})
 
+ mountains(k,{ground,inland,rough,lib,green})
  return {...p,free,shade,seal,lanes,surface,rnd,grow,sky,lib}
 }
