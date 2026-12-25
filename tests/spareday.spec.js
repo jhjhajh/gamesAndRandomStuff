@@ -151,13 +151,14 @@ test('Chapter VI, from the empty square to the last page',async({page,baseURL},i
   // How far Pip is from the chair at the table that is theirs.
   const chair=()=>page.evaluate(()=>{const {x,z}=window.bellweather.pip.figure.position;return Math.hypot(x+1.25,z-2.84)})
   // Each page looks at what it is about. The two posts in front of the table step aside for it, with the strings they hold.
-  // For the page about the chair the post on the corner goes as well. The clock and the last page are seen from further off,
+  // For the page about the chair the post on the corner goes as well. Through Pip's eyes a phone is too narrow for the far end of the table.
+  // The clock and the last page are seen from further off,
   // over the posts, so there every string stays.
   const left=(...gone)=>lanternAnswer.reduce((sum,n,k)=>sum+(spans[k].some(i=>gone.includes(i))?0:n),0)
   await expect(title).toHaveText('Supper');await expect(panel).toContainText('nine hundred loaves');await expect.poll(g.marks).toEqual({lanterns:left(5,7),coat:1})
   await g.beside('longtable',0,.6,0);await g.beside('calendar',.78,.8,.2);await g.beside('sqWilf',0,.9,0);expect(await chair(),'still at the calendar').toBeGreaterThan(eyes?2:3);await g.press('Sit down')
   await expect(title).toHaveText('The empty chair');await expect(panel).toContainText('still cross with him');await expect.poll(g.marks).toEqual({lanterns:left(5,7,8),coat:1,plate:1})
-  await g.beside('emptychair',0,.7,0);await g.beside('sqRosa',0,.9,0);await g.beside('sqOtto',0,.9,0);expect(await chair(),'at the table').toBeLessThan(.2);await g.press('Look at the clock')
+  await g.beside('emptychair',0,.7,0);await g.beside('sqRosa',0,.9,0);if(!(eyes&&g.mobile))await g.beside('sqOtto',0,.9,0);expect(await chair(),'at the table').toBeLessThan(.2);await g.press('Look at the clock')
   await expect(title).toHaveText('Five past seven');await expect(panel).toContainText('Then somebody asks for the butter');await g.beside('calendar',...CLOCK)
   await expect.poll(async()=>(await g.marks()).lanterns).toBe(12);await g.press('Pass the butter')
   await expect(title).toHaveText('The post');await expect(panel).toContainText('nobody remarks on it');await g.beside('longtable',0,.6,0)

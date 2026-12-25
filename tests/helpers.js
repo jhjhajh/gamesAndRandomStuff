@@ -108,6 +108,15 @@ export function driver(page,info){
     if(!mobile)return button('Enable sound').isVisible()
     await press('Menu');const off=/Off/.test(await button(/^Sound /).innerText());await press('Continue');return off
   }
+  // Taps through whatever is played out until a page opens. The page makes the taps itself: one from outside can come too late and would turn that page.
+  const skip=()=>page.evaluate(()=>new Promise(done=>{
+    const world=document.querySelector('#world');world.setPointerCapture=()=>{}
+    const tap=n=>{
+      if(!n||document.querySelector('dialog[open]'))return done()
+      if(document.body.classList.contains('cinema'))for(const type of ['pointerdown','pointerup'])world.dispatchEvent(new PointerEvent(type,{pointerId:1,isPrimary:true,bubbles:true,clientX:200,clientY:300}))
+      setTimeout(tap,200,n-1)
+    };tap(500)
+  }))
   const note=page.locator('#note')
   // Open a puzzle, or anything else that answers to one tap.
   const open=press
@@ -196,5 +205,5 @@ export function driver(page,info){
   }
   // Through Pip's own eyes a thing can be out of the picture. Pip turns to it first.
   const turnTo=async name=>{if(eyes&&!await page.evaluate(n=>window.bellweather.find(n),name)){await page.evaluate(n=>window.bellweather.face(n),name);await idle()}}
-  return {turnTo,poke,walk,hear,sound,muted,mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
+  return {turnTo,poke,walk,hear,sound,muted,mobile,button,click,press,look,open,read,note,skip,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
 }

@@ -123,6 +123,21 @@ test('a double tap puts away one thing and does nothing to what lies behind it',
   expect(await g.where()).toMatchObject({room,view:'',focus:''});await expect(dlg).toBeHidden();expect(await pip()).toBe(stood)
 })
 
+test('a button that has only just come back keeps its taps off the scene',async({page,baseURL},info)=>{
+  const g=driver(page,info);await seed(page,{room:1,done:upTo('photos')})
+  await page.goto(baseURL);await g.idle();await g.press('Family album')
+  const over=now=>page.evaluate(now=>{if(now)document.querySelector('#back').click();return ['#here','#tracker'].map(id=>{const {x,y,width,height}=document.querySelector(id).getBoundingClientRect();return window.bellweather.echo(x+width/2,y+height/2)})},now)
+  // Asked in the same moment as the button is pressed, because half a second later everything is as usual.
+  expect(await over(true)).toEqual([true,true]);await g.idle();await expect.poll(()=>over(false)).toEqual([false,false])
+})
+
+test('a door that is locked says so to somebody who comes from a close-up as well',async({page,baseURL},info)=>{
+  const g=driver(page,info);await seed(page,{room:0,done:upTo('photos'),seen:{0:true}})
+  await page.goto(baseURL);await g.idle();await g.press('House sign');expect((await g.where()).focus).toBe('address')
+  await page.evaluate(()=>window.bellweather.travel(13));await g.idle()
+  await expect(g.status()).toContainText('leaning on the door from the inside');expect((await g.where()).focus).toBe('')
+})
+
 test('a door that is tapped from a close-up is walked to in plain view',async({page,baseURL},info)=>{
   const g=driver(page,info)
   await page.emulateMedia({reducedMotion:'no-preference'})

@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne,patience} from './helpers.js'
+import {test,expect,driver,seed,chapterOne} from './helpers.js'
 import {solutions as S} from '../games/bellweather/puzzles.js'
 
 const upTo=(...more)=>Object.fromEntries([...chapterOne,'register','dial',...more].map(k=>[k,true]))
@@ -141,6 +141,6 @@ test('full motion: the town wakes, the train passes, and a tap skips',async({pag
   const p=await page.evaluate(k=>window.bellweather.locate(k),'tile'+S.dawn.at(-1));await g.at(p.x,p.y)
   await expect(page.locator('body')).toHaveClass(/cinema/)
   await expect(page.locator('footer')).toBeHidden()
-  await expect(async()=>{await g.at(200,300);await expect(page.locator('dialog h2')).toHaveText('The missing day',{timeout:900})}).toPass({timeout:20000*patience})
+  await g.skip();await expect(page.locator('dialog h2')).toHaveText('The missing day')
   await expect(page.locator('body')).not.toHaveClass(/cinema/)
 })
