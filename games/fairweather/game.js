@@ -152,7 +152,8 @@ let stumbles=0
 let ticked=0,beat=17,gap=17
 function frameLoop(now=performance.now()){
  const next=requestAnimationFrame(frameLoop)
- gap=now-ticked;beat+=(Math.min(600,gap)-beat)*.3;ticked=now;sharp.tick(now)
+ // The first picture goes by the page's clock, all others by when the screen began with them. That can be a little before the first one, and no film can begin before its beginning.
+ now=Math.max(now,ticked);gap=now-ticked;beat+=(Math.min(600,gap)-beat)*.3;ticked=now;sharp.tick(now)
  try{redraw(now)}catch(e){dirty=true;if(e.graphics){cancelAnimationFrame(next);sorry()}else if(++stumbles===3)rescue();throw e}
 }
 // Whether Pip can walk just now: nothing is being looked at, told or opened.

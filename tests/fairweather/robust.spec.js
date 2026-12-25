@@ -110,3 +110,14 @@ once('a window without a height does no harm, and the page runs nothing but the 
     return ran
   })).toEqual([])
 })
+
+// The screen counts from when it began with a picture. That can be a little before the page has drawn its first one, and the ride into a new game starts with that.
+test('the ride into a new game begins at its beginning',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.addInitScript(()=>{
+    localStorage.setItem('quiet','yes')
+    const next=window.requestAnimationFrame.bind(window);let n=0;window.requestAnimationFrame=f=>{const asked=performance.now();return next(t=>f(n++<3?asked-5:t))}
+  })
+  // An error in any picture fails this, as in every other test.
+  await page.goto('');await expect.poll(()=>page.evaluate(()=>document.body.classList.contains('cinema'))).toBe(true);await page.waitForTimeout(1500)
+})
