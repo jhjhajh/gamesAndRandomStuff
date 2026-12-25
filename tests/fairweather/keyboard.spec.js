@@ -63,7 +63,7 @@ keys('every button of the game has a key, and Escape comes back from all of them
   await seed(page,{room:0,done:before('fine'),notes:{ledger:['','']},seen:been(0,1)});await page.goto('');const {g,key}=typist(page,info),dlg=page.locator('dialog');await g.idle()
   for(const [k,words] of [['j','Notebook'],['m','Map']]){await key(k);await expect(dlg.locator('h2')).toHaveText(words);await key('Escape');await expect(dlg).toBeHidden()}
   await key('h');await expect(g.note).toBeVisible();await key('Escape');await expect(g.note).toBeHidden()
-  await key('v');expect((await g.where()).eyes).toBe(true);await key('v');expect((await g.where()).eyes).toBe(false)
+  const {eyes}=await g.where();await key('v');expect((await g.where()).eyes).toBe(!eyes);await key('v');expect((await g.where()).eyes).toBe(eyes)
   await key('l');await expect(page.locator('body')).toHaveClass(/marks/);await key('l')
   // On the map the places are buttons like all others.
   await key('m');await page.locator('.map button').filter({hasText:'Station'}).focus();await key('Enter');await expect(dlg).toBeHidden();expect((await g.where()).room).toBe(0)
