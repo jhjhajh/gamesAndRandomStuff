@@ -1,8 +1,8 @@
 // The sunny cove. This file holds words, scenery and how things move. The answers live in cove-rules.js.
 import {talker} from '../common/props.js'
 import {tone as hue} from '../common/joinery.js'
-import {stander,scuttle,finch} from '../common/acting.js'
-import {habits} from './folk.js'
+import {stander,finch} from '../common/acting.js'
+import {habits,cast,lounger,waggler} from './folk.js'
 import {RAIN,SNOW,WIND,SUN,spots as S,runs} from './valley.js'
 import {shade,evening,wax,van,beach,towels,tangled,pairs,poles,long,shells,fields,spot,plates,sun,flowers} from './cove-rules.js'
 
@@ -27,7 +27,7 @@ export const legible={shade:'rules',wax:'dance'}
 const CELLS=count(48,i=>{const x=(i%8)*14+(floor(i/8)%2)*7+1,y=floor(i/8)*17.500+6;return 'M'+x+' '+(y-8)+'l7 4v9l-7 4l-7 -4v-9Z'}).join('')
 const run=([,turn,shakes])=>{
  const u=sin(turn*pi/180),v=-cos(turn*pi/180),L=20+shakes*12,x=50-u*L/2+(turn===180?0:4),y=(turn===180?46:56)-v*L/2,at=(d,o=0)=>(x+u*d-v*o).toFixed(1)+' '+(y+v*d+u*o).toFixed(1)
- return {up:'M'+at(0)+'V'+(y-36).toFixed(1),line:'M'+at(0)+'L'+at(5)+count(shakes,i=>'C'+at(5+i*12)+' '+at(4+i*12,11)+' '+at(11+i*12,11)+' '+at(12+i*12)+'L'+at(16+i*12)).join('')+'L'+at(L),head:'M'+at(L+7)+'L'+at(L-4,7)+'L'+at(L-4,-7)+'Z',from:[x,y],way:[u,v],L}
+ return {up:'M'+at(0)+'V'+(y-36).toFixed(1),line:'M'+at(0)+'L'+at(5)+count(shakes,i=>'C'+at(3+i*12,13)+' '+at(14+i*12,13)+' '+at(12+i*12)+'L'+at(17+i*12)).join('')+'L'+at(L),head:'M'+at(L+11)+'L'+at(L-7,6.500)+'L'+at(L-3)+'L'+at(L-7,-6.500)+'Z',from:[x,y],way:[u,v],L}
 }
 const runs4=plates.map(run),HOURS=['six in the morning','ten','two','six in the evening'],ROMAN=['I','II','III','IV'],INK='#5a3410',PINS=[0xe8604c,0x1f9c98,0x7b5ca8,0xfff6e0]
 const comb=n=>{const {up,line,head,from}=runs4[n];return '<svg viewBox="0 0 100 100" style="display:block;margin:auto;width:min(100%,210px)" role="img" aria-label="'+(plates[n][1]===180?'A line straight down':'A line 60 degrees to the left of straight up')+', with '+plates[n][2]+' shakes"><path fill="#f2bd4e" d="M4 0H96L100 4V96L96 100H4L0 96V4Z"/><path fill="none" stroke="#d79a34" stroke-width="1.200" d="'+CELLS+'"/><path stroke="'+INK+'" stroke-width="1.600" stroke-dasharray="3.500 3" d="'+up+'"/><path fill="none" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round" d="'+line+'"/><path fill="'+INK+'" d="'+head+'"/><circle cx="'+from[0]+'" cy="'+from[1]+'" r="4.500" fill="'+INK+'"/></svg><p style="text-align:center">'+['Three','Two','Three','Three'][n]+' shakes. Scratched into the edge: <b>'+HOURS[n]+'</b>.</p>'}
@@ -104,15 +104,6 @@ const SQ=1.5,sandy=i=>[S.beach[0]+(3-floor(i/7))*SQ,S.beach[1]+(i%7-3)*SQ]
 // One field of the map on the table, and one field in the landscape.
 const HEX=.2,ACRE=2.2
 
-// A crab on its towel. It folds its claws when it has got its shade, and shuts its eyes when everybody has.
-function lounge(f){
- const go=scuttle(f),{bones:B}=f;let fold=0,shut=0
- return (dt,now)=>{
-  go(dt,now);const k=f.still?1:min(1,dt*7);fold+=((f.fold?1:0)-fold)*k;shut+=((f.shut?1:0)-shut)*k
-  both(q=>{const c=B[q<0?'clawL':'clawR'];c.rotation.y-=q*1.1*fold;c.rotation.x+=.25*fold});B.head.scale.y=1-.88*shut;B.head.rotation.x+=.3*shut;B.hip.position.y-=.03*shut
- }
-}
-
 export function build(k){
  const {T,group,mesh,box,cyl,disk,ball,rod,art,parts,can,batch,world:W,c:C,label,caption,fill,line,dot,band,facets,quad,tube,hull,vault,hoop,bell,wisp,D:done}=k,[zone]=k.zones,common=W.common
  const at=(x,z,a=0,id='')=>W.put(zone,x,z,a,id),own=o=>{o.userData.own=true;return o},still1=o=>{o.traverse(m=>{m.castShadow=false});return o}
@@ -135,8 +126,8 @@ export function build(k){
  const lamps=[]
 
  // ── The terrace ──
- const yard=own(at(...S.poles)),X0=S.poles[0],Z0=S.poles[1]
- cyl(yard,STONE,0,.02,0,6.25,.14,6.3,72).userData.laid=3
+ const yard=own(at(S.poles[0],S.poles[1])),X0=S.poles[0],Z0=S.poles[1]
+ yard.position.y+=.07;cyl(yard,STONE,0,-.03,0,6.25,.24,6.3,72).userData.laid=3
  const floor1=mesh(yard,new T.CircleGeometry(6.02,72),0xf7e8cb,0,.1,0);floor1.rotation.x=-pi/2;floor1.castShadow=false
  // Paved in rings. The shadows of the poles are drawn here, one for each: a line with a round head. `casts` says where each begins and how far it reaches.
  floor1.material=surface('terrace',{color:0xf7e8cb},{lib:'uniform vec4 casts[5],beam;',skin:`
@@ -245,10 +236,15 @@ vec3 lit=vec3(1.,.80,.42)*beam.w*(1.-k);float far=length(p-beam.xy);extra+=base.
  const crank=own(group(lorry,-.52,1.7,.85));rod(crank,C.gold,[0,0,0],[0,0,.1],.018);rod(crank,C.gold,[0,0,.1],[0,-.2,.1],.016);rod(crank,C.wood,[0,-.2,.08],[0,-.2,.2],.026);rod(coach,C.gold,[-.52,1.72,.86],[-.52,2.4,.9],.014)
  const reef=[own(group(cloth)),own(group(cloth))];touch(reef[0],.56,2.4,1,2,.34,.34);touch(reef[0],-.52,1.62,.98,.34,.5,.24);touch(reef[1],.2,3.4,0,.9,2,1.9)
  const lamp=new T.PointLight(0xffc06a,0,6);lorry.add(lamp);lamp.position.set(.5,1.95,.5)
- // The sand it stands in, up to the axles.
- const dune=at(S.van[0],S.van[1],0),sand=parts(dune,'van',0,0,0,0)
- {const g0=W.ground(S.van[0],S.van[1]),rows=count(8,j=>count(29,i=>{const a=i*tau/28,r=j*.5,x=r*sin(a)*1.08,z=r*cos(a)*.92,h=.4*soft((3.3-r)/1.8)*(1+.22*sin(a*3+j)+.12*sin(a*5+1));return [x,W.ground(S.van[0]+x,S.van[1]+z)-g0+(j<7?h:-.12),z]}));each(7,j=>band(sand,0xf3d698,rows[j],rows[j+1]))}
- {const m=cyl(sand,0xffffff,0,.12,0,3.2,.62,3.2,20);m.layers.set(1)}
+ // The sand it stands in, up to the axles. It thins out towards the grass in tongues, and the wind has left ripples in it.
+ const dune=at(S.van[0],S.van[1]),sand=parts(dune,'van',0,0,0,0),heap=(()=>{
+  const g0=W.ground(S.van[0],S.van[1]),p=[],index=[],N=40,M=13;each(M+1,j=>each(N+1,i=>{const a=i*tau/N,d=j*.28,x=d*sin(a),z=-d*cos(a);p.push(x,W.ground(S.van[0]+x,S.van[1]+z)-g0+.03+.36*soft((3.2-d)/2.2)*(1+.2*sin(a*3+j*.6)+.12*sin(a*5+1)),z);if(i<N&&j<M){const q=j*(N+1)+i;index.push(q,q+1,q+N+2,q,q+N+2,q+N+1)}}))
+  const g=new T.BufferGeometry(p,null,index);g.setAttribute('normal',new T.Float32BufferAttribute(g.computeVertexNormals(),3));const m=own(mesh(sand,g,0xffffff,0,0,0));m.castShadow=false;return m
+ })()
+ heap.material=surface('sand',{color:0xf0d8a0},{skin:`
+vec4 fine=texture(grit,at.xz*.17),mid=texture(grit,at.xz*.04);vec2 o=at.xz-vec2(${S.van[0].toFixed(1)},${S.van[1].toFixed(1)});float r=length(o)+(mid.r-.5)*1.1+(texture(wool,at.xz*.09).g-.5)*2.4+(fine.g-.5)*.5;if(r>3.1)discard;
+float wave=sin(o.x*9.+o.y*5.+(texture(wool,at.xz*.05).r-.5)*22.);base.rgb=mix(vec3(.84,.69,.45),vec3(.95,.84,.61),mid.b*.6+.2+.2*wave)*(.92+.16*fine.r);n=normalize(n+vec3(.13,0.,.07)*cos(o.x*9.+o.y*5.+(texture(wool,at.xz*.05).r-.5)*22.));`})
+ touch(sand,0,.2,0,4.4,.5,3.2)
 
  // ── The beach ──
  const shore=own(at(S.beach[0],S.beach[1])),[BX,BZ]=S.beach
@@ -271,7 +267,7 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
   if(kind===3)both(s=>{strip(s*(L/2-.13),0,.13,H+.002);strip(0,s*(H/2-.11),L+.002,.11)});if(kind===4){strip(0,0,.2,H+.002);strip(0,0,L+.002,.2)}if(kind===5)each(12,j=>strip((j%4-1.5)*.33+(floor(j/4)%2?.08:-.08),(floor(j/4)-1)*.33,.165,.33))
   t.children.forEach(m=>{m.userData.soft=true})
   rod(g,C.wood,[.58,0,.56],[.6,.3,.57],.014);box(g,WHITE,.6,.27,.57,.02,.15,.2);box(g,CORAL,.59,.285,.57,.02,.04,.14)
-  const crab=own(group(g,0,.055,0,-pi/2+(n*5%7-3)*.12));ball(crab,0,0,.1,0,.2,.1,.16);const f=k.embody(crab,'crab',lounge);f.group.scale.setScalar(1.5);return {i,crab,f}
+  const crab=own(group(g,0,.055,0,-pi/2+(n*5%7-3)*.12));ball(crab,0,0,.1,0,.2,.1,.16);const f=k.embody(crab,'bather',lounger);f.group.scale.setScalar(1.6);return {i,crab,f}
  })
  // Parasols, the shade they give, and shells. Of each there is one shape. A parasol leans towards the towel it has: `grow.w` says which way and how far.
  const lean=surface('parasol',{vertexColors:true},{bend:'#ifdef MANY\n{float a=floor(grow.w)*.785398,l=fract(grow.w);vec3 o=at-(model*vec4(spot.xyz,1.)).xyz,d=vec3(sin(a),0.,cos(a));at+=d*o.y*l;at.y-=dot(o,d)*l;}\n#endif\n'})
@@ -286,19 +282,19 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
  const board=group(cask,-.66,.26,-.34,-pi/2,'rules');{const g=group(board,0,.12,0);g.rotation.x=-.75;box(g,C.wood,0,0,0,1.06,.76,.05);sign(g,0,0,.03,.96,.66,c=>{fill(c,'#fff4d8');label(c,'RULES OF THE BEACH',50,13,11,'#c2492f');['One parasol for each towel,','right beside it and not','across the corner. No parasol','may touch another, not even at','the corners. They fight.'].forEach((t,i)=>label(c,t,50,33+i*13,8.600))})}
 
  // What else lies about here. `last` tells when and with which weather each of them was watered, see `rain`.
- const castle=can(at(44.7,4.6,.3,'castle'),'sand',0,D=>'Four towers and a moat. The flag has been up since Thursday.'),SAND=0xe6bd7c
+ const castle=can(at(44.6,4.3,.3,'castle'),'sand',0,D=>'Four towers and a moat. The flag has been up since Thursday.'),SAND=0xe6bd7c
  {const g=castle;cyl(g,hue(SAND,.8),0,-.02,0,.86,.1,.92,24);cyl(g,SAND,0,.03,0,.6,.14,.66,20);box(g,SAND,0,.24,0,.62,.32,.62);each(4,i=>{const x=i%2?.34:-.34,z=i>1?.34:-.34;cyl(g,hue(SAND,1.04),x,.3,z,.13,.5,.17,12);cyl(g,SAND,x,.58,z,.16,.07,.14,12);each(5,j=>box(g,SAND,x+.12*sin(j*tau/5),.64,z+.12*cos(j*tau/5),.06,.06,.06))});cyl(g,hue(SAND,1.06),0,.5,0,.16,.42,.22,14);cyl(g,SAND,0,.74,0,.19,.08,.17,14)
   box(g,0x8a5a35,0,.16,.32,.16,.2,.02);each(7,i=>{const a=i*.9+.3;ball(g,i%2?WHITE:ROSE,.7*sin(a),.07,.7*cos(a),.05,.03,.05)});rod(g,C.wood,[0,.7,0],[0,1.16,0],.012)}
  const moat=own(mesh(castle,new T.RingGeometry(.64,.84,28),0x4fb6bd,0,.075,0));moat.rotation.x=-pi/2;const flag=own(group(castle,0,1.1,0));facets(flag,CORAL,[[[0,.06,0],[.02,-.1,0],[.34,-.01,.02]],[[0,.06,0],[.34,-.01,.02],[.02,-.1,0]]])
  // A boat with its anchor out.
- const boat=can(at(50.8,2.6,.5,'boat'),'wood',.03,'It is called Soon. The anchor is out, to be on the safe side.');{const g=group(boat,0,.06,0);g.rotation.x=.24;hull(g,2.7,1.06,.52,[DEEP,WHITE,WHITE,TURQ,CORAL,C.oak,C.oak]);box(g,C.oak,-.3,.42,0,.24,.05,.9);box(g,C.oak,.55,.44,0,.2,.05,.8);rod(g,C.oak,[-1,.5,.2],[1.05,.6,-.1],.025);both(s=>{const m=sign(g,.62,.4,s*.5,.5,.13,c=>{fill(c,'#fffaf0');caption(c,'SOON','#1c5f70')});m.rotation.y=s>0?.2:pi-.2;m.rotation.x=0})}
- {const g=at(48.6,3.9,.8);k.links(g,[0,.08,0],[1.42,.5,-.95],.12,.035);rod(g,C.navy,[-.42,.05,.1],[.02,.09,0],.028);hoop(g,C.navy,-.3,.05,.07,.2,.03,pi,14).rotation.set(-pi/2,0,1.8)}
+ const boat=can(at(49.6,.2,.62,'boat'),'wood',.03,'It is called Soon. The anchor is out, to be on the safe side.');{const g=group(boat,0,.06,0);g.rotation.x=.24;hull(g,2.7,1.06,.52,[DEEP,WHITE,WHITE,TURQ,CORAL,C.oak,C.oak]);box(g,C.oak,-.3,.42,0,.24,.05,.9);box(g,C.oak,.55,.44,0,.2,.05,.8);rod(g,C.oak,[-1,.5,.2],[1.05,.6,-.1],.025);both(s=>{const m=sign(g,.62,.4,s*.5,.5,.13,c=>{fill(c,'#fffaf0');caption(c,'SOON','#1c5f70')});m.rotation.y=s>0?.2:pi-.2;m.rotation.x=0})}
+ {const g=at(47.2,1.3,.82);k.links(g,[0,.08,0],[1.42,.5,-.95],.12,.035);rod(g,C.navy,[-.42,.05,.1],[.02,.09,0],.028);hoop(g,C.navy,-.3,.05,.07,.2,.03,pi,14).rotation.set(-pi/2,0,1.8)}
  // Somebody has been changing for a long time.
- const hut=can(at(45.2,19,2.75,'hut'),'wood',.012,'“Nearly ready,” says somebody inside.');each(8,i=>both(s=>{box(hut,i%2?WHITE:TURQ,(i-3.5)*.14,1.02,s*.52,.14,1.96,.05)}));each(8,i=>both(s=>box(hut,i%2?WHITE:TURQ,s*.56,1.02,(i-3.5)*.13,.05,1.96,.13)))
+ const hut=can(at(43.5,18,2.85,'hut'),'wood',.012,'“Nearly ready,” says somebody inside.');each(8,i=>both(s=>{box(hut,i%2?WHITE:TURQ,(i-3.5)*.14,1.02,s*.52,.14,1.96,.05)}));each(8,i=>both(s=>box(hut,i%2?WHITE:TURQ,s*.56,1.02,(i-3.5)*.13,.05,1.96,.13)))
  {const g=group(hut,0,2,0);both(s=>{const r=box(g,CORAL,s*.33,.2,0,.84,.06,1.3);r.rotation.z=-s*.62});for(const s of [-1,1])facets(g,CREAM,s>0?[[[-.56,-.02,.54],[.56,-.02,.54],[0,.42,.54]]]:[[[.56,-.02,-.54],[-.56,-.02,-.54],[0,.42,-.54]]]);ball(g,C.gold,0,.52,.62,.06);box(hut,C.navy,0,.8,.552,.74,1.36,.01)}
  const leaf=own(group(hut,-.35,0,.57));box(leaf,CORAL,.35,.98,0,.7,1.1,.04);each(3,i=>box(leaf,hue(CORAL,1.15),.35,.62+i*.36,.024,.56,.26,.01));ball(leaf,C.gold,.6,.98,.05,.035);const legs=own(group(hut,0,0,.36));both(s=>{cyl(legs,0xf0b48e,s*.12,.24,0,.05,.4,.045,10);cyl(legs,CORAL,s*.12,.1,0,.055,.06,.055,10);ball(legs,TURQ,s*.12,.04,.05,.065,.045,.11)})
  // Two inches of warm water.
- const pool=can(at(47.8,18.6,0,'pool'),'splash',0,'Two inches of warm water, and a duck that likes it.');{const t=(y,r,c)=>mesh(pool,new T.TorusGeometry(r,.075,8,28),c,0,y,0).rotation.x=pi/2;t(.08,.76,TURQ);t(.2,.76,WHITE);t(.32,.76,CORAL);cyl(pool,0x7fd0d2,0,.12,0,.74,.16,.74,24)}
+ const pool=can(at(47.6,4.1,0,'pool'),'splash',0,'Two inches of warm water, and a duck that likes it.');{const t=(y,r,c)=>mesh(pool,new T.TorusGeometry(r,.075,8,28),c,0,y,0).rotation.x=pi/2;t(.08,.76,TURQ);t(.2,.76,WHITE);t(.32,.76,CORAL);cyl(pool,0x7fd0d2,0,.12,0,.74,.16,.74,24)}
  const duck=own(group(pool,.3,.2,0));ball(duck,GOLD,0,.09,0,.14,.1,.17);ball(duck,GOLD,0,.25,.1,.09);ball(duck,CORAL,0,.235,.2,.045,.02,.05);ball(duck,GOLD,0,.14,-.17,.05,.05,.07);both(s=>ball(duck,C.navy,s*.045,.28,.17,.013))
  const ice=own(cyl(pool,WHITE,0,.2,0,.72,.03,.72,20))
  // The one who keeps watch.
@@ -311,12 +307,12 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
  const top=group(desk,0,.92,0);top.rotation.x=.3;box(top,C.wood,0,-.03,0,1.98,.07,1.92);box(top,C.oak,0,.008,0,1.92,.02,1.86)
  both(a=>both(b=>{const z=b*.72;rod(desk,C.wood,[a*.86,0,z],[a*.86,.9-z*.3,z],.045)}));both(s=>rod(desk,C.wood,[s*.86,.3,-.72],[s*.86,.3,.72],.025));rod(desk,C.wood,[-.86,.3,-.72],[.86,.3,-.72],.025)
  const MAP=1.84,px=v=>50+v*HEX/MAP*100,DOWN=.46,HOURS7=[6,8,10,12,2,4,6]
- const chart=sign(top,0,.022,0,MAP,MAP,c=>{
+ sign(top,0,.022,0,MAP,MAP,c=>{
   fill(c,'#f7e9c4');const r=HEX/MAP*100
   for(const f of fields){const [x,z]=spot(f),X=px(x),Y=px(z-DOWN);c.beginPath();each(6,j=>c.lineTo(X+r*.577*sin(j*pi/3),Y-r*.577*cos(j*pi/3)));c.closePath();c.fillStyle=['#d9e0a1','#ecdf9d','#c9d793'][((f[0]-f[1])%3+3)%3];c.fill();c.strokeStyle='#a98a4c';c.lineWidth=.55;c.stroke()}
   c.setLineDash([1.6,1.6]);c.strokeStyle='#d99a45';c.lineWidth=.7;c.beginPath();c.arc(50,px(-DOWN),r*4.05,0,pi);c.stroke();c.setLineDash([])
   each(7,i=>{const h=6+i*2,a=(sun(h)-180)*pi/180,X=50-r*4.05*sin(a),Y=px(-DOWN)+r*4.05*cos(a);c.fillStyle='#eda63c';c.beginPath();each(24,j=>{const q=r*(j%2?.36:.5),b=j*pi/12;c.lineTo(X+q*sin(b),Y+q*cos(b))});c.fill();dot(c,X,Y,r*.33,'#ffdf83');label(c,''+HOURS7[i],X,Y+.3,r*.46,'#6b3d12')})
-  label(c,'N',50,4.600,6.500,'#a4532d');line(c,'#a4532d',.8,50,12.500,50,8.500);for(const [x,y] of [[9,14],[14,20],[91,13],[86,20],[8,27],[92,27],[6,60],[94,60]]){dot(c,x,y,2,'#9fbf6e');dot(c,x+1.600,y+1.400,1.500,'#8bb05f')}
+  label(c,'N',50,5.400,6,'#a4532d');for(const [x,y] of [[9,14],[14,20],[91,13],[86,20],[8,27],[92,27],[6,60],[94,60]]){dot(c,x,y,2,'#9fbf6e');dot(c,x+1.600,y+1.400,1.500,'#8bb05f')}
  },true)
  fields.forEach((f,i)=>{const [x,z]=spot(f);cyl(parts(top,'wax',i,x*HEX,.03,(z-DOWN)*HEX),0xffffff,0,0,0,.577*HEX,.03,.577*HEX,6).layers.set(1)})
  {const g=group(top,0,.02,-DOWN*HEX);each(4,i=>cyl(g,i%2?0xe6b45a:0xd39b40,0,.018+i*.026,0,.062-i*.012,.028,.07-i*.009,14));ball(g,C.dark,0,.03,.066,.018,.02,.01)}
@@ -327,12 +323,12 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
   if(n<3)each(n+1,i=>bar((i-n/2)*.026));else{bar(-.03);bar(.006,.3);bar(.03,-.3)}const h=cyl(g,0xffffff,0,.06,0,.1,.12,.1,8);h.layers.set(1);return g
  })
  // Behind it a long hive. Its four combs have been lifted out and lean on it, and on each of them somebody is dancing.
- const long1=group(desk,0,0,-1.18);box(long1,TURQ,0,.6,0,1.96,.96,.46);box(long1,CREAM,0,1.1,0,2.02,.05,.52);box(long1,CORAL,0,.36,0,1.98,.05,.48);both(a=>both(b=>rod(long1,C.wood,[a*.88,0,b*.16],[a*.88,.16,b*.16],.05)))
- const rack=group(desk,0,1.17,-.93);box(rack,C.wood,0,-.025,.02,1.96,.05,.16);box(rack,C.wood,0,.03,.1,1.96,.05,.02);const slope=group(rack);slope.rotation.x=-.42
+ const long1=group(desk,0,0,-1.28);box(long1,TURQ,0,.6,0,1.96,.96,.46);box(long1,CREAM,0,1.1,0,2.02,.05,.52);box(long1,CORAL,0,.36,0,1.98,.05,.48);both(a=>both(b=>rod(long1,C.wood,[a*.88,0,b*.16],[a*.88,.16,b*.16],.05)))
+ const rack=group(desk,0,1.18,-1.03);box(rack,C.wood,0,-.025,.02,1.96,.05,.16);box(rack,C.wood,0,.03,.1,1.96,.05,.02);const slope=group(rack);slope.rotation.x=-.42
  const SLAB=.44,wax4=plates.map((p,n)=>{
   const g=group(slope,(n-1.5)*.482,.235,.02,0,'plate'+(n+1));box(g,C.oak,0,0,-.012,SLAB+.03,SLAB+.03,.03)
   sign(g,0,0,.006,SLAB,SLAB,c=>{const {up,line:l,head,from}=runs4[n],P=(d,w,q=INK)=>{c.strokeStyle=q;c.lineWidth=w;c.stroke(new Path2D(d))};fill(c,'#f2bd4e');P(CELLS,1.200,'#dba23c');c.lineJoin='round';c.setLineDash([3.500,3]);P(up,1.800);c.setLineDash([]);P(l,4.500);c.fillStyle=INK;c.fill(new Path2D(head));dot(c,...from,5,INK)
-   dot(c,13,14,11,'#'+new T.Color(PINS[n]).getHex().toString(16).padStart(6,'0'));label(c,ROMAN[n],13,15,12,n===3?'#1c3650':'#fff8e6');label(c,['6 in the morning','10','2','6 in the evening'][n],n%3?84:62,90,n%3?15:9.500,INK)})
+   dot(c,13,14,11,'#'+new T.Color(PINS[n]).getHex().toString(16).padStart(6,'0'));label(c,ROMAN[n],13,15,12,n===3?'#1c3650':'#fff8e6');label(c,['6 in the morning','10','2','6 in the evening'][n],n%3?84:63,87,n%3?15:9.500,INK)})
   return g
  })
  // On the side that faces the path stand a few jars of honey.
@@ -352,8 +348,10 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
   const head=own(group(g,0,H,0));head.rotation.x=.35;both(l=>each(9,i=>{const a=(i+(l>0?.5:0))*tau/9,R=l>0?.42:.58,p=(w,q,y)=>[q*sin(a+w),y,q*cos(a+w)],y=l>0?.09:.03,k1=[[p(0,.06,.03),p(.24,R*.62,y),p(0,R,y+.05)],[p(0,.06,.03),p(0,R,y+.05),p(-.24,R*.62,y)]];facets(head,i%2?c:hue(c,.93),k1);facets(head,hue(c,.86),k1.map(([a,b,c])=>[a,c,b]))}));ball(head,n===3?0xb5652a:0xf7c545,0,.09,0,.15,.08,.15)
   return {g,bud,head,at:[x-HX,W.ground(x,z)+H+.25-W.ground(HX,HZ),z-HZ]}
  })
- const beeShape=form(g=>{ball(g,GOLD,0,0,.35,.3,.28,.3);each(4,i=>ball(g,i%2?GOLD:0x4a2e1c,0,0,.05-i*.24,.36-.05*i,.34-.05*i,.2));ball(g,0x4a2e1c,0,.02,.62,.22);both(s=>{const w=ball(g,WHITE,s*.42,.3,-.05,.4,.03,.2);w.rotation.y=s*.5})})
- const swarm=many(yardB,beeShape,30,plain,24),floorOf=group(slope);floorOf.rotation.x=pi/2;const dancers=many(floorOf,beeShape,4,plain,8)
+ const swarm=many(yardB,cast(T,'smallbee'),30,plain,24)
+ // On each comb a real bee dances what is written there. Its back is turned to whoever looks, and up is up.
+ const floorOf=group(slope,0,.235,.02),dancers=wax4.map((_,n)=>{const g=own(group(floorOf));g.rotation.set(pi/2,pi,0);const f=k.embody(g,'bee',waggler),{also,bones:B}=f;f.group.scale.setScalar(.44)
+  f.also=(dt,now)=>{also(dt,now);if(!f.runs||f.still)return;for(const s of 'RL'){const q=s==='R'?-1:1;B['wing'+s].rotation.set(0,q*(.35+.1*sin(now*.19)),q*(.12+.12*sin(now*.23)))}B.tail.rotation.y=.35*sin(now*.05+.8)};return {g,f}})
 
  // ── Otis ──
  // In the hatch, or asleep beside it, or awake again without his sunglasses.
@@ -378,7 +376,7 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
  // ── How it moves ──
  // `hold` is the puzzle that has just been solved. Until its film has shown what that changes, everything stays as it was, and `reel` is how far the film is.
  let beachState=[[],new Set,new Map],hold='',reel=0,trip=0,riding=false,clock=0,then=0,ang=null,high=HANG[0],stretch=long[0],bright=0,up=-1,cold=0,sent=-1e9,wet=null,mode='',laidOut='',firstPaint=true
- const last={},since=(id,jar)=>last[id]&&(jar===undefined||last[id][0]===jar)?(clock-last[id][1])/1000:1e3
+ const last={},lifted=Array(49).fill(-1e9),since=(id,jar)=>last[id]&&(jar===undefined||last[id][0]===jar)?(clock-last[id][1])/1000:1e3
  const grown=Array(49).fill(0),dropped=Array(49).fill(0),pinAt=pins.map((_,n)=>[...HOME[n],0]),bees=count(30,i=>({a:i*2.4,r:.5+.9*((i*7%10)/10),y:.9+.7*((i*3%10)/10),v:1.1+.7*((i*13%10)/10)})),turnOf=(x,z)=>round(atan2(x,z)/(pi/4)+8)%8
  // Where the van is after part `t` of its way, and which way it looks.
  function drive(t){const p=road.getPointAt(t),d=road.getTangentAt(t);lorry.position.set(p.x-zone.position.x,p.y-zone.position.y-.07*(1-min(1,t*20)),p.z-zone.position.z);lorry.rotation.y=atan2(d.z,-d.x)}
@@ -440,7 +438,7 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
    each(49,p=>{const [x,z]=sandy(p),s=dropped[p];mark(p,x-BX,.02,z-BZ,-pi/2+(p*37%11-5)*.09,s*(1+.4*sin(s*pi)))})
    const left=11-up1.length;each(11,i=>{const a=i*2.1,r=i?.13+.12*(i%2):0;spare(i,r*sin(a),i<left?.72:-9,r*cos(a),i,1,1,floor(i*1.7%8)+.16*(i>0))});slate.digits.forEach((m,n)=>{m.visible=n===left})
    const doze=end('shade')
-   guests.forEach(({i,f},n)=>{const mine=[...serves].some(([p,t])=>t===i&&!knot.has(p));f.fold=mine||D.shade;f.shut=doze>.12+n*.055;f.startled=since('shade',WIND)<1.500&&!f.shut})
+   guests.forEach(({i,f},n)=>{const mine=[...serves].some(([p,t])=>t===i&&!knot.has(p));f.shaded=mine||D.shade;f.naps=doze>.12+n*.055;f.lifts=(clock-lifted[i])<1600&&!f.naps})
   }
   // What the weather does to the things that lie about.
   moat.visible=since('castle',RAIN)<25;flag.rotation.y=still?-.4:-.4+.25*sin(t*2)+(since('castle',WIND)<4?.8*sin(t*17):0)
@@ -455,22 +453,24 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
   pins.forEach((g,n)=>{const [x,z]=a3[n]<0?HOME[n]:spot(fields[a3[n]]).map((v,i)=>v-(i?DOWN:0)),p=pinAt[n],l=pick===37+n?1:0;p[0]=ease(p[0],x,slow(11));p[1]=ease(p[1],z,slow(11));p[2]=ease(p[2],l,slow(12));g.position.set(p[0]*HEX,.022+.09*p[2],p[1]*HEX+(a3[n]<0?0:0));g.rotation.z=p[2]*(still?0:.1*sin(t*6))})
   if(far<34){
    const away=(now-sent)/2600
-   plates.forEach((_,n)=>{
-    const {from:[x,y],way:[u,v],L}=runs4[n],q=(X,Y)=>[(X/100-.5)*SLAB,(Y/100-.5)*SLAB];let X,Y,a,lift=.03
+   dancers.forEach(({g,f},n)=>{
+    const {from:[x,y],way:[u,v],L}=runs4[n];let X,Y,a,lift=0
     // Up the line with a shake for every field, then round to where it began, once on this side and once on that.
-    const w=still?.5:(t/3.4+n*.27)%2,h=w%1,side=w<1?1:-1;if(h<.62){const s=h/.62;X=x+u*L*s;Y=y+v*L*s;const k1=sin(s*L/12*tau)*2.600*(s>.08&&s<.92);X-=v*k1;Y+=u*k1;a=atan2(u,-v)+(still?0:.35*sin(now*.05)*(s<.95))}
-    else{const b=(h-.62)/.38*pi,c=L/2;X=x+u*c+u*c*cos(b)-v*side*c*.62*sin(b);Y=y+v*c+v*c*cos(b)+u*side*c*.62*sin(b);a=atan2(u,-v)+pi-side*(b-pi/2)*1-side*pi/2+0}
-    let [px1,py1]=q(X,Y);px1+=(n-1.5)*.482;py1=.235-py1
+    const w=(t/3.6+n*.27)%2,h=w%1,side=w<1?1:-1,c=L/2,s=(h/.62*L-5)/12,on=h<.62&&s>0&&s<plates[n][2];f.runs=on
+    if(still)[X,Y,a]=[n===1?76:56,n===1?44:25,atan2(u,-v)]
+    else if(h<.62){const d=h/.62*L,k1=on?sin(s*tau)*3:0;X=x+u*d-v*k1;Y=y+v*d+u*k1;a=atan2(u,-v)+(on?.36*cos(s*tau):0)}
+    else{const b=(h-.62)/.38*pi,W1=side*(14+L*.12);X=x+u*(c+c*cos(b))-v*W1*sin(b);Y=y+v*(c+c*cos(b))+u*W1*sin(b);a=atan2(-u*c*sin(b)-v*W1*cos(b),v*c*sin(b)-u*W1*cos(b))}
+    let px1=(X/100-.5)*SLAB+(n-1.5)*.482,py1=(.5-Y/100)*SLAB
     // When all four pins are in, everybody has a look at where theirs is.
-    if(away<1&&!still){const s=sin(away*pi),to=floorOf.worldToLocal(pins[n].getWorldPosition(new T.Vector3));px1=mix(px1,to.x,soft(s*1.3));py1=mix(py1,-to.z,soft(s*1.3));lift=mix(lift,to.y+.16,soft(s*1.3))+.12*sin(s*pi)}
-    dancers(n,px1,lift,-py1,pi-a,.062)
+    if(away<1&&!still){const s=sin(away*pi),to=floorOf.worldToLocal(pins[n].getWorldPosition(new T.Vector3));px1=mix(px1,to.x,soft(s*1.3));py1=mix(py1,to.y,soft(s*1.3));lift=mix(lift,to.z+.12,soft(s*1.3))+.12*sin(s*pi);f.runs=true}
+    g.position.set(px1,py1,lift+.004);f.group.rotation.y=-a
    });if(away<1)stir()
   }
   // The others come and go. When it is known where to, they go there, and the flowers open for them.
   if(far<40&&!still||firstPaint)bees.forEach((b,i)=>{
    const T1=t*b.v,n=i%4,go=flown*2.4-.1-(i%12)*.05;let x=b.r*2.1*sin(T1+b.a)-.9,y=b.y+.18*sin(T1*2.3),z=b.r*1.5*cos(T1*1.1+b.a)-1.1,a=T1+b.a+pi/2
    if(i>7&&go>0){const f=meadow[n].at,w=(t*.13+i*.083)%1,s=flown<1?min(1,go):soft(w<.5?w*2.6-.15:(1-w)*2.6-.15),q=[f[0]+.3*sin(T1*2),f[1]+.1*sin(T1*3),f[2]+.3*cos(T1*2)];x=mix(x,q[0],s);z=mix(z,q[2],s);y=mix(y,q[1],s)+.9*sin(s*pi);a=atan2(f[0],f[2])+(w<.5?0:pi)}
-   const rain=since('skeps',RAIN)<8?0:1;swarm(i,x,y,z,a,.055*rain)
+   const rain=since('skeps',RAIN)<8?0:1;swarm(i,x,y,z,a,1.5*rain)
   })
   meadow.forEach(({bud,head},n)=>{const o=soft(flown*3.2-1.3-n*.22),s=o*(1+.2*sin(o*pi));head.scale.setScalar(max(.01,s));head.visible=o>.01;bud.scale.setScalar(max(.01,1-o));bud.visible=o<.99})
   firstPaint=false
@@ -489,7 +489,7 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
  }
  const both2=(list,t)=>list.forEach(g=>{g.rotation.z=t*road.getLength()/.36})
 
- batch(T,[zone],[floor1,raked,sheet,chart,...lids,...pins])
+ batch(T,[zone],[floor1,raked,sheet,heap])
  return {
   spots:[[shore,'shade',-6.4,1.4,0],[yard,'evening',0,2.9,0],[desk,'wax',0,1.6,0],[lorry,'van',-1.5,1.9,0],[otis,'seller',0,1.75,0],[board,'rules',0,.75,0],[lid,'dance',0,.75,0]],
   targets:{
@@ -506,6 +506,7 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.10):vec3(1.,.95,.80),mi
    if(jar>=0&&id==='van')last[['sand','awning','van','tubs'][i]]=last[id]=[jar,clock]
    if(id==='wax'&&r!==true&&i<37&&!a.includes(-1))sent=clock
    if(id==='van'&&a[2]&&!had)api.film('drive',()=>{const {x,z}=lorry.position;k.pip.put(W.floor,x+zone.position.x-2.2,z+zone.position.z+2.6,2.4);k.pip.behind();api.say('“I have never been overtaken by a gull before,” says Otis. “Two of them.”')})
+   if(id==='shade'&&beach[i]==='T')lifted[i]=clock
    if(r===true)hold=id,reel=0
    return r
   },

@@ -32,7 +32,7 @@ export const spots={
  // the windy ridge
  lookout:[30,-57,13],mast:[37,-61,13.4],telescope:[25.4,-61,13],cards:[19.6,-52,10],line:[33,-51.6,13],cliff:[42.5,-54,13],needle:[58,-46,14],
  // the sunny cove
- poles:[29,7,3],van:[38,-1.5,1.8],cone:[33.6,4,3],beach:[46.5,11.5,.9],barrel:[40.6,12.4,1.2],hives:[23.5,19,4]
+ poles:[29,7,3],van:[38,-1.5,1.8],cone:[33.6,4,3],beach:[46.5,11.5,.9],barrel:[40.5,12.4,.9],hives:[23.5,19,4]
 }
 // Five heaps of snow, and under one of them the bench. From the first one the big cone over the cove stands right on the chimney of the Weather House,
 // and the Needle just to the right of the crooked fir. From none of the others.
@@ -72,7 +72,7 @@ export const paths=[
  [1.8,-1.6,-9.4,8,-11,13.4,-17,13.8,-26,15,-36.4,17,-43,18.6,-47.4],  // round the other side, over the footbridge and up the ridge
  [1.5,18.6,-47.4,24.6,-49.6,27.4,-54],
  [2,-2.4,-1.6,8,-3,18,-3.6,24,.4,27,3.4],                // to the cove
- [1.4,33,10,38,12.4,41,12.2],[1.3,26.4,12,24.6,16.4],
+ [1.4,33,10,37,12.2,38.8,12.5],[1.3,25.9,13.2,24.6,16.4],
  [1.6,-1.8,-8.4,-1.5,-10.8,0,-13]                        // through the gate
 ]
 // Where each weather ends, as a line round it. Between them there is none at all.

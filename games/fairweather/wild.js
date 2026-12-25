@@ -173,7 +173,7 @@ base.rgb=mix(vec3(.07,.20,.07),vec3(.30,.46,.12),clamp(.2+l.r*.6+s*.3,0.,1.))*ti
  // The sunny cove: stone pines and a few palms.
  for(const [x,z,r,n] of [[24,25,6,7],[40,24,7,9],[52,27,5,5],[31,-10,4,4],[45,-11,5,5],[31,18,5,4],[21,12.5,3,2]])some(x,z,r,n,(x,z)=>tree('pine',x,z,{r:1.4}),{r:.8,low:1.5})
  for(const [x,z] of [[40.6,3.2],[42.4,1.6],[40.8,18.4],[50.4,20.2],[43.4,-7.6],[37,15.4]])if(open(x,z,.4,{low:.5,pad:-.4}))tree('palm',x,z,{r:1,solid:.22,low:.5})
- some(34,14,14,24,(x,z)=>small('sage',x,z,{r:.5}),{pad:.2});some(32,8,17,34,(x,z)=>small('poppy',x,z),{r:.25,pad:-.6});some(48,3,8,5,(x,z)=>small('drift',x,z,{r:.9}),{low:.25,r:.4,pad:-1});some(48,-14,7,5,(x,z)=>small('drift',x,z,{r:.9}),{low:.25,r:.4})
+ some(34,14,14,24,(x,z)=>small('sage',x,z,{r:.5}),{pad:.2});some(32,8,17,34,(x,z)=>small('poppy',x,z),{r:.25,pad:-.6});some(48,3,8,5,(x,z)=>small('drift',x,z>1.5?z-8:z,{r:.9}),{low:.25,r:.4,pad:-1});some(48,-14,7,5,(x,z)=>small('drift',x,z,{r:.9}),{low:.25,r:.4})
  // In between: thin trees, straw, and dandelion clocks by the hundred.
  for(const [x,z,r,n] of [[14,12,5,5],[-15,8,4,3],[16,-24,4,4],[-13,-28,5,5],[4,-31,6,5],[-17,19,4,3],[12,-10,3,2],[24,30,5,5],[-28,31,5,4],[-24,-26,4,4],[-2,-40,5,5],[-14,-19,3,2],[24,-20,6,6],[33,-22,4,4]])some(x,z,r,n,(x,z)=>tree('thin',x,z))
  for(const [x,z] of [[15.5,13.4],[-17.6,13],[11.4,-26]])if(open(x,z,.8))tree('old',x,z,{r:2.6,solid:.5,s:1.1})
