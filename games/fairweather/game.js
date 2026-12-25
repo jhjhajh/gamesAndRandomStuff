@@ -190,7 +190,7 @@ function redraw(now){
  pip.far=(portrait()?8.8:7)/closeness*(1+.14*pip.air)
  const mechanism=machine(),eye=gaze||focus||shot,walk=!eye&&!view,foot=onFoot()
  // The camera follows gently, so that whoever walks to the side does not go round in a circle.
- lookOut();pip.fast=air?4.6:3.3;pip.swing=.5
+ lookOut();pip.fast=air?4.6:3.3;pip.eager=.5
  if(spin){dirty=true;if(walk&&foot&&now-spun>300)pip.look(spin*step*.0022,0,now)}
  // A flick of the finger goes on a little by itself.
  if(flick){if(foot&&eyes&&Math.hypot(...flick)>5e-5){pip.look(flick[0]*step,flick[1]*step,now);flick=flick.map(v=>v*Math.exp(-step/190));dirty=true}else flick=null}
