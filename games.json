@@ -9,5 +9,16 @@
     "licenses":["dm-sans-LICENSE","fraunces-LICENSE"],
     "budget":410000,
     "cover":"games/bellweather/cover.jpg"
+  },
+  {
+    "slug":"fairweather",
+    "title":"The Weather That Stayed",
+    "chapter":"Season Two",
+    "description":"The evening train goes one stop further tonight. In the valley at the end of the line it has rained, snowed, blown and shone in the same four places for seven years. Somebody ought to have a word with the weather.",
+    "url":"https://angjiahui.com/games/the-weather-that-stayed",
+    "entry":"games/fairweather/index.html",
+    "licenses":["dm-sans-LICENSE","fraunces-LICENSE"],
+    "budget":410000,
+    "cover":"games/fairweather/cover.jpg"
   }
 ]
