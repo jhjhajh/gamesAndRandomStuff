@@ -81,6 +81,7 @@ Every room of the valley has `needs:'fine'`, so nobody gets there before the doo
 | `pick()`, `pick(i)` | what is picked up, -1 for nothing. It is forgotten when the puzzle is left |
 | `D`, `pieces` | what is solved, and how all puzzles stand |
 | `solve(id)` | solves another puzzle as well, as soon as nobody is talking any more. For `fine`, which can be ready before or after `stand` |
+| `film(name,then)` | plays the area's `film(name)` in the middle of a puzzle. The close look steps aside for it and is back afterwards, then `then()` is called. Words belong in `then`: during a film nobody would see them |
 | `say(text)`, `tone(…)`, `tell(pages)`, `remember(key)` | as before |
 
 The array of a puzzle may grow and shrink if it starts out empty or with one number. Otherwise its length has to stay as it is, or an old save is thrown away. Any finite number up to 9999 is kept.
@@ -91,7 +92,11 @@ A part of a puzzle that is `afield` answers at once within seven steps. From fur
 
 `tips` can hold functions `(D,pieces)=>text`, for a hint that depends on how far somebody is. `waits[id]` is what a puzzle says while it is not open yet, a text or a function; without one it is *Nothing moves yet.* The third entry of `games[id]` is the name of the button that begins again, if *Reset* does not fit.
 
-**Films.** `film(id,{tone,title})` returns `{time,draw(t),fly,look,still}`. With `fly(t)=>[x,y,z,yaw,tilt,width,lens]` it takes the camera along: what it looks at, from which side, how steeply, how wide the picture is there. `title(true)` puts the name of the game over the picture. `film('opening')` is played before the opening.
+**Films.** `film(id,{tone,title,jars})` returns `{time,draw(t),fly,look,still}`. With `fly(t)=>[x,y,z,yaw,tilt,width,lens]` it takes the camera along: what it looks at, from which side, how steeply, how wide the picture is there. `title(true)` puts the name of the game over the picture. `jars(n)` puts the first `n` jars into their corner, for the film in which Pip gets them. `film('opening')` is played before the opening. A film called like a puzzle is played when that is solved, also when the puzzle has no `scenes`; its card comes up afterwards.
+
+**Pages.** A page without a title is only a way: `[,,,{to:0,film:'fairweather'}]` shows nothing, goes there, plays the film and turns the page. `build` may return `tales:{scope:[pages]}` for a thing that tells pages when it is tapped, without being a puzzle or a clue. `k.D` and `k.pieces` are what is solved and how the puzzles stand, also while an area is built.
+
+**Where a thing belongs.** An area is painted once for each picture, wherever Pip is out of doors, and `view`, `focus` and `look` say what of its own things is open or looked at. A thing that has been taken to the table counts as standing there. Whatever has no `targets` of its own can still have `pours`: the name of the group it is in is looked up.
 
 **For the tests** every merged part that changes colour, moves or hides has to have `userData.own`, as before. `stale()` finds the ones that have not, and it is asked after every test.
 
