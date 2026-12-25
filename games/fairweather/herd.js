@@ -38,10 +38,11 @@ export function herd({T,scene,whole,sun,merged},seen){
  // What the sun sees round `at`: a square that stands across its rays.
  // Out of doors it also ends towards the sun and away from it. Something tall counts from further off.
  const lit=(x,y,z,r)=>{const [X,Y,Z,wx,wy,wz,reach,u,v,A,B,C]=spot;x-=X;y-=Y;z-=Z;const way=x*wx+y*wy+z*wz,q=r+reach+1.6;return abs(x*u+z*v)<q&&abs(x*A+y*B+z*C)<q&&(!on||way>-q&&way<q+3*r+3)}
- const lens=new T.Matrix4,was=whole.onBeforeRender
- whole.onBeforeRender=(...all)=>{
-  was.apply(whole,all);if(!eye&&on===null)merged.rest(whole);if(on!==seen()){on=seen();eye=spot=null}
-  const cam=all[2],e=cam.matrixWorld.elements,p=cam.projectionMatrix.elements,[X,Y,Z]=[e[12],e[13],e[14]]
+ const lens=new T.Matrix4
+ // The renderer calls this when everything has been put in its place, and before anything is drawn.
+ whole.onPlaced=cam=>{
+  if(!eye&&on===null)merged.rest(whole);if(on!==seen()){on=seen();eye=spot=null}
+  const e=cam.matrixWorld.elements,p=cam.projectionMatrix.elements,[X,Y,Z]=[e[12],e[13],e[14]]
   if(!eye||hypot(X-eye[0],Y-eye[1],Z-eye[2])>STEP||e[8]*eye[3]+e[9]*eye[4]+e[10]*eye[5]<TURN||p[0]!==eye[6]||p[5]!==eye[7]){
    eye=[X,Y,Z,e[8],e[9],e[10],p[0],p[5]];turn++
    const l=lens.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).elements
@@ -49,8 +50,8 @@ export function herd({T,scene,whole,sun,merged},seen){
    if(on)for(const o of kinds){
     let low=-9,high=1e9
     const test=(x,y,z,r,j,at)=>{const way=hypot(at[j]-X,at[j+1]-Y,at[j+2]-Z);return way>low&&way<high&&inside(x,y,z,r,way)}
-    if(o.far)high=o.far+STEP;fill(o.full.geometry,o,1,test);o.full.visible=!!o.shade||o.full.geometry.many>0
-    if(o.simple){low=o.far-6-STEP;high=1e9;fill(o.simple.geometry,o,-1,test);o.simple.visible=o.simple.geometry.many>0}
+    if(o.far)high=o.far+STEP;fill(o.full.geometry,o,1,test)
+    if(o.simple){low=o.far-6-STEP;high=1e9;fill(o.simple.geometry,o,-1,test)}
    }
   }
   const {at,reach}=sun.shades[0],w=sun.way

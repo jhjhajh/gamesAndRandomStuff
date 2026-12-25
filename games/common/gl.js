@@ -838,11 +838,11 @@ export class WebGLRenderer{
    o.place();if(o.flexed)o.flex()
    if(o.isLight)o.isHemisphereLight?sky=o:o.isDirectionalLight?sun=o:o.intensity&&lamps.push(o)
    else if(o.material&&o.layers.test(cam.layers)){
-    all.push(o);if(o.geometry.many!==0&&(!o.frustumCulled||see(o))){o.far=tmpV.setFromMatrixPosition(o.matrixWorld).distanceTo(eye);(o.material.transparent?clear:solid).push(o)}
+    all.push(o);if(!o.frustumCulled||see(o)){o.far=tmpV.setFromMatrixPosition(o.matrixWorld).distanceTo(eye);(o.material.transparent?clear:solid).push(o)}
    }
    for(const c of o.children)visit(c)
   }
-  visit(scene)
+  visit(scene);scene.onPlaced?.(cam)
   this.wide=!!sun?.shades[1].reach
   // Every program is started before the first one is waited for, and all of them are there before anything is drawn.
   const young=new Set,start=(o,...how)=>{const p=this.program(o.material,o.geometry,...how);if(!p.at)young.add(p)}
@@ -862,6 +862,7 @@ export class WebGLRenderer{
   let last;const begun=new Set,holed=this.wide&&this.soft
   const paint=(o,line)=>{
    const g=o.geometry,m=o.material;if(!line)o.onBeforeRender?.(this,scene,cam,g,m)
+   if(g.many===0)return
    const p=this.program(m,g,false,line)
    if(last!==p){this.use(p);last=p}
    const u=p.at

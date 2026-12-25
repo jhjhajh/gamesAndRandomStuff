@@ -56,9 +56,14 @@ export function pieces({T,scene}){
  const shape=(attributes,array,ball)=>{const g=new T.BufferGeometry;Object.assign(g.attributes,attributes);g.index={array,count:array.length,version:0};g.boundingSphere=ball;return g}
  // `parts` are [the shape, its first corner, its first place in the list of triangles, how many places].
  function add(mesh,parts){
-  const {geometry:g}=mesh,{index:{array:F}}=g,p=g.attributes.position.array,n=parts.length;let top=mesh;while(top.parent)top=top.parent
+  let top=mesh;while(top.parent)top=top.parent
   // A tree is merged as well, but it is only a pattern for the many that stand about.
-  if(F.length<360||top!==scene)return
+  if(mesh.geometry.index.array.length<360||top!==scene)return
+  const o={mesh,parts};all.push(o);return o
+ }
+ // The work waits until the piece is seen for the first time, so a room nobody has been to costs nothing.
+ function take(o){
+  const {mesh,parts}=o,{geometry:g}=mesh,{index:{array:F}}=g,p=g.attributes.position.array,n=parts.length;o.parts=null
   g.computeBoundingSphere()
   const ball=new Float32Array(n*4),far=new Float32Array(n),a=new Int32Array(n+1),c=new Int32Array(n+1),C=[],large=[]
   parts.forEach(([g0,base,first,many],i)=>{
@@ -69,10 +74,9 @@ export function pieces({T,scene}){
    if(r>=LARGE)for(let k=0;k<list.length;k++)large.push(list[k])
   })
   a[n]=F.length;c[n]=C.length
-  const {position}=g.attributes,o={mesh,g,n,ball,far,a,c,F:F.slice(),C:new F.constructor(C),kind:new Uint8Array(n),turn:0,gone:0,seat:new Float32Array(16)}
-  g.index={array:F,count:F.length,version:0};all.push(o)
+  const {position}=g.attributes;Object.assign(o,{g,n,ball,far,a,c,F:F.slice(),C:new F.constructor(C),kind:new Uint8Array(n),turn:0,gone:0,seat:new Float32Array(16)})
+  g.index={array:F,count:F.length,version:0}
   if(mesh.castShadow){const has=mesh.material.map?g.attributes:{position};mesh.low=o.low=shape(has,new F.constructor(C.length),g.boundingSphere);mesh.wide=shape(has,new F.constructor(large),g.boundingSphere);if(!large.length)mesh.wide.many=0}
-  return o
  }
  // What was not merged but has many triangles is taken apart into its own sheets: yarn, footprints, a pair of eyes. It is called once, when everything stands.
  function rest(scene){
@@ -83,7 +87,7 @@ export function pieces({T,scene}){
    for(const s of g.sheets){const [,nx,ny,kind]=s,many=kind===3&&g.sheets.length<2?from.length:ny?nx*ny*6:nx*3;parts.push([{sheets:[s],index:{array:from.subarray(at,at+many)}},0,at,many]);at+=many}
    if(at!==from.length)continue
    // Whoever taps it means the whole thing.
-   const o=add(mesh,parts),hit=mesh.raycast;mesh.raycast=(...all)=>{const {index}=g;g.index={array:o.F};hit.apply(mesh,all);g.index=index}
+   const o=add(mesh,parts),hit=mesh.raycast;mesh.raycast=(...all)=>{const {index}=g;if(o.F)g.index={array:o.F};hit.apply(mesh,all);g.index=index}
   }
  }
  // Something that has only a shadow to be picked: the list of its triangles, and for each part of it where that begins and its ball.
@@ -104,6 +108,7 @@ export function pieces({T,scene}){
  function look(turn,gone,[X,Y,Z],sees,lit){
   for(const o of [...all]){
    if(hidden(o.mesh)){o.turn=o.gone=0;continue}
+   if(o.parts)take(o)
    // A shape that has begun to bend is drawn as it is from then on.
    if(o.g?.attributes.position.version){o.g.index={array:o.F,count:o.F.length,version:o.g.index.version+1};o.g.part=o.g.many=o.mesh.low=o.mesh.wide=undefined;all.splice(all.indexOf(o),1);continue}
    // Whatever has moved by itself is looked at again.

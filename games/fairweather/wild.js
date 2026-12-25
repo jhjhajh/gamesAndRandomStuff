@@ -12,7 +12,13 @@ export function wild(k,land,W){
 
  // ── How they look ──
  // Leaves right in front of the camera thin out. In the wind crowns lean over and come back, everywhere else they hardly stir, and where there is no weather they do not.
- const leafy=new T.MeshLambertMaterial({vertexColors:true});leafy.look={name:'leafy',lib:'uniform float own;'+SHOWN,skin:'dull=.55;nag=(texture(wool,at.xz*.27+at.y*vec2(.19,-.23)).g-.5)*1.5+nag*.12;hold=.44;{float d=length(near)*(1.+5.*own),f=st.x;if(d<4.4)f=min(f,smoothstep(2.2,4.4,d));if(f<1.)thin(f);}',bend:`tint*=mod(abs(grow.w),2.);st.x=shown(grow.w,distance(spot.xyz,eye));
+ const leafy=new T.MeshLambertMaterial({vertexColors:true});leafy.look={name:'leafy',lib:'uniform float own;'+SHOWN,skin:`dull=.55;nag=(texture(wool,at.xz*.27+at.y*vec2(.19,-.23)).g-.5)*1.5+nag*.12;hold=.44;{float d=length(near)*(1.+5.*own),f=st.x;if(d<4.4)f=min(f,smoothstep(2.2,4.4,d));if(f<1.)thin(f);
+// Where there is no weather, seven years of mist have made everything silver, and dew hangs in it that nothing shakes off.
+if(none>.01){float silver=.22;
+#ifdef PAINT
+if(part.z==0.){silver=.6;extra+=.5*none*step(.95,texture(grit,part.xy*.9).r)*smoothstep(13.,4.,d);}
+#endif
+base.rgb=mix(base.rgb,mix(vec3(.36,.49,.44),vec3(.82,.92,.83),smoothstep(.05,.7,dot(base.rgb,vec3(.35,.5,.15)))),silver*none);}}`,bend:`tint*=mod(abs(grow.w),2.);st.x=shown(grow.w,distance(spot.xyz,eye));
 {float h=max(0.,p.y-spot.y);vec4 w=airs(spot.xz,0.);float g=gust(spot.xz),live=min(1.,w.x+w.y*.4+w.z*2.+w.w);
 at.xz+=h*h*.0045*live*vec2(sin(time*1.2+spot.x*.4),cos(time*.9+spot.z*.5))+gale.xy*w.z*min(h*h,h*2.4)*(.05+.13*g);
 #ifdef PAINT
@@ -33,7 +39,7 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);st.x=1.;\n#ifdef MANY\ntint*=mod(abs(gro
  const tidy=g=>{const p=g.attributes.position.array,l=g.index.array,same=(a,b)=>abs(p[a*3]-p[b*3])+abs(p[a*3+1]-p[b*3+1])+abs(p[a*3+2]-p[b*3+2])<1e-6;g.setIndex([...l].filter((_,i)=>{const t=i-i%3;return !same(l[t],l[t+1])&&!same(l[t+1],l[t+2])&&!same(l[t],l[t+2])}));return g}
  const made=f=>{const a=tidy(form(f));plain=true;a.simple=tidy(form(f));plain=false;return a}
  // Nobody counts the sides of a twig, or of a berry.
- const knobs={},knob=n=>knobs[n]??=new T.SphereGeometry(1,n,ceil(n*.6)),ball=(g,c,x,y,z,a,b=a,d=a)=>{const m=mesh(g,knob(a<.07?plain?4:5:plain?5:8),c,x,y,z);m.scale.set(a,b,d);return m}
+ const knobs={},knob=n=>knobs[n]??=new T.SphereGeometry(1,n,ceil(n*.6)),ball=(g,c,x,y,z,a,b=a,d=a)=>{const m=mesh(g,knob(a<.06?plain?4:5:plain?5:10),c,x,y,z);m.scale.set(a,b,d);return m}
  const cyl=(g,c,x,y,z,r,h,b=r,n=12)=>k.cyl(g,c,x,y,z,r,h,b,plain?min(n,5):n),rod=(g,c,a,b,r)=>{const m=k.rod(g,c,a,b,r);m.geometry=new T.CylinderGeometry(r,r,hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),plain?4:7,1,plain);return m}
 
  // ── Rocks ──
