@@ -2,7 +2,8 @@
 import {plot,noise,field,sea,heaven,dice,clamp,mix,smooth,lib as reading} from '../common/land.js'
 import {weave,crag} from './weave.js'
 import {VAULT} from './clouds.js'
-import {X0,Z0,SIZE,lie,mesas,coast,rocks,pads,paths,river,spots,heaps,runs,stairs,shores} from './valley.js'
+import {waters,RINGS} from './water.js'
+import {X0,Z0,SIZE,lie,mesas,coast,rocks,pads,paths,river,spots,heaps,runs,stairs,shores,ramps,pools} from './valley.js'
 import {climate} from './climate.js'
 import {mountains} from './far.js'
 const {abs,sin,cos,min,max,hypot,log,sqrt,floor}=Math
@@ -89,8 +90,11 @@ export function land(k){
  for(const l of [runs.ditch,runs.spill])line(l,2.6,(x,z,off,h)=>p.level(x,z,h+.42*smooth(.45,1,off),1-smooth(1.2,2.6,off)))
  const lanes=p.lanes(paths)
  for(const {w,p:q} of lanes)p.lay(q,w/2+.1,1.2,()=>.6,.4)
+ for(const l of ramps)line(l,2.4,(x,z,off,h)=>p.level(x,z,h,1-smooth(.95,2.4,off)))
  // Under the stairs there is room for them.
  line(stairs,1.5,(x,z,off,h)=>p.level(x,z,min(ground(x,z),h-.4),off<1.2?1:0))
+ // Water that stands lies in a bowl.
+ for(const [x,z,w,d,h,deep] of pools)p.each(x-w,x+w,z-d,z+d,(a,b)=>{const r=hypot((a-x)/w,(b-z)/d);if(r<1)p.level(a,b,h-deep*smooth(1,.55,r)-.06,1)})
  // Every place that has a height has just that one.
  p.flat([...Object.entries(spots).filter(([n])=>!/chimney|bridge|needle|buffers|tunnel|pond|stairs/.test(n)).map(([,s])=>s),...heaps].map(([x,z,h])=>[x,z,.5,.5,h,1.8]))
  // Rocks that stand alone. Their sides are nearly upright, and no two are quite round.
@@ -103,10 +107,10 @@ export function land(k){
  noise(k,rnd);billow(k.renderer.sheets.fluff);const sky=climate(k,p);k.renderer.weave=weave;Object.assign(k.renderer.sheets,{grit:k.renderer.sheets.speck,wool:k.renderer.sheets.fluff})
 
  // ── How the ground looks ──
- const lib=reading(here)+crag.lib
+ const lib=reading(here)+crag.lib+RINGS
  // Grass has another green in every weather. Where there is none it is short and pale. It has not grown for seven years.
  const green=`vec3 turf(vec2 p,float dry,vec4 w){vec3 c=meadow(p,dry),g=c;float still=1.-min(1.,w.x+w.y+w.z+w.w);
-c=mix(c,mix(vec3(.42,.42,.24),vec3(.78,.69,.44),smoothstep(.15,.5,g.r)),still);c=mix(c,g*vec3(.30,.66,.36),w.x);c=mix(c,g*vec3(.8,.94,.9),w.y);c=mix(c,g*vec3(.92,1.06,.52),w.z);return mix(c,g*vec3(1.2,.98,.38),w.w);}
+c=mix(c,mix(vec3(.35,.41,.25),vec3(.69,.68,.43),smoothstep(.15,.5,g.r)),still);c=mix(c,g*vec3(.30,.66,.36),w.x);c=mix(c,g*vec3(.8,.94,.9),w.y);c=mix(c,g*vec3(.92,1.06,.52),w.z);return mix(c,g*vec3(1.2,.98,.38),w.w);}
 // Stones that lie on a path: where a dot is on one of them, whether it is on one at all, and which one it is.
 vec4 stones(vec2 p,float size,float many,float f){vec2 q=p/size,o=floor(q);vec4 a=pick(o*3.+.5+size*90.),b=pick(o*5.+7.5+size*50.);vec2 d=q-o-.3-.4*a.rg;float t=b.r*6.3,r=.13+.2*a.b*a.b;d=vec2(cos(t)*d.x+sin(t)*d.y,(cos(t)*d.y-sin(t)*d.x)*(1.15+.7*b.g));r*=1.+.12*sin(atan(d.y,d.x)*3.+t);return vec4(d/r,smoothstep(r,r-.05-f/size*.7,length(d))*step(1.-many,a.a),b.b);}
 `
@@ -117,8 +121,10 @@ vec4 k=texture(cover,sheet(at.xz)),fine=grain(at.xz*22.),mid=grain(at.xz*5.);
 vec3 a=dFdx(near),b=dFdy(near),wide=abs(a)+abs(b);float foot=sqrt(length(a)*length(b)),flat1=smoothstep(.72,.95,lean.y),steep=smoothstep(.86,.72,lean.y);
 // A steep side is painted from the side, so that nothing runs down it in streaks.
 if(steep>0.){vec2 s=vec2(abs(lean.x)>abs(lean.z)?at.z:at.x,at.y);fine=mix(fine,rub(s*22.,foot*22.),steep);mid=mix(mid,rub(s*5.,foot*5.),steep);}
+vec2 lawn=at.xz;
+if(steep>.5)lawn=vec2(abs(lean.x)>abs(lean.z)?at.z:at.x,at.y);
 float edge=(mid.r-.5)*.34+(fine.g-.5)*.16,wander=(texture(wool,at.xz*.11).g-.5)*.9+edge;
-vec3 c=turf(at.xz,k.a,L4)*(.88+.24*fine.r);
+vec3 c=turf(lawn,k.a,L4)*(.88+.24*fine.r);
 // Grass comes in from both sides of a path, in tongues, and nobody walks on it quite so often in the middle.
 float path=smoothstep(.44,.54,k.r+wander*.62*smoothstep(1.,.55,k.r)),rim=smoothstep(.95,.5,k.r);
 c=mix(c,c*vec3(.7,.68,.52),smoothstep(.22,.44,k.r+edge*.7)*(1.-path));
@@ -138,9 +144,8 @@ c*=1.-.3*smoothstep(.84,.76,bare);
 ${stone}
 // Where it rains, water stands in every hollow, and each drop makes a ring.
 float pool=W4.x*flat1*(1.-rock)*smoothstep(.56,.60,textureLod(wool,at.xz*.045,0.).g+(k.r-.4)*.13+(mid.r-.5)*.05);
-if(pool>0.){c=mix(c,c*vec3(.45,.47,.5),pool);vec2 r=vec2(0.);float close=1.-smoothstep(12.,26.,length(near));
-if(close>0.)for(int i=0;i<2;i++){vec2 q=at.xz*(1.6+float(i)*.7)+float(i)*.37,o=floor(q);vec4 one=pick(o*5.+.5+float(i)*31.);float t=fract(time*(.7+one.a*.6)+one.b);vec2 d=q-o-.3-.4*one.rg;float l=length(d);r+=d/max(l,.01)*sin((l-t*.55)*46.)*smoothstep(.1,.0,abs(l-t*.55))*(1.-t);}
-n=normalize(mix(n,vec3(0.,1.,0.),pool)+vec3(r.x,0.,r.y)*.35*close*pool);vec3 v=normalize(near);float f=1.-max(-dot(v,n),0.);extra+=above*pool*(.1+.75*f*f*f);}
+if(pool>0.){c=mix(c,c*vec3(.45,.47,.5),pool);vec2 r=ripples(at.xz,smoothstep(26.,12.,length(near)));
+n=normalize(mix(n,vec3(0.,1.,0.),pool)+vec3(r.x,0.,r.y)*.35*pool);vec3 v=normalize(near);float f=1.-max(-dot(v,n),0.);extra+=above*pool*(.08+.5*f*f*f);}
 base.rgb=c;dim*=k.b;`}
  {
   // Drawn in 16 pieces, so what lies behind you costs nothing. Its corners lie on the points of the table the feet go by.
@@ -150,7 +155,7 @@ base.rgb=c;dim*=k.b;`}
    const rim=(n+1)**2;for(let e=0;e<4;e++)for(let i=0;i<n;i+=s){const p=j=>e<2?at(j,e?n:0):at(e>2?n:0,j),q=j=>rim+e*(n+1)+j,[a,b]=e===0||e===3?[i+s,i]:[i,i+s];o.push(p(a),q(a),p(b),p(b),q(a),q(b))}return o})
   for(let a=0;a<Q;a++)for(let b=0;b<Q;b++){
    const v=[],q=[],x=i=>X0+a*SIZE/Q+(i+.5)*cell,z=j=>Z0+b*SIZE/Q+(j+.5)*cell
-   const put=(i,j,down)=>{const u=x(i),w=z(j),e=.6;v.push(u,ground(u,w)-down,w);const M=new T.Vector3(ground(u-e,w)-ground(u+e,w),2*e,ground(u,w-e)-ground(u,w+e)).normalize();q.push(M.x,M.y,M.z)}
+   const put=(i,j,down)=>{const u=x(i),w=z(j),e=.6;v.push(u,rocks.some(([a,b,,r])=>hypot(a-u,b-w)<r+2)?-3:ground(u,w)-down,w);const M=new T.Vector3(ground(u-e,w)-ground(u+e,w),2*e,ground(u,w-e)-ground(u,w+e)).normalize();q.push(M.x,M.y,M.z)}
    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)put(i,j,0)
    for(let e=0;e<4;e++)for(let i=0;i<=n;i++)e<2?put(i,e?n:0,.8):put(e>2?n:0,i,.8)
    const g=new T.BufferGeometry(v,null,lists[0]),norm=new T.Float32BufferAttribute(q,3);g.setAttribute('normal',norm)
@@ -166,7 +171,7 @@ base.rgb=c;dim*=k.b;`}
 {vec2 o=(model*vec4(spot.xyz,1.)).xz;vec4 k=texture(cover,sheet(o)),raw=skies(o),w=smoothstep(.2,.8,raw);float y=tall(o),far=distance(o,eye.xz),none=1.-min(1.,w.x+w.y+w.z+w.w);
 float up=tall(o+vec2(.5,0.))-tall(o-vec2(.5,0.)),side=tall(o+vec2(0.,.5))-tall(o-vec2(0.,.5));
 float size=(1.-smoothstep(.12,.34,k.r))*smoothstep(.62,.95,k.b)*smoothstep(1.25,1.8,y+w.x)*(1.-smoothstep(.6,.85,length(vec2(up,side))))*(1.-smoothstep(${PATCH*2}.,${PATCH*3-2}.,far));
-size*=(.45+k.a*1.1)*smoothstep(.8,2.4,far)*(.62+.75*w.x+.55*w.w+.5*w.z)*(1.-.62*step(.5,raw.y));
+size*=(.45+k.a*1.1)*smoothstep(.8,2.4,far)*(.74+.63*w.x+.43*w.w+.38*w.z)*(1.-.62*step(.5,raw.y));
 vec2 lift=(at.xz-o)*size;float h=p.y*size,g=gust(o);
 lift+=h*h*(vec2(.5,.3)*(sin(time*1.7+o.x*.35+o.y*.5)+.5*sin(time*3.1+o.x*1.3))*(.25+w.w*.4+w.x*.4)*(1.-none)+gale.xy*w.z*(.5+1.7*g));h*=1.-.35*w.z*g;
 vec2 off=o-feet.xy;float d=length(off);if(d<.75&&abs(feet.z-y)<.6){lift+=off/max(d,.05)*(.75-d)*h*1.6;h*=.45+.55*d/.75;}
@@ -178,7 +183,7 @@ lean=vec3(0.,1.,0.);}`,skin:'dim*=texture(cover,sheet(at.xz)).b;',bare:true},{si
 
  // ── The sea ──
  const surface=sea(k,{name:'sea',firm:true,bare:true,lib:lib+'uniform vec3 deep,shallow,skyLow;',skin:`
-vec2 w=at.xz;float t=time*.55;float depth=at.y-tall(w);if(depth<0.)discard;
+vec2 w=at.xz;float t=time*.55;vec2 out1=abs(sheet(w)-.5);float depth=max(out1.x,out1.y)>.498?2.6:at.y-tall(w);if(depth<0.)discard;
 vec4 a=grain(w*1.1+vec2(t*.9,t*.5)),b=grain(w*.8-vec2(t*.6,t*.8));
 vec2 r=(a.rg+b.gr-1.)*.13;n=normalize(vec3(r.x,1.,r.y));
 vec3 look=normalize(-near);float f=pow(clamp(1.-dot(look,n),0.,1.),4.);
@@ -203,5 +208,6 @@ vec4 v=between(d,900.);c=c*v.a+v.rgb;
 base.rgb=c+(grain(gl_FragCoord.xy).r-.5)*.008;`})
 
  const round=mountains(k,{ground,inland,rough,lib,green,rnd})
- return {...p,outer:round,free,shade,seal,lanes,surface,rnd,grow,sky,lib,stone,green,along}
+ const water=waters(k,{lib})
+ return {...p,outer:round,water,free,shade,seal,lanes,surface,rnd,grow,sky,lib,stone,green,along}
 }

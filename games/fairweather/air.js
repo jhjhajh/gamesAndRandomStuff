@@ -6,8 +6,8 @@ const {min}=Math
 // A box of air goes along with the camera. Whatever leaves it on one side comes in again on the other.
 const BOX=`
 uniform vec4 mid;
-const vec3 box=vec3(30.,16.,30.);
-vec3 within(vec3 p){vec3 lo=mid.xyz-box*.5;return lo+mod(p-lo,box);}
+const vec3 box=vec3(30.,16.,30.),tight=vec3(17.,13.,17.);
+vec3 within(vec3 p,vec3 b){vec3 lo=mid.xyz-b*.5;return lo+mod(p-lo,b);}
 float tall(vec2 p){return texture(land,lay(p)).r;}
 // One corner of a small sheet that always faces the camera.
 vec3 facing(vec3 p,vec2 q,float turn){vec3 v=normalize(p-eye),r=normalize(cross(v,vec3(0.,1.,0.))),u=cross(r,v);float c=cos(turn),s=sin(turn);return p+r*(q.x*c-q.y*s)+u*(q.x*s+q.y*c);}
@@ -25,14 +25,14 @@ export function air(k,{rnd,ground},{drips=[]}){
  }
  // `lean` tells the other half what kind it is, and how much of it there is.
  many('flying',4200,`{vec4 r=spot,s=grow;float kind=r.w,way=length(vec2(0.));vec3 q;lean=vec3(0.);at=eye;
-if(kind<.52){vec3 v=vec3(-1.5,-14.-3.*s.x,.9);q=within(r.xyz*box+v*time);vec4 w=skies(q.xz);if(w.x>.5&&q.y>tall(q.xz)){
-vec3 d=normalize(v),e=normalize(cross(d,q-eye));way=distance(q,eye);at=q+d*(position.y-.5)*(.34+.4*s.y)+e*position.x*(.0035+.0011*way);lean=vec3(0.,(.30+.25*s.z)*smoothstep(1.,2.6,way)*smoothstep(15.,9.,way),0.);tint=vec3(.86,.93,1.);}}
-else if(kind<.80){vec3 v=vec3(.5,-.9-.5*s.x,-.25);q=r.xyz*box+v*time;q.xz+=.45*vec2(sin(time*(.7+s.y)+r.x*40.),cos(time*(.6+s.z)+r.z*40.));q=within(q);vec4 w=skies(q.xz);if(w.y>.5&&q.y>tall(q.xz)){
-way=distance(q,eye);at=facing(q,vec2(position.x,position.y*2.-1.)*(.018+.022*s.w*s.w+.0012*way),0.);lean=vec3(1.,.92*smoothstep(.7,2.,way)*smoothstep(15.,10.,way),0.);tint=vec3(.97,.985,1.);}}
-else if(kind<.93){float f=5.5+5.*s.x;q=within(r.xyz*box+vec3(gale.x,0.,gale.y)*f*time);vec4 w=skies(q.xz);if(w.z>.5){float g=gust(q.xz);
+if(kind<.52){vec3 v=vec3(-1.5,-14.-3.*s.x,.9);q=within(r.xyz*tight+v*time,tight);vec4 w=skies(q.xz);if(w.x>.5&&q.y>tall(q.xz)){
+vec3 d=normalize(v),e=normalize(cross(d,q-eye));way=distance(q,eye);at=q+d*(position.y-.5)*(.34+.4*s.y)+e*position.x*(.0042+.0012*way);lean=vec3(0.,(.34+.34*s.z)*smoothstep(1.,2.6,way)*smoothstep(15.,8.,way),0.);tint=vec3(.86,.93,1.);}}
+else if(kind<.80){vec3 v=vec3(.5,-.9-.5*s.x,-.25);q=r.xyz*tight+v*time;q.xz+=.45*vec2(sin(time*(.7+s.y)+r.x*40.),cos(time*(.6+s.z)+r.z*40.));q=within(q,tight);vec4 w=skies(q.xz);if(w.y>.5&&q.y>tall(q.xz)){
+way=distance(q,eye);at=facing(q,vec2(position.x,position.y*2.-1.)*(.024+.03*s.w*s.w+.0012*way),0.);lean=vec3(1.,.92*smoothstep(.7,2.,way)*smoothstep(15.,10.,way),0.);tint=vec3(.97,.985,1.);}}
+else if(kind<.93){float f=5.5+5.*s.x;q=within(r.xyz*box+vec3(gale.x,0.,gale.y)*f*time,box);vec4 w=skies(q.xz);if(w.z>.5){float g=gust(q.xz);
 q.y=tall(q.xz)+.25+r.y*r.y*5.+.5*sin(time*(1.4+s.y)+r.x*30.)*(.4+r.y);way=distance(q,eye);at=facing(q,vec2(position.x*cos(time*(5.+4.*s.z)+r.z*20.),position.y*2.-1.)*(.035+.05*s.w),time*(2.+3.*s.y)+r.x*9.);
 lean=vec3(2.,smoothstep(.8,2.,way)*smoothstep(15.,10.,way)*(.35+.65*g),0.);tint=s.w<.35?vec3(.62,.75,.25):s.w<.6?vec3(.94,.90,.80):s.w<.8?vec3(.86,.52,.70):vec3(.30,.50,.20);}}
-else{q=r.xyz*box+vec3(.10,.05,.07)*time*(1.+s.x);q.xz+=.6*vec2(sin(time*.31+r.x*40.),cos(time*.27+r.z*40.));q=within(q);vec4 w=skies(q.xz);if(w.w>.5){q.y=tall(q.xz)+.2+r.y*4.;way=distance(q,eye);
+else{q=r.xyz*box+vec3(.10,.05,.07)*time*(1.+s.x);q.xz+=.6*vec2(sin(time*.31+r.x*40.),cos(time*.27+r.z*40.));q=within(q,box);vec4 w=skies(q.xz);if(w.w>.5){q.y=tall(q.xz)+.2+r.y*4.;way=distance(q,eye);
 at=facing(q,vec2(position.x,position.y*2.-1.)*(.012+.016*s.x+.001*way),0.);lean=vec3(3.,smoothstep(.8,2.4,way)*smoothstep(15.,9.,way)*(.35+.65*pow(.5+.5*sin(time*(1.+s.y)+r.x*60.),3.)),0.);tint=vec3(1.5,1.18,.62);}}
 }`,`{float a=lean.y;vec2 q=st*2.-1.;
 if(lean.x<.5)a*=(1.-q.x*q.x)*smoothstep(0.,.5,st.y);

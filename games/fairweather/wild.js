@@ -1,6 +1,7 @@
 // What grows and lies about in the valley: rocks, trees of the right kind for every weather, reeds, big leaves, mushrooms and flowers.
 import {scatter} from '../common/land.js'
-import {spots,heaps,slates,pads,runs,river,pools,rocks,stairs,places} from './valley.js'
+import {stacks} from './stone.js'
+import {spots,heaps,slates,pads,runs,river,pools,rocks,crags,stairs,places} from './valley.js'
 const {sin,cos,abs,min,max,hypot,floor,atan2,sqrt,PI:pi}=Math
 
 export function wild(k,land,W){
@@ -18,7 +19,7 @@ if(part.z==0.)at+=.022*live*(1.+2.*w.z*g)*vec3(sin(time*2.3+p.x*7.+p.y*5.),sin(t
 #endif
 }`}
  const crag=new T.MeshLambertMaterial({vertexColors:true});crag.look={name:'crag',lib:lib+green,skin:`
-dull=.45;vec3 wide=abs(dFdx(near))+abs(dFdy(near));vec4 fine=grain(at.xz*17.+at.y*vec2(13.,-9.)),mid=grain(at.xz*5.+at.y*vec2(4.,-3.));float rock=1.;vec3 c=vec3(0.);
+dull=.45;vec3 lean=n;vec3 wide=abs(dFdx(near))+abs(dFdy(near));vec4 fine=.5*(grain(at.xz*17.+at.y*vec2(13.,-9.))+grain(mat2(.8,.6,-.6,.8)*at.xz*11.+at.y*vec2(5.,7.))),mid=grain(at.xz*5.+at.y*vec2(4.,-3.));float rock=1.;vec3 c=vec3(0.);
 ${stone}
 // Grass and moss sit on top of what is flat, more of it where it rains.
 {float e=(mid.r-.5)*.5+(fine.g-.5)*.2;c=mix(c,turf(at.xz,.4,L4)*(.8+.3*fine.r),smoothstep(.8,.9,lean.y+e*.5+.1*L4.x-.12*L4.w-.1*none)*(1.-.7*L4.y));}
@@ -44,9 +45,10 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
   small:boulder(53,.3,.2,.26,8,9,6)
  }
 
+ const piles=stacks(k,land,W,crag)
  // ── What stands where ──
  // Nothing may stand in the way of a puzzle: not on level ground, not where something rolls, not in a river or on a path.
- const taken=[],steep=(x,z)=>hypot(ground(x+.6,z)-ground(x-.6,z),ground(x,z+.6)-ground(x,z-.6))/1.2,lines=[runs.bench,runs.van,runs.ditch,runs.spill,stairs]
+ const taken=crags.map(([x,z,,r])=>[x,z,r*1.7]),steep=(x,z)=>hypot(ground(x+.6,z)-ground(x-.6,z),ground(x,z+.6)-ground(x,z-.6))/1.2,lines=[runs.bench,runs.van,runs.ditch,runs.spill,stairs]
  const points=[...Object.entries(spots).filter(([n])=>!/house|chimney|tunnel|buffers/.test(n)).map(([,s])=>s),...heaps,...slates]
  const level=(x,z,r)=>pads.some(([a,b,w,d])=>abs(x-a)<w+r&&abs(z-b)<d+r)
  const open=(x,z,r,{tilt=.7,low=1.1,pad=.5}={})=>free(x,z)&&free(x+r,z)&&free(x-r,z)&&free(x,z+r)&&free(x,z-r)&&ground(x,z)>low&&steep(x,z)<tilt&&!level(x,z,pad)
@@ -58,7 +60,7 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
  const weather=(x,z)=>{const c=land.sky.at(x,z);return c.findIndex(v=>v>.5)}
 
  // Trees. Each is one shape for the whole valley.
- const leaves={rain:inks(0x0f4a34,0x2f7f45,0x86bb4a),pale:inks(0x5d7050,0x93a26a,0xd0cf96),wind:inks(0x1f5040,0x47845a,0xa2bf6a),gold:inks(0x3d5a26,0x7f9a34,0xe0cf58),fir:inks(0x10383a,0x235e4c,0x5c9a68)}
+ const leaves={rain:inks(0x0f4a34,0x2f7f45,0x86bb4a),pale:inks(0x747c58,0xaaab7c,0xdcd5a2),wind:inks(0x1f5040,0x47845a,0xa2bf6a),gold:inks(0x3d5a26,0x7f9a34,0xe0cf58),fir:inks(0x10383a,0x235e4c,0x5c9a68)}
  const crown=(g,l,o)=>mesh(g,plants.crown(l,o),0xffffff,0,0,0),trunk=(g,c,l,n=9)=>mesh(g,new T.LatheGeometry(l.map(([r,y])=>new T.Vector2(r,y)),n),c,0,0,0)
  const bark=0x6b4a38,grey=0x8a7f74
  const trees={
@@ -77,10 +79,10 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
    const f=plants.fern(g,x,y-.1,0,2.1,17);f.rotation.x=.08;for(let i=0;i<4;i++)ball(g,0x8a5a2c,x+.16*sin(i*1.6),y-.1,.16*cos(i*1.6),.11)}),
   // The trees in between have had neither rain nor wind for seven years. They are thin, and hold their leaves quite still.
   thin:form(g=>{trunk(g,0xcfc6b4,[[.26,-.2],[.15,.3],[.1,1.6],[.07,3]],8);for(const [y,r] of [[.7,.13],[1.3,.115],[1.95,.1],[2.4,.09]])cyl(g,0x5a5048,.01,y,0,r,.07,r,8);for(let i=0;i<4;i++){const a=i*1.7+.4;rod(g,0xcfc6b4,[0,1.7+i*.25,0],[.6*sin(a),2.6+i*.3,.6*cos(a)],.035)}
-   crown(g,[[.35,3,.2,.62,.5],[-.45,3.25,-.1,.58,.5],[.05,3.75,-.3,.6,.55],[.1,4.3,.15,.42,.45]],{inks:leaves.pale,gap:.3,long:.28,hang:.5})}),
+   crown(g,[[.35,3,.2,.62,.5],[-.45,3.25,-.1,.58,.5],[.05,3.75,-.3,.6,.55],[.1,4.3,.15,.42,.45]],{inks:leaves.pale,gap:.19,long:.27,hang:.35})}),
   // An old round one with thick boughs, for climbing.
   old:form(g=>{trunk(g,grey,[[.75,-.3],[.46,.2],[.36,.9],[.38,1.7],[.3,2.3]],10);for(let i=0;i<5;i++){const a=i*1.26+.2;rod(g,grey,[.1*sin(a),1.7,.1*cos(a)],[1.35*sin(a),3+.25*(i%2),1.35*cos(a)],.13)}for(let i=0;i<5;i++){const a=i*1.26+.7;rod(g,grey,[.2*sin(a),.12,.2*cos(a)],[.95*sin(a),-.12,.95*cos(a)],.11)}
-   crown(g,Array.from({length:9},(_,i)=>[(i>6?.6:1.4)*sin(i*2.4),3.35+i*.17,(i>6?.6:1.4)*cos(i*2.4),i>6?.95:1.1,.8]),{inks:leaves.pale,gap:.3,long:.34})}),
+   crown(g,Array.from({length:9},(_,i)=>[(i>6?.6:1.4)*sin(i*2.4),3.35+i*.17,(i>6?.6:1.4)*cos(i*2.4),i>6?.95:1.1,.8]),{inks:leaves.pale,gap:.21,long:.3,low:-.6})}),
  }
  const bushes={
   bush:form(g=>crown(g,Array.from({length:4},(_,i)=>[.34*sin(i*1.9),.3+.05*i,.32*cos(i*1.9),.46,.42]),{long:.24,gap:.19,low:-.4,inks:leaves.pale})),
@@ -173,7 +175,7 @@ base.rgb=mix(vec3(.07,.20,.07),vec3(.30,.46,.12),clamp(.2+l.r*.6+s*.3,0.,1.))*ti
  some(34,14,14,24,(x,z)=>small('sage',x,z,{r:.5}),{pad:.2});some(32,8,17,34,(x,z)=>small('poppy',x,z),{r:.25,pad:-.6});some(48,3,8,5,(x,z)=>small('drift',x,z,{r:.9}),{low:.25,r:.4,pad:-1});some(48,-14,7,5,(x,z)=>small('drift',x,z,{r:.9}),{low:.25,r:.4})
  // In between: thin trees, straw, and dandelion clocks by the hundred.
  for(const [x,z,r,n] of [[14,12,5,5],[-15,8,4,3],[16,-24,4,4],[-13,-28,5,5],[4,-31,6,5],[-17,19,4,3],[12,-10,3,2],[24,30,5,5],[-28,31,5,4],[-24,-26,4,4],[-2,-40,5,5],[-14,-19,3,2],[24,-20,6,6],[33,-22,4,4]])some(x,z,r,n,(x,z)=>tree('thin',x,z))
- for(const [x,z] of [[9.6,2.6],[-14.6,4.6],[11.4,-26]])if(open(x,z,.8))tree('old',x,z,{r:2.6,solid:.5,s:1.1})
+ for(const [x,z] of [[15.5,13.4],[-17.6,13],[11.4,-26]])if(open(x,z,.8))tree('old',x,z,{r:2.6,solid:.5,s:1.1})
  some(0,4,19,70,(x,z)=>small('straw',x,z,{r:.3}),{r:.2});some(2,-26,20,50,(x,z)=>small('straw',x,z,{r:.3}),{r:.2});some(-3,6,17,80,(x,z)=>small('clock',x,z,{r:.2}),{r:.15,pad:-1});some(4,-28,20,34,(x,z)=>small('clock',x,z,{r:.2}),{r:.15})
  some(0,8,18,14,(x,z)=>small('bush',x,z,{r:.6}));some(3,-28,18,14,(x,z)=>small('bush',x,z,{r:.6}));some(2,2,20,26,(x,z)=>small('daisy',x,z),{r:.2,pad:-1})
  for(const [x,z,r,n] of [[8,8,9,2],[-16,-24,6,2],[-52,-46,8,2],[-30,24,8,2]]){some(x,z,r,n,(x,z)=>small('stump',x,z,{r:.7,solid:.36}));some(x,z,r,n-1,(x,z)=>small('log',x,z,{r:1.3,solid:.5}),{r:1})}
@@ -194,5 +196,5 @@ base.rgb=mix(vec3(.07,.20,.07),vec3(.30,.46,.12),clamp(.2+l.r*.6+s*.3,0.,1.))*ti
  for(const [x,y,z,,s,h] of list.willow)for(let i=0;i<9;i++){const t=rnd()*6.3,r=(1.3+.9*rnd())*s;drips.push([x+sin(t)*r,y+(1.5+rnd())*h,z+cos(t)*r])}
  strew(twigs(),list.willow,{look:strand,cell:30});delete list.big
  for(const [n,l] of Object.entries(list)){const s=trees[n]||bushes[n];s?strew(s,l,{cell:wood.includes(n)?34:24,cast:!['clock','lily','straw','iris','poppy','daisy','heather'].includes(n),far:wood.includes(n)?44:26}):strew(stones[n],l,{look:crag,cell:n==='small'?22:40,cast:n!=='small'})}
- return {drips,form,strew,open,taken,steep,between,pick,crag,leafy,boulder,weather,put:put,list,places,atan2,rocks}
+ return {drips,piles,form,strew,open,taken,steep,between,pick,crag,leafy,boulder,weather,put:put,list,places,atan2,rocks}
 }

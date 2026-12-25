@@ -57,7 +57,7 @@ base.rgb*=mix(vec3(1.),vec3(1.07,1.,.84),W4.w);
 // What is wet is darker, and deeper in colour. The brighter side of the sky shines back from it in small sharp spots, where drops stand on it.
 if(W4.x>0.){base.rgb=mix(base.rgb,max(vec3(0.),mix(vec3(light),base.rgb,1.3))*vec3(.50,.58,.63),W4.x);
 float far=length(near),low=1.-max(-dot(v,n),0.);low*=low;low*=low;vec3 m=normalize(n+(texture(grit,at.xz*.21+at.y*vec2(.17,.12)).rgb-.5)*.42),day=normalize(vec3(sunWay.x,.5,sunWay.z));
-extra+=above*W4.x*(.09*low+.42*pow(max(dot(reflect(v,m),day),0.),16.)*smoothstep(26.,7.,far))*smoothstep(-.2,.5,up);}
+extra+=above*W4.x*(.09*low+.36*pow(max(dot(reflect(v,m),day),0.),30.)*smoothstep(26.,7.,far))*smoothstep(-.2,.5,up);}
 // Snow lies on what looks up. Its shade is blue.
 float cap=W4.y*smoothstep(hold,hold+.12,up+nag*.4);base.rgb=mix(base.rgb,vec3(.87,.89,.92),cap);extra+=cap*above*dim*vec3(-.2,-.08,.06);
 }
@@ -85,7 +85,7 @@ export const crag={lib:HASH,skin:(dark,pale,moss,size='1.')=>`
 if(rock>0.){vec3 o=at/(${size});vec2 far=wide.xz/(${size})+wide.y/(${size});float f=far.x+far.y,close=1.-smoothstep(.12,.7,f);
 // On a side it is painted from the side, on top from above.
 bool east=abs(lean.x)>abs(lean.z);vec2 s2=lean.y>.74?o.xz:vec2(east?o.z:o.x,o.y);
-vec4 A=pick(s2*1.3),B=rub(s2*5.1,f*2.5),C=rub(vec2(s2.x*2.6+B.r*.6,s2.y*13.),f*6.),E=rub(s2*24.,f*12.),D=textureLod(wool,o.xz*.05+o.y*.013,0.);
+vec4 A=pick(s2*1.3),B=rub(s2*5.1,f*2.5),C=rub(lean.y>.74?s2*9.:vec2(s2.x*5.5+B.r*.6,s2.y*13.),f*6.),E=rub(s2*24.,f*12.),D=textureLod(wool,o.xz*.05+o.y*.013,0.);
 float y=o.y*.82+(D.g-.5)*2.4+(A.r-.5)*.34+(B.r-.5)*.07,i=floor(y),e=i+.7*(lot(i)-.5);if(y<e){i--;e=i+.7*(lot(i)-.5);}else{float g=i+1.+.7*(lot(i+1.)-.5);if(y>g){i++;e=g;}}
 float top=i+1.+.7*(lot(i+1.)-.5),t=(y-e)/(top-e),h=(top-e)/.82,along=(east?o.z:o.x)+(A.g-.5)*.5;
 float w=1.+2.6*lot(i*3.+1.),s=along/w+lot(i+7.)*9.,k=floor(s),j=min(s-k,k+1.-s)*w;vec2 id=vec2(k,i);float one=lot(id),two=lot(id+9.);

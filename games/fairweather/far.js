@@ -58,7 +58,7 @@ c=mix(c,vec3(.09,.19,.14)*(.45+1.2*grain(at.xz*1.9).r),wood);
 float rock=smoothstep(.0,.12,.80-side.y+edge*.22+smoothstep(20.,34.,at.y+edge*14.)*.5);
 vec3 s0=mix(vec3(.30,.30,.36),vec3(.60,.56,.54),.35+.65*mid.g)*(.75+.4*fine.r)*mix(1.15,.66,smoothstep(.45,.75,gully));
 // It lies in beds, seen from far away as faint lines.
-s0*=.88+.24*smoothstep(.3,.7,texture(grit,vec2(at.y*.055+(big-.5)*.4+dot(at.xz,vec2(.002,.0013)),.37)).r);
+s0*=.93+.14*smoothstep(.3,.7,texture(grit,vec2(at.y*.045+(big-.5)*.25+(mid.b-.5)*.03+dot(at.xz,vec2(.002,.0013)),.37)).r);
 c=mix(c,s0,rock);
 // Snow keeps to the gullies and to whatever is not too steep, more of it the higher one gets, and all over next to the snow hill.
 float hill=skies(at.xz).y,snow=smoothstep(-.04,.05,side.y-.86+(at.y-21.)*.0125+(gully-.5)*.55+edge*.22+hill*.34);

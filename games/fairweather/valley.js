@@ -113,10 +113,19 @@ export const coast=[
 ]
 // Rocks that stand by themselves, with a flat top: x, z, height, half their width up there.
 export const rocks=[[58,-46,14,3.1],[47.5,-51,6,1.7],[54.5,-57.5,12,2],[46,-61.5,3.4,1.8],[51.6,-41.6,4.4,1.7],[45,-43.4,2.6,1.6]]
+// The hole in the thin rock on the Needle: its middle.
+export const eye=[60.7,-48,21.6]
+// Rock that stands up out of the land: x, z, how high, how wide, which way it leans and how far. A broken comb along the ridge, and what looks out of the snow.
+export const crags=[
+ [17.4,-64.6,4.4,1.5,1.9,.2],[21.4,-66.8,6.6,1.9,1.8,.24],[26.2,-68,5,1.6,1.8,.3],[30.6,-68.2,8.2,2.2,1.75,.26],[35.6,-68,5.6,1.7,1.8,.34],[39.8,-66.6,6.8,1.8,1.9,.3],
+ [-46.5,-70.4,6,2.4,.5,.1],[-51.4,-66.6,7.4,2.6,.8,.12],[-41,-73.4,8.6,2.8,.2,.08],[-33.4,-73,6.4,2.4,-.2,.1],[-27.4,-69.4,4,1.7,.3,.1],[-39.4,-49.6,3.4,1.6,2.2,.1],[-19.4,-61.4,3.6,1.6,.6,.12],[-52.8,-48.6,5.2,2,1.2,.1]
+]
 // Water that stands: middle, half its width and depth, how high its surface is and how deep it gets. First the pond, then the frozen lake.
 export const pools=[[-36,7,5.8,5.3,1.5,.8],[-8,-66,6.6,5.2,8,.9]]
 // The stairs from the station down to the meadow: from the top step to the foot, x, z, height.
 export const stairs=[[-11.55,21.6,7],[-12.7,15.8,3.5]]
+// Where the path climbs on to the footbridge, on both sides, and off it again.
+export const ramps=[[[13.3,-27.6,3.3],[14.05,-31.4,3.6],[14.25,-32.6,3.6]],[[15.72,-40.1,3.6],[16.1,-41.8,4.7],[16.8,-43.4,6]]]
 // The mountains all round, outside the square that can be walked on: x, z, height, how wide. The nearest are the two peaks over the snow hill.
 export const peaks=[
  // the two over the snow hill, a saddle between them, and their shoulders
