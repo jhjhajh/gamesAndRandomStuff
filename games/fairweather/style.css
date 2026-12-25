@@ -279,6 +279,8 @@ body:has(dialog.tale[open]) :is(nav,header,#jars,.bar,#note,#message,#destinatio
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 2px;border-top:1px solid var(--line);font-size:15px;line-height:1.4}
 .row small{text-align:right}
 
+/* The small clouds on their chimney. */
+.stack{display:block;width:auto;margin:4px auto 14px;max-width:100%;max-height:38dvh;stroke:none;stroke-width:1}
 /* The map of the valley: lettering drawn on to the picture, and a lamp by what is still to do. */
 .map{position:relative;container-type:inline-size;width:min(100%,max(280px,(100dvh - 230px)*.95));margin:6px auto 0;border-radius:10px;overflow:hidden}
 .map>svg{display:block;width:100%;height:auto;stroke:none;stroke-width:1}

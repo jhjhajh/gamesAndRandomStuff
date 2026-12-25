@@ -13,6 +13,7 @@ import {Floor,stroll,around} from '../common/walk.js'
 import {J,modules} from './places.js'
 import {ambience} from './ambience.js'
 import {drawMap,flame,plot} from './map.js'
+import {LOST,chimney,flock} from './strays.js'
 import {figures} from './folk.js'
 import {glide} from './glide.js'
 import {KEY,known,rescue} from './saves.js'
@@ -240,6 +241,7 @@ function redraw(now){
  // Whoever stands between the camera and what it looks at steps out of the picture.
  pip.figure.visible=!eyes&&!shot&&!blocks(pip.at)
  list=null;veiled=0;if(world.drift(late))dirty=true
+ herd.paint(now,late,az);if(complete&&!herd.aloft()&&!view&&!focus&&!show&&!dlg.open&&!travelling)strayNote()
  if(air){
   if(world.tick(now,late,pip.at,cam.position,moved||dirty||went&&reduce,mechanism||eye?center:pip.at))dirty=true
   // Whatever stands in front of what is being looked at lets it show through. Round Pip the gap is just as tall as Pip is in the picture, and low things stay as they are.
@@ -964,7 +966,7 @@ const lead=to=>typeof to==='string'?approach(to):to!=null&&go(to)
 function notes(){
  const open=openNow(),all=Object.keys(N).filter(id=>solves[id]),now=all.filter(id=>!D[solves[id]]),old=all.filter(id=>D[solves[id]])
  const sorted=(ids,from)=>rooms.flatMap((name,i)=>{const mine=ids.filter(id=>foundAt[id]===i);return mine.length?[[name],...mine.map(id=>[N[id][0],()=>readNote(id,from)])]:[]})
- const archive=()=>panel('Earlier clues','',[['Close'],['Notebook',notes]],sorted(old,archive)),home=homeAlready()
+ const archive=()=>panel('Earlier clues','',[['Close'],['Notebook',notes]],sorted(old,archive)),home=herd.home().length
  panel('Notebook',open.length?'':'There is nothing left to do.',[['Close']],[
   ...open.map(id=>[quest(id),()=>openNote(id),rooms[locations[id]]]),...sorted(now,notes),
   ...(pages()||old.length||home?[['Kept']]:[]),...(pages()?[['Story pages',storyPages,pages()+' of '+stories.length]]:[]),...(old.length?[['Earlier clues',archive,old.length]]:[]),...(home?[['Small clouds',strayNote,home+' home']]:[])])
@@ -1106,7 +1108,13 @@ function tap(id){
  if(show){show.skip=true;dirty=true;return}
  if(id)misses=0
  if(farKey.test(id))return handle(id)
- if(J.strays[id])return meet(id)
+ // Mica only finds out what is in the bag when somebody asks.
+ if(id==='pal'&&herd.packed())id='bag'
+ // A small cloud that waits for some weather does not come out for a hand. One hears what it sits in instead.
+ if(J.strays[id]&&!state.strays[id]){
+  if(J.strays[id][1]==='tap')return handle(id)
+  let o=herd.seat(id);while(o&&!o.userData.poke)o=o.parent;if(o)return upTo(o,middleOf(o))
+ }
  // What has to be read opens a paper that was folded away. What is said is heard anyway.
  if(aids(id)&&!speaks(id)){tone(280,.12);state.folded='';return learn(id)}
  // A close-up answers for its own parts. Anything else in sight works as it does from across the room.
@@ -1118,7 +1126,7 @@ function tap(id){
 // A part of a puzzle out in the open answers from where Pip stands. What is further off Pip walks up to first.
 const NEAR=7
 function handle(key){
- const c=middleOf(bodyOf(key)),act=()=>{pip.face(c.x,c.z,c.y,.3);operate(...key.split('/'))}
+ const c=middleOf(bodyOf(key)),act=()=>{pip.face(c.x,c.z,c.y,.3);J.strays[key]?meet(key):operate(...key.split('/'))}
  if(!pip.wing&&Math.hypot(c.x-pip.at.x,c.z-pip.at.z)<NEAR||!pip.walk(c.x,c.z,act,NEAR-2,world.pull,true,2,c.y))act();dirty=true
 }
 const middleOf=o=>{const {x0,x1,z0,z1,top}=hull(o);return new V((x0+x1)/2,(top+o.getWorldPosition(new V).y)/2,(z0+z1)/2)}
@@ -1403,7 +1411,7 @@ function paintDoors(ease,now){
  }
 }
 function markDoors(){
- wayfind()
+ wayfind();herd.settle()
  for(const {to,glass,glow} of lamps){const on=alight(to);glass.material=on?burning:clouded;glow.visible=on}
  dirty=true
 }
@@ -1875,7 +1883,8 @@ const groupOf=o=>{while(o&&!J.pours[o.name])o=o.parent;return o?.name}
 const besides=(at,jar,key)=>{const {air}=info(),hit=typeof air==='function'?air(at,jar,key):!key&&air;return hit&&[hit[0],'tile'+hit[1]]}
 function answer(jar,o,at,key){
  let [id,part]=besides(at,jar,key)||(partKey.test(key)?[view,key]:key.split('/'));const air=wild(state.room);if(!part&&!J.pours[id])id=groupOf(o)||id
- if(part&&isOpen(id)&&J.takes[id]?.includes(jar))operate(id,part,jar)
+ const lost=herd.wants(jar,key,at);if(lost)meet(lost)
+ else if(part&&isOpen(id)&&J.takes[id]?.includes(jar))operate(id,part,jar)
  else{
   let words=J.pours[id]?.[jar];if(typeof words==='function')words=words(D,state)
   if(Array.isArray(words)){const n=through.get(words)||0;through.set(words,n+1);words=words[n%words.length]}
@@ -1940,7 +1949,7 @@ function raise(n){
  scene.updateMatrixWorld();for(const d of tools.doors.splice(0))fitDoor(d)
  // Out of doors nobody walks through the furniture either.
  for(const z of mine)if(wild(zones.indexOf(z)))world.floor.furnish(z,o=>o===pal||doors.some(d=>d.leaf===o))
- handy=shards=null;cold=true
+ handy=shards=null;cold=true;herd.settle()
 }
 // Once the picture is up, the graphics card gets ready for all that can be drawn from here on, so that no door means a wait.
 function warm(){cold=false;for(const o of scene.children){const i=zones.indexOf(o);for(const wide of i<0&&o!==world.wilds?[true,false]:[i<0||wild(i)])renderer.prepare(o,cam,wide)}}
@@ -1954,10 +1963,20 @@ function paintAreas(ease,now){
  })
  paintBow(now)
 }
-// Small clouds that got lost. What they are about comes with the strays themselves.
-const strays=J.strays,homeAlready=()=>Object.keys(strays).filter(id=>state.strays[id]).length
-function meet(id){state.strays[id]=true;save()}
-function strayNote(){panel('Small clouds',homeAlready()+' of them have gone home.',[['Close'],['Notebook',notes]])}
+// Small clouds that got lost. The notebook counts those that are home, and there is a page once that is all of them.
+const herd=flock(make,{world,pal,pip,scene,state,reduce,bodyOf,middleOf,again(){dirty=true}})
+let complete=false
+function meet(id){
+ if(state.strays[id])return
+ state.strays[id]=true;save();say(J.strays[id][2],5200,null,id==='bag'?pal:herd.seat(id));[392,523,659,784].forEach((f,i)=>tone(f,.16,i*.09,.03));feel(true)
+ herd.leave(id);complete=herd.home().length===LOST
+}
+const COUNT=['','One has','Two have','Three have','Four have','Five have','Six have','Seven have','Eight have','Nine have','Ten have']
+function strayNote(){
+ const home=herd.home(),n=home.length;complete=false
+ panel('Small clouds',chimney(n)+(n===LOST?'<p><i>Una counts eleven. Ivo makes it twelve. Mica gets back down off the chimney.</i></p>':'<p>'+COUNT[n]+' gone home. '+(n>1?'They sit':'It sits')+' on the chimney of the Weather House.</p>')
+  +home.map(id=>'<section class="fact"><small>'+(rooms[J.strays[id][0]]||J.strays[id][0])+'</small><div>'+J.strays[id][2]+'</div></section>').join(''),[['Close'],['Notebook',notes]])
+}
 
 // ── For the tests ──────────────────────────────────────────────────
 // Playwright sets window.__FW_TEST__ before the page loads. It drives the game through real pointer events, at places on the screen that the scene reports.
@@ -1985,7 +2004,9 @@ if(window.__FW_TEST__)window.fairweather={
  // Who is in the room, and how many things with a tag can be seen in it.
  who:()=>{const out=new Set;onView(o=>{if(o.userData.who)out.add(o.userData.who)});return [...out].sort()},
  lit:tag=>{let n=0;onView(o=>{if(o.userData.tag===tag)n++});return n},
- save:()=>JSON.parse(JSON.stringify(state)),world,pip,open:openNow,clues:()=>Object.fromEntries(J.ids.map(id=>[id,(links[id]||[]).map(k=>[k,foundAt[k]??locations[k]])])),
+ save:()=>JSON.parse(JSON.stringify(state)),
+ // Where a small cloud sits, and what it wants.
+ lost:id=>{const o=herd.seat(id);return o&&[...middleOf(o).toArray(),J.strays[id][1],shows(o)]},world,pip,open:openNow,clues:()=>Object.fromEntries(J.ids.map(id=>[id,(links[id]||[]).map(k=>[k,foundAt[k]??locations[k]])])),
  // Where the camera is, and how wide its lens.
  camera:()=>({at:cam.position.toArray(),lens:cam.fov}),
  // Puts Pip down somewhere.
