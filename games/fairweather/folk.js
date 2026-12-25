@@ -434,7 +434,7 @@ wear.rope=function*({put}){put(drawn([[0,0,0,.0115],[1,0,0,.0115]]),7,LINKS*5,RO
 wear.wrap=function*({put,rough}){put(drawn([[0,0,0,.056,.012],[1,0,0,.056,.012]]),14,0,striped(56,YARN,rough),linked,0,{ts:steps(56,rough),shade:(u,t)=>.9+.16*abs(cos(u*tau*3+t*400))})}
 // `line(k,parent).through(points)` lays it, as often as it is asked to. With `scarf` it is Bruno's, wide and striped, standing on its edge.
 export function line(k,parent,{scarf}={}){
- const f=k.embody(parent,scarf?'wrap':'rope')
+ const g=new k.T.Group;parent.add(g);const f=k.embody(g,scarf?'wrap':'rope')
  f.through=points=>{for(let i=0;i<LINKS;i++){const t=i/(LINKS-1),a=through(points,min(1,t+.01)),b=through(points,max(0,t-.01)),[x,y,z]=a.map((v,k)=>v-b[k]),l=f.bones['l'+i];l.position.set(...through(points,t));l.rotation.set(0,atan2(-z,x),Math.asin(y/hypot(x,y,z)))}return f}
  return f
 }
