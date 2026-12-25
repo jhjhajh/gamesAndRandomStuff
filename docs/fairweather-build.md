@@ -68,7 +68,7 @@ There is no bag of tools. Whatever Pip carries is a jar, the umbrella, or someth
 
 ## What the engine expects of an area
 
-`station.js` on the branch of the engine is a small example with one of everything: two doors that lead to the same room, a room, a close look with parts and dragging, two puzzles that are `afield`, weather, a clue, a person, a story page, the opening. The other areas are stubs with their rooms and puzzles. An area file is replaced as a whole.
+`station.js` has one of everything and is the best place to look first: two doors that lead to the same room, a room, a close look with parts and dragging, a puzzle that is `afield`, weather, clues, story pages, the opening.
 
 **Rooms.** Next to what `chapters.md` says, a room indoors has the measures of its own shell: `size:[wide,deep,high]`, `paper` and `wall` (a wallpaper of `paper.js` and its colour), `panel` (what is as high as a chair, `null` leaves it out), `trim`, `floor`, `flags` (stone instead of boards), `beams` (`null` for none), `ceiling`. The engine builds four walls, a floor and a ceiling out of that, before `build` is called. `round:true` brings its own walls, and `size` says how large it is. North is -z, as outside.
 
