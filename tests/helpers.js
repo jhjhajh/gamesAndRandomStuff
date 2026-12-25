@@ -1,5 +1,6 @@
 import {test as base,expect} from '@playwright/test'
 import {patience} from '../playwright.config.js'
+import {quick,unpainted} from './quick.js'
 
 // The game comes from the file that was just built, unless the tests play one that is on a website already.
 export const built=baseURL=>new URL(baseURL).hostname==='games.invalid'
@@ -39,6 +40,7 @@ export const test=base.extend({
     if(eyes)await page.addInitScript(()=>{if(!sessionStorage.eyed){localStorage.setItem('eyes','yes');sessionStorage.eyed=1}})
     // The game is drawn in software here. Few dots are enough where nobody compares pictures, and three times as fast.
     if(info.project.name!=='visual')await page.addInitScript(()=>{window.__BW_DOTS__=90000})
+    if(quick&&info.project.name!=='visual')await page.addInitScript(unpainted)
     // A machine that draws slowly can take longer over one tap than a message stays up. Here they stay longer, and twice as long again with full motion.
     if(info.project.name!=='visual')await page.addInitScript(words=>{const later=window.setTimeout.bind(window);window.setTimeout=(f,ms,...a)=>later(f,ms<1000?ms:ms*(ms<4000?4:words),...a)},patience>1?8:4)
     await use(page)
