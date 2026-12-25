@@ -3,7 +3,8 @@
 // Who there is stands in people.js and beasts.js, and in the folder of each game. They all put themselves into the three tables below.
 import {sin,cos,sqrt,max,min,abs,hypot,pi,tau,bell,sides,each,skin,through,turned,drawn,round,piece,edged,facing,off,plus,mix,ramp,ink,blend} from './sculpt.js'
 // `plan` holds bones and sizes, `wear` what covers them, and `looks` what is painted on the face. A plan may have `also(f)`, for somebody who
-// has more that moves than arms and legs: what it gives back is called after every step of the usual movement.
+// has more that moves than arms and legs: what it gives back is called after every step of the usual movement. Something small is `plain`:
+// there is only one version of it, and it takes no place among the few that are seen large.
 export const plan={},wear={},looks={}
 // What a part is made of, for the light: cloth, hair, metal, skin, leather, something that glows.
 export const HAIR=1,METAL=2,SKIN=3,LEATHER=4,GLOW=5
@@ -24,8 +25,8 @@ export const grown=o=>({hip:.64,knee:.345,ankle:.08,waist:.8,neck:1.1,wide:.125,
 
 // ── The wardrobe ───────────────────────────────────────────────────
 // Everything a figure can be dressed in, cut to the measure of its own skeleton.
-function tailor(who,rough){
- const b=plan[who],bones=joints(b),names=Object.keys(bones),at=n=>bones[n].slice(1),B=n=>names.indexOf(n),s=skin(rough),{put,strip,badge}=s,big=b.big||1
+function tailor(who,far){
+ const b=plan[who],rough=far&&!b.plain,bones=joints(b),names=Object.keys(bones),at=n=>bones[n].slice(1),B=n=>names.indexOf(n),s=skin(rough),{put,strip,badge}=s,big=b.big||1
  const HEAD=B('head'),CHEST=B('chest'),HIP=B('hip'),HY=b.neck+b.head[1]*1.024,sided=f=>sides.forEach((q,i)=>f(q,'RL'[i]))
  // Small differences, the same ones every time.
  let seed=77;const j=n=>((seed=seed*16807%2147483647)/2147483647-.5)*n
@@ -243,7 +244,7 @@ export function figures({T,paint}){
  const kinds={},all=[],cloth=new T.MeshLambertMaterial({vertexColors:true});cloth.cel=true
  const none=build(T,{p:[0,0,0],n:[0,1,0],c:[1,1,1],uv:[0,0],j:[0,0,0,0],index:[0,0,0]})
  const kind=who=>kinds[who]??=(()=>{
-  const b=plan[who],bones=joints(b),names=Object.keys(bones),l=looks[who];if(!l)return {who,bones,names}
+  const b=plan[who],bones=joints(b),names=Object.keys(bones),l=looks[who],{plain}=b;if(!l)return {who,bones,names,plain}
   const h=skin(),[w,hh,d]=b.head;h.put(skull(b.head,b.skull),40,32,0xffffff,0,SKIN);const {p,n,uv,index,c}=h.done()
   // The face is laid on from the front. What looks back gets the plain edge of the sheet. Light falls on it as if it were nearly flat, so the nose throws no hard shade.
   for(let i=0;i<p.length/3;i++){const [x,y,z]=p.slice(i*3,i*3+3),q=[x/w*.62,y/hh*.4,z/d],l=hypot(...q);uv[i*2]=z<0?(x<0?.005:.995):.5+x/w*.495;uv[i*2+1]=.5+y/hh*.495;for(let k=0;k<3;k++)n[i*3+k]=q[k]/l}
@@ -276,7 +277,7 @@ export function figures({T,paint}){
    let o=f.group;while(o.visible&&o.parent)o=o.parent
    f.seen=o.visible&&o instanceof T.Scene;if(!f.seen)continue
    const k=f.of;while(!k.low)work(k,'low')
-   f.body.geometry=f.body.low=k.low;f.group.getWorldPosition(at);const big=size/at.distanceTo(cam.position);if(big>300)near.push([big,f])
+   f.body.geometry=f.body.low=k.low;f.group.getWorldPosition(at);const big=size/at.distanceTo(cam.position);if(big>300&&!k.plain)near.push([big,f])
   }
   let left=false
   for(const [,f] of near.sort((a,b)=>b[0]-a[0]).slice(0,most)){const k=f.of;if(k.fine||(left?false:work(k,'fine')))f.body.geometry=k.fine;else left=true}

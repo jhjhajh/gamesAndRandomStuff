@@ -208,7 +208,7 @@ body:has(#jars:not([hidden])) #note{max-height:calc(100dvh - var(--edge) - var(-
 body:not(.marks) :is(.spot,.destination):not([data-important=true],:focus-visible),[data-away]:not(:focus-visible){opacity:0;pointer-events:none}
 #ripple{position:fixed;left:-22px;top:-22px;z-index:3;width:44px;height:44px;border:2.5px solid var(--paper);border-radius:50%;opacity:0;pointer-events:none}
 .stuck #hint{background:var(--sun-soft);animation:beckon 2s ease-in-out 20}
-.cinema :is(nav,header,#jars,#destinations,#message,.bar,#note,#use){display:none!important}
+.cinema :is(nav,header,#jars:not(.dealt),#destinations,#message,.bar,#note,#use){display:none!important}
 #destinations[inert]{opacity:0;pointer-events:none}
 .working #destinations{display:none}
 #world[aria-busy=true]{cursor:progress}
