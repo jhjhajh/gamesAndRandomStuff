@@ -4,7 +4,7 @@ import {plan,wear,looks,HAIR,SKIN,LEATHER,GLOW,CREAM,RED} from '../common/figure
 import {sin,cos,max,min,abs,hypot,atan2,pi,tau,bell,sides,each,through,turned,drawn,round,off,plus,mix,ramp,ink,blend} from '../common/sculpt.js'
 import {two,bead,toes,PINK} from '../common/beasts.js'
 
-// Eight colours of wool.
+// What Bruno knits with, one colour after the other. It is a rule of his.
 const threads=[RED,0xf2bf4e,0x2c7276,CREAM,0x7a5a96,0xe27f3c,0x6b9350,0x3f70a4]
 export const YARN=threads.map(ink)
 // Cloth with `n` stripes round it, two colours in turn, with sharp edges between them. The rough version has two rows of corners to a stripe,
@@ -60,7 +60,7 @@ const DIGITS=[[[-.65,-.5],[-.1,-.8],[.13,-1],[.15,-.7],[.15,1]],[[-.8,-.7],[-.1,
  const shell=[[0xf7dca0,0xd9604a,0x9c3440],[0xf3e3b8,0x4aa39a,0x23646c],[0xf6e2b2,0xe0a23a,0xa85a28]][i]
  plan['slug'+i]=plan['snail'+i]=thing({tail:['hip',0,.02,-.05],front:['hip',0,.02,.04],...two([['eye','front',.012,.032,.08]])});wear['slug'+i]=function*(w){crawl(w,tints)}
  wear['snail'+i]=function*(w){
-  const {put,strip}=w,S=drawn([...each(36,n=>{const k=n/35,a=2.05-15.5*(1-k),r=.056*k**1.25,p=.004+.022*k**1.15;return [0,.088+cos(a)*r,-.05+sin(a)*r,p,p*1.25]}),[0,.05,.006,.02,.024],[0,.05,.006,.002,.002]],[1,0,0]);crawl(w,tints);put(S,16,90,(u,t)=>blend(...shell)(u,min(1,t*1.05)).map(v=>v*(.86+.2*sin(t*150)**2)),0,LEATHER)
+  const {put,strip}=w,S=drawn([...each(36,n=>{const k=n/35,a=2.05-15.5*(1-k),r=.056*k**1.25,p=.004+.022*k**1.15;return [0,.088+cos(a)*r,-.05+sin(a)*r,p,p*1.25]}),[0,.05,.006,.02,.024],[0,.05,.006,.002,.002]],[1,0,0]);crawl(w,tints);yield;put(S,16,90,(u,t)=>blend(...shell)(u,min(1,t*1.05)).map(v=>v*(.86+.2*sin(t*150)**2)),0,LEATHER)
   for(const q of sides){const x=q*.032,T=drawn([[x,.118,-.05,.022,.002],[x,.112,-.05,.029,.003],[x,.062,-.05,.029,.003],[x,.056,-.05,.022,.002]],[q,0,0]);put(T,16,6,CREAM,0);strip(T,DIGITS[i].map(([a,b])=>[a*.075,.5+b*.115]),.0085,.0015,0x2c3350,0,0,40)}
  }
 })

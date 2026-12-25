@@ -14,6 +14,7 @@ import {J,modules} from './places.js'
 import {ambience} from './ambience.js'
 import {drawMap} from './map.js'
 import {figures} from './folk.js'
+import {glide} from './glide.js'
 import {KEY,known,rescue} from './saves.js'
 import {shells} from './shell.js'
 import {jars,jarIcon,kindOf,lines} from './jars.js'
@@ -161,7 +162,7 @@ const nearby=()=>gaze?'':focus?.id
 let spin=0,spun=0
 function redraw(now){
  if(leaving&&now-leaving.at>stride){const {to,cut}=leaving;leaving=null;enter(to,cut)}
- const air=wild(state.room)
+ let air=wild(state.room)
  // Ambient motion runs at a low frame rate and rests after 45 s without input, to spare batteries. Out of doors there is always some wind.
  if(!dirty&&!restless&&!show&&!(here()?.busy?.(view,D,reduce||now-lastInput>45000)&&now-ambientTime>45)&&(reduce||focus&&!air||dlg.open||now-ambientTime<(air?31:48)||now-lastInput>45000))return
  ambientTime=now
@@ -179,10 +180,12 @@ function redraw(now){
   show.draw(t);if(show.fly)shot=aloft(show.fly(t))
   if(t===1){const done=show.done;show=shot=null;entitled(false);document.body.classList.remove('cinema');done?.()}
  }
- function ease(a,b,k=blend){if(Math.abs(a-b)<.001)return b;dirty=true;return a+(b-a)*k}
+ // Either of the two can have led out of a room or into one.
+ air=wild(state.room)
+ function ease(a,b,k=blend){if(Math.abs(a-b)<.001)return b;dirty=true;return reduce?b:a+(b-a)*k}
  // Pip first, because outside the camera goes where Pip goes.
  // A tall screen is narrow, so the camera stands further back.
- pip.far=(portrait()?8.8:7)/closeness
+ pip.far=(portrait()?8.8:7)/closeness*(1+.14*pip.air)
  const mechanism=machine(),eye=gaze||focus||shot,walk=!eye&&!view,foot=onFoot()
  lookOut();pip.fast=air?4.6:3.3
  if(spin){dirty=true;if(walk&&foot&&now-spun>300)pip.look((eyes?1:-1)*spin*step*.0022,0,now)}
@@ -191,6 +194,7 @@ function redraw(now){
  let moved=false,due=late;const room0=state.room
  // In small steps, so that nobody goes through a wall or past a door.
  do{const going=pip.step(Math.min(.12,due),now,pip.az,!foot,walk);if(going)moved=dirty=true;if(foot)roam(now,going);due-=.12}while(due>.001&&state.room===room0&&onFoot()===foot)
+ if(wild(state.room)!==air){dirty=true;return}
  // The camera takes its time over a story. Behind Pip it soon keeps up exactly.
  const target=mechanism?mechanism[0].localToWorld(new V(...mechanism.slice(1,4))):eye?eye.at.clone():pip.head.clone()
  // To something far off it cuts, as a film would.
@@ -207,7 +211,7 @@ function redraw(now){
  }
  const dest=mechanism?mechanism[4]:eye?eye.yaw:pip.az,tilt=mechanism?mechanism[5]:eye?eye.tilt:pip.pitch
  // The wider the lens, the closer the camera gets. Out of doors that keeps it out of the houses across the lane.
- let lens=walk?eyes?sees():portrait()?64:54:eye?.lens||(air?portrait()?44:30:24)
+ let lens=walk?eyes?sees()*(1+.1*pip.air):(portrait()?64:54)+4*pip.air:eye?.lens||(air?portrait()?44:30:24)
  az=ease(az,az+Math.atan2(sin(dest-az),cos(dest-az)),keen)
  pitch=ease(pitch,tilt,keen)
  const [size,wide]=bounds(),page=overlay(),{l,t:top,r,b}=walk&&!page||shot?.flown?{l:0,r:w,t:0,b:h}:clear
@@ -476,7 +480,7 @@ function placeCursor(){
 let list=null,veiled=0
 function things(){
  if(list)return list
- const roots=!wild(state.room)?scene.children.filter(o=>o!==world.wilds&&o!==pip.figure):[...zones.filter((z,i)=>wild(i)&&z.visible&&world.far(i,pip.at.x,pip.at.z)<places[i][3]+SIGHT),world.house,world.posts,pal]
+ const roots=!wild(state.room)?scene.children.filter(o=>o!==world.wilds&&o!==pip.figure&&(o!==pal||!underfoot())):[...zones.filter((z,i)=>wild(i)&&z.visible&&world.far(i,pip.at.x,pip.at.z)<places[i][3]+SIGHT),world.house,world.posts,pal]
  list=[]
  const take=o=>{if(!o.visible)return;if(o.isMesh&&o.raycast===T.Mesh.prototype.raycast&&!o.userData.floor)list.push(o);for(const c of o.children)take(c)}
  for(const o of roots)if(o.visible){o.updateWorldMatrix(true,true);take(o)}
@@ -703,7 +707,7 @@ const zones=rooms.map(()=>group()),walled=[],hung=[]
 // The places in the open air stand where they belong in the valley. The rooms are built apart from it and entered through a door.
 for(const i in places)zones[i].position.set(...places[i].slice(0,3))
 const D=state.done,N=state.notes,pieces=state.pieces
-const folk=figures(make),world=outdoors({...make,plants,scene,renderer,hemi,sun,reduce,batch,embody}),pip=stroll({...make,scene,folk,reduce,sound:n=>tone(n%2?132:118,.05,0,.011)})
+const folk=figures(make),world=outdoors({...make,plants,scene,renderer,hemi,sun,reduce,batch,embody}),pip=glide({...make,scene,folk,reduce,embody},stroll({...make,scene,folk,reduce,sound:n=>tone(n%2?132:118,.05,0,.011)}),{world,can:()=>winged()&&(D[J.gifts.lent]?'blue':'yellow'),heard:kind=>{dirty=true;flutter[kind]?.()}})
 eyes=ownEyes||!wild(state.room)
 // The programs that draw all this are built beside the rest of the start, so that nobody has to wait for them.
 renderer.prepare(scene,cam,wild(state.room))
@@ -855,7 +859,7 @@ function updateMode(keep){
  document.body?.classList?.toggle('working',!!view)
  if(!view){cursorKey='';$('#cursor').hidden=true}
  document.body?.classList?.toggle('focused',!!focus)
- $('#undo').hidden=!view||!!D[view];$('#undo').textContent=games[view]?.[2]||'Reset'
+ $('#undo').hidden=!view||!!D[view]||games[view]?.[2]===false;$('#undo').textContent=games[view]?.[2]||'Reset'
  const close=!!focus||!!view
  if(header.hidden&&!close)settleIn(header)
  header.hidden=close;back.hidden=!close
@@ -871,7 +875,7 @@ function approach(id,seen){
  maker[id]?.touch?.(id)
  if(id!=='pal'&&targets[id])glance={at:targets[id][0].getWorldPosition(new V),until:performance.now()+2400}
  if(tales[id])return tell(tales[id])
- if(!targets[id])return brief(id)
+ if(!targets[id])return games[id]?brief(id):read(id)
  if(speaks(id))return speak(id)
  focusOn(id,seen)
  if(ready(id))return start(id)
@@ -1086,7 +1090,7 @@ function solved(id){
  clearTimeout(closing);closing=setTimeout(end,reduce?480:1300)
 }
 // A film for a move in the middle of a puzzle. The close look steps aside for it and is back afterwards.
-function interlude(name,then,area){const was=view;view='';filmed(name,()=>{view=was;dirty=true;then?.()},area)}
+function interlude(name,then,area){const was=[view,focus];view='';focus=null;filmed(name,()=>{[view,focus]=was;dirty=true;then?.()},area)}
 // What a repair has changed can be somewhere else than the thing that was mended: a door that is open now, say.
 // Pip goes where it can be seen and looks at it. On a tall screen it is above the paper then.
 function regard(id){
@@ -1114,7 +1118,7 @@ function tap(id){
 const NEAR=7
 function handle(key){
  const c=middleOf(bodyOf(key)),act=()=>{pip.face(c.x,c.z,c.y,.3);operate(...key.split('/'))}
- if(Math.hypot(c.x-pip.at.x,c.z-pip.at.z)<NEAR||!pip.walk(c.x,c.z,act,NEAR-2,world.pull,true))act();dirty=true
+ if(!pip.wing&&Math.hypot(c.x-pip.at.x,c.z-pip.at.z)<NEAR||!pip.walk(c.x,c.z,act,NEAR-2,world.pull,true,2,c.y))act();dirty=true
 }
 const middleOf=o=>{const {x0,x1,z0,z1,top}=hull(o);return new V((x0+x1)/2,(top+o.getWorldPosition(new V).y)/2,(z0+z1)/2)}
 // Furniture with nothing to hide still answers. It gives a sound and a small shake.
@@ -1169,8 +1173,9 @@ function goSee(at,o,size,face,then,most=9){
 }
 // What is further off, or shows only its side, Pip walks up to first.
 function upTo(o,at,face){
+ if(pip.wing&&at)return void pip.walk(at.x,at.z,()=>{pip.face(at.x,at.z);knock(o)},1.1,world.pull,true,2,at.y)
  if(eyes&&at){if(at.distanceTo(pip.at)<(o.userData.poke.close||4.5)&&(!face||cos(frontOf(at,face)-Math.atan2(pip.at.x-at.x,pip.at.z-at.z))>.5)||!goSee(at,o,hull(o).size,face,()=>knock(o),o.userData.poke.close)){if(cos(Math.atan2(at.x-pip.at.x,at.z-pip.at.z)-pip.az-pi)<.92)pip.face(at.x,at.z,at.y,.3);knock(o)}return}
- if(!at||at.distanceTo(pip.at)<(o.userData.poke.close||4.5)||!pip.walk(at.x,at.z,()=>{pip.face(at.x,at.z);knock(o)},1.1,world.pull,true))knock(o)
+ if(!at||at.distanceTo(pip.at)<(o.userData.poke.close||4.5)||!pip.walk(at.x,at.z,()=>{pip.face(at.x,at.z);knock(o)},1.1,world.pull,true,2,at.y))knock(o)
 }
 function knock(o){
  const {sound,mates,words,who,sit,front=pi}=o.userData.poke
@@ -1453,7 +1458,7 @@ function travel(i,fast,goal,door=wild(i)&&wild(state.room)?undefined:doorTo(i)){
  }
  if(!fast&&!reduce&&!(heading===i&&pip.busy())){
   const to=afoot(i,door),far=to?Math.hypot(pip.at.x-to[0],pip.at.z-to[1]):0
-  if(far>(air?2.4:1.2)&&pip.walk(to[0],to[1],()=>{heading=null;air&&wild(i)?admire(i,undefined,goal):travel(i,false,goal,door)},.45,air?world.pull:undefined,true)){
+  if((pip.wing||far>(air?2.4:1.2))&&pip.walk(to[0],to[1],()=>{heading=null;air&&wild(i)?admire(i,undefined,goal):travel(i,false,goal,door)},.45,air?world.pull:undefined,true)){
    retreat();heading=i;dirty=true;if(far>16)say('Off to '+theRoom(i)+'. Tap again to be there at once.')
    return
   }
@@ -1568,6 +1573,8 @@ function witness(eye,o){
 const gazing=(c,x,y,z)=>{const X=x-c.x,Y=y-c.y,Z=z-c.z,r=Math.hypot(X,Z);return {yaw:Math.atan2(X,Z),tilt:Math.atan2(Y,r),away:Math.hypot(r,Y),veil:0}}
 function reach(id,then,tapped){
  const c=beside(id)[2],far=Math.hypot(pip.at.x-c.x,pip.at.z-c.z)
+ // Out of the air Pip comes down first.
+ if(pip.wing)return void pip.walk(...beside(id).slice(0,2),()=>{pip.face(c.x,c.z,c.y,.2);then()},.5,undefined,true,2,c.y)
  // What somebody tapped they could see. So Pip only leans in to it, and stepping back leads to the same place and the same view as before. Out of doors that goes for what is close by.
  if(eyes&&tapped&&(far<5||!wild(state.room))){pip.halt();return then()}
  const look=()=>pip.face(c.x,c.z,c.y,.2),turn=Object.assign(()=>{look();then()},{at:c}),[o,,,,yaw,,size]=placeOf(id),spot=eyes&&outlook(c,yaw,size,o);let [x,z]=spot||beside(id)
@@ -1581,7 +1588,7 @@ function reach(id,then,tapped){
  // Whoever goes up to something does not walk out of a door that happens to lie on the way.
  if(!wild(state.room)){pip.walk(x,z,look,.45,undefined,true);return then()}
  if(far<3.3){pip.halt();return turn()}
- if(!pip.walk(x,z,turn,.5,undefined,true))turn()
+ if(!pip.walk(x,z,turn,.5,undefined,true,2,c.y))turn()
 }
 // Walking about: which place this is, and whether there is a door in front of Pip's nose.
 let bumped=null,noted=0
@@ -1590,8 +1597,8 @@ function inDoor(d,x,z,far=.85){const t=threshold(d),u=x-t.x,w=z-t.z,deep=u*t.nx+
 function roam(now,moved){
  if(!moved)return
  const {x,z}=pip.at
- if(wild(state.room)){district(x,z);if(now-noted>1500){noted=now;remember();save()}}
- const {yaw,pace:v}=pip;if(v<.4||pip.quiet)return
+ if(wild(state.room)){district(x,z);if(now-noted>1500&&!pip.wing){noted=now;remember();save()}}
+ const {yaw,pace:v}=pip;if(v<.4||pip.quiet||pip.wing)return
  let at=null
  for(const d of doors){
   if(!inSight(d))continue
@@ -1612,9 +1619,24 @@ function district(x,z){
  if(barred(i)){if(barredAt!==i){barredAt=i;beenTo(i);entitle(i);const why=refusal(i);if(why)say(why)}return}
  nowIn(i)
 }
-function nowIn(i){barredAt=-1;state.room=i;beenTo(i);entitle(i);was={...D};markDoors();save();welcome(i)}
+function nowIn(i){barredAt=-1;state.room=i;beenTo(i);entitle(i);was={...D};markDoors();save();if(!pip.wing)welcome(i)}
 // Without a walk to watch, Pip is there at once and looks round then.
 pip.landed=()=>roam(performance.now(),true);pip.waits=()=>dlg.open||!!show
+// Back on the ground. What a place has to say to somebody who arrives waits for that.
+pip.down=()=>{
+ if(!wild(state.room))return
+ // Whoever came down with their back to a cliff would have the camera in it.
+ if(!eyes){const from=pip.az;pip.clear();const by=Math.atan2(sin(pip.az-from),cos(pip.az-from));if(by&&!reduce){pip.az=from;pip.swing(by)}}
+ district(pip.at.x,pip.at.z);remember();save();if(barredAt<0)welcome(state.room)
+}
+pip.short=()=>say('There is no way over there from here.',1800)
+// What the umbrella and those under it sound like. Nobody drowns. Mica is waterproof.
+let dips=0
+const wet=['“That was the sea,” says Mica, and pulls.','“You float,” says Mica. “Good to know.”','“Left sleeve,” says Mica. “It is the stronger one.”','Mica says nothing. They have done this before.']
+const flutter={
+ open:()=>sounds.brolly(true),shut:()=>sounds.brolly(false),down(){tone(98,.12,0,.05);tone(147,.07,.02,.025);hear('cloth')},
+ sea(){hear('water');tone(196,.3,.05,.04);say(wet[dips++%wet.length],3600)},ice(){hear('ice');say('The lake holds. You cross it sitting down.',3200)}
+}
 // The place whose group a thing is built in, and whether Pip cannot get there yet.
 const zoneOf=o=>{while(o&&o.parent!==scene)o=o.parent;return zones.indexOf(o)},sealed=o=>{const i=zoneOf(o);return i>=0&&barred(i)}
 // Which of the open-air places a thing stands in. What has gone to the table is there, and no longer where it was built.
@@ -1686,6 +1708,8 @@ function seekOut(i,goal,d=wild(i)?null:doorTo(i)){
 function strollTo(x,y){
  const solid=contact(x,y),{from,way}=ray,air=wild(state.room);let far=solid?.distance??200,to=null,bare=true
  if(air){
+  // Warm air is a place to go to like any other.
+  const lift=winged()&&columnAt(from,way,far);if(lift&&pip.ride(lift))return true
   // Seen from the side a door is only a sliver.
   const edge=eyes&&!solid&&doors.find(d=>{if(!inSight(d))return;const t=threshold(d),[X,Y,behind]=onto(new V(t.x,t.y+1.1,t.z));return !behind&&Math.abs(X-x)<44&&Math.abs(Y-y)<130&&Math.hypot(t.x-from.x,t.z-from.z)<14});if(edge)return visit(edge)
   // A house or a hill in the line of sight is what was meant, not the meadow behind it.
@@ -1695,12 +1719,13 @@ function strollTo(x,y){
  }
  else if(way.y<0||solid){const floor=way.y<0?(from.y-.05)/-way.y:Infinity;bare=floor<far+.15;to=from.clone().addScaledVector(way,Math.min(far,floor))}
  // The sea answers with a splash.
- if(air&&way.y<0&&(!to||world.ground(to.x,to.z)<world.tide-.15)&&(from.y-world.tide)/-way.y<far+1){hear('water');return true}
+ if(air&&way.y<0&&(!to||world.ground(to.x,to.z)<world.tide-.15)&&(from.y-world.tide)/-way.y<far+1){if(pip.wing){const t=(from.y-world.tide)/-way.y;pip.toward(from.x+way.x*t,world.tide,from.z+way.z*t)}else hear('water');return true}
+ if(!to&&pip.wing){const l=Math.hypot(way.x,way.z)||1;pip.toward(pip.at.x+way.x/l*70,pip.at.y-13,pip.at.z+way.z/l*70);return true}
  if(!to)return false
  // In front of a wall Pip's own eyes would see nothing but the wall. And only a tap on the doorway itself leads through a door.
  const off=Math.hypot(to.x-pip.at.x,to.z-pip.at.z),out=doors.some(d=>inSight(d)&&inDoor(d,to.x,to.z,.4)),pull=air?world.pull:undefined
  if(!bare&&air&&callAt(to))return true
- if(eyes&&!bare){if(goSee(to,solid?.object,4,solid?.face))return true}
+ if(eyes&&!bare&&!pip.wing){if(goSee(to,solid?.object,4,solid?.face))return true}
  else{
   // Through Pip's eyes a walk ends with the view still the way that was tapped, and not with a post or a wall right before it.
   const u=(to.x-pip.at.x)/(off||1),v=(to.z-pip.at.z)/(off||1),{floor}=pip;let end=[to.x,to.z],least=9
@@ -1708,11 +1733,15 @@ function strollTo(x,y){
    const x=to.x-u*back+v*side,z=to.z-v*back-u*side,y=floor.stand(x,z,to.y,1.2);if(y===null||Math.abs(y-to.y)>.5)continue
    const cost=clutter(x,z,y,Math.atan2(u,v))+.25*back+.3*Math.abs(side);if(cost<least){least=cost;end=[x,z]}
   }
-  if(pip.walk(...end,eyes&&off>1?()=>{if(!pip.looked())pip.face(end[0]+u*4,end[1]+v*4)}:null,.3,pull,!out))return true
+  if(pip.walk(...end,eyes&&off>1?()=>{if(!pip.looked())pip.face(end[0]+u*4,end[1]+v*4)}:null,.3,pull,!out,2,to.y))return true
  }
  if(off<3)return false
  tone(150,.05,0,.03);say('There is no way over there from here.',1800);return true
 }
+// The column of warm air that a line of sight goes through, if there is one before `far`.
+const columnAt=(from,way,far)=>world.lifts.map(l=>{
+ const x=from.x-l.x,z=from.z-l.z,a=way.x**2+way.z**2,b=x*way.x+z*way.z,q=b*b-a*(x*x+z*z-l.r**2),t=(-b-Math.sqrt(q))/a,y=from.y+way.y*t;return l.on&&q>0&&t>0&&t<far&&y>l.low&&y<l.top&&[t,l]
+}).filter(Boolean).sort((a,b)=>a[0]-b[0])[0]?.[1]
 // What was tapped in a place far off: the thing itself, if it has a name, and where in the picture.
 function tapped(zone){
  const all=[];zone.traverse(o=>{if(o.isMesh&&shows(o))all.push(o)})
@@ -1734,27 +1763,42 @@ function blocks({x,z}){
  return near>(m?.[5]>.9?-.6*wide:.2)&&(wild(state.room)||Math.abs(X*cos(yaw)-Z*sin(yaw))<wide*.46)
 }
 const wing=new V;let idleFrom=0,palAt=0,palRoom=-1
+// In a room Mica keeps this far away from Pip's eyes. Whoever gets closer taps through them, to the floor behind.
+const APART=1.8,underfoot=()=>eyes&&Math.hypot(pal.position.x-pip.at.x,pal.position.z-pip.at.z)<APART
+// Where in a room they are in the picture and in nobody's way: to one side, some steps off, and not in front of a door or of something that is still to be done.
+function corner(yaw){
+ const {at:{x,y,z},floor,foot}=pip,narrow=portrait()?.52:1,all=[]
+ const ways=[...doors.filter(inSight).map(threshold),...openNow().filter(id=>targets[id]&&shows(targets[id][0])&&within(targets[id][0],zones[state.room])).map(id=>beside(id)[2])]
+ for(const r of [2.9,2.4,1.95])for(const turn of [.62,-.62,.8,-.8,1.1,-1.1,1.6,-1.6]){
+  const a=yaw+turn*narrow,X=x+sin(a)*r,Z=z+cos(a)*r;if(floor.stand(X,Z,y,1.2)===null||!floor.straight([x,z],[X,Z],foot))continue
+  const before=ways.filter(w=>{const by=Math.atan2(w.x-x,w.z-z)-a;return Math.hypot(w.x-x,w.z-z)>r-.5&&cos(by)>cos(.12+.5/r)}).length
+  all.push([before*2+Math.abs(turn)*.6+(2.9-r)*.5,X,Z])
+ }
+ // Where there is no room for that they wait behind Pip.
+ return all.sort((a,b)=>a[0]-b[0])[0]?.slice(1)||[x-sin(yaw)*.8,z-cos(yaw)*.8]
+}
 function paintPal(ease,now){
  const dt=Math.min(250,now-palAt),{floor}=pip,air=wild(state.room);palAt=now
  pal.visible=!!floor&&!blocks(pal.position);if(!pal.visible)return
  // Into a room they come with Pip, and out in the open they only follow.
  const fresh=palRoom!==(air?0:state.room+1);if(fresh){palRoom=air?0:state.room+1;pal.position.copy(pip.at).add(new V(0,2,0))}
  if(pip.pace>.1||pip.wing)idleFrom=now
- const far=air?3.3:2.1,rests=!pip.wing&&(now-idleFrom>(air?1500:350)||reduce),r=rests?.95:.75,off=eyes?Math.hypot(wing.x-pip.at.x,wing.z-pip.at.z):0
+ const far=3.3,rests=!pip.wing&&(now-idleFrom>(air?1500:350)||reduce),r=rests?.95:pip.wing?1.7:.75,off=eyes?Math.hypot(wing.x-pip.at.x,wing.z-pip.at.z):0
  // Through Pip's eyes nobody would see them beside Pip. They fly ahead, and wait where they have come down.
  // When Pip turns to something else, they get out of the way.
  const [X,Z]=pip.aim||[wing.x,wing.z],to=Math.atan2(X-pip.at.x,Z-pip.at.z),hides=Math.hypot(X-wing.x,Z-wing.z)>1.2&&cos(Math.atan2(wing.x-pip.at.x,wing.z-pip.at.z)-to)>(portrait()?.96:.88);pip.aim=null
  const land=(x,z)=>floor.stand(x,z,pip.at.y,1.2)
- if(!off||fresh||air&&pip.pace>.1||off>far+1.7||off<far*.5||hides)for(const [turn,by] of [...eyes?[.64,-.64,1,-1,1.4,-1.4].map(t=>[t*(portrait()?.5:1),far]):[],[-pi/2-.5,r]]){
+ if(eyes&&!air){if(!off||fresh||off>5||off<APART||hides){const [x,z]=corner(hides?to:pip.yaw);wing.set(x,0,z)}}
+ else if(!off||pip.pace>.1||off>far+1.7||off<far*.5||hides)for(const [turn,by] of [...eyes?[.64,-.64,1,-1,1.4,-1.4].map(t=>[t*(portrait()?.5:1),far]):[],[pip.wing?-pi/2+.25:-pi/2-.5,r]]){
   const a=(hides?to:pip.yaw)+turn;wing.set(pip.at.x+sin(a)*by,0,pip.at.z+cos(a)*by);if(by===r||land(wing.x,wing.z)!==null&&floor.straight([pip.at.x,pip.at.z],[wing.x,wing.z],pip.foot))break
  }
  const under=air?Math.max(pip.at.y-.3,world.ground(wing.x,wing.z)):land(wing.x,wing.z)??0
- wing.y=rests?under+.1:pip.at.y+(eyes?1.7:1.35)+(reduce?0:.07*sin(now*.006))
+ wing.y=rests?under+.1:pip.at.y+(eyes?1.7:pip.wing?.75:1.35)+(reduce?0:.07*sin(now*.006))
  // A bench has room for two.
  const s=pip.seat?.(),room=s?.[5]
  if(room&&eyes){const x=s[0]+sin(s[3]+.7)*2.6,z=s[2]+cos(s[3]+.7)*2.6;wing.set(x,(air?world.ground(x,z):0)+.1,z)}
  else if(room)wing.set(s[0]+cos(s[3])*room,s[1]+.06,s[2]-sin(s[3])*room)
- const k=reduce||fresh?1:1-Math.exp(-dt*.0062);pal.userData.figure.flies=+(!rests||pal.position.y-wing.y>.12||pal.position.distanceTo(wing)>.6);pal.position.lerp(wing,k);if(pal.position.distanceTo(wing)>.02)dirty=true
+ const k=reduce||fresh?1:1-Math.exp(-dt*(pip.wing?.012:.0062));pal.userData.figure.flies=+(!rests||pal.position.y-wing.y>.12||pal.position.distanceTo(wing)>.6);pal.position.lerp(wing,k);if(pal.position.distanceTo(wing)>.02)dirty=true
  // They look at whatever was touched last, and otherwise at whoever is looking.
  if(glance&&now>=glance.until)glance=null
  if(glance)dirty=true
@@ -1804,10 +1848,10 @@ function rainOn(o,at,key=''){
 const heard=new Map,through=new Map
 // What can only be knocked on goes by the name of its group, for `pours`.
 const groupOf=o=>{while(o&&!J.pours[o.name])o=o.parent;return o?.name}
-// What hits nothing else in a room can mean the room itself: `air` of a room is a puzzle and its part, or a function that finds them for a point.
-const besides=at=>{let {air}=info();if(typeof air==='function')air=air(at);return air&&[air[0],'tile'+air[1]]}
+// What hits nothing else in a room can mean the room itself: `air` of a room is a puzzle and its part. If it is a function it is asked first, whatever was hit.
+const besides=(at,jar,key)=>{const {air}=info(),hit=typeof air==='function'?air(at,jar,key):!key&&air;return hit&&[hit[0],'tile'+hit[1]]}
 function answer(jar,o,at,key){
- let [id,part]=partKey.test(key)?[view,key]:key?key.split('/'):besides(at)||[''];const air=wild(state.room);if(!part&&!J.pours[id])id=groupOf(o)||id
+ let [id,part]=besides(at,jar,key)||(partKey.test(key)?[view,key]:key.split('/'));const air=wild(state.room);if(!part&&!J.pours[id])id=groupOf(o)||id
  if(part&&isOpen(id)&&J.takes[id]?.includes(jar))operate(id,part,jar)
  else{
   let words=J.pours[id]?.[jar];if(typeof words==='function')words=words(D,state)
@@ -1878,7 +1922,7 @@ function raise(n){
 // Once the picture is up, the graphics card gets ready for all that can be drawn from here on, so that no door means a wait.
 function warm(){cold=false;for(const o of scene.children){const i=zones.indexOf(o);for(const wide of i<0&&o!==world.wilds?[true,false]:[i<0||wild(i)])renderer.prepare(o,cam,wide)}}
 function paintAreas(ease,now){
- const all={D,was,still:reduce,show:!!show,pieces,pick,az,eye:eyes&&cam.position,jar:hand,again:()=>{dirty=true},stir:()=>stir(now),beep:([a,b])=>tone(640,(b-a)*.28,0,.03)}
+ const all={D,was,still:reduce,show:!!show,pieces,pick,az,eye:eyes&&cam.position,jar:hand,again:()=>{dirty=true},stir:()=>stir(now),tone,beep:([a,b])=>tone(640,(b-a)*.28,0,.03)}
  // Out in the valley every area goes on with what it does, wherever Pip is. What is open or looked at concerns the one it belongs to.
  const air=wild(state.room),{module}=info();built.forEach((area,n)=>{
   if(!area||!air&&n!==module)return
@@ -1911,7 +1955,7 @@ function elsewhereIn(key){
 // A thing goes by its own name, and a way out by the place it leads to.
 const called=(k,name)=>{const to=leads(k);return k===name||nameOf(k)===name||to!==undefined&&rooms[to]===name}
 if(window.__FW_TEST__)window.fairweather={
- idle:()=>!dirty&&!travelling&&!show&&!pouring&&!closing&&!queue.length&&!pip.busy()&&!('new' in header.dataset),
+ idle:()=>(!dirty||!!pip.wing&&!reduce)&&!travelling&&!show&&!pouring&&!closing&&(!queue.length||dlg.open)&&!pip.busy()&&!('new' in header.dataset),
  where:()=>({room:state.room,view,focus:focus?.id||'',cursor:cursorKey,zoom,wild:wild(state.room),eyes,hand}),
  // What a story page is looking at, where that is on the screen, and whether the page leaves it in sight.
  gaze:()=>{if(!gaze)return null;const v=gaze.at.clone().project(cam),x=(1+v.x)*w/2,y=(1-v.y)*h/2,b=dlg.getBoundingClientRect();return {id:gaze.id,x,y,clear:x>0&&y>0&&x<w&&y<h&&!(x>b.left&&x<b.right&&y>b.top&&y<b.bottom)}},

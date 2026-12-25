@@ -1,0 +1,68 @@
+import {test,expect,seed,driver,before} from './helpers.js'
+
+// Pip stands on the terrace of the station with the umbrella, and the valley is four units lower.
+const high=async(page,done=before('choir'),more={})=>{await seed(page,{room:0,done,...more});await page.goto('')}
+const place=page=>page.evaluate(()=>{const {pip}=window.fairweather,{x,y,z}=pip.at;return {x,y,z,air:!!pip.wing}})
+const stand=async(page,g,...at)=>{await page.evaluate(at=>window.fairweather.stand(...at),at);await g.idle()}
+// A column of warm air to try things with.
+const warm=(page,l)=>page.evaluate(l=>{window.fairweather.world.lifts.push({r:1.6,on:true,...l})},l)
+
+for(const [what,done,low] of [['with the umbrella Pip glides over the edge of the terrace',before('choir'),true],['without the umbrella Pip stays up there',{late:true},false]])test(what,async({page},info)=>{
+  await high(page,done);const g=driver(page,info);await g.idle();await stand(page,g,0,21.6,Math.PI)
+  await page.keyboard.down('ArrowUp');await page.waitForTimeout(900);await page.keyboard.up('ArrowUp');await g.idle()
+  const at=await place(page);expect(at.air).toBe(false);if(low)expect(at.y).toBeLessThan(5);else expect(at.y).toBeCloseTo(7,0)
+})
+test('a tap down in the valley goes through the air, and one up on the terrace goes round by the stairs',async({page},info)=>{
+  await high(page);const g=driver(page,info);await g.idle();await stand(page,g,-3,22,Math.PI)
+  const tap=async(x,y,z)=>{const p=await page.evaluate(a=>window.fairweather.spot(...a),[x,y,z]);expect(p,'in the picture').toBeTruthy();await g.at(...p)}
+  await tap(-5.5,3.1,3);await g.idle();const down=await place(page);expect(Math.hypot(down.x+5.5,down.z-3)).toBeLessThan(3);expect(down.y).toBeLessThan(4)
+  // From there back up nothing but the path is left.
+  expect(await page.evaluate(()=>{const {pip,world}=window.fairweather;return pip.walk(0,24,null,.4,world.pull,true,2,7)})).toBe(true);await g.idle()
+  expect((await place(page)).y).toBeCloseTo(7,0)
+})
+test('warm air carries Pip up, holds on, and lets go with the next tap',async({page},info)=>{
+  await high(page);const g=driver(page,info);await g.idle()
+  await warm(page,{x:-4,z:14,low:3,top:13});await stand(page,g,-4,22,Math.PI)
+  await g.at(...await page.evaluate(()=>window.fairweather.spot(-4,8.5,14)));await g.idle()
+  expect(await place(page)).toMatchObject({air:true});const at=await place(page);expect(at.y).toBeCloseTo(13,0);expect(Math.hypot(at.x+4,at.z-14)).toBeLessThan(1)
+  // Nothing in the save stands in the air.
+  expect((await g.save()).at?.[3]??7).toBeLessThan(8)
+  expect(await page.evaluate(()=>{const {pip}=window.fairweather;return pip.walk(-6,1)})).toBe(true);await g.idle()
+  const down=await place(page);expect(down.air).toBe(false);expect(Math.hypot(down.x+6,down.z-1)).toBeLessThan(1.5)
+})
+test('out over the sea Mica pulls Pip back to the shore',async({page},info)=>{
+  await high(page);const g=driver(page,info);await g.idle();await stand(page,g,59.4,-47,Math.PI,14.2)
+  const said=await g.told(async()=>{await page.keyboard.down('ArrowUp');await page.waitForTimeout(1200);await page.keyboard.up('ArrowUp')})
+  expect(said).toMatch(/Mica|water|wet|sea/i);const at=await place(page);expect(at.air).toBe(false)
+  expect(await page.evaluate(()=>{const {pip,world}=window.fairweather,{x,z}=pip.at;return world.floor.stand(x,z,pip.at.y,.4)!==null})).toBe(true)
+})
+test('with everything moving Pip hangs in the air for a while, and what a walk is for happens after the landing',async({page},info)=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});await high(page);const g=driver(page,info);await g.idle();await stand(page,g,-3,22,Math.PI)
+  const all=await page.evaluate(()=>new Promise(done=>{
+    const {pip,world,camera}=window.fairweather,seen=[],lens=camera().lens;let there=false
+    pip.walk(-6,2,()=>{there=!pip.wing},.4,world.pull,true,2,3)
+    const look=n=>{seen.push([pip.at.y,!!pip.wing,camera().lens-lens]);if(there||n>1500)done({there,seen});else requestAnimationFrame(()=>look(n+1))};look(0)
+  }))
+  expect(all.there).toBe(true);const air=all.seen.filter(s=>s[1]);expect(air.length).toBeGreaterThan(3)
+  // It goes down gently and the picture opens a little.
+  expect(Math.max(...air.map(s=>s[2]))).toBeGreaterThan(1);for(let i=1;i<air.length;i++)expect(air[i][0]-air[i-1][0]).toBeGreaterThan(-3)
+})
+test('wherever one can come down there is a way home',async({page},info)=>{
+  test.skip(info.project.name!=='laptop','the valley is the same on every screen')
+  await high(page);const g=driver(page,info);await g.idle()
+  expect(await page.evaluate(()=>{
+    const {pip,world,stand}=window.fairweather,{floor,stops}=world,{nx,nz,cell}=floor,out=[],reach=(x,z,y)=>{floor.route([x,z],[1e4,1e4],y,.3);return floor.maze.done.slice()}
+    const [a,b,,c]=stops[9],main=reach(a,b,c),seen=new Uint8Array(nx*nz)
+    for(let j=16;j<nz-16;j++)for(let i=16;i<nx-16;i++){
+      const n=j*nx+i;if(main[n]||seen[n])continue
+      const x=floor.x+(i+.5)*cell,z=floor.z+(j+.5)*cell,y=floor.stand(x,z,world.ground(x,z)+.1,.3);if(y===null)continue
+      let size=0;reach(x,z,y).forEach((d,k)=>{if(d){seen[k]=1;size++}});if(size<8)continue
+      // Whoever can get there from one of the heights has to get home from there. What nobody could leave is no place to land, and then Pip comes down beside it.
+      const [u,v,h]=[[-40,-67,16],[37,-60,13.4],[57,-45,14],[0,24,7]].filter(q=>q[2]>y+1).sort((p,q)=>Math.hypot(p[0]-x,p[1]-z)-Math.hypot(q[0]-x,q[1]-z))[0]||[x,z,y]
+      stand(u,v,0,h);if(pip.walk(x,z,null,.3,world.pull,true,2,y)!==true)continue
+      const from=[pip.at.x,pip.at.y,pip.at.z].map(v=>v.toFixed(1)).join(' ')
+      if(pip.walk(a,b,null,.5,world.pull,true,2,c)!==true||Math.hypot(pip.at.x-a,pip.at.z-b)>1)out.push(from+' with '+size+' squares')
+    }
+    return out
+  }),'places without a way out').toEqual([])
+})

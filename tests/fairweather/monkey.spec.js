@@ -2,7 +2,8 @@ import {test,expect,seed,before} from './helpers.js'
 
 // Random play: taps, drags, keys, buttons and weather from a fixed seed, so a failure replays exactly.
 // The fixture fails on any uncaught error. Here we also check that the save stays well formed and loads again after every burst.
-const SEED=Number(process.env.MONKEY_SEED||20261225),STEPS=Number(process.env.MONKEY_STEPS||150)
+// With full motion a machine without a graphics card needs some seconds for every step, so there are fewer.
+const SEED=Number(process.env.MONKEY_SEED||20261225),STEPS=Number(process.env.MONKEY_STEPS||(process.env.MOTION?40:150))
 const avoid=/Start again|Reset|Erase|beginning/i
 // A smaller canvas keeps each frame cheap, so many steps fit in the time.
 test.use({viewport:{width:1024,height:640}})
@@ -61,7 +62,7 @@ for(const [name,state] of [
         }
       }
       await page.waitForTimeout(40)
-      if(step%40===39)await checkSave(step)
+      if(step%20===19)await checkSave(step)
     }
     // The save the monkey left behind must load into a working scene.
     await page.reload()
