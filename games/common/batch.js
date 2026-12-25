@@ -7,7 +7,7 @@ const {min,max,sqrt}=Math
 // `userData.laid` says that it was laid piece by piece: 1 is shingles, 2 bricks under plaster, 3 blocks of stone, 4 bricks.
 // `userData.soft` is cloth, whatever its colour.
 const metal=[tints.gold,tints.steel,tints.copper]
-function stuff(c){
+export function stuff(c){
  const h=c.getHex(),r=h>>16,g=h>>8&255,b=h&255,hi=max(r,g,b),d=hi-min(r,g,b),hue=(g-b)/(d||1)
  return metal.includes(h)?2:h===tints.dark||r===hi&&d>hi*.38&&hi<218&&hue>.28&&hue<.67?1:d<hi*.17&&hi<200&&hi>70?3:0
 }
