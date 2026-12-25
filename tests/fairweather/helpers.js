@@ -55,6 +55,8 @@ export const test=base.extend({
 export {expect,patience}
 
 export const RAIN=0,SNOW=1,WIND=2,SUN=3
+// What a save says about places Pip has been to and whose first page has been read.
+export const been=(...rooms)=>Object.fromEntries(rooms.flatMap(i=>[[i,true],['w'+i,true]]))
 // All puzzles of the game in an order in which they can be solved.
 export const order=['late','stand','fine','choir','boards','bells','pumpkin','tracks','guest','star','bench','signal','reply','lee','needle','bunting','shade','evening','wax','van','gate','wheel','week','both']
 // What has to be solved before a puzzle is open, that puzzle left out: `done:before('bells')`.
