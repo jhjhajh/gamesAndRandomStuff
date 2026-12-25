@@ -2,7 +2,8 @@
 // Each figure is one skin over a small skeleton, facing +z, with the feet at 0. Sizes are in the units of the town, about a metre.
 // Who there is stands in people.js and beasts.js, and in the folder of each game. They all put themselves into the three tables below.
 import {sin,cos,sqrt,max,min,abs,hypot,pi,tau,bell,sides,each,skin,through,turned,drawn,round,piece,edged,facing,off,plus,mix,ramp,ink,blend} from './sculpt.js'
-// `plan` holds bones and sizes, `wear` what covers them, and `looks` what is painted on the face.
+// `plan` holds bones and sizes, `wear` what covers them, and `looks` what is painted on the face. A plan may have `also(f)`, for somebody who
+// has more that moves than arms and legs: what it gives back is called after every step of the usual movement.
 export const plan={},wear={},looks={}
 // What a part is made of, for the light: cloth, hair, metal, skin, leather, something that glows.
 export const HAIR=1,METAL=2,SKIN=3,LEATHER=4,GLOW=5
@@ -262,7 +263,7 @@ export function figures({T,paint}){
   f.pose=(p={})=>{f.rest=p;for(const n of of.names)B[n].rotation.set(...p[n]||[0,0,0]);return f}
   // The same person in other clothes.
   f.change=to=>{if(f.of.who!==to){f.of=kind(to);body.geometry=none}}
-  all.push(f);return f
+  f.also=plan[who].also?.(f);all.push(f);return f
  }
  // Nobody is modelled before they are needed. Whoever comes into the picture gets the rough version at once. Those who are seen large get the fine one,
  // `most` of them at a time, and what is left of `ms` milliseconds goes into the rough versions of all the others. Tells whether there is more to do.
