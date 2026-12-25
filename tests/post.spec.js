@@ -34,6 +34,15 @@ test('six letters without a name find their houses, and Pip gets a cap',async({p
   await g.press('Clue book');await expect(dialog).toContainText('6 of 6 delivered')
 })
 
+test('a tap beside a letter puts it in the bag as well, and Mica has the same to say',async({page,baseURL},info)=>{
+  const g=driver(page,info),dialog=page.locator('dialog')
+  await seed(page,{room:0,done:{mail:true,enter:true}});await page.goto(baseURL);await g.idle()
+  const it=await before(page,'letter',2,2.6);await g.idle();await g.poke(it);await expect(dialog).toBeVisible()
+  await page.waitForFunction(()=>!document.querySelector('dialog[data-new]'))
+  const {x,y}=await dialog.boundingBox();await g.at(x/2,y+40);await expect(dialog).toBeHidden()
+  await expect(page.locator('#message')).toContainText('says Mica');expect((await post(g))[2]).toBe(1)
+})
+
 test('two of the letters lie across the river, in sight and out of reach',async({page,baseURL},info)=>{
   const g=driver(page,info)
   await seed(page,{room:0,done:{mail:true,enter:true}});await page.goto(baseURL);await g.idle()

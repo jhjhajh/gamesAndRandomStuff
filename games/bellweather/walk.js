@@ -132,8 +132,8 @@ export class Floor{
  }
 }
 const shown=o=>!o||o.visible&&shown(o.parent)
-// The outline round a handful of points, seen from above.
-function around(points){
+// The outline round a handful of points, seen from above or in the picture.
+export function around(points){
  const p=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),half=list=>{const h=[];for(const q of list){while(h.length>1&&turn(h.at(-2),h.at(-1),q)<=1e-9)h.pop();h.push(q)}h.pop();return h}
  const hull=[...half(p),...half(p.reverse())];return hull.length?hull:[points[0]]
 }

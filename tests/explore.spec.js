@@ -183,23 +183,6 @@ test('a label never takes a tap meant for what is beside it',async({page,baseURL
   await expect(g.note).toContainText('The hall clock')
 })
 
-test('in a close-up a tap on the wall does nothing, and one on the sky steps back',async({page,baseURL},info)=>{
-  const g=driver(page,info)
-  await seed(page,{room:0,done:{}})
-  await page.goto(baseURL);await g.idle()
-  await g.press('House sign');const near=await g.where();expect(near.focus).toBe('address')
-  // A bare spot, well clear of anything that would answer.
-  const bare=async solid=>{
-    const spot=await page.evaluate(([solid,touch])=>{
-      const {means,pokes,solid:hits}=window.bellweather,quiet=(x,y)=>document.elementFromPoint(x,y)?.id==='world'&&!means(x,y,touch)&&!pokes(x,y)&&hits(x,y)===solid
-      for(let y=80;y<innerHeight-60;y+=12)for(let x=14;x<innerWidth-14;x+=12)if([[0,0],[10,0],[-10,0],[0,10],[0,-10]].every(([i,j])=>quiet(x+i,y+j)))return [x,y]
-    },[solid,!!g.mobile])
-    expect(spot,solid?'bare wall':'sky').toBeTruthy();await g.at(...spot);await g.idle()
-  }
-  await bare(true);expect(await g.where()).toEqual(near)
-  await bare(false);expect(await g.where()).toMatchObject({view:'',focus:''})
-})
-
 test('a paper that was folded away opens again for another puzzle',async({page,baseURL},info)=>{
   const g=driver(page,info),fold=g.note.locator('.fold')
   await seed(page,{room:J.locations.weights,done:before('weights'),dusk:true,seen:everySeen})

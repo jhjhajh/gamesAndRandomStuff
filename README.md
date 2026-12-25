@@ -110,6 +110,7 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | journey.spec.js | Chapters II and III to the end, guidance on request, story pages and the story scenes |
 | friday.spec.js, saturday.spec.js, spareday.spec.js | Chapters IV, V and VI to the end, by tap, by hand and on a small phone |
 | explore.spec.js | One look leads to the next without stepping back, every puzzle can be walked to at every stage, and nobody is in two rooms at once |
+| beside.spec.js | A tap beside a clue, a puzzle or a page puts it away, and a near miss does not |
 | order.spec.js | The whole game solved in a shuffled order: nothing stays shut for good (`ORDER_SEED`) |
 | town.spec.js | Getting about: keys, thumb and taps, the gate on the footbridge, hints that know where Pip is, and hundreds of walks that all have to arrive |
 | eyes.spec.js | The view through Pip's eyes: changing it, looking round, walking, walls on every side of a room and of each close-up, room to look into at every door, and what Pip looks at after a repair |

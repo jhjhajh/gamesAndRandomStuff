@@ -152,7 +152,7 @@ Nothing is marked on screen until the player asks for it, so the scene has to do
 - No walk may be one way. From any room the player can reach, they can reach the next puzzle and its clues. `tests/explore.spec.js` proves it at every stage.
 - Solid things stop a tap. Nothing can be tapped through furniture, so keep clues in the open from at least one side.
 - What is tapped squarely wins. Something with an answer of its own gives way only to something smaller, never to a way out. A tap that lands on nothing much finds the nearest thing within a finger's width.
-- One tap is enough. On a puzzle it moves in and opens it. On a clue it moves in and lays the words on a card beside the object. From either, a tap on anything else in sight goes there.
+- One tap is enough. On a puzzle it moves in and opens it. On a clue it moves in and lays the words on a card beside the object. From either, a tap on anything else in sight goes there, and a tap beside it steps back. What belongs to a close-up is everything that answers to its name, with the gaps in between.
 - An open puzzle keeps its instruction and the clues found so far on that same card. The player can fold it away.
 - A locked door says so without saying where the key is.
 

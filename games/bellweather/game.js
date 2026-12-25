@@ -14,7 +14,7 @@ import {outdoors,places,wild} from './outdoors.js'
 import {greens} from './greens.js'
 import {walls as papering} from './paper.js'
 import {joinery,finish as furbish,tone as tinge} from './joinery.js'
-import {Floor,stroll} from './walk.js'
+import {Floor,stroll,around} from './walk.js'
 import {train as local} from './train.js'
 import {fittings} from './fittings.js'
 import {pictures} from './pictures.js'
@@ -548,11 +548,17 @@ function settleIn(box){
 // A story counts as told once its last page is put away. Until then `state.telling` brings it back after a reload.
 const told=()=>{if(state.telling){state.telling='';save()}}
 dlg.addEventListener('close',()=>{lay();if(!dlg.open&&!show&&dlg.className==='tale')told()})
-// On a story page, Escape (or Back on a phone) does what the last button does. Closing the page would lose the ones after it.
+// A tap beside a page puts it away, as Escape does. It has to begin there as well: a finger that scrolls can end up outside.
+let offPage=false
+const besidePage=({target:t,clientX:x,clientY:y})=>{const {left:l,right:r,top,bottom:b}=dlg.getBoundingClientRect();return t===dlg&&(x<l||x>r||y<top||y>b)}
+dlg.onpointerdown=e=>{offPage=besidePage(e)}
+dlg.onclick=e=>{if(offPage&&besidePage(e)&&!('new' in dlg.dataset)&&dlg.dispatchEvent(new Event('cancel',{cancelable:true}))){clickFeedback();dlg.close()}}
+// Where there is only one way on, Escape (or Back on a phone) takes it. On a story page it does what the last button does. Closing the page would lose the ones after it.
 dlg.addEventListener('cancel',e=>{
- if(dlg.className!=='tale')return
+ const ways=dlg.querySelector('.choices').children
+ if(dlg.className!=='tale'&&ways.length>1)return
  e.preventDefault()
- if(!e.cancelable||!('new' in dlg.dataset))dlg.querySelector('.choices').lastChild.click()
+ if(!e.cancelable||!('new' in dlg.dataset))ways[ways.length-1].click()
 })
 function reset(){over=true;storage.removeItem('bellweather-1');location.reload()}
 const ray=new T.Raycaster()
@@ -666,6 +672,16 @@ const own=id=>partKey.test(id)||real(id)===(view||focus?.id)
 // The solid thing that can be seen at a point. The invisible boxes round small things do not count.
 const firm=({object:o})=>(o.userData.baked||!(o.layers.mask&2))&&!o.material.transparent,contact=(x,y)=>ahead(x,y).find(firm),sight=(x,y)=>contact(x,y)?.object
 const aids=id=>!!links[view]?.includes(id)&&id in clues&&!games[id]
+// Whether a point lies beside whatever is being looked at. The gaps between its parts do not, and neither does a near miss.
+function beyondIt(x,y){
+ const p=new V,dots=[]
+ for(const m of things())if(firm({object:m})&&own(keyOf(m))){
+  const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();const {min:a,max:b}=g.boundingBox
+  for(let i=0;i<8;i++){const q=onto(p.set((i&1?a:b).x,(i&2?a:b).y,(i&4?a:b).z).applyMatrix4(m.matrixWorld));if(!q[2])dots.push(q)}
+ }
+ const rim=dots.length?around(dots):[]
+ return !rim.length||rim.some(([a,b],i)=>{const [c,d]=rim[(i+1)%rim.length];return ((x-a)*(d-b)-(y-b)*(c-a))/(Math.hypot(c-a,d-b)||1)>12})
+}
 const bulk=o=>o.userData.bulk??=new T.Box3().setFromObject(o).getSize(new V).length()
 // What a tap means: the thing under it, or else the nearest one within a finger's width.
 function pointed(x,y,touch){
@@ -820,9 +836,9 @@ canvas.onpointermove=e=>{
  }
  if(drag.m&&!arrival){if(focus){let base=focus.id==='film'&&D.film?pi/2:targets[focus.id][4];focus.yaw=Math.max(base-.67,Math.min(base+.67,drag.a-dx*2/w))}else{angle=drag.a-dx*5/w;if(Math.abs(dx)>w/8)turned()}dirty=true;canvas.style.cursor='grabbing'}}
  else{
- const id=pointed(e.clientX,e.clientY),room=id?leads(id):undefined,mine=id&&(view||focus)&&own(id)
+ const id=pointed(e.clientX,e.clientY),room=id?leads(id):undefined,mine=id&&(view||focus)&&own(id),beside=!id&&(view||focus)&&beyondIt(e.clientX,e.clientY)
  const door=e.pointerType==='touch'||room===undefined?null:doorway10(room)||null;if(door!==hot){hot=door;dirty=true}
- canvas.style.cursor=(id?!(view&&mine&&!partKey.test(id)):!view&&loose(e.clientX,e.clientY))?'pointer':view?'default':'grab'
+ canvas.style.cursor=beside?'zoom-out':(id?!(view&&mine&&!partKey.test(id)):!view&&loose(e.clientX,e.clientY))?'pointer':view?'default':'grab'
  const part=id==='lid'?(state.lidClosed?'Open the lid':'Close the lid'):view==='film'?({tile6:'Play film',tile7:'Turn reel',Bulb:'Bulb',Belt:'Belt',Reel:'Reel'})[id]:null
  const name=part||(mine?'':room!==undefined?wayName(room)+(locked(room)?', locked':''):targetNames[id])||''
  hover.hidden=!name||e.pointerType==='touch'
@@ -1357,7 +1373,7 @@ function focusOn(id,seen){
  view='';moving.length=0
  const [object,x,y,z,yaw,tilt,width]=id==='film'&&D.film?[filmGlow,0,0,0,pi/2,.06,4.35]:targets[id]
  focus={id,at:object.localToWorld(new V(x,y,z)),yaw,tilt,width};if(!seen)comeRound(yaw)
- zoom=1;dirty=true;hover.hidden=true;tone(280,.12);say('')
+ zoom=1;dirty=true;hover.hidden=true;tone(280,.12);say('');calm=performance.now()+450
  updateMode()
 }
 // What the paper says about something that is not a puzzle ready to be worked.
@@ -1371,6 +1387,8 @@ function read(id,fresh){
 }
 // Whatever is being carried goes back where it came from.
 function letGo(){drag=null;if(grip){grip.over=-1;grip.stops=null;grip.how={...grip.how,places:null};drop()}}
+// Until then a tap beside a close-up leaves it open.
+let calm=0
 function closeBoard(keep){letGo();view='';focus=null;dirty=true;zoom=1;moving.length=0;say('');updateMode(keep)}
 $('#undo').onclick=resetMechanism;back.onclick=closeBoard
 // Out of doors zooming moves the camera nearer to Pip or further away.
@@ -1509,7 +1527,7 @@ function notes(){
  const ids=all.filter(id=>!D[solves[id]])
  const old=all.filter(id=>D[solves[id]])
  const row=(id,_,from)=>[N[id][0],()=>readNote(id,from===old?archive:notes),rooms[foundAt[id]]]
- const archive=()=>panel('Solved clues','',[['Clue book',notes]],old.map(row))
+ const archive=()=>panel('Solved clues','',[['Close'],['Clue book',notes]],old.map(row))
  panel('Clue book',ids.length?'':'No new clues.',[['Close']],[
   ...ids.map(row),
   ...(D.final?[[state.delivered?'The secret reply':'The seventh delivery',secretLetter,state.delivered?'Letter':'An extra']]:[]),['Grandpa’s postcard',intro,'Letter'],
@@ -1541,8 +1559,8 @@ function bag(){
 $('#inventory').onclick=inventory
 $('#notes').onclick=notes
 const controls=()=>panel('Controls','<div class="table">'+[
- ...(coarse?[['Walk','Tap the ground, or push the ring'],['Look around','Drag'],['Look closer','Tap anything'],['Nearer or farther','Pinch'],['Step back','Back, or pinch'],['Through Pip’s eyes','The eye at the top']]:[
-  ['Walk','W A S D, or tap the ground'],['Run','Shift'],['Use what is beside you','Space'],['Look closer','Tap anything'],['Look around','Drag, or Q and E'],['Nearer or farther','Scroll'],['Step back','Esc'],
+ ...(coarse?[['Walk','Tap the ground, or push the ring'],['Look around','Drag'],['Look closer','Tap anything'],['Nearer or farther','Pinch'],['Step back','Tap beside it, or pinch'],['Through Pip’s eyes','The eye at the top']]:[
+  ['Walk','W A S D, or tap the ground'],['Run','Shift'],['Use what is beside you','Space'],['Look closer','Tap anything'],['Look around','Drag, or Q and E'],['Nearer or farther','Scroll'],['Step back','Tap beside it, or Esc'],
   ['Through Pip’s eyes','V'],['Town map','M'],['Clue book','J'],['Tools','I'],['Show clues and puzzles','L'],['Inside a puzzle','Arrows move, Enter presses']])
 ].map(([a,b])=>'<div class="row"><span>'+a+'</span><small>'+b+'</small></div>').join('')+'</div>',[['Close']])
 $('#menu').onclick=()=>panel(titled(chapter().name+', '+chapter().title,'The Town That Forgot'),unsaved?'Your browser is not letting the game save. Keep this tab open.':'',[['Continue']],[
@@ -1726,7 +1744,7 @@ function operate(key){
 }
 let slam=0,night=0,warned=false
 function solved(id){
- D[id]=true;progressed();markDoors();feel(true)
+ D[id]=true;progressed();markDoors();feel(true);calm=performance.now()+1500
  let [title,,,,item,body]=games[id]
  state.items=state.items.filter(k=>!needs[id]?.includes(k))
  if(item)state.items.push(item)
@@ -1772,10 +1790,9 @@ function tap(id){
  // What has to be read opens a paper that was folded away. What is said is heard anyway.
  if(aids(id)&&!speaks(id)){tone(280,.12);state.folded='';return learn(id)}
  // A close-up answers for its own parts. Anything else in sight works as it does from across the room.
- if((view||focus)&&(!id||own(id))){
-  if(view==='music'&&state.lidClosed&&id)return say('Open the lid to play.')
-  // A near miss inside a puzzle costs nothing.
-  return view?id&&operate(id):id?approach(focus.id):closeBoard()
+ if((view||focus)&&own(id)){
+  if(view==='music'&&state.lidClosed)return say('Open the lid to play.')
+  return view?operate(id):approach(focus.id)
  }
  if(!id)return aside.hidden?missed():sheet('')
  const room=leads(id)
@@ -1901,9 +1918,18 @@ function shake(now){
 }
 // Tapping plain wall is part of looking, near or far. Only a run of misses earns a word of advice.
 let misses=0
-function missed(){tone(150,.05,0,.03);if(++misses%4===0)say(focus?'Press Back, or zoom out, to step away.':'Drag to look around. Tap anything you want to see up close.',3600)}
+function missed(){tone(150,.05,0,.03);if(++misses%4===0)say(focus?'Tap beside it to step back.':'Drag to look around. Tap anything you want to see up close.',3600)}
 canvas.onpointercancel=()=>{fingers.clear();letGo();dirty=true}
-canvas.onpointerup=e=>{fingers.delete(e.pointerId);if(dlg.open)return letGo();let click=drag&&!drag.m&&(view||!travelling&&!drag.blocked);if(drag?.m&&!focus&&!view)rest();if(!reduce&&drag?.v&&performance.now()-drag.t<60)flick=drag.v.map(v=>Math.max(-.007,Math.min(.007,v)));drag=null;dirty=true;drop();if(click){steering=false;let k=pointed(e.clientX,e.clientY,e.pointerType==='touch');const free=!k&&!view&&!show&&!arrival;if(free&&poke(e.clientX,e.clientY)){ripple(e.clientX,e.clientY,true);return}ripple(e.clientX,e.clientY,!!k);if(free&&focus&&sight(e.clientX,e.clientY))return missed();if(free&&!focus&&aside.hidden&&strollTo(e.clientX,e.clientY))return;if(k){clickFeedback(e.clientX,e.clientY);if(focus&&!view&&own(k))poke(e.clientX,e.clientY)}tap(k)}}
+canvas.onpointerup=e=>{fingers.delete(e.pointerId);if(dlg.open)return letGo();const blocked=drag?.blocked,click=drag&&!drag.m&&(view||!travelling&&!blocked);if(drag?.m&&!focus&&!view)rest();if(!reduce&&drag?.v&&performance.now()-drag.t<60)flick=drag.v.map(v=>Math.max(-.007,Math.min(.007,v)));drag=null;dirty=true;drop();if(click){
+ steering=false;const {clientX:x,clientY:y}=e,k=pointed(x,y,e.pointerType==='touch'),free=!k&&!show&&!arrival,near=view||focus
+ // A tap beside a close-up steps back. The second half of a double tap does not, and a solved puzzle does so by itself.
+ if(free&&near&&beyondIt(x,y)){ripple(x,y);if(!travelling&&!blocked&&performance.now()>calm){clickFeedback();closeBoard()}return}
+ if(free&&!view&&poke(x,y)){ripple(x,y,true);return}
+ ripple(x,y,!!k);if(free&&near)return view||missed()
+ if(free&&aside.hidden&&strollTo(x,y))return
+ if(k){clickFeedback(x,y);if(focus&&!view&&own(k))poke(x,y)}
+ tap(k)
+}}
 // A phone gives a finger's near miss to the closest button. Beside a label, what lies under the finger is what was meant.
 let stray=false
 $('#destinations').addEventListener('pointerdown',e=>{
@@ -3443,7 +3469,7 @@ if(window.__BW_TEST__)window.bellweather={
  // The scene's outline on screen: [left, top, right, bottom].
  // Out of doors it is Pip who must never be cut off.
  frame:()=>{const p=new V,box=new T.Box3,f=[1e9,1e9,-1e9,-1e9],all=wild(state.room)?[]:things();const worn=o=>{if(o.visible){if(o.geometry)all.push(o);o.children.forEach(worn)}};if(wild(state.room))worn(pip.figure);for(const m of all){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();box.copy(m.geometry.boundingBox);for(let i=0;i<8;i++){p.set(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z).applyMatrix4(m.matrixWorld).project(cam);const x=(1+p.x)*w/2,y=(1-p.y)*h/2;f[0]=Math.min(f[0],x);f[1]=Math.min(f[1],y);f[2]=Math.max(f[2],x);f[3]=Math.max(f[3],y)}}return f.map(Math.round)},
- solid:(x,y)=>!!sight(x,y),
+ solid:(x,y)=>!!sight(x,y),beside:beyondIt,calm:()=>performance.now()<calm,approach,
  // How much of the picture has nothing in it at all, so that the page behind it shows. Out of doors that is never so.
  empty:()=>{renderer.render(scene,cam);const {gl}=renderer,{width:x,height:y}=canvas,dots=new Uint8Array(x*y*4);gl.readPixels(0,0,x,y,gl.RGBA,gl.UNSIGNED_BYTE,dots);let n=0;for(let i=3;i<dots.length;i+=4)if(dots[i]<128)n++;return n/x/y},
  pokes:(x,y)=>{const o=!identify(x,y)&&loose(x,y);return o&&o.userData.poke.sound+o.id},shaking:()=>shaken.length,
