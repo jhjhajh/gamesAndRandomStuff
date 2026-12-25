@@ -7,8 +7,8 @@ const seen=been(0,1,2,4,6,8,9)
 test('rain floats one out from under the footbridge, and no hand does',async({page},info)=>{
   await seed(page,{room:9,done:before('choir'),seen});await page.goto('');const g=driver(page,info);await g.idle()
   const at=async()=>{await g.game('stand',20.6,-33.6,Math.atan2(-5.4,-3));await page.waitForTimeout(200);await g.idle();const p=await g.game('locate','bridge');expect(p,'it can be seen from the river bed').toBeTruthy();return [p.x,p.y]}
-  await g.at(...await at());await g.idle();await expect(page.locator('#message')).toContainText('It lies in the dry river and waits');expect((await g.save()).strays.bridge).toBeFalsy()
-  await g.pour(RAIN,await at());await expect(page.locator('#message')).toContainText('It thinks the river is back');expect((await g.save()).strays).toEqual({bridge:true})
+  const spot=await at();expect(await g.told(()=>g.at(...spot))).toContain('It lies in the dry river and waits');expect((await g.save()).strays.bridge).toBeFalsy()
+  const there=await at();expect(await g.told(()=>g.pour(RAIN,there))).toContain('It thinks the river is back');expect((await g.save()).strays).toEqual({bridge:true})
   expect((await g.game('lost','bridge')).at(-1),'it is gone from there').toBe(false)
   await g.press('Notebook');await g.press('Small clouds 1 home');await expect(page.locator('dialog')).toContainText('One has gone home')
 })

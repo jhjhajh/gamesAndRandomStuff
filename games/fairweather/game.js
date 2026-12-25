@@ -1283,10 +1283,11 @@ function pin(parent,point,gate){
  const el=document.createElement('button');el.className='destination';el.hidden=true;el.onclick=()=>travel(Number(el.dataset.room))
  $('#destinations').append(el);labels.push({parent,point:new V(...point),gate,el})
 }
+const serve=(o,id)=>hand>=0?rainOn(o,middleOf(o),id):tap(id)
 function mark(o,id,x,y,z){
  const b=document.createElement('button');b.className='spot';b.hidden=true
- b.onclick=()=>tap(id);$('#destinations').append(b)
- return {o,id,b,p:new V(x,y,z)}
+ b.onclick=()=>serve(o,id);$('#destinations').append(b)
+ return {o,id,b,p:x===undefined?null:new V(x,y,z)}
 }
 // Through Pip's eyes a thing can be off to one side, or behind one's back. What was asked for waits at the edge then.
 // The rest is out of the picture, but the Tab key still gets to it.
@@ -1297,11 +1298,11 @@ function offside(at){
 }
 function marks(placed,right){
  for(const {o,id,b,p} of points){
-  const visible=!view&&!drag&&!show&&!(N[id]&&stories.includes(id))&&shows(o)&&(!wild(state.room)||!sealed(o)&&o.getWorldPosition(new V).distanceTo(pip.at)<16)
+  const visible=!view&&!drag&&!show&&!(N[id]&&stories.includes(id))&&(p||isOpen(id.split('/')[0]))&&shows(o)&&(!wild(state.room)||!sealed(o)&&o.getWorldPosition(new V).distanceTo(pip.at)<16)
   if(!visible){b.hidden=true;continue}
-  const done=D[id]||N[id],asks=wanted(id),at=onto(o.localToWorld(p.clone())),out=offside(at)
+  const done=D[id]||N[id],asks=wanted(id),at=onto(p?o.localToWorld(p.clone()):middleOf(o)),out=offside(at)
   if(!eyes&&at[2]){b.hidden=true;continue}
-  const away=!!out&&!asks;let x=Math.max(50,Math.min((asks?right:w)-50,at[0])),y=at[1]
+  const away=!!out&&!asks||!p;let x=Math.max(50,Math.min((asks?right:w)-50,at[0])),y=at[1]
   b.dataset.side=out||(asks&&x<at[0]-20?'right':'');b.toggleAttribute('data-away',away)
   const low=h-(h<560?66:142),high=w<721&&h>560?100:67
   y=Math.max(high,Math.min(low,y))
@@ -1700,7 +1701,7 @@ function offer(){
 }
 function use(){
  if(!near){steering=true;offer();if(!near)return}
- const {id,o}=near;if(id!=='door'&&hand>=0)return rainOn(o,middleOf(o),id)
+ const {id,o}=near;if(id!=='door'&&hand>=0)return serve(o,id)
  clickFeedback();if(id==='door')return travel(o.to,false,undefined,o)
  pip.halt();if(id)return tap(id)
  const {x0,x1,z0,z1}=hull(o);upTo(o,new V((x0+x1)/2,pip.at.y,(z0+z1)/2))
@@ -1965,6 +1966,8 @@ function raise(n){
  // Out of doors nobody walks through the furniture either.
  for(const z of mine)if(wild(zones.indexOf(z)))world.floor.furnish(z,o=>o===pal||doors.some(d=>d.leaf===o))
  handy=shards=null;cold=true;herd.settle()
+ // The parts of a puzzle that is worked where it stands have a button as well. It only shows while the Tab key is on it.
+ for(const [key,o] of loosePieces())if(!points.some(p=>p.id===key))points.push(mark(o,key))
 }
 // Once the picture is up, the graphics card gets ready for all that can be drawn from here on, so that no door means a wait.
 function warm(){cold=false;for(const o of scene.children){const i=zones.indexOf(o);for(const wide of i<0&&o!==world.wilds?[true,false]:[i<0||wild(i)])renderer.prepare(o,cam,wide)}}

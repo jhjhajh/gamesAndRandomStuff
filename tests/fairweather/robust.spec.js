@@ -8,7 +8,7 @@ const stored=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('fairweathe
 const start=async(page,info,state)=>{await seed(page,state);await page.goto('');const g=driver(page,info);await g.idle();return g}
 // Two taps in one place, as fast as a finger makes them, once the page is ready for the first.
 const twice=async(g,page,name)=>{
-  const {x,y,width,height}=await page.locator('dialog').getByRole('button',{name}).boundingBox(),at=[x+width/2,y+height/2]
+  const {x,y,width,height}=await page.locator('dialog').getByRole('button',{name}).first().boundingBox(),at=[x+width/2,y+height/2]
   await page.waitForFunction(()=>!document.querySelector('[data-new]'))
   if(g.mobile){await page.touchscreen.tap(...at);await page.touchscreen.tap(...at)}else await page.mouse.dblclick(...at)
   await g.idle()
