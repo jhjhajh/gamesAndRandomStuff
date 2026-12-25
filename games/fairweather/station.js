@@ -106,8 +106,10 @@ export const motifs={
 }
 
 export function build(k){
- const {T,group,box,cyl,disk,ball,rod,mesh,art,fill,label,line,dot,wisp,parts,can,rand,tube,facets,quad,hoop,wheel,suitcase,bench,mast,bell,vault,car,plants,world,who,pip,c:C}=k,V=T.Vector3
+ const {T,group,box,cyl,disk,ball,rod,mesh,art,fill,label,line,dot,wisp,parts,rand,tube,facets,quad,hoop,wheel,suitcase,bench,mast,bell,vault,car,plants,world,who,pip,c:C}=k,V=T.Vector3
  const {panel,nose}=joinery(k),[out,room]=k.zones,[west,north,south,east]=k.walls(room),UP=new V(0,1,0)
+ // Several answers come one after the other.
+ const can=(g,sound,turn,said)=>k.can(g,sound,turn,Array.isArray(said)?(n=>()=>said[n++%said.length])(0):said)
  const own=g=>{g.userData.own=true;return g},lit=(m,c)=>{m.material=new T.MeshBasicMaterial({color:c});m.castShadow=m.receiveShadow=false;return own(m)},clear=(m,opacity=1)=>{m.material=new T.MeshBasicMaterial({map:m.material.map,transparent:true,opacity,depthWrite:false});m.renderOrder=2;return own(m)}
  // Several lines on a sign, as large as fits.
  const words=(c,list,color,most=80/list.length)=>{c.font='600 100px Fraunces,Georgia,serif';const n=min(most,...list.map(s=>90*max(1,c.shape)/c.measureText(s).width*100));list.forEach((s,i)=>label(c,s,50,50+(i-(list.length-1)/2)*n*1.14+n*.04,n,color))}
@@ -136,7 +138,7 @@ export function build(k){
  shell.traverse(o=>{o.castShadow=false});for(const g of [west,north,south,east])g.traverse(o=>{o.castShadow=false})
 
  // ── The door to the valley, and what holds it ──
- const valley=k.door(north,STATION,.1,.05,{wide:1.2,high:2.02,color:0x35606b,frame:TRIM,by:'valley',depth:3.2,when:D=>D.fine})
+ const valley=k.door(north,STATION,.1,.05,{wide:1.2,high:2.02,color:0x35606b,frame:TRIM,by:'valley',depth:0,when:D=>D.fine})
  k.door(south,STATION,-.75,.05,{wide:1.2,high:2.05,color:0x7d4c30,frame:TRIM,by:'platform'})
  Object.defineProperty(valley,'locked',{get:()=>last.D.stand?'One hook is up. The other one holds.':'Two hooks hold the latch, and neither of them has been asked.'})
  box(north,0x2a1b14,.1,1,-.22,1.4,2.2,.05);box(south,0x2a1b14,-.75,1,-.22,1.4,2.2,.05)
@@ -294,6 +296,8 @@ export function build(k){
  const puddle=clear(art(room,-1.7,.047,-.35,1.9,1.35,c=>{const r=[[42,52,30,27],[63,45,24,22],[33,38,17,15],[70,64,15,13],[24,66,12,11]];for(const [grow,color] of [[3,'rgba(70,46,28,.55)'],[0,'rgba(120,132,140,.82)']]){c.fillStyle=color;for(const [x,y,a,b] of r){c.beginPath();c.ellipse(x,y,a+grow,b+grow,0,0,tau);c.fill()}}c.save();c.beginPath();for(const [x,y,a,b] of r){c.moveTo(x+a,y);c.ellipse(x,y,a-2,b-2,0,0,tau)}c.clip();const g=c.createLinearGradient(0,20,0,85);g.addColorStop(0,'rgba(226,238,244,.95)');g.addColorStop(1,'rgba(160,180,192,.2)');c.fillStyle=g;c.fillRect(0,0,100,100);c.fillStyle='rgba(255,250,232,.75)';c.beginPath();c.moveTo(36,34);c.lineTo(50,32);c.lineTo(47,66);c.lineTo(30,66);c.fill();c.beginPath();c.moveTo(54,31);c.lineTo(68,30);c.lineTo(68,64);c.lineTo(51,66);c.fill();c.restore()},true),0);puddle.castShadow=false
  // Steam: a few clouds under the ceiling, and what comes out of the spout.
  const clouds=each(9,i=>{const m=wisp(room,0xf6f8f8,0,0,0,1,.42);m.material=m.material.clone?.()||m.material;return own(m)}),puffs=each(4,()=>own(wisp(room,0xffffff,0,0,0,.1,.7)))
+ // What falls in from the valley once the door is open.
+ const day=new T.PointLight(0xdce8f4,0,6),ray=clear(art(room,.1,.048,-1.1,3.2,4.7,c=>{const l=c.createLinearGradient(0,0,0,100);l.addColorStop(0,'rgba(244,248,250,.95)');l.addColorStop(.6,'rgba(236,242,240,.5)');l.addColorStop(1,'rgba(230,238,236,0)');c.fillStyle=l;c.beginPath();c.moveTo(32,0);c.lineTo(68,0);c.lineTo(100,100);c.lineTo(0,100);c.fill()},true));room.add(day);day.position.set(.1,1.3,-3)
  const lamp4=lit(ball(samples,0,0,.8,-.2,.03),0x3a2a1c),glow4=new T.PointLight(0xffd890,0,2.6);samples.add(glow4);glow4.position.set(0,.68,-.12);for(const {g} of glasses)g.scale.setScalar(1.28)
 
  // ── What moves in there ──
@@ -312,7 +316,7 @@ export function build(k){
    turned.rotation.y=ease(turned.rotation.y,a[i+5]?0:pi);if(u<4)return
    // The small one gets out by itself, turns over and opens, with some force.
    const w=went.stand,rise=soft(.7,.82,w),over=soft(.76,.87,w),wide=w>=.88,pop=wide?1+.25*swing(clamp((w-.88)/.05)):1,c=.42;g.visible=w<1||s.look==='yellow'||!D.stand;if(tag.userData.wide!==wide){tag.userData.wide=wide;f.spread(wide)}
-   g.position.y+=g.userData.up=.62*rise;g.position.z+=g.userData.out=.5*rise;turned.position.set(wide?0:c*sin(pi*over),wide?.1:c-c*cos(pi*over),0);turned.rotation.z=wide?0:pi*over;turned.scale.setScalar(pop);tag.position.y=mix(.605,.02,over)
+   g.position.y+=g.userData.up=.62*rise;g.position.z+=g.userData.out=.5*rise;turned.position.set(wide?0:c*sin(pi*over),wide?.1:c-c*cos(pi*over),0);turned.rotation.z=wide?0:pi*over;turned.scale.setScalar(pop);tag.visible=!over
   })
   spots5.forEach((h,i)=>{h.position.y=.07+.78*sizes[a[i]]})
   const dip=clamp((now-halfway)/1100),fall=went.stand;bar.position.y=ease(bar.position.y,D.stand?mix(.3,.12,soft(.1,.2,fall)):.36-.012*(D.late?platform.filter(([u,side],i)=>a[i]===u&&a[i+5]===side).length:0)-(dip<1?.13*swing(dip):0),still||s.show?1:.4);if(dip<1&&!still)s.again()
@@ -320,6 +324,8 @@ export function build(k){
   const up=[D.stand?soft(.52,.62,fall):0,D.fine?soft(.3,.42,went.fine):0]
   hooks.forEach((h,i)=>{h.up=up[i];h.g.rotation.z=-1.12*h.up-(i||dip===1?0:.24*swing(dip));h.lamp.material.color.setHex(h.up>.6?0xffe07a:0x5a3a26);const r=i?-.27:-.16,z=i?E[2]:A[2],p=[.79+r*cos(h.g.rotation.z),(i?1.18:1.64)+r*sin(h.g.rotation.z),z];stretch(lines[i*2],p,i?[E[0],E[1],z]:[A[0],A[1],z])})
   stretch(lines[1],[B[0],B[1],B[2]],[.99,bar.position.y,.69]);beads[0].position.x=mix(.72,.98,clamp((.36-bar.position.y)/.24));const wind=up[1]*.3;stretch(lines[3],[F[0],F[1],F[2]],[F[0],2.2+wind*.1,.16]);beads[1].position.x=mix(.2,-.3,up[1])
+  // Nothing holds the door any more. It swings, and daylight comes as far as Pip's feet.
+  const free5=D.fine?soft(.56,.74,went.fine):0,swung=free5*(1+.06*swing(clamp((went.fine-.7)/.2),3));valley.rest=1.25*(valley.open||0)*(1-free5)-swung;day.intensity=3.4*free5;ray.visible=free5>0;ray.scale.x=free5;ray.material.opacity=.75*free5
   // The people on the beam, the word on the barometer, and the red in its glass.
   beam.rotation.y=ease(beam.rotation.y,-(dry-2)*.42,.09);needle.position.y=ease(needle.position.y,(dry-2)*.224,.09);red.scale.y=needle.position.y+.53;red.position.y=(needle.position.y-.53)/2
   // Stove and kettle.
@@ -392,6 +398,8 @@ export function build(k){
  // ── The station on its ledge ──
  // Everything out here counts from the middle of the place, seven above the valley. x is east, z is south. What is `small` is not drawn from far away.
  const PAINT=0xe8d5a6,GREEN=0x4a7a72,WHITE=0xf3ead2,SLATE=0x24364a,SHINGLE=0xa8503a,small=own(group(out)),hall=group(out,0,0,1),facade=group(out,0,0,4.2),rear=group(out,0,0,-2.2,pi),laid=(m,n)=>{m.userData.laid=n;return m}
+ // Who stands behind one of these sees Pip all the same.
+ world.town.plots.push([0,31,4.9,3.3,0,0,6.2],[4.9,38,8.8,1.05,0,0,3.3])
  const plate=(p,x,y,z,w,h,...list)=>{box(p,SLATE,x,y,z,w+.08,h+.07,.05);return art(p,x,y,z+.028,w,h,c=>{fill(c,'#24364a');words(c,list,'#ffe9b8')})}
  {const g=hall;laid(box(g,0xa39a8c,0,.05,0,9.9,.5,6.9),3);box(g,PAINT,0,1.9,0,9.4,3.4,6.4);box(g,GREEN,0,.52,0,9.52,.5,6.52);box(g,WHITE,0,.8,0,9.56,.08,6.56);box(g,GREEN,0,3.5,0,9.6,.2,6.6)
   rod(g,0x8a3f2e,[-5.45,6.12,0],[5.45,6.12,0],.09);laid(box(g,0xa85f48,-3.3,5.9,-.5,.8,2.3,.7),4);box(g,0xc9b9a0,-3.3,7.05,-.5,.96,.14,.86);cyl(g,0xb5603c,-3.3,7.3,-.5,.17,.4,.21,14)
@@ -414,7 +422,7 @@ export function build(k){
  for(const [p,x] of [[facade,-2.5],[rear,-.1]])plate(p,x,3.03,.06,3.4,.42,'FAIRWEATHER')
  {const eave=group(facade,.75,2.62,.5);eave.rotation.x=.42;laid(box(eave,SHINGLE,0,0,0,2,.08,1.1),1);both(s=>{const x=.75+s*.86;rod(facade,GREEN,[x,1.95,.04],[x,2.45,.86],.03);rod(facade,GREEN,[x,2.45,.86],[x,2.7,.04],.026)})
   const h=group(rear,3.45,1.7,0);for(const [x,y,w,q] of [[0,.52,1.24,.12],[0,-.52,1.3,.1],[-.56,0,.12,1],[.56,0,.12,1]])box(h,WHITE,x,y,.03,w,q,.12);box(h,0x2a1b14,0,0,.01,1,.9,.02)}
- const platformDoor=k.door(facade,ROOM,.75,.05,{wide:1.2,high:2.05,color:0x7d4c30,frame:WHITE,by:'platform',y:.16,view:-1.5,side:1,depth:2.6}),valleyDoor=k.door(rear,ROOM,-.1,.05,{wide:1.2,high:2.02,color:0x35606b,frame:WHITE,by:'valley',when:D=>D.fine,locked:'It is held from the inside.',side:1})
+ const valleyDoor=k.door(rear,ROOM,-.1,.05,{wide:1.2,high:2.02,color:0x35606b,frame:WHITE,by:'valley',when:D=>D.fine,locked:'It is held from the inside.',side:1}),platformDoor=k.door(facade,ROOM,.75,.05,{wide:1.2,high:2.05,color:0x7d4c30,frame:WHITE,by:'platform',y:.16,view:-1.5,side:1,depth:2.6})
  const shutter=own(group(rear,3.45,2.14,.04));each(4,i=>box(shutter,0x35606b,0,-.11-i*.22,0,.98,.21,.05))
 
  // The platform, the terrace, and what keeps people on them. Until the door to the valley is open there is a high fence on both sides of the house, and one hears more than one sees.
@@ -488,9 +496,9 @@ export function build(k){
  const plume=(list,t,x,y,z,size,back=0)=>list.forEach((m,i)=>{const a=(t+i/list.length)%1;m.visible=size>0&&!!t;m.position.set(x+(.7-back)*a,y+2.1*size*a,z+.2*sin(i*2.6)*a);m.scale.setScalar(size*(.18+.62*a)*(1-a*a*a)+.001)})
  function paintOut(ease,now,s){
   const {D,pieces,still,show}=s,t=still?0:now/1000,near=s.far<46||show,f=pieces.fine||fine.start(),dusk=!D.late
-  small.visible=near;arrive(D);if(s.room===STATION&&mood!==(dusk?'evening':''))world.weather(mood=dusk?'evening':'',true)
+  small.visible=near;if(s.room===STATION&&mood!==(dusk?'evening':''))world.weather(mood=dusk?'evening':'',true)
   for(const l of night)l.intensity=dusk&&near?5:0;for(const m of lamps5)m.material.color.copy(m.userData.base).multiplyScalar(dusk?1:.86);{const v=dusk?1.05:f[2]?.96:.62;light5.material.color.setRGB(v,v,v)};mist5.visible=!!f[4];mist5.material.opacity=1
-  if(!show)train.open(D.late?0:1);shutter.rotation.x=ease(shutter.rotation.x,f[3]===2?-1.2:0,.16);valleyDoor.rest=D.fine?.75:0;platformDoor.rest=D.late?0:.62;note.visible=s.look==='card';gates5.forEach((g,i)=>{g.visible=!!i===!!D.fine})
+  if(!show)train.open(D.late?0:1);shutter.rotation.x=ease(shutter.rotation.x,f[3]===2?-1.2:0,.16);valleyDoor.rest=D.fine?2:0;platformDoor.rest=D.late?0:.62;note.visible=s.look==='card';gates5.forEach((g,i)=>{g.visible=!!i===!!D.fine})
   // Wren breathes, and whoever keeps the stove going can see it from the valley.
   if(near){plume(steam,t*(pace5?.8:.3),train.x+12.58,2.2,8,(pace5?1.1:.55)+hiss,pace5);if(!still)s.stir?.()}else for(const m of steam)m.visible=false
   plume(smoke,t*.16,-3.3,7.6,.5,f[2]?.9:0);buds.scale.y=ease(buds.scale.y,buds.userData.wet?1.25:.5,.06);hiss=0
@@ -552,7 +560,7 @@ export function build(k){
    if(!steamed&&a[4]&&!pane.userData.seen){pane.userData.seen=true;setTimeout(()=>{if(last.room===ROOM&&!last.view){pip.face(...pane.getWorldPosition(new V).toArray().filter((_,j)=>j!==1),1.6);say('The window goes grey, from the bottom up.')}},1500)}
    return r===true&&!D.stand?'It is fine in here. The lower hook waits for the upper one.':r
   },
-  paint(ease,now,s){hand=s.jar;here=s.room;if(s.room===ROOM)paintRoom(ease,now,s);else paintOut(ease,now,s)},
+  paint(ease,now,s){hand=s.jar;here=s.room;arrive(s.D);if(s.room===ROOM)paintRoom(ease,now,s);else paintOut(ease,now,s)},
   busy:(v,D,rest)=>!rest,
   rain(id,jar,p){
    if(here!==ROOM)return rainOut(id,jar,p)
