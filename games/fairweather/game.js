@@ -12,7 +12,7 @@ import {fittings} from '../common/fittings.js'
 import {Floor,stroll,around} from '../common/walk.js'
 import {J,modules} from './places.js'
 import {ambience} from './ambience.js'
-import {drawMap} from './map.js'
+import {drawMap,flame,plot} from './map.js'
 import {figures} from './folk.js'
 import {glide} from './glide.js'
 import {KEY,known,rescue} from './saves.js'
@@ -999,8 +999,9 @@ function toggleTags(){state.marks=!state.marks;save();document.body.classList.to
 document.body.classList.toggle('marks',!!state.marks)
 // Every place that Pip has been to has its name on the map, and a tap on it leads there.
 function valleyMap(){
- const {x,z}=pip.at,air=wild(state.room),on=i=>wild(i)?i:J.rooms.findIndex((r,j)=>wild(j)&&r.module===info(i).module),here=air?world.room(x,z,state.room):on(state.room)
- panel('Map',drawMap({here,rooms,at:air&&[x,z,pip.az],known:visited,wants:guided()?on(locations[state.hinted]):-1}),[['Stay here']])
+ const {x,z}=pip.at,air=wild(state.room),here=plot(air?world.room(x,z,state.room):state.room),busy=i=>J.rooms.some((r,j)=>plot(j)===i&&!barred(j)&&unfinished(j))
+ const map=drawMap({here,busy,name:i=>rooms[i],known:i=>i===here||visited(i),spot:air&&[x,z,pip.az],goal:guided()?plot(locations[state.hinted]):-1})
+ panel('Map',map+(map.includes(flame)?'<p class="key">'+flame+'A lamp burns where there is still something to do.</p>':''),[['Stay here']],[],'atlas')
  dlg.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{const to=Number(b.dataset.room);dlg.close();travel(to,true)})
 }
 $('#map').onclick=valleyMap
