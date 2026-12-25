@@ -47,12 +47,15 @@ Rooms: 0 the station, 1 the waiting room (`station.js`). 2 the rain garden, 3 th
 | `afield` | list of puzzles without a close look. Their parts answer where they are, from where Pip stands: a tap on `part/van/tile1` or some weather on it goes straight to `operate`. |
 | `takes` | `{bells:[3]}`: which jars mean something in a puzzle's close look, or on the parts of a puzzle that is `afield`. Any other weather only gets the usual answer. |
 | `pours` | `{kettle:[rain,snow,wind,sun]}`: what a thing says when it gets weather. Each is a text, a list that is gone through one by one, a function `(D,state)=>text`, or `null` for what everything of that kind says. |
-| `remarks` | `{choir:['…','…']}`: what Mica says beside a puzzle, now and then. |
+| `names` | as in `chapters.md`. Single parts of a puzzle that is `afield` can have one of their own: `{'fine/tile2':'Hatch'}`. |
+| `remarks` | `{choir:['…','…']}`: what Mica says beside a puzzle, when asked, and now and then when all is quiet. |
 | `gifts` | only `station.js`: `{jars:'late',glider:'stand'}`, after which puzzles Pip has the jars and can glide. |
 | `strays` | `{id:[room, wants, text]}`: the small clouds. `wants` is `'tap'` or the number of a jar. The thing called `id` says where one sits. With `'tap'` that thing is the cloud itself and is gone afterwards. With a jar it stays, and the cloud comes out of it. In an empty group the engine draws the cloud. The way home, the chimney (`strays.js`), the line in the notebook and the page at the end are the engine's. Two belong to it as well: `bridge` and `bag`. |
 | `opening` | only `station.js`: the pages a new game begins with, in the form of a scene. Its texts get `{D,state,known}`, and `known` says that the first game has been finished in this browser. `film('opening')` plays before them. |
 
 `k.who` is one object for all areas. Whoever builds a person or a thing that others may need puts it there under its name (`k.who.tilda`, `k.who.train`), with whatever can be asked of it. It may still be empty when an area is built, so look into it only when it is needed.
+
+What `paint` gets has `tone(pitch,seconds,later,loudness)` as well, for something that makes a sound while it moves.
 
 There is no bag of tools. Whatever Pip carries is a jar, the umbrella, or something for the table that travels by itself.
 
