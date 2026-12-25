@@ -79,7 +79,8 @@ const near=(a,[x,z])=>Math.hypot(a.x-x,a.z-z)
 const push=async(page,g,until)=>{await page.keyboard.down('ArrowUp');await expect.poll(async()=>until(await place(page)),{timeout:60000,intervals:[60]}).toBe(true);await page.keyboard.up('ArrowUp');await g.idle()}
 test('whoever falls into the sea on the way to the kite is back on the warm rock',async({page},info)=>{
   const g=await rocks(page,info,[0,1],0,[80,-52]);await push(page,g,p=>p.air);expect((await place(page)).air,'up in the warm air').toBe(true)
-  const view=await page.evaluate(()=>window.fairweather.pip.az);await push(page,g,p=>!p.air);const at=await place(page)
+  // With everything moving an umbrella carries from up there to the edge of the sea, where it is turned back to the land. So the last part of the way down is left out.
+  const view=await page.evaluate(()=>window.fairweather.pip.az);await push(page,g,async p=>{if(p.air&&p.y>3&&near(p,slates[0])>7)await page.evaluate(()=>{window.fairweather.pip.at.y=1.2});return !p.air});const at=await place(page)
   expect(near(at,slates[0])).toBeLessThan(2.6);expect(at.y).toBeGreaterThan(5)
   // They still look the way they were going.
   expect(Math.cos(await page.evaluate(()=>window.fairweather.pip.az)-view)).toBeGreaterThan(.8)
