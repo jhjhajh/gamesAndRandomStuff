@@ -26,7 +26,6 @@ for(const [room,id,name,part,middle,r,by,after] of [
 })
 
 test('a story that was cut short is told again, and the picnic stays',async({page},info)=>{
-  test.setTimeout(120000)
   const g=await enter(page,info,11,'both','Beam',{pieces:{week:[...forecast,1]}})
   expect(await g.told(()=>g.tiles(1))).toContain('cupboard')
   await g.tiles(0);await g.idle();await expect(page1(page)).toHaveText('Outside');await g.click(next(page));await g.idle();await expect(page1(page)).toHaveText('The river')

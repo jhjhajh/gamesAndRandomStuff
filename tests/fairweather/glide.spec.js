@@ -10,7 +10,8 @@ const warm=(page,l)=>page.evaluate(l=>{window.fairweather.world.lifts.push({r:1.
 
 for(const [what,done,low] of [['with the umbrella Pip glides over the edge of the terrace',before('choir'),true],['without the umbrella Pip stays up there',{late:true},false]])test(what,async({page},info)=>{
   await high(page,done);const g=driver(page,info);await g.idle();await stand(page,g,0,21.6,Math.PI)
-  await page.keyboard.down('ArrowUp');await page.waitForTimeout(900);await page.keyboard.up('ArrowUp');await g.idle()
+  // As long as it takes to get over the edge, or to come to a stand at it. A slow machine draws only a few pictures a second.
+  await page.keyboard.down('ArrowUp');await page.evaluate(()=>new Promise(done=>{const {pip}=window.fairweather;let x=1e9,z=0,still=0;const look=()=>{still=Math.hypot(pip.at.x-x,pip.at.z-z)<.001?still+1:0;x=pip.at.x;z=pip.at.z;if(pip.wing||pip.at.y<6||still>20)done();else requestAnimationFrame(look)};look()}));await page.keyboard.up('ArrowUp');await g.idle()
   const at=await place(page);expect(at.air).toBe(false);if(low)expect(at.y).toBeLessThan(5);else expect(at.y).toBeCloseTo(7,0)
 })
 test('a tap down in the valley goes through the air, and one up on the terrace goes round by the stairs',async({page},info)=>{
