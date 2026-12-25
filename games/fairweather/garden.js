@@ -609,7 +609,7 @@ base=vec4(c*(.85+.3*wet),mix(.96,.16+.5*f,smoothstep(.02,.4,up)));extra+=above*(
     const [to,hard]=a,r=rules.pumpkin.tap(a,i,api);if(!i&&a[0]!==to)[0,1,2].forEach(n=>tone(120+n*18,.12,n*.11,.05,'sawtooth'))
     if(i===3&&jar===WIND&&r!==true){if(hard){api.film(to?'short':'dip',()=>api.say(r));return}rocked=performance.now()}
     if(i===3&&jar<0)rocked=performance.now()-450
-    return r||(i===3?whims[jar]:!i&&jar>=0?'It has been wood for a long time. It takes no notice.':r)
+    return r||(i===3?whims[jar]:!i&&jar>=0?jar===WIND?'It leans on the handle and gives up. That handle wants a hand.':'It has been wood for a long time. It takes no notice.':r)
    }
    return rules[id].tap(a,i,api)
   },

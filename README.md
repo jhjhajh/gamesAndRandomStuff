@@ -176,7 +176,7 @@ Upload the contents of dist/ under /games/ on your host. Link to /games/ for the
   style="width:100%;height:90dvh;border:0" allowfullscreen></iframe>
 ```
 
-For a custom layout, fetch /games/games.json. Each entry has a title, description, inline cover image, relative file name and public URL. Use file for self-hosted games or url for the published version. Any browser with WebGL 2 will do. The standalone file carries its own Content-Security-Policy: only the scripts it was built with can run, and it cannot ask the network for anything. It needs inline scripts and styles. For a site that allows neither, the build also puts each game in separate files into a folder of its own in dist/.
+For a custom layout, fetch /games/games.json. Each entry has a title, description, inline cover image, relative file name and public URL. Use file for self-hosted games or url for the published version. Any browser with WebGL 2 will do. The standalone file carries its own Content-Security-Policy: only the scripts it was built with can run, and it cannot ask the network for anything. It needs inline scripts and styles. For a site that allows neither, the build also puts each game in separate files into a folder of its own in dist/. The map and a few buttons set where they are in a style attribute, so such a policy needs style-src-attr 'unsafe-inline'.
 
 Progress lives in browser storage on the game origin. A different browser or host starts separately. The second game looks there whether the first has been finished, so keep both on the same host. Players sharing a browser profile and origin share a save. With two tabs open, the older one never writes over the newer game and catches up as soon as it is used. The game requires no backend.
 

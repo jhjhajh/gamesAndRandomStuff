@@ -3,21 +3,23 @@
 // and whether that goes over a path or through the air is Pip's business.
 import {flight,clear} from './flight.js'
 import {glider,umbrella} from './folk.js'
-import {FAR} from './valley.js'
+import {FAR,slates} from './valley.js'
 const {sin,cos,abs,min,max,hypot,atan2,ceil,PI:pi}=Math,wrap=a=>atan2(sin(a),cos(a)),clamp=(v,a,b)=>max(a,min(b,v))
 // Forward and down in a second. What can be reached depends on nothing but their ratio, which is `FAR`. `EASY` is for whoever just hangs there.
 const FAST=7,SINK=FAST/FAR,EASY=4.2,RISE=4.8,STEEP=3.3
 // How far from the edge of the world the wind turns people round.
 const RIM=6
 
-// `world` is the open air, `can()` tells the colour of Pip's umbrella, if there is one, and `heard` is told what there is to hear: `open`, `shut`, `down`, `sea`, `ice`, and `there` for whoever was put somewhere at once.
+// `world` is the open air, `can()` tells the colour of Pip's umbrella, if there is one, and `heard` is told what there is to hear: `open`, `shut`, `down`, `sea`, `ice`, `held` for whoever hangs in warm air, and `there` for whoever was put somewhere at once.
 export function glide(k,me,{world,can,heard}){
  const {T,scene,reduce}=k,V=T.Vector3,{walk,step,halt,busy,led,put,look,at}=me,{floor}=world,figure=k.folk.all.find(f=>f.group===me.figure),brolly=glider(figure,k);figure.still=!!reduce
  // Through Pip's own eyes another one is held over the camera, so that its rim comes into the picture and leans with Pip.
  const over=k.group(scene);over.rotation.order='YXZ';over.visible=false
  // In the air it is a little larger than on Pip's back. From where the camera is, one of its own size would hardly be seen.
  let cloth='';const own=.62,dress=colour=>{cloth=colour;for(const [g,open,size,turn] of [[brolly.closed,false,own,2.1],[brolly.open,true,own*1.35,-1.2],[over,true,1,.4]]){g.remove(...g.children);umbrella(k,g,{colour,open,size}).group.rotation.y=turn}}
- let wing=null,trip=null,looked=-1e9,push=0
+ // `trail` has the places where Pip last left the ground, and the warm slates they hung over, the latest first.
+ // `calm` is false for as long as somebody still pushes who has been put somewhere else meanwhile. That push has had its answer.
+ let wing=null,trip=null,looked=-1e9,push=0,trail=[],calm=true
  const set=w=>{wing=me.wing=w;me.pace=0}
  set(null);me.air=0
 
@@ -87,7 +89,7 @@ export function glide(k,me,{world,can,heard}){
    if(best&&near>best.far)break
    const o=off(x,y,z,u,v),n=o?floor.at(o.a,o.b):-1;if(n<0||!done[n]||abs(tall[n]-o.h)>.5)continue
    // Nobody goes into the water where there is another way.
-   const far=near+o.t/FAST+cost[n]/me.fast+(o.wet?9+hypot(o.a-o.end[0],o.b-o.end[2])/4:0);if(!best||far<best.far)best={x,z,legs:[o.end],far}
+   const far=near+o.t/FAST+cost[n]/me.fast+(o.wet?9+hypot(o.a-o.end[0],o.b-o.end[2])/4:0);if(!best||far<best.far)best={x,z,legs:[o.end],far,wet:o.wet}
   }
   return best
  }
@@ -107,8 +109,8 @@ export function glide(k,me,{world,can,heard}){
   }
   return own?null:true
  }
- // `walk` as before, with one thing more: `y` is about how high up the goal is, where that is known.
- me.walk=(x,z,after,close=.3,ease,quiet,tries=2,y)=>{
+ // `walk` as before, with two things more: `y` is about how high up the goal is, where that is known, and with `whole` nobody sets off who would not get there.
+ me.walk=(x,z,after,close=.3,ease,quiet,tries=2,y,whole)=>{
   if(!can()||me.floor!==floor)return walk(x,z,after,close,ease,quiet,tries)
   const to={x,z,after,close,ease,quiet,tries,y};trip=null
   if(wing)return aim(perch(x,z,y)||[x,bare(x,z),z],to)
@@ -118,6 +120,7 @@ export function glide(k,me,{world,can,heard}){
   // Where there is a way on foot, if only to right beside it, the air has to be a good deal quicker, and downhill.
   const n=goal?floor.at(goal[0],goal[2]):-1,apart=none&&!(floor.maze.done[n]&&abs(floor.maze.tall[n]-goal[1])<.5)
   if(goal&&(apart||long>12&&me.foot-goal[1]>1.5)){const way=leap(goal)||apart&&hop(goal);if(way&&(apart||way.far<long/me.fast*.7&&long/me.fast-way.far>2.5))return set_off(way,to)}
+  if(whole&&none)return false
   floor.route=()=>r;try{return walk(x,z,after,close,ease,quiet,tries)}finally{delete floor.route}
  }
  // Into a column of warm air, and up. False when there is no way there.
@@ -128,8 +131,8 @@ export function glide(k,me,{world,can,heard}){
  // Somebody in the air just goes that way, and comes down wherever that is. For the sea, and for a tap on the sky.
  me.toward=(x,y,z)=>{const u=x-at.x,v=z-at.z,l=hypot(u,v)||1;if(reduce)cast(u/l,v/l);else Object.assign(wing,{legs:[[x,y,z]],to:null,since:looked,open:false,look:0,least:99,stuck:0})}
  function set_off(way,to){
-  if(reduce){at.set(way.x,at.y,way.z);sail(way.legs,to);return true}
-  const go=Object.assign(()=>{trip=null;take_off(atan2(way.legs[0][0]-at.x,way.legs[0][2]-at.z),way.legs,to)},{at:to.after?.at})
+  if(reduce){at.set(way.x,at.y,way.z);trail=[];sail(way.legs,to);return true}
+  const go=Object.assign(()=>{trip=null;take_off(atan2(way.legs[0][0]-at.x,way.legs[0][2]-at.z),way.legs,to,way.wet)},{at:to.after?.at})
   trip=to;if(hypot(way.x-at.x,way.z-at.z)<.3)go();else walk(way.x,way.z,go,.2,to.ease,true)
   return true
  }
@@ -146,14 +149,15 @@ export function glide(k,me,{world,can,heard}){
   if(l)return hang(l,yaw)
   settle(x,y,z,yaw);if(to?.after||to?.x!==undefined)rest(to)
  }
- function hang(l,yaw){if(!wing){set({v:0,vy:0,rate:0,age:0});heard('open')}Object.assign(wing,{lift:l,course:yaw,age:0,legs:null,to:null});at.set(l.x,l.top,l.z);me.foot=l.top;me.yaw=yaw;me.az=yaw+pi;heard('there')}
+ // Whoever rises where they stand goes on looking the way they looked.
+ function hang(l,yaw){if(gone(l)<3)yaw=ahead();if(!wing){set({v:0,vy:0,rate:0,age:0});heard('open')}Object.assign(wing,{lift:l,course:yaw,age:0,legs:null,to:null});keep(l);calm=!reduce;at.set(l.x,l.top,l.z);me.foot=l.top;me.yaw=yaw;me.az=yaw+pi;heard('there');heard('held')}
  function settle(x,y,z,yaw){
-  const wet=afloat(x,z,y),spot=wet?shore(x,z):floor.nearest(x,z,under(x,z,y+.4)+.1,3,9),[X,Z,h]=trap(...spot)||spot;if(wing){set(null);heard('shut')}
-  at.set(X,h,Z);me.foot=h;me.yaw=yaw;me.az=yaw+pi;heard(wet||'there');me.landed?.();me.down?.()
+  const wet=afloat(x,z,y),spot=wet?rescue(x,z):floor.nearest(x,z,under(x,z,y+.4)+.1,3,9),[X,Z,h]=trap(...spot)||spot;if(wing){set(null);heard('shut')}
+  calm=false;at.set(X,h,Z);me.foot=h;me.yaw=yaw;me.az=yaw+pi;heard(wet||'there');me.landed?.();me.down?.()
  }
  // Straight on from here until something is in the way or warm air takes hold.
  function cast(u,v){
-  const from=at.clone();let x=from.x,y=from.y,z=from.z
+  const from=at.clone();let x=from.x,y=from.y,z=from.z;if(!wing)been([x,z,me.foot])
   for(let t=.5;t<180;t+=.25){
    const X=from.x+u*t,Z=from.z+v*t,Y=from.y-t/FAR,l=warm().find(l=>l!==wing?.lift&&hypot(X-l.x,Z-l.z)<l.r&&Y>l.low&&Y<l.top)
    if(l)return hang(l,atan2(u,v))
@@ -175,19 +179,31 @@ export function glide(k,me,{world,can,heard}){
   return [0,.55,-.55].every(a=>{const c=cos(a),s=sin(a),x=at.x+(u*c+v*s)*.34,z=at.z+(v*c-u*s)*.34;return floor.tread(at.x,at.z,x,z,me.foot)===null&&free(x,me.foot+.1,z)})
    &&[.7,1.1].every(t=>free(at.x+u*t,me.foot+.05,at.z+v*t))&&me.foot-under(at.x+u*1.9,at.z+v*1.9,me.foot)>.9
  }
- function take_off(course,legs=null,to=null){
+ function take_off(course,legs=null,to=null,wet){
+  if(legs&&warm().some(l=>l.x===legs[0][0]&&l.z===legs[0][2]&&gone(l)<3))course=ahead();if(wet)trail=[];else been([at.x,at.z,me.foot])
   const v=max(3.4,me.pace);set({course,v,vy:2,rate:0,age:0,legs,to,since:looked,lift:null,left:null,open:false,look:0,least:99,stuck:0});me.yaw=course;heard('open')
  }
  // Water one can fall into, or ice. Nothing where the feet find something.
  const afloat=(x,z,y)=>{const h=world.water(x,z);return h!==null&&h>world.ground(x,z)+.2&&under(x,z,y+.3)<=h+.01&&(h>4&&world.climate(x,z)[1]>.4?'ice':'sea')}
  const shore=(x,z)=>floor.nearest(x,z,(world.water(x,z)??0)+.5,1.6,48)
+ // Where Mica takes whoever has fallen in. From a warm rock it is back onto that, to try again. Otherwise close to the land that is where one wanted to go,
+ // and further out it is back to where one last left the land. A cold rock in the sea is no land, and neither is the shallow water at its foot.
+ const been=p=>{trail=[p,...trail.slice(0,7)]}
+ function rescue(x,z){
+  if(trail[0]&&warm().some(l=>hypot(l.x-trail[0][0],l.z-trail[0][1])<l.r))return trail[0]
+  const [a,b,,h]=world.stops[9],level=world.water(x,z)??0,{nx,cell}=floor;floor.route([a,b],[1e4,1e4],h,.3)
+  const {done,tall}=floor.maze,back=trail.find(([x,z,h])=>{const n=floor.at(x,z);return n>=0&&done[n]&&abs(tall[n]-h)<.6});let best=null,least=back?9:60
+  done.forEach((d,n)=>{if(!d||tall[n]<level+.12||tall[n]>level+2.1)return;const X=floor.x+(n%nx+.5)*cell,Z=floor.z+((n/nx|0)+.5)*cell,l=hypot(X-x,Z-z);if(l<least&&!slates.some(([a,b])=>hypot(X-a,Z-b)<6)){least=l;best=[X,Z,tall[n]]}})
+  return best||back||shore(x,z)
+ }
+ const keep=l=>{const h=floor.stand(l.x,l.z,l.low+.6,1.6);if(h!==null)been([l.x,l.z,h])},ahead=()=>wrap(me.az+pi)
  function fly(dt,now,az){
   const w=wing,[u,v,amount]=steer(az),goal=()=>w.legs?.[0];w.age+=dt
   if(w.swim)return swim(w,dt)
   if(amount){w.legs=w.to=null}
   // Warm air takes hold of whoever comes in. Somebody on the way to a place only gets into what is on that way.
   if(w.left&&gone(w.left)>w.left.r+.2)w.left=null
-  if(!w.lift){w.lift=warm().find(l=>l!==w.left&&inside(l)&&(!w.legs||goal()[0]===l.x&&goal()[2]===l.z))||null;if(w.lift&&w.legs){w.legs.shift();w.least=99;w.stuck=0}}
+  if(!w.lift){w.lift=warm().find(l=>l!==w.left&&inside(l)&&(!w.legs||goal()[0]===l.x&&goal()[2]===l.z))||null;if(w.lift){keep(w.lift);if(w.legs){w.legs.shift();w.least=99;w.stuck=0}}}
   else if(!w.lift.on||!inside(w.lift,w.lift.r+.6))w.lift=null
   let course=w.course,fast=EASY,sink=SINK
   if(amount){course=atan2(u,v);fast=EASY+(FAST-EASY)*amount}
@@ -205,6 +221,7 @@ export function glide(k,me,{world,can,heard}){
   const l=w.lift,left=l&&l.top-at.y
   // At the top one hangs there until there is somewhere to go.
   if(l&&left<.5&&(amount||w.legs?.length)&&abs(by)<.7){w.left=l;w.lift=null}
+  if(l&&left<.5&&!w.legs?.length&&w.held!==l){w.held=l;heard('held')}
   if(w.lift){
    w.v+=(0-w.v)*min(1,dt*3.4);at.x+=(l.x-at.x)*min(1,dt*1.7);at.z+=(l.z-at.z)*min(1,dt*1.7)
    w.vy+=((left>.2?min(RISE,left*2.4):(left-.1+.1*sin(now*.0021))*2.2)-w.vy)*min(1,dt*4)
@@ -228,21 +245,23 @@ export function glide(k,me,{world,can,heard}){
  const sees=([x,y,z])=>{const d=hypot(x-at.x,z-at.z),n=ceil(max(d,at.y-y)/.6);for(let i=1;i<n;i++){const t=i/n;if(!free(at.x+(x-at.x)*t,at.y+(y-at.y)*t+.1*(1-t),at.z+(z-at.z)*t))return false}return true}
  function touch(w,y,dt){
   const h=floor.stand(at.x,at.z,y+.1,.5);if(h!==null)return trap(at.x,at.z,h)?lead([at.x,at.z,h]):land(h)
-  const wet=afloat(at.x,at.z,y);if(wet){lead(shore(at.x,at.z),wet);heard(wet);return puff(y+.1,wet==='ice'?.6:1.3)}
+  const wet=afloat(at.x,at.z,y);if(wet){lead(rescue(at.x,at.z),wet);heard(wet);return puff(y+.1,wet==='ice'?.6:1.3)}
   // Too steep to stand: down it goes on the heels until the feet find something.
   const X=world.ground(at.x+.3,at.z)-world.ground(at.x-.3,at.z),Z=world.ground(at.x,at.z+.3)-world.ground(at.x,at.z-.3)
   if((w.slides=(w.slides||0)+dt)>3||y>bare(at.x,at.z)+.05)return lead(floor.nearest(at.x,at.z,y,3,12))
   w.course=atan2(-X,-Z);w.v=max(w.v,3.6);w.vy=-1
  }
  // Mica has got hold of a sleeve, and pulls Pip out of the water, or on from where nobody can stand.
- const lead=(to,wet)=>{const [x,z,h]=trap(...to)||to;wing.swim={x,z,h,wet,y:at.y,fast:max(4.4,hypot(x-at.x,z-at.z)/2.6)};wing.legs=null}
+ // Back to a height that is through the air, backwards, so that one keeps an eye on where one was going.
+ const lead=(to,wet)=>{const [x,z,h]=trap(...to)||to,long=hypot(x-at.x,z-at.z);wing.swim={x,z,h,wet,y:at.y,long,high:h>at.y+2.5,fast:max(4.4,long/(h>at.y+2.5?3.4:2.6))};wing.legs=null}
  function swim(w,dt){
-  const {x,z,h,wet,y,fast}=w.swim,X=x-at.x,Z=z-at.z,d=hypot(X,Z),far=min(d,fast*dt);w.course=atan2(X,Z);w.v=fast;w.rate=0
+  const {x,z,h,wet,y,fast,long,high}=w.swim,X=x-at.x,Z=z-at.z,d=hypot(X,Z),far=min(d,fast*dt);if(!high)w.course=atan2(X,Z);w.v=fast;w.rate=0
   if(d<.12){at.x=x;at.z=z;at.y=h;return land(h)}
-  at.x+=X/d*far;at.z+=Z/d*far;const to=d<.9?h:!wet?bare(at.x,at.z)+.2:wet==='ice'?y:y-.7+.05*sin(w.age*5);at.y+=(to-at.y)*min(1,dt*(d<.9||!wet?9:5))
+  at.x+=X/d*far;at.z+=Z/d*far;if(high){const t=min(1,1.25*(1-d/long)),q=t*t*(3-2*t);at.y=y-.5+(h+.5-y)*q+.9*sin(pi*q);return}
+  const to=d<.9?h:!wet?bare(at.x,at.z)+.2:wet==='ice'?y:y-.7+.05*sin(w.age*5);at.y+=(to-at.y)*min(1,dt*(d<.9||!wet?9:5))
  }
  function land(h){
-  const {to,v,swim:wet}=wing;at.y=me.foot=h;set(null);me.pace=v;heard('shut');if(!wet)heard('down');puff(h);me.landed?.();me.down?.()
+  const {to,v,swim:wet}=wing;if(wet)calm=false;at.y=me.foot=h;set(null);me.pace=v;heard('shut');if(!wet)heard('down');puff(h);me.landed?.();me.down?.()
   if(to?.x!==undefined)rest(to)
  }
  // What is left of a way is done on foot. It is not flown again and again.
@@ -269,6 +288,7 @@ export function glide(k,me,{world,can,heard}){
 
  // ── What is asked of Pip ──
  me.step=(dt,now,az,held,follow)=>{
+  calm||=!steer(az)[2];held||=!calm
   if(!wing&&!held&&can()&&me.floor===floor&&!me.seat){
    const [u,v,amount]=steer(az),l=amount&&warm().find(l=>inside(l,l.r*.7)&&at.y<l.top-1)
    push=amount&&brink(u,v)?push+dt:0
@@ -281,14 +301,14 @@ export function glide(k,me,{world,can,heard}){
    // The camera comes round behind Pip by itself, unless somebody is using it to look about. Through Pip's own eyes it looks ahead on the way to a place, and otherwise looking is steering.
    if(!me.eyes){if(now-looked>900&&!reduce){me.az+=sin(wrap(w.course+pi-me.az))*dt*(w.lift?.7:1.6);me.pitch+=((w.lift?.24:.34)-me.pitch)*min(1,dt*.8)}}
    else if((w.legs||w.swim)&&looked<=w.since){me.az+=clamp(wrap(w.course+pi-me.az)*3.2,-2.2,2.2)*dt;me.pitch+=(.16-me.pitch)*min(1,dt)}
-   if(reduce){w.age+=dt;const [u,v,amount]=steer(az);if(amount&&w.age>.45)cast(u,v)}
+   if(reduce){w.age+=dt;const [u,v,amount]=steer(az);if(amount&&calm)cast(u,v)}
    else for(let left=dt;left>1e-5&&wing;left-=.03)fly(min(.03,left),now,me.az)
   }
   if(wing){if(!me.eyes)me.yaw=w.course;me.foot=at.y;me.quiet=false}
   const moved=step(dt,now,az,true,follow);if(wing)me.pace=w.v;paint(dt,now);return !reduce||moved||w.age<.1
  }
  me.halt=()=>{trip=null;if(wing)wing.legs=wing.to=null;halt()}
- me.put=(...a)=>{trip=null;set(null);put(...a);paint(9,0)}
+ me.put=(...a)=>{trip=null;trail=[];set(null);put(...a);paint(9,0)}
  me.look=(x,y,now)=>{looked=now;look(x,y,now)}
  // Hanging at the top of a column is as good as standing.
  me.busy=()=>wing?!(wing.lift&&!wing.legs?.length&&abs(wing.lift.top-at.y)<.4):busy()

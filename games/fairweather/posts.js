@@ -51,12 +51,12 @@ export function posts(k,{wilds,ground,W,nature,rnd,along}){
  }
 
  // ── Street lamps ──
- // They burn wherever it is dark, and that is under the rain. Each has a glow in the air round it.
+ // They burn wherever it is dark, and that is under the rain. Each has a glow in the air round it. A post is too thin to hide Pip, so it stays whole in front of them.
  const lampAt=lamps.map(([x,z])=>[x,ground(x,z)-.05,z,rnd()*.4]),{form,strew}=nature,DARK='float lit=max(lights,smoothstep(.3,.7,texture(weather,lay(LAMP)).x)*.95);'
  const mast=form(g=>k.mast(g,2.5)),iron=new T.MeshLambertMaterial({vertexColors:true}),navy=0x1f2f4a;iron.look={name:'iron',lib:SHOWN,bend:'st.x=shown(grow.w,distance(spot.xyz,eye));',skin:'if(st.x<1.)thin(st.x);'}
- mast.simple=form(g=>{cyl(g,navy,0,1.2,0,.05,2.5,.08,4);box(g,navy,0,2.5,0,.34,.05,.34);box(g,navy,0,2.9,0,.34,.12,.34)});strew(mast,lampAt,{look:iron,far:24})
+ mast.simple=form(g=>{cyl(g,navy,0,1.2,0,.05,2.5,.08,4);box(g,navy,0,2.5,0,.34,.05,.34);box(g,navy,0,2.9,0,.34,.12,.34)});strew(mast,lampAt,{look:iron,far:24,keep:1})
  const glass=new T.MeshBasicMaterial();glass.look={name:'lantern',lib:'uniform float lights;',bend:'#define LAMP spot.xz\n'+DARK+'tint=vec3(lit);',skin:'base.rgb=mix(vec3(.30,.36,.40),vec3(1.5,1.02,.46)*(.8+.5*n.y*n.y),tint.x);'}
- strew(form(g=>box(g,C.light,0,2.68,0,.25,.32,.25)),lampAt,{look:glass,cast:false})
+ strew(form(g=>box(g,C.light,0,2.68,0,.25,.32,.25)),lampAt,{look:glass,cast:false,keep:1})
  for(const [x,,z] of lampAt)trunks.push([x,z,.16])
  sheets(k,wilds,rnd)('glow',lamps.length*2,`{vec4 r=spot;float big=r.w;vec3 q=r.xyz;
 #define LAMP q.xz

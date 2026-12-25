@@ -1,4 +1,4 @@
-import {test,expect,seed,driver,before,eyes,RAIN,WIND,SUN} from './helpers.js'
+import {test,expect,seed,series,driver,before,eyes,RAIN,WIND,SUN} from './helpers.js'
 
 // What `each.spec.js` cannot see: it sets Pip down beside every part, and it never drags or reads anything.
 const open=async(page,info,done,more={})=>{await seed(page,{room:6,done,...more});await page.goto('');const g=driver(page,info);await g.idle();return g}
@@ -52,4 +52,23 @@ test('two small clouds are found up here, and the flags hang over the table',asy
   // One is stuck in a wind sock and wants wind, the other only wants to be found.
   await g.pour(WIND,'sock');await g.look('top');expect((await g.save()).strays).toMatchObject({sock:true,top:true})
   await g.pour(RAIN,'Signe');await g.pour(WIND,'Signal mast');expect(await g.game('stale')).toEqual([])
+})
+
+test('what has got to the table is asked for there from then on',async({page},info)=>{
+  const tasks=[['van',[1,1,1],'Turn the soup into ice cream','Snow into the tubs.'],['bunting',[0,1,1],'Get the bunting dry','Wind, or sun.']]
+  // Whoever has seen every hint for the way there still gets the ones for the rest one by one.
+  const g=driver(page,info),open=await series(page,tasks.map(([id,p])=>({room:9,done:before(id),pieces:{[id]:p},help:{[id]:3}}))),steps=page.locator('ol.help li')
+  for(const [n,[,,task,answer]] of tasks.entries()){
+    await open(n);await g.idle();await g.press('Notebook');await expect(page.locator('dialog button').filter({hasText:task})).toContainText('The meadow');await g.press('Close')
+    await g.press('Hint');await g.press(new RegExp('^'+task));await expect(steps).toHaveCount(1);await g.press('Another hint');await g.press('Show the answer');await expect(steps).toHaveCount(3);await expect(steps.last()).toContainText(answer)
+  }
+})
+
+test('a mark that waits at the edge turns Pip to what it stands for',async({page},info)=>{
+  test.skip(!eyes,'from outside whatever is close by is in the picture')
+  const g=await open(page,info,before('bunting'),{hinted:'bunting',help:{bunting:1}})
+  expect(await g.game('face','bunting/tile0')).toBeTruthy();await g.idle();expect(await g.game('find','bunting/tile0')).toBeTruthy()
+  await page.evaluate(()=>{window.fairweather.pip.az+=2});await g.idle();expect(await g.game('find','bunting/tile0')).toBeFalsy()
+  const mark=page.locator('.spot[data-important=true]:not([hidden])');await expect(mark).toHaveAttribute('data-side',/left|right/);await g.click(mark);await g.idle()
+  expect(await g.game('find','bunting/tile0'),'the flags are in the picture').toBeTruthy();await expect(page.locator('aside')).toContainText('For over the table')
 })

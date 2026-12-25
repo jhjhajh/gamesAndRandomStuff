@@ -100,10 +100,6 @@ const sights=[
 ].map(([a,b,...c])=>[a,({D})=>D.both?'It is somebody else’s turn over there now.':b,...c])
 export const strays={nap:[STATION,'tap','It was asleep. It had a ticket.'],flue:[STATION,WIND,'It was stuck. It says it was thinking.']}
 export const evidence=id=>id==='stand'?'<p>From the platform: '+platform.map(([u])=>umbrellas[u][1]).join(', ')+'.</p>':''
-export const motifs={
- late:'M8 20h32v20H8ZM15 27h18M14 20v-6h20v6M20 14V9h8v5M14 34h20',stand:'M9 22h30M9 40h30M14 40V16a4 4 0 0 1 8 0M26 40V16a4 4 0 0 1 8 0',fine:'M8 24L24 10L40 24V40H8ZM15 40V31a3.500 3.5 0 0 1 7 0V40M26 40V31a3.500 3.5 0 0 1 7 0V40',
- ledger:'M24 14Q16 9 7 12V37Q16 34 24 39Q32 34 41 37V12Q32 9 24 14V39',pane:'M8 9H40V38H8ZM24 9V38M8 24H40M5 41H43',signs:'M9 10H39V20H9ZM12 26H36V36H12ZM17 20V26M31 20V26',scope:'M9 25L34 13L38 21L13 33ZM22 29L15 42M25 28L32 42'
-}
 
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,mesh,art,fill,label,line,dot,wisp,parts,rand,tube,facets,quad,hoop,wheel,suitcase,bench,mast,bell,vault,car,plants,world,who,pip,c:C}=k,V=T.Vector3

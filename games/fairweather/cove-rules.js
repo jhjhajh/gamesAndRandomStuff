@@ -93,10 +93,10 @@ export const van={
  start:()=>[0,0,0],
  tap(a,i,{jar=-1}){
   if(i===3&&jar===SNOW)return !!a[THERE]||'It sets, and for a moment there are three sorts of ice cream. Then it is warm again.'
-  if(a[THERE])return jar===SUN&&i===3?'It gets a bit more like soup.':false
+  if(a[THERE])return jar<0?i===3?'Soup. It has travelled well.':'It stands where it should. Only the soup does not know yet.':jar===SUN&&i===3?'It gets a bit more like soup.':false
   if(jar<0){
    if(i===1)a[AWNING]=1-a[AWNING]
-   return i===2?'You push. The sand pushes back.':i?false:a[FIRM]?'Firm. It keeps the shape of your hand.':'Dry. It runs out of your hand again.'
+   return i===2?a[FIRM]?a[AWNING]?'You push. It rocks. It would go, if something stronger than you pushed.':'You push. It rolls a hand’s breadth, and rolls back again.':'You push. The sand pushes back.':i?false:a[FIRM]?'Firm. It keeps the shape of your hand.':'Dry. It runs out of your hand again.'
   }
   if(i===0){if(jar===RAIN)a[FIRM]=1;if(jar===SUN)a[FIRM]=0;return false}
   if(jar===WIND&&(i===1||i===2)){

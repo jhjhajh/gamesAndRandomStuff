@@ -165,7 +165,7 @@ const nearby=()=>gaze?'':focus?.id
 // Q and E turn by a step. Held down, they keep turning.
 let spin=0,spun=0
 function redraw(now){
- if(leaving&&now-leaving.at>stride){const {to,cut}=leaving;leaving=null;enter(to,cut)}
+ if(leaving&&now-leaving.at>stride){const {to,cut,door}=leaving;leaving=null;enter(to,cut,door)}
  let air=wild(state.room)
  // Ambient motion runs at a low frame rate and rests after 45 s without input, to spare batteries. Out of doors there is always some wind.
  // The weather may take its time while a page is open, but it needs no more than that either.
@@ -553,7 +553,8 @@ function pointed(x,y,touch){
  const id=identify(x,y),seen=view?null:sight(x,y),thing=seen&&!acts(keyOf(seen))&&loose(x,y,seen)
  // A thing that answers for itself gives way only to something smaller, and it is never a way out.
  // Anything else solid can still be a near miss, but walking off needs the closest aim.
- const fits=(k,r=0)=>view?partKey.test(k):acts(k)&&(thing?leads(k)===undefined&&bulk(bodyOf(k))<bulk(thing):!seen&&!wild(state.room)||r<12||leads(k)===undefined)
+ // Mica is always about, so somebody who only taps close to them means what is behind.
+ const fits=(k,r=0)=>view?partKey.test(k):acts(k)&&(k!=='pal'||r<9)&&(thing?leads(k)===undefined&&bulk(bodyOf(k))<bulk(thing):!seen&&!wild(state.room)||r<12||leads(k)===undefined)
  // Someone standing beside an open puzzle can still be spoken to, and its own clues can be read from there.
  if(fits(id)||view&&id&&(speaks(id)||aids(id)))return id
  // A finger is wide, but a thing it lands on squarely gives way only to a part right beside it.
@@ -744,6 +745,8 @@ function mica(g){
 
 // ── What there is to know ──────────────────────────────────────────
 const {games,links,locations,foundAt,whys,quests,names,motifs}=J,clues={pal:['Mica',()=>micaSays()],...J.clues,...J.stories},stories=Object.keys(J.stories),fresh=(id,was)=>J.fresh[id]?.(was)||[]
+// Once a thing has got to where it belongs, its puzzle can go on there. `J.later` gives that place, what is left to do, what the paper says then, and hints of its own.
+const later=id=>!D[id]&&pieces[id]&&J.later[id]?.(pieces[id])||[],seatOf=id=>later(id)[0]??locations[id]
 // Which puzzle a clue is for: the one its area names, or the first one that it is laid beside.
 const solves={...J.solves};for(const id in links)for(const k of links[id])if(k in clues)solves[k]??=id
 // A puzzle is open when everything it waits for is solved. There is no single next one.
@@ -807,7 +810,7 @@ function bench(fresh){
   ,nearby=wild(state.room)?' close by':' in this room'
  const card=shown=>sheet('<button class="fold" aria-expanded="'+open+'">'+games[id][0]+'</button>',!open?'':'<div class="instruction">'+games[id][1]
   +(n?'<div class="missing">'+['','One clue is','Two clues are','Three clues are','Four clues are','Five clues are'][n]+' not in your notebook yet'+(near===n?':'+nearby:near?', '+(near>1?near:'one')+' of them'+nearby:rows.every(r=>r===rows[0])?'. Try '+theRoom(rows[0]):', in other places')+'.</div>':'')+'</div>'
-  +helpList(id)+shown.map(evidence).join(''),open&&state.help?.[id]?helpMore(id):[])
+  +helpList(id)+shown.map(evidence).join(''),open&&helped(id)?helpMore(id):[])
  // The paper is as tall as all the clues need from the start, so that finding one moves nothing in the scene.
  tallest=0;if(!fresh)spare=0
  if(open&&n){card(all);tallest=aside.offsetHeight}
@@ -833,16 +836,16 @@ const evidence=id=>{
 let stuckFor=0
 function progressed(){stuckFor=0;document.body.classList.remove('stuck')}
 const helpNames=['Where to look','How to think','The answer'],helpAsks=['Give me a hint','Another hint','Show the answer']
-const helpSteps=id=>(J.tips[id]||[]).map(t=>typeof t==='function'?t(D,pieces[id]):t),helped=id=>state.help?.[id]||0
+const helpSteps=id=>(later(id)[3]||J.tips[id]||[]).map(t=>typeof t==='function'?t(D,pieces[id]):t),helpKey=id=>later(id)[3]?id+'+':id,helped=id=>state.help?.[helpKey(id)]||0
 const helpList=id=>helped(id)?'<ol class="help">'+helpSteps(id).slice(0,helped(id)).map((t,i)=>'<li><b>'+helpNames[i]+'</b> '+t+'</li>').join('')+'</ol><div class="ways"></div>':''
 const helpMore=id=>helped(id)<helpSteps(id).length?[[helpAsks[helped(id)],()=>ask(id)]]:[]
 function ask(id){
- state.help={...state.help,[id]:Math.min(helpSteps(id).length,helped(id)+1)};state.hints=(state.hints||0)+1;state.hinted=id
+ state.help={...state.help,[helpKey(id)]:Math.min(helpSteps(id).length,helped(id)+1)};state.hints=(state.hints||0)+1;state.hinted=id
  progressed();save();markDoors();showHelp(id);reveal(aside.querySelector('.help li:last-child'))
 }
 function showHelp(id){
  if(id===view){state.folded='';return bench()}
- const at=locations[id]
+ const at=seatOf(id)
  sheet(games[id][0],(at===state.room?'':'<p class="where">'+rooms[at]+'</p>')+helpList(id),[...helpMore(id),...(at===state.room?[]:[['Map',valleyMap]]),['Close',()=>sheet('')]]);aside.dataset.hint=id
 }
 // The lamp opens the hints at the step reached so far, and a second press goes one further. The answer has its own button.
@@ -850,13 +853,13 @@ const hint=id=>{const n=helped(id);!n||(id===view||aside.dataset.hint===id)&&!as
 // It is about what Pip looks at, or else about what is open where Pip is. With several of those the player picks one.
 function lamp(){
  const at=[view,focus?.id,aside.dataset.about].find(id=>id in games&&isOpen(id));if(at)return hint(at)
- const all=openNow(),near=[k=>locations[k]===state.room,k=>info(locations[k]).module===info().module].map(f=>all.filter(f)).find(l=>l.length)||all
+ const all=openNow(),near=[k=>seatOf(k)===state.room,k=>info(seatOf(k)).module===info().module].map(f=>all.filter(f)).find(l=>l.length)||all
  if(!all.length)return sheet('Nothing left to solve',pages()<stories.length?'There is still something to read somewhere.':'You have seen all of it.',[['Close',()=>sheet('')]])
  if(near.length===1)return hint(near[0])
- panel('Which one?','',[['Close']],near.map(id=>[quest(id),()=>hint(id),rooms[locations[id]]]))
+ panel('Which one?','',[['Close']],near.map(id=>[quest(id),()=>hint(id),rooms[seatOf(id)]]))
 }
 $('#hint').onclick=lamp
-const quest=id=>quests[id]||games[id][0]
+const quest=id=>later(id)[1]||quests[id]||games[id][0]
 // What is wanted for the last hint, until its puzzle is solved: the clues that nobody has read yet, and the thing itself. The way to its place is lit as well.
 const guided=()=>state.hinted&&isOpen(state.hinted),wanted=id=>guided()&&(id===state.hinted||!!links[state.hinted]?.includes(id)&&!N[id]&&!D[id])
 
@@ -905,7 +908,9 @@ function approach(id,seen){
 // What a puzzle without a close look is about, on paper, for whoever comes by its sign or from a story. Its parts answer where they are.
 function brief(id){
  if(!isOpen(id))return read(id)
- sheet(games[id][0],'<div class="instruction">'+games[id][1]+'</div>'+helpList(id)+(links[id]||[]).filter(k=>N[k]||D[k]).map(evidence).join(''),[...state.help?.[id]?helpMore(id):[],['Close',()=>sheet('')]]);aside.dataset.about=id
+ sheet(games[id][0],'<div class="instruction">'+(later(id)[2]||games[id][1])+'</div>'+helpList(id)+(links[id]||[]).filter(k=>N[k]||D[k]).map(evidence).join(''),[...helped(id)?helpMore(id):[],['Close',()=>sheet('')]]);aside.dataset.about=id
+ // Nothing moves in on it, so at least Pip looks there. On a tall screen it is above the paper then.
+ const o=placeOf(id)?.[0],c=o&&middleOf(o);if(c)pip.face(c.x,c.z,portrait()?c.y-.3*Math.hypot(c.x-pip.at.x,c.z-pip.at.z):c.y,.1)
 }
 function focusOn(id){
  view=''
@@ -989,13 +994,13 @@ function notes(){
  const sorted=(ids,from)=>rooms.flatMap((name,i)=>{const mine=ids.filter(id=>foundAt[id]===i);return mine.length?[[name],...mine.map(id=>[N[id][0],()=>readNote(id,from)])]:[]})
  const archive=()=>panel('Earlier clues','',[['Close'],['Notebook',notes]],sorted(old,archive)),home=herd.home().length
  panel('Notebook',open.length?'':'There is nothing left to do.',[['Close']],[
-  ...open.map(id=>[quest(id),()=>openNote(id),rooms[locations[id]]]),...sorted(now,notes),
+  ...open.map(id=>[quest(id),()=>openNote(id),rooms[seatOf(id)]]),...sorted(now,notes),
   ...(pages()||old.length||home?[['Kept']]:[]),...(pages()?[['Story pages',storyPages,pages()+' of '+stories.length]]:[]),...(old.length?[['Earlier clues',archive,old.length]]:[]),...(home?[['Small clouds',strayNote,home+' home']]:[])])
 }
 // What is known about a puzzle that is open.
 function openNote(id){
  const all=links[id]||[],found=all.filter(k=>N[k]||D[k]),n=all.length-found.length
- panel(titled(rooms[locations[id]],games[id][0]),quest(id)+'.'+(n?'<p>'+(found.length?'There is more to find for it.':'You have found nothing for it yet.')+'</p>':'')+found.map(k=>'<section class="fact"><small>'+(N[k]?.[0]||games[k]?.[0])+'</small><div>'+proof(k)+'<div>'+outcome(k)+'</div></div></section>').join(''),[['Close'],['Give me a hint',()=>hint(id)],['Notebook',notes]])
+ panel(titled(rooms[seatOf(id)],games[id][0]),quest(id)+'.'+(n?'<p>'+(found.length?'There is more to find for it.':'You have found nothing for it yet.')+'</p>':'')+found.map(k=>'<section class="fact"><small>'+(N[k]?.[0]||games[k]?.[0])+'</small><div>'+proof(k)+'<div>'+outcome(k)+'</div></div></section>').join(''),[['Close'],['Give me a hint',()=>hint(id)],['Notebook',notes]])
 }
 function storyPages(){
  panel('Story pages',stories.map((id,n)=>N[id]?'<section class="fact"><small>'+(n+1)+'. '+N[id][0]+'</small><div>'+N[id][1]+'</div></section>':'').join('')
@@ -1023,7 +1028,7 @@ document.body.classList.toggle('marks',!!state.marks)
 // Every place that Pip has been to has its name on the map, and a tap on it leads there.
 function valleyMap(){
  const {x,z}=pip.at,air=wild(state.room),here=plot(air?world.room(x,z,state.room):state.room),busy=i=>J.rooms.some((r,j)=>plot(j)===i&&!barred(j)&&unfinished(j))
- const map=drawMap({here,busy,name:i=>rooms[i],known:i=>i===here||visited(i),spot:air&&[x,z,pip.az],goal:guided()?plot(locations[state.hinted]):-1})
+ const map=drawMap({here,busy,name:i=>rooms[i],known:i=>i===here||visited(i),spot:air&&[x,z,pip.az],goal:guided()?plot(seatOf(state.hinted)):-1})
  panel('Map',map+(map.includes(flame)?'<p class="key">'+flame+'A lamp burns where there is still something to do.</p>':''),[['Stay here']],[],'atlas')
  dlg.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{const to=Number(b.dataset.room);dlg.close();travel(to,true)})
 }
@@ -1351,7 +1356,7 @@ function caption(el,i){
 // Out of doors a hint hangs one sign over the place to go to. It waits at the edge while that is out of the picture.
 pin(scene,[0,0,0]);const beacon=labels.at(-1)
 function lightTheWay(placed,right,foot){
- const {el}=beacon,to=wild(state.room)&&guided()&&!show?firstStep.get(locations[state.hinted]):undefined;el.hidden=to===undefined;if(el.hidden)return
+ const {el}=beacon,to=wild(state.room)&&guided()&&!show?firstStep.get(seatOf(state.hinted)):undefined;el.hidden=to===undefined;if(el.hidden)return
  const d=!wild(to)&&doorTo(to),at=d?d.way.getWorldPosition(new V).add(new V(0,2.7,0)):zones[to].localToWorld(new V(0,3.2,0)),[X,Y,back]=onto(at);caption(el,to)
  const half=el.offsetWidth/2,x=Math.max(half+16,Math.min(right-half-16,X));let y=Math.max(w<721&&h>560?120:90,Math.min(foot-10,back?h*.45:Y))
  while(placed.some(([X,Y,W])=>Math.abs(X-x)<W+half+6&&Math.abs(Y-y)<47))y+=16
@@ -1395,7 +1400,7 @@ function lantern(p,to,x,y,z,r=.11){
 }
 world.posts.traverse(o=>{const to=leads(o.name);if(to!==undefined)lantern(o,to,1.24,-.27,0,.075)})
 // The rooms that still have something to do or read, and which way to walk for each of them.
-const unfinished=i=>openNow().some(id=>locations[id]===i||(links[id]||[]).some(k=>foundAt[k]===i&&!N[k]&&!D[k]))
+const unfinished=i=>openNow().some(id=>seatOf(id)===i||(links[id]||[]).some(k=>foundAt[k]===i&&!N[k]&&!D[k]))
 // The ways out of a room are its doors, by `exits`, and the signs on its `roads`. In the open air everything can be walked to.
 const exits=i=>{const all=info(i).exits;return typeof all==='function'?all(D):all||[]}
 const mates=i=>wild(i)?Object.keys(places).map(Number):[i],onward=i=>[...exits(i),...J.roads.filter(r=>r.from===i&&offered(r)).map(r=>r.to)]
@@ -1409,7 +1414,7 @@ function wayfind(){
 // Whoever asked for a hint sees which way to leave, in every room on the way.
 // An arm of the signpost and a lamp stand for everything there is in that corner of the valley, its rooms as well.
 const alight=to=>!barred(to)&&[...bright].some(i=>i===to||wild(state.room)&&wild(to)&&info(i).module===info(to).module)
-const asked=to=>to!==undefined&&guided()&&to===firstStep.get(locations[state.hinted])
+const asked=to=>to!==undefined&&guided()&&to===firstStep.get(seatOf(state.hinted))
 // Doors stand ajar with the next room's light behind them, open further under the pointer, and stay shut while locked.
 let hot=null
 // The ring under the thumb. Pushed past its rim, it makes Pip run.
@@ -1482,7 +1487,7 @@ function enter(i,cut,by){
  if(!wild(state.room))go(+Object.keys(places).find(j=>!barred(j)),true)
  pip.put(world.floor,...landingAt(i));pip.behind();pip.landed();jump=dirty=true
 }
-// `fast` is for the map. Otherwise a way that can be walked is walked, and asking again skips it.
+// `fast` is for the map. Otherwise a way that can be walked is walked, and asking again skips it. Nobody gets to a rock in the sea by asking.
 function travel(i,fast,goal,door=wild(i)&&wild(state.room)?undefined:doorTo(i)){
  if(!Number.isInteger(i)||leaving||i===state.room&&!(wild(i)&&(fast||world.room(pip.at.x,pip.at.z,i)!==i)))return
  const been=fast&&wild(i)&&barred(i)&&visited(i),no=been?'':locked(i)||!fast&&door&&shut(door)?door?.locked||refusal(i)||'You cannot get there yet.':''
@@ -1493,11 +1498,13 @@ function travel(i,fast,goal,door=wild(i)&&wild(state.room)?undefined:doorTo(i)){
   if(door){door.tried=performance.now();const {x,z}=threshold(door);if(eyes&&Math.hypot(x-pip.at.x,z-pip.at.z)<5)pip.face(x,z)}
   dirty=true;tone(104,.08,0,.06);tone(98,.09,.1,.05);return say(no)
  }
- if(!fast&&!reduce&&!(heading===i&&pip.busy())){
-  const to=afoot(i,door),far=to?Math.hypot(pip.at.x-to[0],pip.at.z-to[1]):0
-  if((pip.wing||far>(air?2.4:1.2))&&pip.walk(to[0],to[1],()=>{heading=null;air&&wild(i)?admire(i,undefined,goal):travel(i,false,goal,door)},.45,air?world.pull:undefined,true)){
-   retreat();heading=i;dirty=true;if(far>16)say('Off to '+theRoom(i)+'. Tap again to be there at once.')
-   return
+ const open=air&&wild(i)
+ if(!fast&&(!reduce||open)&&!(heading===i&&pip.busy())){
+  const to=afoot(i,door),up=open?to[3]:undefined,off=()=>to?Math.hypot(pip.at.x-to[0],pip.at.z-to[1],open?pip.at.y-up:0):0,far=off(),miss=()=>{admire(i,undefined,goal);if(off()>3)say('There is no way across from here.')}
+  if(pip.wing||far>(air?2.4:1.2)){
+   const way=pip.walk(to[0],to[1],()=>{heading=null;open?miss():travel(i,false,goal,door)},.45,air?world.pull:undefined,true,2,up,open)
+   if(way){retreat();dirty=true;if(!reduce){heading=i;if(far>16)say('Off to '+theRoom(i)+'. Tap again to be there at once.')}return}
+   if(open)return miss()
   }
  }
  heading=null;tone(262,.24);tone(392,.28,.09)
@@ -1669,10 +1676,12 @@ pip.down=()=>{
 pip.short=()=>say('There is no way over there from here.',1800)
 // What the umbrella and those under it sound like. Nobody drowns. Mica is waterproof.
 let dips=0
-const wet=['“That was the sea,” says Mica, and pulls.','“You float,” says Mica. “Good to know.”','“Left sleeve,” says Mica. “It is the stronger one.”','Mica says nothing. They have done this before.']
+const wet=['“That was the sea,” says Mica, and pulls.','“Tap the place you want to get to,” says Mica. “The umbrella finds the way.”','“You float,” says Mica. “Good to know.”','“Left sleeve,” says Mica. “It is the stronger one.”','Mica says nothing. They have done this before.']
 const flutter={
  open:()=>sounds.brolly(true),shut:()=>sounds.brolly(false),down(){tone(98,.12,0,.05);tone(147,.07,.02,.025);hear('cloth')},
- sea(){hear('water');tone(196,.3,.05,.04);say(wet[dips++%wet.length],3600)},ice(){hear('ice');say('The lake holds. You cross it sitting down.',3200)}
+ sea(){hear('water');tone(196,.3,.05,.04);say(wet[dips++%wet.length],3600)},ice(){hear('ice');say('The lake holds. You cross it sitting down.',3200)},
+ // The first time that warm air holds somebody.
+ held(){if(!state.held){state.held=1;say('“It holds,” says Mica. “Now tap wherever you want to go.”',5200,null,pal)}}
 }
 // The place whose group a thing is built in, and whether Pip cannot get there yet.
 const zoneOf=o=>{while(o&&o.parent!==scene)o=o.parent;return zones.indexOf(o)},sealed=o=>{const i=zoneOf(o);return i>=0&&barred(i)}
@@ -1746,7 +1755,9 @@ function strollTo(x,y){
  const solid=contact(x,y),{from,way}=ray,air=wild(state.room);let far=solid?.distance??200,to=null,bare=true
  if(air){
   // Warm air is a place to go to like any other.
-  const lift=winged()&&columnAt(from,way,far);if(lift&&pip.ride(lift))return true
+  // Only whoever stands in it, or right beside it, looks through it at what is behind.
+  const lift=winged()&&columnAt(from,way,far),here=lift&&Math.hypot(pip.at.x-lift.x,pip.at.z-lift.z)<lift.r+2,behind=here&&(solid||world.spot(from,way,Math.min(far,world.clear(from,way,far)+.7)))
+  if(lift&&!(behind&&(solid||world.ground(behind.x,behind.z)>world.tide-.15))&&pip.ride(lift))return true
   // Seen from the side a door is only a sliver.
   const edge=eyes&&!solid&&doors.find(d=>{if(!inSight(d))return;const t=threshold(d),[X,Y,behind]=onto(new V(t.x,t.y+1.1,t.z));return !behind&&Math.abs(X-x)<44&&Math.abs(Y-y)<130&&Math.hypot(t.x-from.x,t.z-from.z)<14});if(edge)return visit(edge)
   // A house or a hill in the line of sight is what was meant, not the meadow behind it.
@@ -1792,12 +1803,12 @@ box(pal,teal,0,.76,0,.95,1.6,.95).layers.set(1);pal.traverse(o=>{o.keep=true})
 targets.pal=[pal,0,.7,0,0,.2,2.6];names.pal??='Mica';people.push(pal)
 let glance=null,remarked=0,mused=performance.now()
 const said=new Set
-const micaSays=()=>{const all=openNow().filter(id=>locations[id]===state.room).flatMap(id=>J.remarks[id]||[]);return all.length?all[remarked++%all.length]:'“There is always a next place,” says Mica.'}
+const micaSays=()=>{const all=openNow().filter(id=>seatOf(id)===state.room).flatMap(id=>J.remarks[id]||[]);return all.length?all[remarked++%all.length]:'“There is always a next place,” says Mica.'}
 // Now and then they say something unasked about what Pip stands in front of, when all is quiet and somebody is still there. Never the same thing twice.
 function muse(now=performance.now()){
  if(now-mused<75000||now-lastInput<9000||now-lastInput>60000||dlg.open||show||view||focus||!msg.hidden||!aside.hidden||!pal.visible||pip.wing||pip.busy())return
  for(const id of openNow()){
-  const words=locations[id]===state.room&&J.remarks[id]?.find(t=>!said.has(t)),c=words&&wild(state.room)&&targets[id]&&beside(id)[2];if(!words||c&&Math.hypot(c.x-pip.at.x,c.z-pip.at.z)>9)continue
+  const words=seatOf(id)===state.room&&J.remarks[id]?.find(t=>!said.has(t)),c=words&&wild(state.room)&&targets[id]&&beside(id)[2];if(!words||c&&Math.hypot(c.x-pip.at.x,c.z-pip.at.z)>9)continue
   said.add(words);mused=now;return say(words,5600,null,pal)
  }
 }
@@ -1968,7 +1979,7 @@ setInterval(()=>{
 // Everything an area builds with. docs/chapters.md and docs/fairweather-build.md say how.
 const tools={...make,embody,mica,plants,
  // Something that happens a moment later. It is told whether nobody has touched anything since: a view that turns by then would take away their aim.
- soon(ms,then){const since=lastInput;setTimeout(()=>{then(lastInput===since);dirty=true},ms)},
+ say,soon(ms,then){const since=lastInput;setTimeout(()=>{then(lastInput===since);dirty=true},ms)},
  reshade(){sun.shades[0].stale=true},ashore(){pip.put(world.floor,...landingAt(state.room));pip.behind()},world,pip,can,rooms,people,lantern,doors:[],D,pieces,
  door(...at){const d=door(...at);tools.doors.push(d);return d},parts:(parent,id,n,x,y,z)=>group(parent,x,y,z,0,'part/'+id+'/tile'+n),batch,walls:zone=>hung[zones.indexOf(zone)],who:{}}
 // The scenery of an area is built the first time somebody walks into it. Out in the valley every part of it can be seen.
@@ -2174,5 +2185,5 @@ if(window.__FW_TEST__)window.fairweather={
 }
 showView();showJars();go(state.room)
 if(!state.started)begin()
-else if(D[state.telling]&&J.scenes[state.telling]){const id=state.telling;if(state.room!==locations[id])go(locations[id],true);tell(J.scenes[id])}
+else if(D[state.telling]&&J.scenes[state.telling]){const id=state.telling;if(!J.afield.has(id)&&state.room!==locations[id])go(locations[id],true);tell(J.scenes[id])}
 frameLoop()

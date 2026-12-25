@@ -63,11 +63,6 @@ export const clues={
   :['“There used to be guests,” says Bruno.','“It’s a nice step,” says Bruno. “I know it very well now.”'])]
 }
 export const names={tracks:'The clearing',guest:'The lawn',star:'Paper and scissors',bench:'A heap of snow','bench/tile0':(D,pieces)=>pieces.bench?.[0]?'The bench':'A heap of snow',inch:'Bruno',host:'Bruno',frost:'The window',view:'A painting',brunoDiary:'Bruno’s diary',bruno:'Bruno’s form',well:'Small cloud',goat:'Small cloud'}
-export const motifs={
- tracks:'M24 24q9 0 11 9t-11 7q-13 2-11-7t11-9ZM12 24a3 4 0 1 0 .1 0ZM19 14a3 4 0 1 0 .1 0ZM29 14a3 4 0 1 0 .1 0ZM36 24a3 4 0 1 0 .1 0Z',guest:'M24 25a10 9 0 1 0 .1 0ZM24 12a7 7 0 1 0 .1 0ZM16 13H32M19 13V5H29V13',star:'M24 4V44M4 24H44M10 10L38 38M38 10L10 38',
- inch:'M10 32Q12 12 24 12T38 32ZM10 32H38V38H10ZM24 12a3 3 0 1 0-.1 0',frost:'M8 8H40V40H8ZM24 8V40M8 24H40',view:'M6 10H42V38H6ZM10 34L20 20L28 30L33 25L38 34',brunoDiary:'M10 8H36V40H10ZM16 8V40M21 16H31M21 23H31',bruno:'M12 6H36V42H12ZM17 15H31M17 22H31M17 29H26'
-}
-motifs.host=motifs.inch
 export const games={
  tracks:['Three nights of snow','<i>“I’m not digging up the whole hill,” says Bruno. “Show me the way it went.”</i><br><br>The key hung on the post. Put a peg where it lay after each night, the oldest first. The wind takes last night’s snow off, and snow puts it back.',null,null,null,'The key went from the post to the stile, then to the sledge, then to the stump. It was in a boot.'],
  guest:['Somebody for tea','<i>“There used to be guests,” says Bruno.</i><br><br>Push a ball from square to square. There has to be room to stand behind it. Good snow makes it a size bigger. He would like a big one below, a middle one on that and a small one on top. Snow on the lawn, and all is as it was.',null,null,null,'A guest in three pieces, with a scarf. It does not say much.'],

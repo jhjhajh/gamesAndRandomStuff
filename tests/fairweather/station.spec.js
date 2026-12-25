@@ -1,4 +1,4 @@
-import {test,expect,seed,driver,before,RAIN,SNOW,WIND,SUN} from './helpers.js'
+import {test,expect,seed,driver,before,RAIN,SNOW,WIND,SUN,series} from './helpers.js'
 import {J} from '../../games/fairweather/places.js'
 import {stand,fine,pane,platform,reading} from '../../games/fairweather/station-rules.js'
 
@@ -119,4 +119,12 @@ test('the terrace by day: a telescope, things to poke and things to pour on',asy
   for(const [at,words,next] of [['far0','gives it back afterwards','Turn it'],['far1','a light in it','Turn it'],['far2','A gale','Turn it'],['far3','There is no queue','Give it back']])await g.about(at,words,next)
   expect((await g.where()).room).toBe(0)
   await g.game('stand',2,26,0);await g.idle();expect((await g.who()).length).toBeGreaterThanOrEqual(0)
+})
+
+test('with everything moving, each of the two doors leads to its own other side',async({page},info)=>{
+  // Until the umbrella is there, nobody gets away from the terrace behind the house again.
+  await page.emulateMedia({reducedMotion:'no-preference'});const g=driver(page,info),open=await series(page,[{room:1,done:before('fine')},{room:0,done:before('choir')}]),at=()=>page.evaluate(()=>window.fairweather.pip.at.z)
+  await open(0);await g.idle();await g.look('to0');await expect.poll(async()=>(await g.where()).room).toBe(0);await g.idle();expect(await at(),'out onto the platform').toBeGreaterThan(31)
+  await open(1);await g.idle();await page.evaluate(()=>window.fairweather.stand(-.1,23.6,0,7.4));await g.idle()
+  await g.look('to1');await expect.poll(async()=>(await g.where()).room).toBe(1);await g.idle();expect(await at(),'in by the door to the valley').toBeLessThan(0)
 })

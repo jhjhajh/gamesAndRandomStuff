@@ -6,7 +6,7 @@ import {habits,cast,lounger,waggler} from './folk.js'
 import {RAIN,SNOW,WIND,SUN,spots as S,runs} from './valley.js'
 import {shade,evening,wax,van,beach,towels,tangled,pairs,poles,long,shells,fields,spot,plates,sun,flowers} from './cove-rules.js'
 
-const COVE=8,rules={shade,evening,wax,van}
+const COVE=8,MEADOW=9,rules={shade,evening,wax,van}
 const {PI:pi,sin,cos,min,max,abs,hypot,atan2,round,floor,ceil}=Math,tau=2*pi
 const each=(n,f)=>{for(let i=0;i<n;i++)f(i)},both=f=>{f(-1);f(1)},count=(n,f)=>Array.from({length:n},(_,i)=>f(i)),clamp=v=>min(1,max(0,v)),mix=(a,b,t)=>a+(b-a)*t,soft=t=>{t=clamp(t);return t*t*(3-2*t)}
 
@@ -19,6 +19,9 @@ export const rooms=[{name:'The sunny cove',needs:'fine',arrive:[
 export const locations={shade:COVE,evening:COVE,wax:COVE,van:COVE}
 export const foundAt={rules:COVE,dance:COVE,plate1:COVE,plate2:COVE,plate3:COVE,plate4:COVE,otisDiary:COVE,otis:COVE}
 export const quests={shade:'Give every towel its shade',evening:'Make it evening in the cove',wax:'Read the honeycomb',van:'Get the van to the table'}
+// The van is not done when it stands at the table. From then on the task belongs there.
+export const later={van:p=>p[2]?[MEADOW,'Turn the soup into ice cream','It stands at the table. Otis looks into the tubs. <i>“Still soup,” he says. “I can’t give soup away.”</i>',['The van is where it should be. What is in its tubs is not ice cream yet.','Soup like this one only has to get cold.','Snow into the tubs.']]
+ :p[0]&&[COVE,'',p[1]?'The sand is firm, and the awning is up.':'The sand is firm now. The van still does not go by itself.']}
 export const links={shade:['rules'],evening:[],wax:['dance','plate1','plate2','plate3','plate4'],van:[]}
 export const legible={shade:'rules',wax:'dance'}
 
@@ -121,12 +124,6 @@ export const pours={
 }
 // The van answers where it stands: the sand, the awning, the van itself and the tubs. What moves it on has words of its own in the rules.
 const vanSays=[['It goes dark, and it stops running away.','The snow is surprised to be here.','It gets everywhere.','It is dry again. It runs out of your hand.'],['It drums on the stripes.','A white stripe between the white stripes.',null,'The stripes fade a little more. They have been red.'],['It has not been washed for seven years. It looks surprised.','From behind it looks like a cake.',null,'It ticks. It always ticked.'],['The soup gets a little thinner. It was thin.',null,'Three small waves.','It gets a bit more like soup.']]
-export const motifs={
- shade:'M24 7v34M6 24C7 13 15 8 24 8s17 5 18 16c-3-3-7-3-9 0-3-3-6-3-9 0-3-3-6-3-9 0-2-3-6-3-9 0ZM18 41h12',
- evening:'M5 34h38M11 34a13 13 0 0 1 26 0M24 13V7M9 19l-4-4M39 19l4-4M13 40h22',
- wax:'M24 6l10 6v11l-10 6-10-6V12ZM14 23v11l10 6 10-6V23M24 29v11M20 17c3-2 5 2 8 0',
- van:'M6 34V16h26l9 9v9h-4M17 34h13M6 34h1M12 38a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM34 38a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM11 21h14v6H11ZM32 17v8h8'
-}
 
 // ── The place ──────────────────────────────────────────────────────
 const CREAM=0xfff1d6,WHITE=0xfffaf0,CORAL=0xee6f57,TURQ=0x2fb0a8,DEEP=0x1c7f80,GOLD=0xf2b03c,ROSE=0xf6a08e,STONE=0xf1dcb4,GREEN=0x5f9a55,LEMON=0xffe37a,VANILLA=0xfff0c4,PISTACHIO=0xb9d58a
@@ -275,7 +272,7 @@ float far=length(p-beam.xy);extra+=base.rgb*vec3(1.,.76,.36)*beam.w*(1.-k)*(.3+.
  const lamp=new T.PointLight(0xffc06a,0,6);lorry.add(lamp);lamp.position.set(.5,1.95,.5)
  // The sand it stands in, up to the axles. It thins out towards the grass in tongues, and the wind has left ripples in it.
  const dune=at(S.van[0],S.van[1]),sand=parts(dune,'van',0,0,0,0),heap=(()=>{
-  const g0=W.ground(S.van[0],S.van[1]),p=[],index=[],N=44,M=16;each(M+1,j=>each(N+1,i=>{const a=i*tau/N,d=j*.3,x=d*sin(a),z=-d*cos(a);p.push(x,W.ground(S.van[0]+x,S.van[1]+z)-g0+.03+.36*soft((3.2-d)/2.2)*(1+.2*sin(a*3+j*.6)+.12*sin(a*5+1)),z);if(i<N&&j<M){const q=j*(N+1)+i;index.push(q,q+1,q+N+2,q,q+N+2,q+N+1)}}))
+  const g0=W.ground(S.van[0],S.van[1]),p=[],index=[],N=44,M=16;each(M+1,j=>each(N+1,i=>{const a=i*tau/N,d=j*.3,x=d*sin(a),z=-d*cos(a);p.push(x,W.ground(S.van[0]+x,S.van[1]+z)-g0+.03+.36*soft((3.2-d)/2.2)*(1+min(1,d/1.8)*(.2*sin(a*3+j*.6)+.12*sin(a*5+1))),z);if(i<N&&j<M){const q=j*(N+1)+i;index.push(q,q+1,q+N+2,q,q+N+2,q+N+1)}}))
   const g=new T.BufferGeometry(p,null,index);g.setAttribute('normal',new T.Float32BufferAttribute(g.computeVertexNormals(),3));const m=own(mesh(sand,g,0xffffff,0,0,0));m.castShadow=false;return m
  })()
  heap.material=surface('sand',{color:0xf0d8a0},{skin:`
@@ -365,7 +362,7 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.1):vec3(1.,.95,.8),min(
  const SLAB=.44,wax4=plates.map((p,n)=>{
   const g=group(slope,(n-1.5)*.482,.235,.02,0,'plate'+(n+1));box(g,C.oak,0,0,-.012,SLAB+.03,SLAB+.03,.03)
   sign(g,0,0,.006,SLAB,SLAB,c=>{const {up,line:l,head,from}=runs4[n],P=(d,w,q=INK)=>{c.strokeStyle=q;c.lineWidth=w;c.stroke(new Path2D(d))};fill(c,'#f2bd4e');P(CELLS,1.2,'#dba23c');c.lineJoin='round';c.setLineDash([3.5,3]);P(up,1.8);c.setLineDash([]);P(l,4.5);c.fillStyle=INK;c.fill(new Path2D(head));dot(c,...from,5,INK)
-   dot(c,13,14,11,'#'+new T.Color(PINS[n]).getHex().toString(16).padStart(6,'0'));label(c,ROMAN[n],13,15,12,n===3?'#1c3650':'#fff8e6');label(c,['6 in the morning','10','2','6 in the evening'][n],n%3?84:63,87,n%3?15:9.5,INK)})
+   dot(c,13,14,11,'#'+new T.Color(PINS[n]).getHex().toString(16).padStart(6,'0'));label(c,ROMAN[n],13,15,12,n===3?'#1c3650':'#fff8e6');label(c,['6 a.m.','10','2','6 p.m.'][n],n%3?84:74,87,15,INK)})
   return g
  })
  // A lantern hangs over the table, for whoever reads in the evening.
@@ -552,7 +549,7 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.1):vec3(1.,.95,.8),min(
    const {jar}=api,had=a[2],r=rules[id].tap(a,i,api)
    if(jar>=0&&id==='van'){last[['sand','awning','van','tubs'][i]]=last[id]=[jar,clock];if(r===false&&!(a[2]&&!had)&&vanSays[i][jar])api.say(vanSays[i][jar],3200)}
    if(id==='wax'&&r!==true&&i<37&&!a.includes(-1))sent=clock
-   if(id==='van'&&a[2]&&!had)api.film('drive',()=>{const {x,z}=lorry.position;k.pip.put(W.floor,x+zone.position.x-2.2,z+zone.position.z+2.6,2.4);k.pip.behind();api.say('“I have never been overtaken by a gull before,” says Otis. “Two of them.”')})
+   if(id==='van'&&a[2]&&!had)api.film('drive',()=>{const {x,z}=lorry.position;k.pip.put(W.floor,x+zone.position.x-2.2,z+zone.position.z+2.6,2.4);k.pip.behind();api.say('“I have never been overtaken by a gull before,” says Otis. “Two of them.” He looks into the tubs. “Still soup.”',6400)})
    if(id==='shade'&&beach[i]==='T')lifted[i]=clock
    if(r===true)hold=id,reel=0
    return r

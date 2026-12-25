@@ -11,13 +11,13 @@ const STEP=1,TURN=.997,WIDER=.09
 export function herd({T,scene,whole,sun,merged},seen){
  const kinds=[]
  const copy=(shape,n)=>{const g=new T.BufferGeometry;Object.assign(g.attributes,shape.attributes);g.index=shape.index;for(const s of ['spot','grow'])g.setAttribute(s,new T.Float32BufferAttribute(new Float32Array(n*4),4));g.many=0;g.boundingSphere={center:new T.Vector3,radius:999};return g}
- // `list` holds [x, y, z, turn, size, height, brightness]. `far` is where the simple shape begins, in metres. What is `big` throws a shadow that is seen from everywhere.
+ // `list` holds [x, y, z, turn, size, height, brightness]. `far` is where the simple shape begins, in metres. What is `big` throws a shadow that is seen from everywhere. For `keep` see gl.js.
  // `shape.simple` is the other shape. Without one the full shape ends at `far`.
- function strew(shape,list,{look,cast=true,far=0,big=false}={}){
+ function strew(shape,list,{look,cast=true,far=0,big=false,keep=false}={}){
   const n=list.length,{simple}=shape;if(!n)return
   const steps=Math.round(far/4)*2,at=new Float32Array(n*4),size=new Float32Array(n*4),ball=new Float32Array(n*4);shape.computeBoundingSphere();const {center:c,radius}=shape.boundingSphere
   list.forEach(([x,y,z,a=0,s=1,h=s,b=1],i)=>{at.set([x,y,z,a],i*4);size.set([s,h,s,b+steps],i*4);ball.set([x,y+c.y*h,z,(radius+hypot(c.x,c.z))*Math.max(s,h)],i*4)})
-  const show=g=>{const m=new T.Mesh(g,look);m.frustumCulled=m.castShadow=false;m.raycast=()=>{};scene.add(m);return m}
+  const show=g=>{const m=new T.Mesh(g,look);m.frustumCulled=m.castShadow=false;m.raycast=()=>{};m.keep=keep;scene.add(m);return m}
   const o={n,at,size,ball,far:steps*2,full:show(copy(shape,n)),simple:simple&&show(copy(simple,n)),pick:new Int32Array(n)};kinds.push(o)
   if(cast){
    const {full}=o;full.castShadow=true;o.shade=full.low=copy(simple||shape,n);full.userData.near=!big

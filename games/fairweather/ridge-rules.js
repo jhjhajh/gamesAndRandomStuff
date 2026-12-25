@@ -103,10 +103,10 @@ export const bunting={
    if(a[SALT])return 'It is as stiff as a board and does not fold. That is all salt.'
    a[THERE]=1;return !a[WET]||'Mica takes one end and the wind takes the other. Now it hangs over the table and drips on the cloth. Signe can see that from up there.'
   }
-  if(jar===RAIN){a[SALT]=0;a[WET]=1;return false}
+  if(jar===RAIN){const [salt,wet]=a;a[SALT]=0;a[WET]=1;return salt?'The salt runs out of them in white threads. Now they are soft, and wet.':wet?'They were wet already.':'Now they are wet again.'}
   if(jar===SNOW)return a[SALT]?'White on white. It makes no difference to anybody.':a[WET]?'Now it is stiff again, but with ice.':false
   if(a[SALT])return jar===WIND?'It rattles like cutlery. The salt is still in it.':'It dries. It was dry.'
-  a[WET]=0;return !!a[THERE]
+  const wet=a[WET];a[WET]=0;return a[THERE]?true:wet?'They dry, and they stay soft. Now they can be folded.':'They are dry. They only want to be folded.'
  },
  steps:[[RAIN,0],[WIND,0],0]
 }

@@ -109,7 +109,7 @@ export function build(k){
  k.plaque=(p,s,x,y,z,w,h,ink='#3a2413',bg='#e0a851')=>{const m=mesh(p,new T.PlaneGeometry(w,h),0,x,y,z);m.material=k.lit(paint(c=>{fill(c,bg);caption(c,s,ink,80)},w/h));return m}
  const home=abode(k),field=meadow(k,out),yard=mound(k,out,field),engine=cellar(k,below,field),study=office(k,top,field),end=thursday(k,out,{field,home})
  batch(T,[out,world.house,below,top],[])
- let peep=null,swing=null,quake=null,calm=false,came=null,listens=false
+ let peep=null,swing=null,ajar=false,quake=null,calm=false,came=null,listens=false
  const soft=(t,a=0,b=1)=>{const e=min(1,max(0,(t-a)/(b-a)));return e*e*(3-2*e)}
  // Indoors the camera has to stay between the walls: `d` is how far back it may stand. The lens opens until everything fits, and if that is not enough there is less to see.
  const near=(x,y,z,yaw,tilt,width,d)=>{const tall=max(1,innerHeight/innerWidth*1.08),lens=min(80,atan(width*tall/2/d)*360/pi);return [x,y,z,yaw,tilt,2*d*tan(lens*pi/360)/tall,lens]},blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
@@ -178,7 +178,7 @@ export function build(k){
    calm=still;engine.stir(now,{a:pieces.wheel||wheel.start(),still,ease,done:D.wheel&&(quake===null||quake>.09),shake:quake===null?null:-.035*soft(quake,.42,.6)+(quake>.42&&quake<.7?.004*sin(quake*300):0)})
    yard.discs.forEach((d,i)=>{d.rotation.z=ease(d.rotation.z,shortly(a[i]*pi/2,d.rotation.z))})
    // It opens inwards. From the inside it was never locked.
-   const wide=D.gate||within(at.x,at.z,RING-.3)&&Math.hypot(at.x-GATE[0],at.z-GATE[1])<4;yard.leaves.forEach((l,i)=>{const q=i?-1.9:1.9;l.rotation.y=swing===null?ease(l.rotation.y,wide?q:0):q*soft(swing,.02,.4)})
+   const wide=D.gate||within(at.x,at.z,RING-.3)&&Math.hypot(at.x-GATE[0],at.z-GATE[1])<4;if(wide&&!D.gate&&!ajar){ajar=true;k.soon(400,()=>k.say('“From this side it was never locked,” says Mica. “It only wants something from people who come in.”',5200))}yard.leaves.forEach((l,i)=>{const q=i?-1.9:1.9;l.rotation.y=swing===null?ease(l.rotation.y,wide?q:0):q*soft(swing,.02,.4)})
    yard.lift.on=!!D.gate;yard.hat.position.y=1.45+.09*sin(t*1.7)+.04*sin(t*4.1);yard.hat.rotation.y=.3*sin(t*.6);yard.hat.rotation.x=.08*sin(t*2.3)
    for(const [n,g] of Object.entries(field.stage))g.visible=!!D[n]
    field.down.visible=!D.bench;field.up.visible=!!D.bench

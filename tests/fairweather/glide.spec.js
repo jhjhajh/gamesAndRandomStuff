@@ -1,5 +1,5 @@
 import {test,expect,seed,driver,before,patience} from './helpers.js'
-import {FAR} from '../../games/fairweather/valley.js'
+import {FAR,slates} from '../../games/fairweather/valley.js'
 
 // Pip stands on the terrace of the station with the umbrella, and the valley is four units lower.
 const high=async(page,done=before('choir'),more={})=>{await seed(page,{room:0,done,...more});await page.goto('')}
@@ -69,4 +69,37 @@ test('wherever one can come down there is a way home',async({page},info)=>{
     }
     return out
   },FAR),'places without a way out').toEqual([])
+})
+// On the way to the kite: two warm slates, and Pip on one of the rocks, with a view over the sea or of the Needle.
+const rocks=async(page,info,needle,i,to)=>{
+  await seed(page,{room:6,done:before('needle'),pieces:{needle}});await page.goto('');const g=driver(page,info);await g.idle();const [x,z,y]=slates[i];await stand(page,g,x+.9,z+.4,Math.atan2(to[0]-x,to[1]-z),y+.6);return g
+}
+const near=(a,[x,z])=>Math.hypot(a.x-x,a.z-z)
+// Holds a key until something has happened, and lets go.
+const push=async(page,g,until)=>{await page.keyboard.down('ArrowUp');await expect.poll(async()=>until(await place(page)),{timeout:60000,intervals:[60]}).toBe(true);await page.keyboard.up('ArrowUp');await g.idle()}
+test('whoever falls into the sea on the way to the kite is back on the warm rock',async({page},info)=>{
+  const g=await rocks(page,info,[0,1],0,[80,-52]);await push(page,g,p=>p.air);expect((await place(page)).air,'up in the warm air').toBe(true)
+  const view=await page.evaluate(()=>window.fairweather.pip.az);await push(page,g,p=>!p.air);const at=await place(page)
+  expect(near(at,slates[0])).toBeLessThan(2.6);expect(at.y).toBeGreaterThan(5)
+  // They still look the way they were going.
+  expect(Math.cos(await page.evaluate(()=>window.fairweather.pip.az)-view)).toBeGreaterThan(.8)
+})
+test('from a cold rock in the sea Mica takes Pip to the land',async({page},info)=>{
+  const g=await rocks(page,info,[0,1],3,[80,-36]);await push(page,g,p=>p.y<3||near(p,slates[3])>6&&!p.air);const at=await place(page)
+  expect(await page.evaluate(({x,y,z})=>{const {floor}=window.fairweather.world;floor.route([x,z],[1e4,1e4],y,.3);return floor.maze.done.reduce((n,d)=>n+d,0)},at)).toBeGreaterThan(600)
+})
+test('a tap on the Needle goes to the Needle, also through the warm air one stands in',async({page},info)=>{
+  const g=await rocks(page,info,[0,1],1,[58,-46]);await g.at(...await page.evaluate(()=>window.fairweather.spot(58.6,14.1,-47.6)));await g.idle()
+  const at=await place(page);expect(near(at,[58,-46])).toBeLessThan(3.4);expect(at.y).toBeGreaterThan(13)
+})
+test('without warm air nobody gets to the Needle by tapping it, and it is answered',async({page},info)=>{
+  const g=await rocks(page,info,[],1,[58,-46]);let tried=0
+  // The kite, the thin rock beside it, the wide one below it, from three places along the edge of the ridge.
+  for(const from of [[42.4,-54,13.2],[40,-52.6,13.2],[41.6,-57,13.2]])for(const at of [[59.35,18.4,-47],[60.8,23,-48],[58,9,-46]]){
+    await stand(page,g,from[0],from[1],Math.atan2(58-from[0],-46-from[1]),from[2])
+    const [x,y]=await page.evaluate(a=>window.fairweather.spot(...a),at),free=await page.evaluate(([x,y,touch])=>x>0&&y>90&&x<innerWidth&&y<innerHeight&&document.elementFromPoint(x,y)?.tagName==='CANVAS'&&/^(|needle.*)$/.test(window.fairweather.means(x,y,touch)),[x,y,g.mobile])
+    if(!free)continue
+    tried++;expect(await g.told(()=>g.at(x,y)),from+' to '+at).toMatch(/way across|no bridge/);expect(near(await place(page),[58,-46]),from+' to '+at).toBeGreaterThan(9)
+  }
+  expect(tried).toBeGreaterThan(3)
 })

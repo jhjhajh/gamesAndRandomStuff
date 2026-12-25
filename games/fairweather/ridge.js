@@ -7,7 +7,7 @@ import {cast} from '../common/figures.js'
 import {RAIN,SNOW,WIND,SUN,spots as S,places,slates,LIFT} from './valley.js'
 import {flags,kind,turned,up,log,asked,sense,sent,seen,terrace,flames,calm,signal,reply,lee,needle,bunting} from './ridge-rules.js'
 
-const RIDGE=6,NEEDLE=7,rules={signal,reply,lee,needle,bunting}
+const RIDGE=6,NEEDLE=7,MEADOW=9,rules={signal,reply,lee,needle,bunting}
 const {PI:pi,sin,cos,min,max,abs,hypot,atan2,round}=Math
 const count=(n,f)=>Array.from({length:n},(_,i)=>f(i)),clamp=v=>min(1,max(0,v)),mix=(a,b,t)=>a+(b-a)*t,soft=t=>{t=clamp(t);return t*t*(3-2*t)}
 
@@ -27,6 +27,9 @@ export const roads=[]
 export const locations={signal:RIDGE,reply:RIDGE,lee:RIDGE,needle:RIDGE,bunting:RIDGE}
 export const foundAt={log:RIDGE,rule:RIDGE,telescope:RIDGE,gusts:RIDGE,signeDiary:RIDGE,signe:RIDGE}
 export const quests={signal:'Ask Bruno to tea',reply:'Say back what Bruno says',lee:'Find a quiet minute for a house of cards',needle:'Fetch the kite from the Needle',bunting:'Get the bunting to the table'}
+// The flags are rinsed up here, and may hang over the table before they are dry.
+export const later={bunting:p=>p[2]?[MEADOW,'Get the bunting dry','It hangs over the table and drips on the cloth.',['The flags are where they should be. They are only wet.','What dries washing?','Wind, or sun.']]
+ :!p[0]&&[RIDGE,'',p[1]?'The salt is out of them. They are soft, and they drip.':'They are clean and dry, and soft enough to be folded.']}
 export const links={signal:['log'],reply:['rule','telescope'],lee:['gusts'],needle:[],bunting:[]}
 export const solves={log:'signal',rule:'reply',telescope:'reply',gusts:'lee'}
 
@@ -76,8 +79,8 @@ export const tips={
  signal:['The log says what was hoisted and what came of it. Look for flags that turn up twice.','Who it is for comes first. One flag is there twice, once on its head, and the second time Otis did the opposite.','From the top: the cross, the half, the bar, the triangle upside down, the slash.'],
  reply:['The telescope looks at the hill. Say back what hangs there, from the top.','Look which side the rope is on over there. You see his flags from behind. It is the same as with the window at the station.','From the top: the half, the bar, the triangle, the backslash, the triangle upside down, the slash.'],
  lee:['The wind comes from four sides in turn, and a flame has to be out of it every time. Barrels and lanterns help.','There are more gaps than windbreaks. So nearly every one has to do two jobs: look for squares that lie in line with two of them.','Row and place: 1 5, 2 3, 4 2, 4 5, 5 1, 5 3.'],
- needle:['Dark rock gets warm in the sun, and warm air goes up.','One column is not enough. You need a second on the far side of the first, and only two stay warm.','First the slate on the ledge nearest to the middle of the ridge. Then the one on the highest of the rocks. Glide into the first column, then into the second, then to the Needle.'],
- bunting:['They are stiff with salt. What gets salt out of cloth?','Then they are wet.','Rain, then wind. Then hang them between the poles in the meadow.']
+ needle:['Dark rock gets warm in the sun, and warm air goes up.','One column is not enough. You need a second on the far side of the first, and only two stay warm.','Warm the slate on the ledge nearest to the middle of the ridge, then the one on the highest of the rocks. Then tap the Needle. The umbrella finds the way through both columns.'],
+ bunting:[(D,p)=>!p||p[0]?'They are stiff with salt. What gets salt out of cloth?':p[1]?'The salt is out of them.':'They are clean and dry.',(D,p)=>!p||p[0]?'Then they are wet.':p[1]?'What dries washing?':'Now they can be folded. Mica knows how to carry something like that.','Rain, then wind. Then tap them, and Mica takes them to the poles in the meadow.']
 }
 export const whys={
  signal:'Otis came up with the disc and the half. With the half on its head he stayed at home. So a flag upside down means the opposite.',
