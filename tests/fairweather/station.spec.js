@@ -30,8 +30,8 @@ test('the first ten minutes, from the tunnel to the valley',async({page},info)=>
 
   // The two signs, the ledger, and a window with nothing on it but the train.
   await g.read('Two signs and two hooks','Nobody leaves unless it is fine.');await g.read('Ledger','the small yellow one')
-  expect(await g.told(()=>g.look('Window'))).toContain('The evening train');expect((await g.save()).notes.pane).toBeFalsy()
-  expect(await g.told(()=>g.look('Umbrella stand'))).toContain(J.waits.stand)
+  await g.game('face','Window');await g.idle();await g.poke('glass','The evening train');expect((await g.save()).notes.pane).toBeFalsy()
+  await g.read('Umbrella stand',J.waits.stand)
 
   // A forecast back to whoever wrote it.
   await g.look('Brass machine');expect((await g.where()).view).toBe('late');await expect(g.button('Reset')).toBeHidden()

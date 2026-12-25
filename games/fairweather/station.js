@@ -427,7 +427,15 @@ export function build(k){
 
  // The platform, the terrace, and what keeps people on them. Until the door to the valley is open there is a high fence on both sides of the house, and one hears more than one sees.
  laid(box(out,0xb0a596,2,.02,5.75,22,.3,2.9),3);box(out,WHITE,2,.1,7.1,22,.16,.16);laid(box(out,0xb5a992,0,-.02,-5.4,19,.12,6.4),3)
- const fence=points=>{for(let i=1;i<points.length;i++){const [a,b]=points[i-1],[d,e]=points[i],l=hypot(d-a,e-b),n=max(1,round(l/1.8)),g=group(out,a,0,b,atan2(b-e,d-a));for(let j=i>1?1:0;j<=n;j++){box(g,WHITE,j*l/n,.52,0,.11,1.26,.11);box(small,WHITE,a+(d-a)*j/n,1.17,b+(e-b)*j/n,.15,.05,.15)}for(const y of [.47,.9])box(g,WHITE,l/2,y,0,l,.09,.05)}}
+ // A fence goes up and down with the ground, one length after the other. Nobody climbs over it, however high the ground beside it is.
+ const fence=points=>{
+  const posts=points.flatMap(([d,e],i)=>{if(!i)return [[d,e]];const [a,b]=points[i-1],n=max(1,round(hypot(d-a,e-b)/1.8));return each(n,j=>[a+(d-a)*(j+1)/n,b+(e-b)*(j+1)/n])})
+  const low=posts.map(([x,z])=>max(0,world.ground(x,z+30)-7)),up=i=>max(low[i]??0,low[i+1]??0);let way=0
+  posts.forEach(([x,z],i)=>{
+   const q=posts[i+1],top=max(i?up(i-1):0,q?up(i):0),y=low[i];if(q)way=atan2(z-q[1],q[0]-x)
+   box(group(out,x,0,z,way),WHITE,0,(top+y)/2+.52,0,.11,top-y+1.26,.11);box(small,WHITE,x,top+1.17,z,.15,.05,.15)
+   if(q){const g=group(out,x,up(i),z,way),w=hypot(q[0]-x,q[1]-z);for(const h of [.47,.9])box(g,WHITE,w/2,h,0,w,.09,.05)}
+  })}
  fence([[-17,1],[-18.6,3.6],[-24,5.7],[-30.4,6.3]]);fence([[17.6,.9],[17.2,10.6]]);fence([[-17,.9],[-17.3,-8],[-12.9,-8.7]]);fence([[-10.3,-8.9],[-1.2,-9.1]]);fence([[1.2,-9.1],[9.8,-8.9],[16.9,-7.2],[17.6,.9]])
  for(const [a,b] of [[-17,-10.6],[-9,-4.8],[4.8,9],[10.6,17.6]]){const l=b-a,x=(a+b)/2;box(out,tone(GREEN,1.25),x,.92,.9,l,1.72,.06);box(out,WHITE,x,1.82,.9,l+.1,.08,.16);both(s=>{box(out,GREEN,x,.2,.9+s*.05,l,.2,.04);each(round(l/.42),i=>box(small,GREEN,a+.21+i*.42,.95,.9+s*.045,.05,1.62,.04))});each(round(l/2.2)+1,i=>{const X4=a+i*l/round(l/2.2);box(out,WHITE,X4,.95,.9,.14,2,.14);ball(small,WHITE,X4,2,.9,.09)})}
  // The gates in it: as they are for now, and as they are once the door is open.
