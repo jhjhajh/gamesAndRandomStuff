@@ -114,14 +114,15 @@ c=mix(c,r,rock);n=normalize(n+rock*((one.gba-.5)*vec3(.9,.5,.9)+vec3(0.,.45*smoo
 
 // ── Grass ──
 // One square of tufts, `size` wide, is drawn again and again round the camera, `far` squares to every side. Each tuft finds its own height, and stays away from paths.
-export function field({T,scene},{X0,Z0,SIZE},ground,rnd,look,{size:PATCH,tufts,far:FAR}){
+export function field({T,scene},{X0,Z0,SIZE},ground,rnd,look,{size:PATCH,tufts,far:FAR,petals}){
  const field=[]
  // Five blades to a tuft. One tuft in fourteen is a flower.
  const make=(blades,bloom)=>{
   const p=[],c=[],q=[]
   const corner=(x,y,z,r,g)=>{p.push(x,y,z);c.push(r,g,0);q.push(0,1,0)}
   for(let i=0;i<blades;i++){const a=i*2.4+.4,r=.05+.05*(i%3),x=cos(a)*r,z=sin(a)*r,w=.028+.01*(i%2),h=bloom?.3:.62-.09*(i%4),b=a+1.9;corner(x-cos(b)*w,0,z-sin(b)*w,0,0);corner(x+cos(a)*h*.42,h,z+sin(a)*h*.42,1,0);corner(x+cos(b)*w,0,z+sin(b)*w,0,0)}
-  if(bloom)for(let i=0;i<5;i++){const a=i*pi*.4,b=a+pi*.4;corner(0,.44,0,1,1);corner(cos(b)*.075,.47,sin(b)*.075,1,1);corner(cos(a)*.075,.47,sin(a)*.075,1,1)}
+  if(bloom&&petals)petals(corner)
+  else if(bloom)for(let i=0;i<5;i++){const a=i*pi*.4,b=a+pi*.4;corner(0,.44,0,1,1);corner(cos(b)*.075,.47,sin(b)*.075,1,1);corner(cos(a)*.075,.47,sin(a)*.075,1,1)}
   return [p,c,q]
  }
  const seeds=n=>{const s=[],g=[];for(let i=0;i<n;i++){const v=.62+rnd()*.5;s.push((rnd()-.5)*PATCH,0,(rnd()-.5)*PATCH,rnd()*6.3);g.push(v,v*(.75+rnd()*.5),v,rnd())}return [s,g]}
