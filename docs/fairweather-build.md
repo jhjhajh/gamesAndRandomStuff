@@ -56,6 +56,45 @@ Rooms: 0 the station, 1 the waiting room (`station.js`). 2 the rain garden, 3 th
 
 There is no bag of tools. Whatever Pip carries is a jar, the umbrella, or something for the table that travels by itself.
 
+## What the engine expects of an area
+
+`station.js` on the branch of the engine is a small example with one of everything: two doors that lead to the same room, a room, a close look with parts and dragging, two puzzles that are `afield`, weather, a clue, a person, a story page, the opening. The other areas are stubs with their rooms and puzzles. An area file is replaced as a whole.
+
+**Rooms.** Next to what `chapters.md` says, a room indoors has the measures of its own shell: `size:[wide,deep,high]`, `paper` and `wall` (a wallpaper of `paper.js` and its colour), `panel` (what is as high as a chair, `null` leaves it out), `trim`, `floor`, `flags` (stone instead of boards), `beams` (`null` for none), `ceiling`. The engine builds four walls, a floor and a ceiling out of that, before `build` is called. `round:true` brings its own walls, and `size` says how large it is. North is -z, as outside.
+
+| | |
+| --- | --- |
+| `k.zones` | The groups of the area's rooms, in the order of `rooms`. Indoors 0 is the middle of the floor. Out of doors it is the point in `places`; use `k.world.put` there. |
+| `k.walls(zone)` | `[west,north,south,east]`: a group on each wall, with x along it, y up and z into the room. **Hang what hangs on a wall in there**, not in the zone. It is out of the way when a close look needs the room behind it. |
+| `k.door(parent,to,x,z,{wide,high,color,frame,side,y,…})` | A door that is ready to use, in a wall that faces +z. Whatever else is in the last argument goes along to `k.doors`: `when(D)` whether it is open, `locked` what is said when it is not, `by` a name that the door on the other side has as well (needed where two doors lead to the same room), `view` from which side the camera looks at somebody who comes out. A leaf of your own goes into `k.doors.push({leaf,to,turn,…})` as before. |
+| `air` in a room | `['fine',3]`: a puzzle that is `afield` and the part that stands for the room itself. It gets all weather that hits nothing with a name. It can also be a function of the point, which returns that pair or nothing. |
+| `k.who`, `k.world` | see below |
+
+Every room of the valley has `needs:'fine'`, so nobody gets there before the door is open. `exits` lists where the doors of a room lead, for the lights and the hints.
+
+**Puzzles.** `operate(id,i,a,api)` gives back `true` when that solved it, a text when the move has something to say for itself, `{no:'…'}` when it is refused (a low tone, and heads are shaken), or nothing. So `operate:(id,i,a,api)=>rules[id].tap(a,i,api)` is all it takes with a rules file.
+
+| `api` | |
+| --- | --- |
+| `jar` | the weather that was poured, or -1 for a tap |
+| `drag` | true when the move is the end of a drag and not a tap |
+| `pick()`, `pick(i)` | what is picked up, -1 for nothing. It is forgotten when the puzzle is left |
+| `D`, `pieces` | what is solved, and how all puzzles stand |
+| `solve(id)` | solves another puzzle as well, as soon as nobody is talking any more. For `fine`, which can be ready before or after `stand` |
+| `say(text)`, `tone(…)`, `tell(pages)`, `remember(key)` | as before |
+
+The array of a puzzle may grow and shrink if it starts out empty or with one number. Otherwise its length has to stay as it is, or an old save is thrown away. Any finite number up to 9999 is kept.
+
+In `drags`, `trace(a,pick)` and `only(i,a,pick)` also get what is picked up. For something that is pushed from square to square: `trace:(a,pick)=>pick` and `only:(i,a,pick)=>` whether the finger may go on to square `i` from there.
+
+A part of a puzzle that is `afield` answers at once within seven steps. From further off Pip walks up to it first. Weather gets there from wherever Pip can see it, up to 45 steps.
+
+`tips` can hold functions `(D,pieces)=>text`, for a hint that depends on how far somebody is. `waits[id]` is what a puzzle says while it is not open yet, a text or a function; without one it is *Nothing moves yet.* The third entry of `games[id]` is the name of the button that begins again, if *Reset* does not fit.
+
+**Films.** `film(id,{tone,title})` returns `{time,draw(t),fly,look,still}`. With `fly(t)=>[x,y,z,yaw,tilt,width,lens]` it takes the camera along: what it looks at, from which side, how steeply, how wide the picture is there. `title(true)` puts the name of the game over the picture. `film('opening')` is played before the opening.
+
+**For the tests** every merged part that changes colour, moves or hides has to have `userData.own`, as before. `stale()` finds the ones that have not, and it is asked after every test.
+
 ## Weather
 
 Always in this order: 0 rain, 1 snow, 2 wind, 3 sun. `valley.js` has the names.
@@ -105,6 +144,19 @@ npm run check && npm run build
 npx playwright test tests/fairweather/<area>.spec.js
 ```
 
-`tests/fairweather/helpers.js` has the driver, the same as in the first game (`g.press g.open g.tiles g.read g.poke g.about …`), and `g.pour(jar, thing)`, `g.glide(to)`, `g.go(room)`. A solution in a rules file is a list of steps: a number is a tap on that part, `[jar, part]` weather on it.
+`tests/fairweather/helpers.js` has the driver, the same as in the first game (`g.press g.open g.tiles g.read g.poke g.about g.drag …`). New in it:
+
+| | |
+| --- | --- |
+| `seed(page,{room,done:before('bells'),pieces})` | `before(id)` is everything that has to be solved before that puzzle is open. All places count as visited, so no page comes up on arriving, unless `seen:{}` is given. |
+| `g.go(room)` | Pip is there at once. |
+| `g.play(id,steps)` | Plays the `steps` of a rules file: a number is a tap on that part, `[jar,part]` weather on it. In a close look when it is open, otherwise on the parts out in the open. |
+| `g.pour(jar,thing,{keep})` | Weather on a thing: its name, a key like `van/tile2` or `tile3`, or `[x,y]` on the screen. The jar is put away afterwards, unless `keep` is set. |
+| `g.jar(i)` | Takes a jar into the hand, -1 puts it away. |
+| `g.look(name)` | Taps something by its name or key, and walks round it until it can be tapped. |
+| `g.told(act)` | Everything that was written over the picture during `act`. |
+| `g.game(name,…)` | Asks the test hook, `window.fairweather`: `where save open stand face spot find reach stale who lit …` |
+
+`GAME=fairweather` runs only the tests of this game.
 
 Every part must be reachable at 1440×900, 390×844 and 360×640, with taps, with keys, and in both views out of doors.
