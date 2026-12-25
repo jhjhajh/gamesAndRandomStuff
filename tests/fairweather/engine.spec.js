@@ -3,7 +3,7 @@ import {late,stand,fine} from '../../games/fairweather/station-rules.js'
 
 test('the first room can be played from the train to the valley',async({page},info)=>{
   await page.addInitScript(()=>{if(!sessionStorage.once){localStorage.setItem('quiet','yes');sessionStorage.once=1}})
-  await page.goto('/fairweather.html');const g=driver(page,info)
+  await page.goto('');const g=driver(page,info)
   await g.skip();await expect(page.locator('dialog')).toContainText('You are Pip.');await g.press('Get off');await g.idle()
   // Down there a story page and somebody to talk to.
   expect((await g.where()).room).toBe(0);await expect(page.locator('#jars')).toBeHidden()
@@ -24,7 +24,7 @@ test('the first room can be played from the train to the valley',async({page},in
   const {done,pieces}=await g.save();expect(done).toEqual({late:true,stand:true,fine:true});expect(pieces.fine).toHaveLength(7)
 })
 test('either of the two hooks can go up first',async({page},info)=>{
-  await seed(page,{room:1,done:before('stand'),pieces:{fine:[1,1,1,0,1,0,0]}});await page.goto('/fairweather.html');const g=driver(page,info)
+  await seed(page,{room:1,done:before('stand'),pieces:{fine:[1,1,1,0,1,0,0]}});await page.goto('');const g=driver(page,info)
   await g.idle();await g.play('fine',fine.steps.slice(2));expect((await g.save()).done.fine).toBeFalsy()
   await g.look('Umbrella stand');await g.play('stand',stand.steps)
   await expect(page.locator('dialog')).toContainText('It is raining on the left');expect((await g.save()).done).toEqual({late:true,stand:true,fine:true})
