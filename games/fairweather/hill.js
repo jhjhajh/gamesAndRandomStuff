@@ -610,8 +610,9 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  let clock=0,open='',nights3=[0,0,1],stop4=[0],seenStar='',seenBoard='',tossed=-9e3,trodden5=[0,1,false,-9e3]
  const felled=(n,jar,long=7000)=>{const f=felt[n];if(!f||f[0]!==jar)return 0;const t=(clock-f[1])/long;return t>1?0:min(1,t*9)*min(1,(1-t)*4)}
  const well=spots8[5],hostAt=[bruno,0,1.15,0,.9,.08,2],told5=[told,0,1.15,0,.9,.08,2]
+ const BENCH='part/bench/tile0'
  const outside=(ease,now,s)=>{
-  const {D,still,pieces,pick,view,focus,az,far}=s,dt=min(.1,(now-clock)/1000)||0,live=!still&&far<30,sway=(v,a)=>still?0:a*sin(now*.001*v);clock=now;open=view
+  const {D,still,pieces,pick,view,focus,az,far}=s,dt=min(.1,(now-clock)/1000)||0,live=!still&&far<30,sway=(v,a)=>still?0:a*sin(now*.001*v);clock=now;open=view;hostAt[0]=bruno
   // ── The clearing ──
   const a=pieces.tracks||tracks.start(),at=k.pip.at,near=hypot(at.x-S.clearing[0],at.z-S.clearing[1])<8.5,here=view==='tracks'||focus==='tracks'
   if(a[3]!==nights3[1])nights3=[nights3[1],a[3],still||!here?1:0]
@@ -669,6 +670,8 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
 
   // ── Under the snow ──
   const m=pieces.bench||bench.start(),things=[seat5,woken,small,barrow,lost]
+  // The part goes by the heap as long as there is one, then by the bench that was under it.
+  heapsAt[0].name=m[0]||D.bench?'':BENCH;seat5.name=m[0]&&!D.bench?BENCH:'seat'
   mounds.forEach((o,i)=>{const melted=m[i]||!i&&D.bench,v=ease(o.scale.y,melted?i===4?.32:.01:1);o.scale.set(.8+.2*v,v,.8+.2*v);o.visible=v>.03&&!(D.bench&&!i);const h=1-v,[x,y,z,tip]=cover[i],g=things[i];if(i){g.position.set(x*(1-h),y*(1-h)+(i===4?.12:0),z*(1-h));g.rotation.x=tip*(1-h)}else if(ride<0&&!D.bench){const [X,Z]=heaps[0],q=.95;seatAt(X+z*(1-h)*sin(q),ground(X,Z)+y*(1-h),Z+z*(1-h)*cos(q),q,tip*(1-h))}})
   if(ride>=0){
    const u=pace(ride),[x,y,z,turn,tip]=glide(u),up=leap(u),fast=span(ride,.12,.4)*(1-span(ride,.84,.95)),end=soft(span(u,.93,1));seatAt(mix(x,TABLE[0],end),y+up+.02*sin(ride*150)*fast,mix(z,TABLE[1],end),mix(turn,TABLE[2]+pi*0,end),tip*(1-end)-.25*(up>0?cos(span(u,.55,.64)*pi):0),.08*sin(ride*26)*fast)
