@@ -37,7 +37,7 @@ const moods={
 }
 
 export function outdoors(k){
- const {T,scene,group,hemi,sun,renderer}=k,wilds=group(scene),kit={...k,scene:wilds},{common}=renderer
+ const {T,scene,group,hemi,sun,renderer}=k,wilds=group(scene),kit={...k,scene:wilds,whole:scene},{common}=renderer
  const tone=c=>{const q=new T.Color(c);return [q.r,q.g,q.b]}
  Object.assign(common,{grassA:tone(0x7d9a62),grassB:tone(0xb4bf80),deep:[0,0,0],shallow:[0,0,0],skyTop:[0,0,0],skyLow:[0,0,0],sunDisc:[0,0,0],cloudInk:[1,1,1],stars:[0],cloudy:[.4],gale:[-.86,.5,1,0],bow:[0],dusk:[0],woke:[0],lights:[0],tide:[0,0],feet:[999,999,0,0],mist:[0,0,0,0],hole:[0,0,0,0],aim:[0,0,1,0],veil:[0],own:[0],home:Array(16).fill(0),yard:Array(16).fill(-9)})
  vault(k,()=>wilds.visible);const l=land(kit),{ground,sky}=l,plots=[],trunks=[],decks=[],walls=[],n0=nature(kit,l,{trunks}),specks=flying(kit,l,n0);l.seal()
@@ -45,19 +45,21 @@ export function outdoors(k){
  const house=group(wilds,...[0,2,1].map(i=>spots.house[i]));house.userData.own=true
 
  // ── The stairs and the footbridge ──
+ const built=group(wilds)
  // A flight of stone steps from `a` to `b`, each a point with its height. Every step is two or three stones that reach down into the ground.
  function flight(a,b,w,...c){
-  const [x,z,h]=a,[u,v,l]=b,long=hypot(u-x,v-z),turn=Math.atan2(u-x,v-z),n=Math.round((h-l)/.23),up=(h-l)/n,g=group(wilds,x,h,z,turn),r=long/n,odd=dice(8)
+  const [x,z,h]=a,[u,v,l]=b,long=hypot(u-x,v-z),turn=Math.atan2(u-x,v-z),n=Math.round((h-l)/.23),up=(h-l)/n,g=group(built,x,h,z,turn),r=long/n,odd=dice(8)
   for(let i=0;i<n;i++){for(let a=-w/2-.1*odd(),end=w/2+.1*odd();a<end;){const b=end-a<1.1?end:a+.55+.6*odd(),o=k.box(g,c[floor(odd()*c.length)],(a+b)/2,-up*(i+1)-.9-.014*odd(),r*(i+.5)-.02+.05*odd(),b-a-.014,1.8,r+.06);o.rotation.set((odd()-.5)*.012,(odd()-.5)*.03,(odd()-.5)*.012);a=b}const [m,o]=[r*i,r*(i+1)],at=(s,t)=>[x+cos(turn)*s*w/2+sin(turn)*t,z-sin(turn)*s*w/2+cos(turn)*t];decks.push([[at(-1,m),at(1,m),at(1,o),at(-1,o)],h-up*(i+1)])}
   return g
  }
  flight(...stairs,2.2,0xa59a86,0xb3a892,0x978f80)
- {const [[x,z,h]]=stairs;for(const [a,b,w,d,c] of [[-.72,.3,1.1,.66,0xa59a86],[.55,.24,1.36,.6,0x978f80],[-.5,.92,1.5,.6,0xb3a892],[.8,.88,1,.64,0xa59a86]])k.box(wilds,c,x+a,h-.3+.02*Math.abs(a),z+b,w,.62,d).rotation.y=.02*a;decks.push([[[x-1.25,z-.05],[x+1.25,z-.05],[x+1.25,z+1.15],[x-1.25,z+1.15]],h])}
+ {const [[x,z,h]]=stairs;for(const [a,b,w,d,c] of [[-.72,.3,1.1,.66,0xa59a86],[.55,.24,1.36,.6,0x978f80],[-.5,.92,1.5,.6,0xb3a892],[.8,.88,1,.64,0xa59a86]])k.box(built,c,x+a,h-.3+.02*Math.abs(a),z+b,w,.62,d).rotation.y=.02*a;decks.push([[[x-1.25,z-.05],[x+1.25,z-.05],[x+1.25,z+1.15],[x-1.25,z+1.15]],h])}
  {
-  const [x,z,h]=spots.bridge,a=-.19,g=group(wilds,x,h,z,a);for(let i=-11;i<=11;i++)k.box(g,k.c.oak,0,-.06-.012*i*i*.12,i*.34,1.7,.09,.3)
+  const [x,z,h]=spots.bridge,a=-.19,g=group(built,x,h,z,a);for(let i=-11;i<=11;i++)k.box(g,k.c.oak,0,-.06-.012*i*i*.12,i*.34,1.7,.09,.3)
   for(const s of [-1,1]){k.box(g,k.c.wood,s*.7,-.24,0,.14,.26,7.8);for(let i=-2;i<=2;i++)k.box(g,k.c.wood,s*.84,.38,i*1.75,.1,1.1,.1);k.box(g,k.c.wood,s*.84,.9,0,.09,.09,7.4)}
   const at=(s,t)=>[x+cos(a)*s+sin(a)*t,z-sin(a)*s+cos(a)*t];decks.push([[at(-.9,-4),at(.9,-4),at(.9,4),at(-.9,4)],h]);for(const s of [-1,1])walls.push([at(s*.84,-3.7),at(s*.84,3.7),h])
  }
+ k.batch(T,[built],[])
 
  // What people have put up between the places. The engine lets it be tapped, as it does the house.
  const works=posts(kit,{wilds,ground,W:{trunks,walls},nature:n0,rnd:l.rnd,along:l.along})
@@ -101,6 +103,8 @@ export function outdoors(k){
  const indoors={way:sun.way.clone(),sun:[sun.color.getHex(),sun.intensity],air:[hemi.color.getHex(),hemi.groundColor.getHex(),hemi.intensity]}
  // `told` is a mood that a story asks for. Without one it is the weather that Pip stands in.
  let told='',have=null,want=looks.none,since=0,seen=null,haze=0,evening=false
+ // Where the sun stood when the wide shadow was drawn. It changes with nothing else, so it is drawn again when the sun has gone on by half a degree.
+ const shone=new T.Vector3
  function set(v){
   let i=0;const next=n=>v.slice(i,i+=n),ink=(c,[r,g,b])=>c.setRGB(r,g,b)
   sun.way.set(...next(3)).normalize();ink(sun.color,next(3));[sun.intensity]=next(1);ink(hemi.color,next(3));ink(hemi.groundColor,next(3));[hemi.intensity]=next(1)
@@ -163,8 +167,8 @@ export function outdoors(k){
   // Out of the door, or back in.
   show(on){
    if(seen===on)return;seen=wilds.visible=on;this.beside=[];const [a,b]=sun.shades
-   if(on){a.reach=17;b.reach=70;b.at.set(2,0,-22);b.stale=true;have=null}
-   else{a.reach=8;a.at.set(0,0,0);b.reach=0;sun.way.copy(indoors.way);sun.color.set(indoors.sun[0]);sun.intensity=indoors.sun[1];hemi.color.set(indoors.air[0]);hemi.groundColor.set(indoors.air[1]);hemi.intensity=indoors.air[2];common.mist=[0,0,0,0];common.hole=[0,0,0,0];common.stars=[0];common.lights=[0]}
+   if(on){a.reach=17;a.least=.2;b.reach=70;b.least=1.3;b.at.set(2,0,-22);b.stale=true;have=null}
+   else{a.reach=8;a.least=0;a.at.set(0,0,0);b.reach=0;sun.way.copy(indoors.way);sun.color.set(indoors.sun[0]);sun.intensity=indoors.sun[1];hemi.color.set(indoors.air[0]);hemi.groundColor.set(indoors.air[1]);hemi.intensity=indoors.air[2];common.mist=[0,0,0,0];common.hole=[0,0,0,0];common.stars=[0];common.lights=[0]}
    a.stale=true
   },
   // One frame out of doors. `at` is Pip, `eye` the camera. Returns whether the weather is still changing.
@@ -173,9 +177,9 @@ export function outdoors(k){
    let still=!sky.tick(dt);if(l.water.tick(dt,flow,k.reduce))still=false
    const both=odd(sky.h);want=moodAt(look.x,look.z);if(both&&!told){want=want.slice();LOW.forEach((v,i)=>want[i]+=(v-want[i])*both);want[6]*=1+.12*both}
    // The rainbow, the land in between, and evening in the cove as it is seen from somewhere else.
-   const inside=hypot(look.x-places[8][0],look.z-places[8][2])<20;for(const [n,to,quick] of [['bow',both,1],['woke',flow?1:both,.4],['dusk',evening&&!inside?1:0,1.2]]){const v=common[n][0],d=to-v;if(abs(d)>.002){common[n]=[k.reduce?to:v+d*(1-exp(-dt*quick*2))];still=false}else if(d)common[n]=[to]}if(!have){have=want.slice();set(have)}
+   const inside=hypot(look.x-places[8][0],look.z-places[8][2])<20;for(const [n,to,quick] of [['bow',both,1],['woke',flow?1:both,.4],['dusk',evening&&!inside?1:0,1.2]]){const v=common[n][0],d=to-v;if(abs(d)>.002){common[n]=[k.reduce?to:v+d*(1-exp(-dt*quick*2))];still=false}else if(d)common[n]=[to]}if(!have){have=want.slice();set(have);shone.copy(sun.way);sun.shades[1].stale=true}
    if(have.some((v,i)=>abs(v-want[i])>.0015)){
-    const q=k.reduce?1:1-exp(-dt*1.7);have=have.map((v,i)=>v+(want[i]-v)*q);still=false;set(have);if((since+=dt)>.25){since=0;sun.shades[1].stale=true}
+    const q=k.reduce?1:1-exp(-dt*1.7);have=have.map((v,i)=>v+(want[i]-v)*q);still=false;set(have);if((since+=dt)>.25&&shone.dot(sun.way)<.99996){since=0;shone.copy(sun.way);sun.shades[1].stale=true}
    }
    house.rotation.y=sky.h*pi/4
    if(moved||!still){const u=look.x-eye.x,v=look.z-eye.z,s=5/(hypot(u,v)||1);sun.shades[0].at.set(look.x+u*s,look.y,look.z+v*s);sun.shades[0].stale=true}

@@ -175,7 +175,9 @@ base.rgb=c;dim*=k.b;`}
    for(let e=0;e<4;e++)for(let i=0;i<=n;i++)e<2?put(i,e?n:0,.8):put(e>2?n:0,i,.8)
    const g=new T.BufferGeometry(v,null,lists[0]),norm=new T.Float32BufferAttribute(q,3);g.setAttribute('normal',norm)
    const far=lists.slice(1).map(l=>{const f=new T.BufferGeometry;Object.assign(f.attributes,g.attributes);f.setIndex(l);f.boundingSphere=g.boundingSphere;return f})
-   const m=new T.Mesh(g,soil),mid=new T.Vector3(x(n/2),6,z(n/2));m.castShadow=true;m.renderOrder=1;m.raycast=()=>{};shape.add(m)
+   // Level ground throws no shadow. Only what is steep does, and it is seen from both sides, because the ground behind an edge is left out.
+   const up=norm.array,steep=lists[0].slice(0,n*n*6).filter((_,i,l)=>{const t=i-i%3;return min(up[l[t]*3+1],up[l[t+1]*3+1],up[l[t+2]*3+1])<.93}),low=new T.BufferGeometry;Object.assign(low.attributes,g.attributes);low.setIndex(steep);low.boundingSphere=g.boundingSphere;low.open=true
+   const m=new T.Mesh(g,soil),mid=new T.Vector3(x(n/2),6,z(n/2));m.low=low;m.castShadow=steep.length>0;m.renderOrder=1;m.raycast=()=>{};shape.add(m)
    m.onBeforeRender=(r,_,cam)=>{const d=mid.distanceTo(cam.position);m.geometry=d<42?g:far[d<78?0:1]}
   }
  }

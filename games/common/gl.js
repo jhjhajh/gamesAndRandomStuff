@@ -795,7 +795,7 @@ export class WebGLRenderer{
   return small.length>0
  }
  // What the sun can see is drawn first, as distances only. The picture moves in whole dots, so edges do not crawl.
- dim(way,{at,reach,size},i,things){
+ dim(way,{at,reach,size,least},i,things){
   const {gl}=this;let s=this.shades[i]
   if(!s){
    s=this.shades[i]={map:gl.createTexture(),frame:gl.createFramebuffer(),to:new Matrix4,cam:new OrthographicCamera(-1,1,1,-1,1,161)};gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,s.map);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,size,size)
@@ -807,12 +807,13 @@ export class WebGLRenderer{
   cam.left=cam.bottom=-reach;cam.right=cam.top=reach;cam.updateProjectionMatrix();cam.updateMatrixWorld()
   const lens=new Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),half=new Matrix4;half.elements=[.5,0,0,0,0,.5,0,0,0,0,.5,0,.5,.5,.5,1];s.to.multiplyMatrices(half,lens)
   gl.bindFramebuffer(gl.FRAMEBUFFER,s.frame);gl.viewport(0,0,size,size);this.put('write',true,write);gl.clear(gl.DEPTH_BUFFER_BIT);this.put('mix',0,mix);this.put('test',true,test);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,3)
-  let last;const see=frustum(lens)
+  let last;const see=frustum(lens,least)
   for(const o of things){
    if(!o.castShadow||i&&o.userData.near||o.frustumCulled&&!see(o))continue
-   const g=o.low||o.geometry,m=o.material,p=this.program(m,g,true)
+   const g=i&&o.wide||o.low||o.geometry,m=o.material,p=this.program(m,g,true)
+   if(g.many===0)continue
    if(last!==p){this.share(p,lens);last=p}
-   this.put('cull',!m.side,cull);this.put('turn',spin(o.matrixWorld)<0,turn);this.stand(p.at,o);this.load(g);this.run(g,4,g.core)
+   this.put('cull',!m.side&&!g.open,cull);this.put('turn',spin(o.matrixWorld)<0,turn);this.stand(p.at,o);this.load(g);this.run(g,4,g.core)
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.POLYGON_OFFSET_FILL)
  }
@@ -835,7 +836,7 @@ export class WebGLRenderer{
    o.place();if(o.flexed)o.flex()
    if(o.isLight)o.isHemisphereLight?sky=o:o.isDirectionalLight?sun=o:o.intensity&&lamps.push(o)
    else if(o.material&&o.layers.test(cam.layers)){
-    all.push(o);if(!o.frustumCulled||see(o)){o.far=tmpV.setFromMatrixPosition(o.matrixWorld).distanceTo(eye);(o.material.transparent?clear:solid).push(o)}
+    all.push(o);if(o.geometry.many!==0&&(!o.frustumCulled||see(o))){o.far=tmpV.setFromMatrixPosition(o.matrixWorld).distanceTo(eye);(o.material.transparent?clear:solid).push(o)}
    }
    for(const c of o.children)visit(c)
   }
@@ -898,7 +899,7 @@ const flag=name=>(gl,on)=>gl[on?'enable':'disable'](gl[name]),cull=flag('CULL_FA
 const mix=(gl,how)=>{if(!how)return gl.disable(gl.BLEND);gl.enable(gl.BLEND);if(how<2)gl.blendFunc(gl.SRC_ALPHA,gl.ONE);else gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
 const spin=({elements:e})=>e[0]*(e[5]*e[10]-e[6]*e[9])-e[4]*(e[1]*e[10]-e[2]*e[9])+e[8]*(e[1]*e[6]-e[2]*e[5])
 // Tells whether a thing can be in the picture at all.
-function frustum({elements:e}){
+function frustum({elements:e},least=0){
  const sides=[];for(let i=0;i<6;i++){const k=i>>1,s=i&1?-1:1,p=[0,1,2,3].map(j=>e[j*4+3]+s*e[j*4+k]),l=hypot(p[0],p[1],p[2]);sides.push(p.map(v=>v/l))}
- return o=>{const {center:c,radius}=ballOf(o.geometry),r=radius*reach(o.matrixWorld);tmpV.copy(c).applyMatrix4(o.matrixWorld);const {x,y,z}=tmpV;return sides.every(p=>p[0]*x+p[1]*y+p[2]*z+p[3]>=-r)}
+ return o=>{const {center:c,radius}=ballOf(o.geometry),r=radius*reach(o.matrixWorld);tmpV.copy(c).applyMatrix4(o.matrixWorld);const {x,y,z}=tmpV;return r>=least&&sides.every(p=>p[0]*x+p[1]*y+p[2]*z+p[3]>=-r)}
 }

@@ -54,6 +54,8 @@ export function stacks(k,land,{trunks},look){
  })
  // Crags stand on the land: x, z, how high, how wide, which way their long side runs and how far they hang over.
  // Each is a few slabs that have come apart, the tallest in the middle. Around them lies what has fallen off.
+ // Those that stand near each other are drawn as one.
+ const near={}
  for(const [x,z,h,r,turn=0,lean=.15] of crags){
   const s=Math.abs(floor(x*7+z*3))+1,piles=[],rnd=dice(s*31+5),put=(o,e,H,W)=>{
    const X=x+cos(turn)*o+sin(turn)*e,Z=z-sin(turn)*o+cos(turn)*e,y=ground(X,Z)-1.1
@@ -61,7 +63,8 @@ export function stacks(k,land,{trunks},look){
    for(const i of [-.6,0,.6])trunks.push([X+sin(turn)*W*i,Z+cos(turn)*W*i,r*.42])
   }
   put(0,0,h,r*1.05);put(r*.8,r*.35,h*(.62+.1*rnd()),r*.9);put(-r*.78,-r*.2,h*(.44+.16*rnd()),r*.8);if(h>5)put(r*1.5,-r*.5,h*.34,r*.62);if(h>6)put(-r*.1,r*1.5,h*.4,r*.5)
-  make(piles)
+  ;(near[floor(x/30)+'/'+floor(z/30)]??=[]).push(...piles)
  }
+ Object.values(near).forEach(make)
  return {all,make,pile,slab}
 }
