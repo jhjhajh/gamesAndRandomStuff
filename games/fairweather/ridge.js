@@ -4,7 +4,7 @@ import {tone as shade} from '../common/joinery.js'
 import {habits} from './folk.js'
 import {stander} from '../common/acting.js'
 import {RAIN,SNOW,WIND,SUN,spots as S,slates,LIFT} from './valley.js'
-import {flags,kind,turned,up,log,sense,sent,seen,terrace,flames,screens,calm,signal,reply,lee,needle,bunting} from './ridge-rules.js'
+import {flags,kind,turned,up,log,asked,sense,sent,seen,terrace,flames,screens,calm,signal,reply,lee,needle,bunting} from './ridge-rules.js'
 
 const RIDGE=6,NEEDLE=7,rules={signal,reply,lee,needle,bunting}
 const {PI:pi,sin,cos,min,max,abs,hypot,atan2,round}=Math
@@ -136,9 +136,9 @@ export function build(k){
  // ── Cloth ──
  // Everything that flies is one shape. A corner knows how loose it is and which piece it belongs to, and the shader does the rest.
  const flown=[[],[],[]];let pieces=0
- const fly=(o,n,m,at,ink,free=1)=>{const q=pieces++;each(n,i=>each(m,j=>{
+ const fly=(o,n,m,at,ink,free=1,into=flown)=>{const q=pieces++;each(n,i=>each(m,j=>{
   const {r,g,b}=new T.Color(ink(i,j)),c=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>[from(o,...at(a/n,b/m)),a/n*free])
-  for(const e of [0,1,2,0,2,3]){flown[0].push(...c[e][0]);flown[1].push(c[e][1],q);flown[2].push(r,g,b)}
+  for(const e of [0,1,2,0,2,3]){into[0].push(...c[e][0]);into[1].push(c[e][1],q);into[2].push(r,g,b)}
  }))}
  const gale=new T.MeshLambertMaterial({vertexColors:true,side:2})
  gale.look={name:'gale',bend:`{float h=uv.x,q=uv.y*1.7,v=airs(at.xz,0.).z,b=v*(.5+.8*gust(at.xz));vec2 s=vec2(-gale.y,gale.x);
@@ -214,18 +214,18 @@ at.xz+=s*h*b*(.12*sin(time*9.-h*6.+q)+.04*sin(time*17.-h*11.+q*2.))-gale.xy*h*.7
 vec2 q=position.xy;if(down>.5)st=vec2(1.-uv.x,1.-uv.y);else st=uv;st=(vec2(mod(kind,2.),3.-floor(kind*.5+.01))+mix(vec2(.012),vec2(.988),st))*vec2(.5,.25);
 q=(q-vec2(.5,0.))*grow.xy;float s=sin(grow.z),c=cos(grow.z);q=vec2(c*q.x-s*q.y,s*q.x+c*q.y)+vec2(.5*grow.x,0.);
 float v=airs(spot.xz,0.).z*(1.-calm),a=q.y*1.1-q.x*7.+time*8.+spot.y*2.6+spot.x;vec2 e=vec2(cos(spot.w),-sin(spot.w)),f=vec2(-e.y,e.x);
-at=spot.xyz+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9));at.y+=h*v*.022*sin(a*.8+1.)-(1.-v)*(1.-calm)*h*.12;}`,skin:'extra+=base.rgb*above*.55;'}
- const flags3=[],leaf=new T.PlaneGeometry(1,1,8).translate(.5,0,0),most=64
+at=spot.xyz+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9));at.y+=h*v*.022*sin(a*.8+1.)-(1.-v)*(1.-calm)*h*.12;}`,skin:'extra+=base.rgb*(above*.8+sunInk*.12);'}
+ const flock=[],leaf=new T.PlaneGeometry(1,1,8).translate(.5,0,0),most=64
  for(const [n,name] of ['spot','grow'].entries())leaf.setAttribute(name,new T.Float32BufferAttribute(new Float32Array(most*4),4)),n
  leaf.many=0;leaf.boundingSphere={center:new V(0,0,0),radius:200}
- const flock=new T.Mesh(leaf,linen);ridge.add(flock);flock.frustumCulled=false;flock.castShadow=true;flock.raycast=()=>{}
- const wave=new V;flock.onBeforeRender=()=>{
+ const linens=new T.Mesh(leaf,linen);ridge.add(linens);linens.frustumCulled=false;linens.castShadow=true;linens.raycast=()=>{}
+ const wave=new V;linens.onBeforeRender=()=>{
   let n=0;const {spot,grow}=leaf.attributes
-  for(const f of flags3){let o=f.o;while(o&&o.visible)o=o.parent;if(o||!(f.size>.02))continue
-   f.o.getWorldPosition(wave);spot.array.set([wave.x,wave.y,wave.z,LEE],n*4);grow.array.set([f.w*f.size,f.h*f.size,f.roll,f.kind+(f.down?8:0)+(f.calm?.5:0)],n*4);n++}
+  for(const f of flock){let o=f.o;while(o&&o.visible)o=o.parent;if(o||!(f.size>.02))continue
+   f.o.getWorldPosition(wave);spot.array.set([wave.x,wave.y,wave.z,f.yaw],n*4);grow.array.set([f.w*f.size,f.h*f.size,f.roll,f.kind+(f.down?8:0)+(f.calm?.5:0)],n*4);n++}
   leaf.many=n;spot.needsUpdate=grow.needsUpdate=true
  }
- const flag=(p,x,y,z,o={})=>{const f={o:own(group(p,x,y,z)),kind:0,down:false,roll:0,size:1,w:.76,h:.5,...o};flags3.push(f);return f}
+ const flag=(p,x,y,z,o={})=>{const f={o:own(group(p,x,y,z)),kind:0,down:false,roll:0,size:1,w:.76,h:.5,yaw:LEE,...o};flock.push(f);return f}
 
  // ── The mast ──
  // A pole with a rope that runs up to the yard and down again. There are four of them in the valley, and this one is the largest.
@@ -243,18 +243,57 @@ at=spot.xyz+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9))
  art(group(locker,0,1.5,-.245,pi),0,0,0,1.1,.7,c=>{fill(c,'#5f7a68');const p=['M15 4a6 6 0 1 0 .01 0Z','M0 6.500H30V13.500H0Z'];c.save();c.translate(8,18);c.scale(1.35,2.6);c.fillStyle=YELLOW;c.fillRect(0,0,30,20);c.fillStyle=NAVY;c.fill(new Path2D(p[0]));c.translate(33,0);c.fillStyle=NAVY;c.fillRect(0,0,30,20);c.fillStyle=YELLOW;c.fill(new Path2D(p[1]));c.restore();label(c,'FLAGS',50,86,20,'#f6f1e4')})
  // What the rule says is also what the picture beside it shows.
  const rule=group(lid,-.2,.4,.03,0,'rule');art(rule,0,0,.005,.78,.62,c=>{fill(c,'#f3e6c4');line(c,'#3b4450',2,22,8,22,94);line(c,'#b0522c',1.500,28,10,28,90);for(const [i,[a]] of cloths.slice(0,4).entries()){c.fillStyle=a;c.fillRect(29,14+i*19,24,14);c.strokeStyle='#3b4450';c.lineWidth=.8;c.strokeRect(29,14+i*19,24,14)}for(let i=0;i<7;i++)line(c,'#6b5a48',1.300,60,18+i*10.500,i===6?78:94,18+i*10.500)})
- const log1=group(lid,.44,.42,.05,0,'log');rod(log1,IRON,[0,.27,0],[0,.27,.07],.014);rod(log1,ROPE,[-.1,.12,.02],[0,.27,.05],.008);rod(log1,ROPE,[.1,.12,.02],[0,.27,.05],.008);box(log1,0xf3e6c4,0,-.08,.025,.27,.38,.05);both(s=>box(log1,SEA,0,-.08,.025+s*.03,.3,.42,.014));art(log1,0,-.02,.041,.24,.13,c=>{fill(c,'#f3e6c4');caption(c,'LOG','#23405c')})
+ const log1=group(lid,.44,.42,.05,0,'log');rod(log1,IRON,[0,.27,0],[0,.27,.07],.014);rod(log1,ROPE,[-.1,.12,.02],[0,.27,.05],.008);rod(log1,ROPE,[.1,.12,.02],[0,.27,.05],.008);box(log1,0xf3e6c4,0,-.08,.025,.27,.38,.05);both(s=>box(log1,SEA,0,-.08,.025+s*.03,.3,.42,.014));art(log1,0,-.02,.064,.24,.13,c=>{fill(c,'#f3e6c4');caption(c,'LOG','#23405c')})
+
+ // What one can take hold of: six places on the line, the eight holes, and the rope.
+ const TOP=3.4,GAP=.56,UP=4,place=i=>[.03,TOP-GAP*i,0],den=f=>[-1.42+(f%2?.32:-.32),.4+ROW*(3.5-(f>>1)),.1],NONE=Array(6).fill(0)
+ const grips=count(15,i=>{const [x,y,z]=i<6?place(i):i<14?den(i-6):[.035,.24,.05],g=parts(mast,'signal',i,x,y,z),[w,h,d,u]=i<6?[.92,.55,.12,.36]:i<14?[.62,.54,.34,0]:[.6,.36,.3,0];box(g,PALE,u,0,0,w,h,d).layers.set(1);return g})
+ for(let i=0;i<6;i++)both(s=>ball(mast,k.c.gold,0,place(i)[1]+s*.2,.012,.024))
+ const handle=own(group(grips[14]));rod(handle,CRIMSON,[-.21,0,0],[.21,0,0],.05);both(s=>{ball(handle,k.c.gold,s*.22,0,0,.056);rod(handle,ROPE,[s*.16,0,0],[0,.2,0],.014)})
+ const nest=count(8,f=>flag(mast,den(f)[0]-.265,den(f)[1],den(f)[2],{kind:f,size:.7,calm:true})),strung=count(6,()=>flag(mast,0,0,0,{size:0})),aloft=count(6,()=>flag(mast,0,0,0,{size:0})),shown=NONE.slice(),there=NONE.slice()
+ let raised=1,hoist=0,pulled=0
+ const show=(f,v)=>{f.kind=kind(v);f.down=turned(v)}
+ function lines(ease,D,pieces,far,dt){
+  const id=D.signal?'reply':'signal',a=D.reply?NONE:pieces[id]||NONE,top=D.reply?sent:D.signal?(pieces.signal||asked[0]).filter(Boolean):NONE
+  if(mast.name!==id){mast.name=id;grips.forEach((g,i)=>{g.name='part/'+id+'/tile'+i});shown.fill(0);there.fill(0)}
+  raised=min(1,raised+dt/1.4)
+  strung.forEach((f,i)=>{
+   const v=a[i];if(v&&v!==shown[i]){if(!shown[i])there[i]=0;else if(kind(v)===kind(shown[i]))f.roll=pi;shown[i]=v}else if(!v&&!there[i])shown[i]=0
+   const t=there[i]=ease(there[i],v?1:0);f.roll=ease(f.roll,0);if(shown[i])show(f,shown[i])
+   const h=den(f.kind),p=place(i);f.size=shown[i]?mix(.7,1,t):0;f.o.position.set(mix(h[0]-.265,p[0],t),mix(h[1],p[1],t)+soft(hoist)*UP,mix(h[2],p[2],t)+.5*sin(pi*t))
+  })
+  aloft.forEach((f,i)=>{const v=top[i];f.size=v?1:0;if(v){show(f,v);f.o.position.set(.03,place(i)[1]+UP*soft(raised),0)}})
+  for(const f of nest)f.size=far>24?0:.7
+  pulled=ease(pulled,0);handle.position.y=-.12*sin(pi*min(1,pulled))
+ }
+
+ // ── The three other masts ──
+ // One on the hill, one in the cove, one in the garden. What they say from now on is an invitation.
+ const abroad=can(group(ridge),'metal',0,'The rope knocks against the pole. It is waiting to be asked.')
+ const others=[[-27.4,-51.4,6.6,-2.1],[42.6,-3.6,5.4,LEE],[-23.6,11.6,5.8,LEE]].map(([x,z,h,yaw])=>{const g=put(x,z,yaw);abroad.add(g);pole(g,h);return {g,h,flags:count(6,i=>flag(g,.03,h-.95-i*.68,0,{size:0,w:.98,h:.62,yaw,calm:true}))}}),[onHill,inCove,inGarden]=others
+ const trousers=[[],[],[]],slacks=own(group(ridge));both(s=>fly(inGarden.g,8,2,(u,v)=>[.05+u*1.25,4.75+(u<.3?s*v*.33:s*(.03+.3*v+.05*u)),0],(i,j)=>s>0&&i===4&&j?CRIMSON:!i||i>6?0xd9962e:AMBER,.8,trousers))
+ let answered=6,evening=1
+ const calls=[[up(0),up(3),up(5)],[up(1),up(3),up(5)],[up(2),up(3),up(5)]]
+ function replies(ease,D){
+  others.forEach(({flags},n)=>{const l=D.reply?calls[n]:D.signal&&!n?sent.slice(0,answered):[];flags.forEach((f,i)=>{const v=l[i],to=v?1:0;if(v)show(f,v);f.size=D.reply&&!n&&i>=answered?0:ease(f.size,to)})})
+  slacks.visible=!!D.reply;slacks.position.y=-4*(1-soft(evening));inGarden.flags.forEach((f,i)=>{f.o.position.y=inGarden.h-1.95-i*.68})
+ }
 
  // ── The telescope ──
  // It looks at the hill, and it is tied down on all three legs.
- const HILL=[-27.4,-51.4],glass=put(25.4,-61,Math.atan2(HILL[0]-25.4,HILL[1]+61),'telescope'),barrel1=group(glass,0,1.32,0);barrel1.rotation.x=.012
+ const glass=put(25.4,-61,-1.39,'glass'),barrel1=group(glass,0,1.32,0);barrel1.rotation.x=.012
  each(3,i=>{const a=i*2.094+.5,p=[sin(a)*.62,-.05,cos(a)*.62];rod(glass,DEEP,p,[sin(a)*.06,1.24,cos(a)*.06],.032);ball(glass,SLATE,p[0]*1.2,.08,p[2]*1.2,.17,.12,.15);rod(glass,ROPE,[p[0]*1.05,.12,p[2]*1.05],[sin(a)*.12,1.1,cos(a)*.12],.011)})
  cyl(glass,k.c.gold,0,1.24,0,.05,.1,.07,14)
  for(const [z,l,r,c] of [[.38,.5,.085,k.c.copper],[.02,.36,.07,k.c.gold],[-.28,.3,.055,k.c.copper]]){const m=cyl(barrel1,c,0,.06,z,r,l,r*.94,20);m.rotation.x=pi/2;const e=cyl(barrel1,k.c.gold,0,.06,z+l/2,r*1.15,.035,r*1.15,20);e.rotation.x=pi/2}
  cyl(barrel1,k.c.dark,0,.06,-.45,.05,.06,.065,16).rotation.x=pi/2;disk(barrel1,0x9fd0de,0,.06,.652,.08,.01)
 
+ // Whoever looks through it sees the hill in a round picture. The camera is over there then, and has a black sheet with a hole in front of it.
+ const eye=mesh(ridge,new T.RingGeometry(1,40,64),0,0,0,0);eye.material=new T.MeshBasicMaterial({color:0x0c1218,depthTest:false});eye.material.look={name:'eye',clear:true,firm:true};eye.frustumCulled=eye.castShadow=false;eye.renderOrder=99;eye.raycast=()=>{};eye.layers.enable(0)
+ let wide=1;const spy=new V;eye.onBeforeRender=(r,scene,cam)=>{const d=onHill.g.localToWorld(spy.set(.4,3.6,0)).distanceTo(cam.position),s=wide*.47/d;eye.matrixWorld.multiplyMatrices(cam.matrixWorld,new T.Matrix4().makeScale(s,s,1).setPosition(0,0,-1))}
+
  // ── The terrace ──
  // Seven squares by seven. Row by row from the back, as in the rules.
+ world.land.shade(19.6,-52,6.5,6.5,.62);world.land.shade(30,-57,2.2,2.2,.5);world.land.seal()
  const yard=put(19.6,-52,0,'lee'),SQ=.9,at7=i=>[(i%7-3)*SQ,((i/7|0)-3)*SQ]
  each(49,i=>{const [x,z]=at7(i);box(yard,shade((i%7+(i/7|0))%2?0x858e94:0x727b82,.94+.1*sin(i*7)),x,-.01,z,SQ-.045,.12,SQ-.045)})
  const cask=(p,x,z,y=0)=>{const g=group(p,x,y,z);for(const [h,a,b] of [[.13,.25,.21],[.36,.28,.25],[.6,.25,.28]])cyl(g,WOOD,0,h+.02,0,b===.28?.25:a,.24,b,16);for(const [h,r] of [[.08,.225],[.25,.262],[.49,.268],[.66,.24]])cyl(g,IRON,0,h+.02,0,r,.045,r,16);cyl(g,DEEP,0,.735,0,.2,.02,.2,16);return g}
@@ -283,13 +322,52 @@ at=spot.xyz+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9))
  signe.group.updateWorldMatrix(true,true);const leans=habits.signe(k,signe,signe.group.worldToLocal(kettle.localToWorld(new V(0,-.02,0))).toArray());void leans
 
  // ── Put together ──
- const cloth=new T.BufferGeometry;for(const [i,[name,n]] of [['position',3],['uv',2],['color',3]].entries())cloth.setAttribute(name,new T.Float32BufferAttribute(flown[i],n))
- const sails=new T.Mesh(cloth,gale);ridge.add(sails);sails.castShadow=true;sails.raycast=()=>{}
- for(let i=0;i<8;i++)flag(mast,1,1+i*.6,0,{kind:i})
+ const sew=(all,p)=>{const g=new T.BufferGeometry;for(const [i,[name,n]] of [['position',3],['uv',2],['color',3]].entries())g.setAttribute(name,new T.Float32BufferAttribute(all[i],n));const m=new T.Mesh(g,gale);p.add(m);m.castShadow=true;m.raycast=()=>{};return m}
+ sew(flown,ridge);sew(trousers,slacks)
  k.batch(T,[ridge,rock],[])
+ const over=(o,x,y,z,...rest)=>[...o.localToWorld(new V(x,y,z)).toArray(),...rest]
+ const spyglass={here:[glass,0,1.2,0,1.75,.2,1.7],there:[onHill.g,.4,3.6,0,1.75,.05,7.4]},targets={
+  signal:[mast,-.5,1.7,.2,LEE,.1,3.4],her:[her,0,1.1,0,.3,.05,1.8],telescope:spyglass.here.slice(),glass:spyglass.here.slice(),log:[log1,0,0,.1,LEE,.1,1],rule:[rule,0,0,.1,LEE,.1,1.2]
+ };targets.reply=targets.signal
+ const looks={hill:spyglass.there,house:[rock,0,1,0,0,.1,6],trousers:[inGarden.g,.3,4,0,.6,.06,6],floors:[table,0,.9,0,0,.2,1.6]}
+ let last=0
  return {
-  spots:[],targets:{her:[her,0,1.1,0,.3,.05,1.8],telescope:[glass,0,1.2,0,1.5,.2,1.6]},machines:{},drags:{},gates:[],looks:{house:[rock,0,1,0,0,.1,6],trousers:[ridge,0,0,0,0,.1,6],floors:[table,0,.9,0,0,.2,1.6]},
-  operate:(id,i,a,api)=>rules[id].tap(a,i,api),
-  paint(ease,now,s){if(!s.still)s.stir()}
+  spots:[],targets,machines:{signal:[mast,-.68,2.02,0,LEE,.03,3.95,2.95],reply:[mast,-.68,2.02,0,LEE,.03,3.95,2.95]},
+  drags:Object.fromEntries(['signal','reply'].map(id=>[id,{carry:(i,a)=>i<6?a[i]?strung[i].o:null:i<14?nest[i-6].o:null}])),gates:[],looks,
+  tales:{glass:[['Through the telescope',({D})=>talks.glass(...D.reply?['On the hill somebody folds a flag, and then folds it again.','The hill. He has seen you looking. He waves with a sock on two needles.']:['The hill. Somebody large is sitting very still in front of a small house.','The hill again. He has moved one hand. It was the wool.']),'Let go',{look:'hill'}]]},
+  touch(id){if(id==='telescope')targets.telescope.splice(0,7,...spyglass.there)},
+  operate(id,i,a,api){
+   const {drag,pick,film,say,tone}=api
+   if(id==='signal'||id==='reply'){
+    if(i<14){
+     tone(150,.07,.03,.05);if(!drag)return rules[id].tap(a,i,api)
+     // A drag comes as two moves: what was taken, and where it was let go. On the line it takes that place, and what was there makes room.
+     const was=pick();if(was<0){if(i>5||a[i])pick(i);return}
+     pick(-1);const held=was<6?a[was]:up(was-6);if(was<6)a[was]=i<6?a[i]:0;if(i<6)a[i]=held
+     return
+    }
+    pulled=1;const r=rules[id].tap(a,i,api);if(r===true){raised=0;return true}
+    const who=a.some(Boolean)?sense(a.filter(Boolean))?.who??-1:-1;return film('to'+who,()=>say(r,6000))
+   }
+   return rules[id].tap(a,i,api)
+  },
+  film(name,{tone}){
+   const hill=[onHill.g,.4,3.6,0],pull=t=>{const n=round(t*8);if(n!==hoisted){hoisted=n;tone(196+n*22,.09,0,.05)}};let hoisted=-1
+   // Up they go. Then one sees who reads it, wherever that is.
+   if(name.startsWith('to')){
+    const to=[[inCove.g,0,2.6,0],[inGarden.g,0,2.6,0],hill][+name.slice(2)],end=to?.36:1
+    return {time:to?4400:1700,still:true,draw(t){hoist=min(1,t/.33);if(t<.33)pull(t/.33);if(t===1)hoist=0},
+     fly:t=>!to||t<end?over(mast,-.68+.7*soft(t/.33),2.02+3.6*soft(t/.33),0,LEE,.03-.1*soft(t/.33),4.4,30):over(...to,to===hill?1.75:.5,.09,11-1.6*t,30)}
+   }
+   if(name==='signal')return {time:5200,still:true,draw(t){const n=t<1?round(clamp((t-.16)/.66)*6):6;if(n!==answered){answered=n;tone(262+n*33,.12,0,.05)}},fly:t=>over(...hill,1.75,.06,9.4-2*soft(t),30)}
+   if(name==='reply')return {time:6200,still:true,draw(t){const n=t<1?6-round(clamp((t-.06)/.4)*6):6;if(n!==answered){answered=n;if(t<1)tone(392-n*22,.1,0,.04)}evening=t<1?clamp((t-.58)/.3):1;if(evening>0&&evening<1)pull(evening)},
+    fly:t=>t<.52?over(...hill,1.75,.06,7.4+1.4*t,30):over(inGarden.g,.3,3.4,0,.6,.06,8.4-2*t,30)}
+  },
+  paint(ease,now,s){
+   const {D,pieces,far}=s,dt=min(.2,(now-last)/1000);last=now;if(!s.still)s.stir()
+   lines(ease,D,pieces,far,s.still?9:dt);replies(ease,D)
+   const spying=s.focus==='telescope'||s.look==='hill';eye.visible=spying;wide=7.4;if(!spying)targets.telescope.splice(0,7,...spyglass.here)
+   glass.name=D.signal&&!D.reply?'telescope':'glass'
+  }
  }
 }
