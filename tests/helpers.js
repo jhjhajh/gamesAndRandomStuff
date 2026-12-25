@@ -3,17 +3,19 @@ import {patience} from '../playwright.config.js'
 
 // The game comes from the file that was just built, unless the tests play one that is on a website already.
 export const built=baseURL=>new URL(baseURL).hostname==='games.invalid'
+// With EYES=1 everything is played through Pip's own eyes.
+export const eyes=process.env.EYES==='1'
 export const serve=async(page,baseURL)=>{if(built(baseURL))await page.route(baseURL,r=>r.fulfill({path:process.env.GAME_HTML||'dist/bellweather.html',contentType:'text/html'}))}
 
 // Every test gets a page that serves the game and exposes the test hook.
 export const test=base.extend({
   page:async({page,baseURL},use,info)=>{
     await serve(page,baseURL)
-    // A page that notices a newer save opens itself again. If that happens during a reload, Firefox gives up on it. Then ask again, once the page is there.
+    // A page that notices a newer save opens itself again. If that happens during a reload, the browser gives up on it. Then ask again, once the page is there.
     const reload=page.reload.bind(page)
     page.reload=async o=>{
       for(let n=0;;n++)try{return await reload(o)}catch(e){
-        if(n>2||!/NS_BINDING_ABORTED|NS_ERROR_FAILURE/.test(e.message))throw e
+        if(n>2||!/NS_BINDING_ABORTED|NS_ERROR_FAILURE|ERR_ABORTED/.test(e.message))throw e
         await page.waitForLoadState().catch(()=>{});await page.waitForTimeout(500)
       }
     }
@@ -34,6 +36,7 @@ export const test=base.extend({
         if(box)new MutationObserver(look).observe(box,{attributes:true,childList:true,characterData:true,subtree:true})
       })
     })
+    if(eyes)await page.addInitScript(()=>{if(!sessionStorage.eyed){localStorage.setItem('eyes','yes');sessionStorage.eyed=1}})
     // The game is drawn in software here. Few dots are enough where nobody compares pictures, and three times as fast.
     if(info.project.name!=='visual')await page.addInitScript(()=>{window.__BW_DOTS__=90000})
     // A machine that draws slowly can take longer over one tap than a message stays up. Here they stay longer, and twice as long again with full motion.
@@ -43,9 +46,11 @@ export const test=base.extend({
     expect(lost,'messages drawn off the screen').toEqual([])
     // A light that was merged into the scenery can change colour without anyone seeing it.
     const stale=page.isClosed()?[]:await page.evaluate(()=>window.bellweather?.stale?.()||[]).catch(()=>[])
-    expect(stale,'parts recoloured where nobody can see it').toEqual([])
+    expect(stale,'parts recoloured, moved or hidden where nobody can see it').toEqual([])
   }
 })
+// What only the camera outside can get wrong.
+export const fromOutside=[eyes,'this is about the view from outside']
 // What only depends on how things are at rest is not looked at once more with full motion.
 export const atRest=[patience>1,'nothing in here moves']
 export {expect,patience}
@@ -66,7 +71,8 @@ export function driver(page,info){
   const mobile=info.project.use.hasTouch
   const button=name=>page.getByRole('button',{name,exact:typeof name==='string'})
   const click=target=>mobile?target.tap():target.click()
-  const at=(x,y)=>mobile?page.touchscreen.tap(x,y):page.mouse.click(x,y)
+  // The game takes a second tap in the spot of a button that was just pressed for the rest of a double tap.
+  const at=async(x,y)=>{await page.waitForFunction(([x,y])=>!window.bellweather?.echo?.(x,y),[x,y]);return mobile?page.touchscreen.tap(x,y):page.mouse.click(x,y)}
   // Some tests switch to full motion by themselves, and without a graphics card a single picture can take a second or two.
   const idle=()=>expect.poll(()=>page.evaluate(()=>window.bellweather?.idle()),{message:'scene settles',timeout:135000}).toBe(true)
   // Tap something in the scene by its name, turning the room until it comes into view. Out of doors nothing turns:
@@ -79,7 +85,10 @@ export function driver(page,info){
       // Out of sight from a close-up: step back first, then walk round the room.
       // A solved puzzle steps back by itself, so the button may be gone by the time it is pressed.
       const near=await where();if(near.view||near.focus){await button('Back')[mobile?'tap':'click']({timeout:3000}).catch(()=>{});await idle();continue}
-      if(near.wild){if(!await page.evaluate(([n,a])=>window.bellweather.face(n,...a),[name,[[.6],[-.6],[0],[1.3],[-1.3],[2.4],[3.1],[0,1],[0,-1],[-1.3,1],[1.3,-1],[2.4,2],[-2.4,-2]][turn]||[0]]))break;await idle();continue}
+      if(near.wild||near.eyes){
+        const ways=near.eyes?[[0],[0,.7],[.5],[-.5],[0,1.5],[.9,.6],[-.9,.6],[1.4],[-1.4],[2,.6],[-2,.6],[3.1],[0,3]]:[[.6],[-.6],[0],[1.3],[-1.3],[2.4],[3.1],[0,1],[0,-1],[-1.3,1],[1.3,-1],[2.4,2],[-2.4,-2]]
+        if(!await page.evaluate(([n,a])=>window.bellweather.face(n,...a),[name,ways[turn]||[0]]))break;await idle();continue
+      }
       if(turn>4)break
       await click(button('Rotate right'));await idle()
     }
@@ -90,9 +99,24 @@ export function driver(page,info){
     const scene=typeof name==='string'&&await page.evaluate(n=>!document.querySelector('dialog').open&&window.bellweather.knows(n),name)
     if(scene)return look(name)
     // Out of doors there are no buttons for turning. The same keys swing the camera.
-    if(/^Rotate/.test(name)&&(await where()).wild){for(let i=0;i<2;i++)await page.keyboard.press(name==='Rotate left'?'q':'e');return idle()}
+    if(/^Rotate/.test(name)&&(({wild,eyes})=>wild||eyes)(await where())){for(let i=0;i<2;i++)await page.keyboard.press(name==='Rotate left'?'q':'e');return idle()}
     await click(button(name));await idle()
   }
+  // The sound has a button of its own. On a phone it is a line in the menu.
+  const sound=async()=>{if(mobile)await press('Menu');await press(mobile?/^Sound /:/^(Mute|Enable) sound$/)}
+  const muted=async()=>{
+    if(!mobile)return button('Enable sound').isVisible()
+    await press('Menu');const off=/Off/.test(await button(/^Sound /).innerText());await press('Continue');return off
+  }
+  // Taps through whatever is played out until a page opens. The page makes the taps itself: one from outside can come too late and would turn that page.
+  const skip=()=>page.evaluate(()=>new Promise(done=>{
+    const world=document.querySelector('#world');world.setPointerCapture=()=>{}
+    const tap=n=>{
+      if(!n||document.querySelector('dialog[open]'))return done()
+      if(document.body.classList.contains('cinema'))for(const type of ['pointerdown','pointerup'])world.dispatchEvent(new PointerEvent(type,{pointerId:1,isPrimary:true,bubbles:true,clientX:200,clientY:300}))
+      setTimeout(tap,200,n-1)
+    };tap(500)
+  }))
   const note=page.locator('#note')
   // Open a puzzle, or anything else that answers to one tap.
   const open=press
@@ -179,5 +203,7 @@ export function driver(page,info){
     },far)
     await press();const result=await page.evaluate(()=>window.walked);await release();await idle();return result
   }
-  return {poke,walk,hear,mobile,button,click,press,look,open,read,note,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
+  // Through Pip's own eyes a thing can be out of the picture. Pip turns to it first.
+  const turnTo=async name=>{if(eyes&&!await page.evaluate(n=>window.bellweather.find(n),name)){await page.evaluate(n=>window.bellweather.face(n),name);await idle()}}
+  return {turnTo,poke,walk,hear,sound,muted,mobile,button,click,press,look,open,read,note,skip,drag,hit,tiles,idle,out,where,save,status,capture,at,about,who}
 }

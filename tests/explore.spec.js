@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne,atRest} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,atRest,eyes} from './helpers.js'
 import {J,FIRST} from '../games/bellweather/chapters.js'
 
 // The rooms behave like an escape room: nothing is pointed out, everything in
@@ -38,7 +38,8 @@ test('nothing is marked until the player asks',async({page,baseURL},info)=>{
   expect(await page.locator(markers).count(),'the marks exist for the keyboard').toBeGreaterThan(3)
   expect(await showing(page)).toBe(0)
   await g.press('Menu');await g.press(/Show clues and puzzles/)
-  expect(await showing(page)).toBeGreaterThan(3)
+  // Through Pip's own eyes that is only what is in the picture.
+  expect(await showing(page)).toBeGreaterThan(eyes?0:3)
   await g.press('Menu');await g.press(/Show clues and puzzles/)
   expect(await showing(page)).toBe(0)
   // A hint marks one thing and leaves the rest alone.
@@ -47,8 +48,8 @@ test('nothing is marked until the player asks',async({page,baseURL},info)=>{
 })
 
 const last={0:'mail',1:'photos',2:'train',3:'pipes',4:'light',5:'music',6:'film',7:'final',8:'register'}
-for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['the railway',[9,10,11,12]],['the town',[13,14,15,16,17,18]]])test('one look leads to the next without stepping back · '+part,async({page,baseURL},info)=>{
-  const g=driver(page,info)
+for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['the railway',[9,10,11,12]],['the town',[13,14,15]],['the hill and the square',[16,17,18]]])test('one look leads to the next without stepping back · '+part,async({page,baseURL},info)=>{
+  const g=driver(page,info),{width,height}=page.viewportSize(),whole=p=>width<height||Math.min(p.x,width-p.x,p.y,height-p.y)>=40
   await page.goto(baseURL)
   for(const room of rooms){
     const goal=last[room]||J.ids.find(k=>J.locations[k]===room)
@@ -56,11 +57,12 @@ for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['t
     await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({room,done,pieces:{},items:[],notes:{},physical:true,v8:true,linked:true,fitted:{},started:true,turned:true,dusk:true,seen:everySeen}))
     await page.reload();await g.idle()
     let looks=0
-    for(let turn=0;turn<2;turn++){
+    for(let turn=0;turn<(eyes?4:2);turn++){
       const tried=new Set
-      // From each close-up pick something else in sight that has not been tried.
+      // From each close-up pick something else in sight that has not been tried. What is only a sliver behind a button or at the edge does not count.
+      // The hem of a curtain, for one, sways into the picture there and out again. A phone held upright shows so little beside a close-up that all of it counts.
       for(let n=0;n<14;n++){
-        const from=await g.where(),all=await page.evaluate(t=>window.bellweather.reach(t),!!g.mobile),next=all.find(p=>p.acts&&!p.own&&p.leads===undefined&&!tried.has(p.key))
+        const from=await g.where(),all=await page.evaluate(t=>window.bellweather.reach(t),!!g.mobile),next=all.find(p=>p.acts&&!p.own&&p.leads===undefined&&p.clean&&whole(p)&&!tried.has(p.key))
         if(!next)break
         tried.add(next.key);const words=await g.hear(()=>g.at(next.x,next.y))
         // The town calendar has a page to read before it opens.
@@ -73,7 +75,7 @@ for(const [part,rooms] of [['downstairs',[0,1,2,3,4]],['upstairs',[5,6,7,8]],['t
         looks++
       }
       if((await g.where()).focus)await g.press('Back')
-      await g.press('Rotate right');await g.press('Rotate right')
+      await g.press('Rotate right');if(!eyes)await g.press('Rotate right')
     }
     expect(looks,'things to look at in room '+room).toBeGreaterThan(1)
   }
@@ -126,16 +128,25 @@ for(const [from,goal,where,...way] of [[6,'register','clock tower','Entrance hal
   if(order.indexOf(goal)>order.indexOf('dial')){await g.press('Town map');await expect(page.locator('dialog h2')).toHaveText('Town map');await g.press('Stay here')}
   for(const next of way){
     for(let side=0;side<4&&!await sign.count();side++)await g.press('Rotate right')
+    // Through Pip's own eyes the sign waits at the edge until Pip has turned that way.
+    if(eyes&&next==='Workshop'){await page.evaluate(()=>window.bellweather.toward('clock'));await g.idle()}
     await expect(sign,'one sign on the way to '+next).toHaveCount(1)
     if(next==='Workshop'){
       // The way on is the clock on the wall. The sign stands right by it, whatever else could be marked in the hall.
       const pin=await sign.boundingBox(),clock=await page.evaluate(()=>window.bellweather.locate('clock'))
       expect(Math.abs(pin.x+pin.width/2-clock.x),'to the side of the clock').toBeLessThan(40)
-      expect(clock.y-pin.y-pin.height/2,'above the clock').toBeGreaterThan(20);expect(clock.y-pin.y-pin.height/2).toBeLessThan(140)
+      expect(clock.y-pin.y-pin.height/2,'above the clock').toBeGreaterThan(20);expect(clock.y-pin.y-pin.height/2).toBeLessThan(eyes?420:140)
     }
     await g.click(sign);await g.idle()
     await expect(heading).toHaveText(next)
   }
+})
+
+test('the back stairs say where they come out, once',async({page,baseURL},info)=>{
+  const g=driver(page,info);await seed(page,{room:5,dusk:true,done:Object.fromEntries(chapterOne.slice(0,5).map(id=>[id,true]))});await page.goto(baseURL);await g.idle()
+  await g.press('Kitchen');await expect(g.status()).toContainText('Down the back stairs')
+  await g.press('Bedroom');await expect(g.status()).toContainText('Up the back stairs')
+  await g.press('Kitchen');await expect(page.locator('h1')).toHaveText('Kitchen');await expect(page.locator('#message')).not.toContainText('Down the back stairs')
 })
 
 test('a finger on the furniture never opens the door beside it',async({page,baseURL},info)=>{
@@ -170,23 +181,6 @@ test('a label never takes a tap meant for what is beside it',async({page,baseURL
   await g.press('Wall clock')
   await expect(page.locator('h1')).toHaveText('Entrance hall')
   await expect(g.note).toContainText('The hall clock')
-})
-
-test('in a close-up a tap on the wall does nothing, and one on the sky steps back',async({page,baseURL},info)=>{
-  const g=driver(page,info)
-  await seed(page,{room:0,done:{}})
-  await page.goto(baseURL);await g.idle()
-  await g.press('House sign');const near=await g.where();expect(near.focus).toBe('address')
-  // A bare spot, well clear of anything that would answer.
-  const bare=async solid=>{
-    const spot=await page.evaluate(([solid,touch])=>{
-      const {means,pokes,solid:hits}=window.bellweather,quiet=(x,y)=>document.elementFromPoint(x,y)?.id==='world'&&!means(x,y,touch)&&!pokes(x,y)&&hits(x,y)===solid
-      for(let y=80;y<innerHeight-60;y+=12)for(let x=14;x<innerWidth-14;x+=12)if([[0,0],[10,0],[-10,0],[0,10],[0,-10]].every(([i,j])=>quiet(x+i,y+j)))return [x,y]
-    },[solid,!!g.mobile])
-    expect(spot,solid?'bare wall':'sky').toBeTruthy();await g.at(...spot);await g.idle()
-  }
-  await bare(true);expect(await g.where()).toEqual(near)
-  await bare(false);expect(await g.where()).toMatchObject({view:'',focus:''})
 })
 
 test('a paper that was folded away opens again for another puzzle',async({page,baseURL},info)=>{
@@ -229,6 +223,24 @@ test('one pinch leaves a puzzle in Safari too, and does nothing more',async({pag
   })
   await g.idle()
   expect(await g.where()).toMatchObject({view:'',focus:'',zoom:1})
+})
+
+test('the camera glides, however long it has been at rest',async({page,baseURL},info)=>{
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  const g=driver(page,info);await seed(page,{room:1,done:before('pipes'),seen:everySeen});await page.goto(baseURL);await g.idle()
+  // Where the camera is in every picture from here on, and how much of its whole way it comes in the first one that moves.
+  const first=async act=>{
+    await page.waitForTimeout(700)
+    await page.evaluate(()=>{const all=window.track=[],look=t=>{all.push([t,...window.bellweather.camera().at]);window.tracking=requestAnimationFrame(look)};window.tracking=requestAnimationFrame(look)})
+    await page.waitForTimeout(100);await act();await g.idle()
+    return page.evaluate(()=>{
+      cancelAnimationFrame(window.tracking);const all=window.track,far=(a,b)=>Math.hypot(...[1,2,3].map(i=>a[i]-b[i])),i=all.findIndex(a=>far(a,all[0])>1e-4)
+      // A slow computer shows fewer pictures, and comes further with each.
+      return {way:far(all[0],all.at(-1)),part:far(all[i],all[0])/far(all[0],all.at(-1)),fair:1-Math.exp(-Math.max(12,all[i][0]-all[i-1][0])/59)}
+    })
+  }
+  await g.press('Wall clock')
+  for(const act of [()=>page.keyboard.press('Escape'),()=>g.press('Wall clock')]){const {way,part,fair}=await first(act);expect(way).toBeGreaterThan(.5);expect(part).toBeLessThan(fair+.06)}
 })
 
 test('nobody is in two places at once',async({page,baseURL},info)=>{

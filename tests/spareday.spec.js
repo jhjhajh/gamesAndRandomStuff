@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne,patience} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,patience,eyes} from './helpers.js'
 import {J} from '../games/bellweather/chapters.js'
 import {solutions as S,drumStart,drumAnswer,LEVER,keyOrder,keySides,TURN_RIGHT,posts,spans,spanOf,lanternAnswer,lanternStart,calendarStart,calendarAnswer,windows,HANDLE} from '../games/bellweather/spareday-rules.js'
 
@@ -86,7 +86,9 @@ test('Chapter VI, from the keeper’s hatch to the open cabinet',async({page,bas
   await g.tiles(...drumAnswer.slice().reverse().map((row,c)=>c*5+row));await g.hears(LEVER,'It plays 4, 4, 1, 3, 2, 2.')
   expect(await g.done('drum'),'the tune as the box plays it').toBe(false)
   await g.tiles(LEVER+3);expect(await g.now('drum'),'a bell rings and moves nothing').toEqual(drumAnswer.slice().reverse())
-  await g.tiles(...S.drum)
+  await g.tiles(...S.drum);await expect(page.locator('dialog')).toContainText('All four of them')
+  // It comes down while the page is open, and the camera waits for it where it ends.
+  await expect.poll(()=>page.evaluate(()=>{const [x,y]=window.bellweather.point('part/keys/tile0'),{left,top}=document.querySelector('dialog').getBoundingClientRect(),wide=innerWidth>innerHeight;return x>0&&x<(wide?left:innerWidth)&&y>0&&y<(wide?innerHeight:top)}),'the cabinet beside the page, once it is down').toBe(true)
   await g.about('lowering','All four of them are going through their pockets','Look at the cabinet')
   expect((await g.where()).view,'straight to the cabinet').toBe('keys');await expect(page.locator('#tracker')).toHaveAttribute('aria-label',/1 of 4/);await g.press('Back')
   await expect.poll(async()=>(await g.marks()).chain,'the cabinet hangs lower').toBeGreaterThan(5)
@@ -151,13 +153,14 @@ test('Chapter VI, from the empty square to the last page',async({page,baseURL},i
   // How far Pip is from the chair at the table that is theirs.
   const chair=()=>page.evaluate(()=>{const {x,z}=window.bellweather.pip.figure.position;return Math.hypot(x+1.25,z-2.84)})
   // Each page looks at what it is about. The two posts in front of the table step aside for it, with the strings they hold.
-  // For the page about the chair the post on the corner goes as well. The clock and the last page are seen from further off,
+  // For the page about the chair the post on the corner goes as well. Through Pip's eyes a phone is too narrow for the far end of the table.
+  // The clock and the last page are seen from further off,
   // over the posts, so there every string stays.
   const left=(...gone)=>lanternAnswer.reduce((sum,n,k)=>sum+(spans[k].some(i=>gone.includes(i))?0:n),0)
   await expect(title).toHaveText('Supper');await expect(panel).toContainText('nine hundred loaves');await expect.poll(g.marks).toEqual({lanterns:left(5,7),coat:1})
-  await g.beside('longtable',0,.6,0);await g.beside('calendar',.78,.8,.2);await g.beside('sqWilf',0,.9,0);expect(await chair(),'still at the calendar').toBeGreaterThan(3);await g.press('Sit down')
+  await g.beside('longtable',0,.6,0);await g.beside('calendar',.78,.8,.2);await g.beside('sqWilf',0,.9,0);expect(await chair(),'still at the calendar').toBeGreaterThan(eyes?2:3);await g.press('Sit down')
   await expect(title).toHaveText('The empty chair');await expect(panel).toContainText('still cross with him');await expect.poll(g.marks).toEqual({lanterns:left(5,7,8),coat:1,plate:1})
-  await g.beside('emptychair',0,.7,0);await g.beside('sqRosa',0,.9,0);await g.beside('sqOtto',0,.9,0);expect(await chair(),'at the table').toBeLessThan(.2);await g.press('Look at the clock')
+  await g.beside('emptychair',0,.7,0);await g.beside('sqRosa',0,.9,0);if(!(eyes&&g.mobile))await g.beside('sqOtto',0,.9,0);expect(await chair(),'at the table').toBeLessThan(.2);await g.press('Look at the clock')
   await expect(title).toHaveText('Five past seven');await expect(panel).toContainText('Then somebody asks for the butter');await g.beside('calendar',...CLOCK)
   await expect.poll(async()=>(await g.marks()).lanterns).toBe(12);await g.press('Pass the butter')
   await expect(title).toHaveText('The post');await expect(panel).toContainText('nobody remarks on it');await g.beside('longtable',0,.6,0)
@@ -230,7 +233,7 @@ const offers={
   // Until the drum is right the cabinet hangs under the roof, and there is nothing to turn.
   drum:[WORKS,[-.6,1.8,Math.PI,'Cabinet','right up to the top'],[1.8,1.6,Math.PI,'Chime drum']],
   // Then the four of them say what the keys are about, and not what they said before.
-  keys:[WORKS,[-1.8,3,-Math.PI/2,'Rosa','I’ll go last'],[-1.8,1.7,Math.PI,'Cabinet']],
+  keys:[WORKS,[-1.8,3,-Math.PI/2,'Rosa','I’ll go last'],[-1.8,1.7,2,'Cabinet']],
   // In the square Nils tells about the plug, and the lanterns are hung from the ladder.
   lanterns:[SQUARE,[3.2,.4,-Math.PI/2,'Nils','one plug'],[1.9,-1,0,'Lanterns']]
 }
@@ -238,7 +241,7 @@ for(const [id,[room,...spots]] of Object.entries(offers))test('the button at Pip
   test.skip(info.project.name!=='laptop','the keyboard is for desktop')
   const g=await play(page,baseURL,info,save(room,id))
   for(const [x,z,yaw,name,says] of spots){
-    await page.evaluate(([x,z,yaw,y])=>{const {pip}=window.bellweather;pip.put(pip.floor,x,z,yaw,y);dispatchEvent(new Event('resize'))},[x,z,yaw,room===SQUARE?1.7:.3]);await g.idle();await byKey(g,page,name)
+    await page.evaluate(at=>window.bellweather.stand(...at),[x,z,yaw,room===SQUARE?1.7:.3]);await g.idle();await byKey(g,page,name)
     if(says)await expect(g.status()).toContainText(says)
     expect((await g.where()).view).toBe(says?'':id)
   }
@@ -301,9 +304,11 @@ test('the posts leave everything round them alone until the lanterns are open',a
   // From the lane the posts stand one behind the other. So Pip goes up to each of these, and to the middle of some strings,
   // and looks at it from above, where there is only the ground, the table or a wall behind it.
   const over=([x,y],yaw=Math.PI)=>stand(g,page,(x-2)*1.4-1.3*Math.sin(yaw),(y-2)*1.4-1.3*Math.cos(yaw),.9,yaw)
-  for(const i of [1,2,3,8]){await over(posts[i]);expect(await at(i),'post '+i).toBe('lanterns');for(const k of await corners(i))expect(k,'beside post '+i).not.toMatch(/lanterns|tile/)}
+  // Through Pip's own eyes it is only there once Pip looks at it.
+  const toward=async k=>{if(eyes){await page.evaluate(k=>window.bellweather.toward('part/lanterns/tile'+k),k);await g.idle()}}
+  for(const i of [1,2,3,8]){await over(posts[i]);await toward(i);expect(await at(i),'post '+i).toBe('lanterns');for(const k of await corners(i))expect(k,'beside post '+i).not.toMatch(/lanterns|tile/)}
   for(const n of [0,1,2,4,9]){
-    const [[a,b],[c,d]]=spans[n].map(i=>posts[i]);await over([(a+c)/2,(b+d)/2],a===c?(a<2?-1:1)*Math.PI/2:Math.PI)
+    const [[a,b],[c,d]]=spans[n].map(i=>posts[i]);await over([(a+c)/2,(b+d)/2],a===c?(a<2?-1:1)*Math.PI/2:Math.PI);await toward(posts.length+n)
     expect(await at(posts.length+n),'string '+n).not.toMatch(/lanterns|tile/)
   }
   await g.start('Lanterns','lanterns')
@@ -317,7 +322,7 @@ test('everybody has two things to say at each stage, and nobody is in two places
   const g=await play(page,baseURL,info,save(WORKS,'drum')),four=['Wilf','Rosa','Edda','Nils'],seven=[...four,'Ines','Otto','Mica'],heard={}
   const visit=async(room,done,more)=>{await page.evaluate(s=>localStorage.setItem('bellweather-1',s),JSON.stringify({...await g.save(),...save(room,'drum'),done,...more}));await page.reload();await g.idle()}
   const all=Object.fromEntries(order.map(k=>[k,true]))
-  const listen=async(where,who)=>{for(const name of who)for(let n=0;n<2;n++){await g.press(name);(heard[where+name]||=[]).push(await g.status().innerText())}}
+  const listen=async(where,who)=>{for(const name of who)for(let n=0;n<2;n++)(heard[where+name]||=[]).push(await g.hear(()=>g.press(name)))}
   for(const [room,done,who] of [[WORKS,before('drum'),four],[WORKS,before('keys'),four],[SQUARE,before('lanterns'),seven],[SQUARE,before('calendar'),seven],[SQUARE,all,seven.slice(0,-1)]]){
     await visit(room,done)
     await listen(room,who)
@@ -325,7 +330,7 @@ test('everybody has two things to say at each stage, and nobody is in two places
   // Anyone who stays a minute by the open cabinet still has company.
   await visit(WORKS,before('keys'),{pieces:{keys:keyOrder.slice(0,3)}});await g.start('Cabinet','keys')
   await g.tiles(...Array(keySides.indexOf(keyOrder[3])).fill(TURN_RIGHT),keyOrder[3]);await g.press('Stay a minute');await listen('open',four)
-  for(const [name,lines] of Object.entries(heard))expect(new Set(lines).size,name+': '+lines.join(' / ')).toBe(lines.length)
+  for(const [name,lines] of Object.entries(heard)){expect(lines.every(l=>l.length>9),name+' answers every time').toBe(true);expect(new Set(lines).size,name+': '+lines.join(' / ')).toBe(lines.length)}
   // Once the cabinet is open they have all gone down to the square. After supper Mica has gone home and left the napkin.
   await visit(WORKS,before('lanterns'));for(const name of four)expect(await about(g,page,name),name+' in the clockworks').toBe(false)
   await visit(SQUARE,all);expect(await about(g,page,'Mica'),'Mica at the table').toBe(false);await stand(g,page,-.45,1.6,.8)

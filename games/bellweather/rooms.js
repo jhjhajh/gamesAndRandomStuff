@@ -1,6 +1,7 @@
 // What stands against the walls of the house, room by room, and what lies on its floors.
 // On a wall, x runs along it from -4 to 4 and z comes out into the room. The doors sit
 // near x = 1.6, so the long stretch to their left is the one to fill.
+import {tone,joinery} from './joinery.js'
 const pi=Math.PI,cos=Math.cos,sin=Math.sin
 const brick=0xa9573d,soot=0x2a2320,linen=0xf3e6c8,leaf=0x3f7d5c,rose=0xd0705c,iron=0x44505e,plum=0x7c5a94,copper=0xc4703c,stone=0x9b948c,straw=0xc99a56
 
@@ -11,7 +12,7 @@ const later=(before,after)=>D=>D.name?after:before
 export const can=(g,sound,turn=.02,words='')=>{g.userData.own=true;g.userData.poke={sound,turn,words};return g}
 
 export function furnish(k){
- const {group,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,walls,zones,c:C}=k
+ const {T,plants,group,mesh,smooth,paint,rand,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,walls,zones,prints,c:C}=k,{leg,panel}=joinery(k)
  const [,hall,living,kitchen,study,bedroom,attic,shop,tower]=zones
  const each=(n,f)=>{for(let i=0;i<n;i++)f(i)}
  // A cupboard with a grid of drawers, or one row of doors.
@@ -37,7 +38,7 @@ export function furnish(k){
  // Hall: the front door, wet weather things and seven postcards nobody could deliver.
  const [,hallN,hallS,hallE]=walls(hall),t=can(stand(hallN,-2.3,.52,1.8,1.1,.66),'glass',.02,later('The flowers are fresh. They were fresh yesterday too.','The flowers have started to droop. It is about time.'))
  box(t,C.wood,0,.95,0,1.6,.2,.54);cyl(t,C.teal,-.42,1.34,0,.1,.38,.16,12)
- each(5,i=>{const a=i*1.3,x=-.42+.19*cos(a),z=.13*sin(a),y=1.9+i%3*.1;rod(t,leaf,[-.42,1.5,0],[x,y,z],.015);ball(t,i%2?rose:C.light,x,y+.03,z,.09)})
+ each(5,i=>{const a=i*1.3,x=-.42+.19*cos(a),z=.13*sin(a),y=1.9+i%3*.1;rod(t,leaf,[-.42,1.5,0],[x,y,z],.012);plants.bloom(t,i%2?rose:C.light,x,y+.03,z,.12,.8,pi/2-a)});plants.fern(t,-.42,1.5,0,.34,9)
  cyl(t,C.gold,.45,1.2,.02,.2,.09,.12,12)
  const glass=can(group(hallN,-2.3,2.78),'glass',.03,'You look like someone who has been here before.');disk(glass,C.gold,0,0,.09,.62,.09);disk(glass,0x9fd0d4,0,0,.14,.52,.04)
  box(hallS,straw,-1.82,.05,1.05,1.75,.05,.95);each(4,i=>box(hallS,C.wood,-1.82,.078,.75+i*.2,1.5,.01,.06))
@@ -59,30 +60,45 @@ export function furnish(k){
  const side=can(cupboard(livingN,-1.85,.52,3.1,1.05,.8,3,1),'radio',.006,later('Rain by evening, says the forecast. It always does.','Fair, says the forecast. It sounds surprised.'))
  box(side,C.dark,-.85,1.46,0,1,.72,.42);disk(side,C.light,-.62,1.5,.23,.2,.04);each(4,i=>box(side,C.gold,-1.12+i*.09,1.5,.22,.03,.4,.02));for(const j of [0,1])ball(side,C.gold,-1.1+j*.2,1.2,.24,.04)
  for(const x of [.55,.9]){cyl(side,C.gold,x,1.16,0,.12,.05,.12,12);cyl(side,linen,x,1.38,0,.05,.4,.05,10)}
- const atlas=picture(livingN,-1.85,2.92,2.3,1.35,c=>{
-  fill(c,'#eab981');c.fillStyle='#fff3cf';c.beginPath();c.ellipse(75,25,6,10.2,0,0,7);c.fill()
-  for(const [x,y,s,col] of [[34,22,32,'#3f6a86'],[60,36,26,'#5c8ba5']]){c.fillStyle=col;c.beginPath();c.moveTo(x-s,74);c.lineTo(x,y);c.lineTo(x+s,74);c.fill()}
-  c.fillStyle='#6a9b63';c.fillRect(0,73,100,27);c.fillStyle='#3d6d52';c.beginPath();c.moveTo(3,73);c.lineTo(86,73);c.lineTo(22,97);c.fill()
- });atlas.name='atlas'
+ const atlas=picture(livingN,-1.85,2.92,2.3,1.35,prints.ridge);atlas.name='atlas'
  const fire=can(group(livingS,-1.6),'fire',0,later('The same three logs. They never burn down.','The same three logs. They are burning down now.'))
- box(fire,brick,0,2.2,.3,2.7,4.3,.6);box(fire,C.navy,0,4.31,.36,2.86,.17,.76)
- // A few darker bricks above the mantel. The rest of the wall stays plain.
- for(const [x,y] of [[-.9,2.35],[.35,2.35],[-.25,2.62],[1,2.62],[-1,2.89],[.7,3.16],[-.5,3.43],[.95,3.7],[-.95,3.97],[.2,3.97]])box(fire,0x934a34,x,y,.605,.5,.17,.02)
- box(fire,linen,0,.95,.63,2.1,1.9,.1);box(fire,soot,0,.82,.69,1.5,1.5,.02)
- box(fire,linen,0,1.92,.78,3,.16,.56);box(fire,stone,0,.07,1.12,2.9,.12,.9)
- rod(fire,C.wood,[-.52,.25,.92],[.5,.25,.98],.11);rod(fire,C.dark,[-.45,.25,1.14],[.52,.25,1.08],.1);rod(fire,C.wood,[-.36,.44,1],[.4,.42,1.06],.09)
- for(const [x,y,a,b,col] of [[0,.86,.3,.42,0xe8622c],[-.24,.72,.17,.27,0xe8622c],[.02,.74,.19,.3,0xffa62b],[.03,.64,.1,.18,0xffe394]])ball(fire,col,x,y,1.16-a*.9,a,b,.07)
+ // The chimney is painted brick by brick. What stands before it is carved, and the fire licks.
+ box(fire,brick,0,2.2,.3,2.7,4.3,.6);box(fire,C.navy,0,4.31,.36,2.86,.17,.76);box(fire,C.gold,0,4.2,.33,2.76,.04,.7)
+ const clay=new T.MeshLambertMaterial({map:paint(c=>{fill(c,'#6b382a');each(270,i=>{const r=Math.floor(i/9),x=(i%9-(r%2?.5:0))*12.5,y=r/.3,k=.8+.36*rand()**1.5;for(const [a,b,s] of [[.28,2.77,1],[.28,.4,1.17],[2.7,.35,.78]]){c.fillStyle='#'+tone(brick,k*s).toString(16);c.fillRect(x+.42,y+a,11.66,b)}})})})
+ for(const [x,z,w,turn] of [[0,.604,2.7,0],[-1.354,.3,.6,-pi/2],[1.354,.3,.6,pi/2]]){const m=mesh(fire,new T.PlaneGeometry(w,4.3),brick,x,2.2,z),{array:a}=m.geometry.attributes.uv;for(let i=0;i<8;i+=2)a[i]*=w/2.7;m.rotation.y=turn;m.material=clay}
+ art(fire,0,.88,.72,1.5,1.5,c=>{
+  fill(c,'#241a17');each(84,i=>{const r=Math.floor(i/7);c.fillStyle=i%3?'#33231d':'#2c1e1a';c.fillRect((i%7-(r%2?.5:0))*16+.5,r*8.4+.5,15,7.4)})
+  const g=c.createRadialGradient(50,92,3,50,92,62);g.addColorStop(0,'#ffa03ce0');g.addColorStop(.4,'#d2551f90');g.addColorStop(1,'#d2551f00');fill(c,g)
+  each(28,i=>{const [x,y]=i<9?[0,10+i*10]:i<18?[90,i*10-80]:[(i-18)*10,0],odd=(x+y)/10%2;c.fillStyle='#b8a888';c.fillRect(x,y,10,10);c.fillStyle=odd?'#f3e6c8':'#3c8783';c.fillRect(x+.35,y+.35,9.3,9.3);dot(c,x+5,y+5,2.9,odd?'#5b8fa8':'#f3e6c8');dot(c,x+5,y+5,1.5,odd?'#f3e6c8':'#e5a145');for(const [a,b] of [[1.6,1.6],[8.4,1.6],[1.6,8.4],[8.4,8.4]])dot(c,x+a,y+b,.8,odd?'#5b8fa8':'#f3e6c8')})
+ })
+ for(const s of [-1,1]){box(fire,linen,s*.9,.95,.66,.3,1.66,.2);box(fire,linen,s*.9,.2,.7,.38,.16,.3);for(const [y,w,h] of [[.31,.34,.05],[1.42,.34,.05],[1.5,.4,.07]])box(fire,linen,s*.9,y,.69,w,h,.27);each(3,i=>box(fire,0xc9b893,s*.9+(i-1)*.075,.87,.762,.032,.94,.01));disk(fire,C.gold,s*.9,1.67,.765,.085,.03);disk(fire,C.teal,s*.9,1.67,.775,.055,.03)}
+ box(fire,linen,0,1.7,.65,1.5,.24,.16);box(fire,0xc9b893,0,1.7,.733,1.36,.15,.01);each(7,i=>{const x=(i-3)*.185;i===3?ball(fire,C.gold,x,1.7,.74,.055,.055,.03):each(2,j=>{const m=ball(fire,j?0x5c9a6c:C.teal,x,1.7,.74,.075,.024,.012);m.rotation.z=(j?1:-1)*.7})})
+ for(const [y,w,d,h] of [[1.835,2.3,.34,.05],[1.92,2.72,.48,.05],[1.97,3,.56,.06]])box(fire,linen,0,y,.52+d/2,w,h,d);each(17,i=>box(fire,linen,(i-8)*.15,1.877,.8,.075,.045,.12))
+ box(fire,stone,0,.07,1.12,2.9,.12,.9);each(6,i=>box(fire,i%2?0x8f8880:0xa9a198,(i-2.5)*.475,.135,1.12,.46,.012,.86))
+ for(const [a,b,w,col] of [[[-.52,.25,.92],[.5,.25,.98],.11,C.wood],[[-.45,.25,1.14],[.52,.25,1.08],.1,C.dark],[[-.36,.44,1],[.4,.42,1.06],.09,C.wood]]){rod(fire,col,a,b,w);const e=a[0]<0?.012:0;rod(fire,0xd9a56a,[a[0]-e,a[1],a[2]],[a[0],a[1],a[2]],w*.84);rod(fire,0xd9a56a,b,[b[0]+e,b[1],b[2]],w*.84)}
+ each(9,i=>ball(fire,i%2?0xe8622c:0xffa62b,-.36+i*.09,.16,1+.09*sin(i*2.3),.05,.035,.05));for(const x of [-.66,.66]){rod(fire,iron,[x,.13,1.24],[x,.6,1.24],.022);ball(fire,C.gold,x,.64,1.24,.05);rod(fire,iron,[x,.3,.8],[x,.3,1.24],.016)}for(const y of [.2,.31])rod(fire,iron,[-.66,y,1.24],[.66,y,1.24],.013)
+ const lick=new T.MeshBasicMaterial({transparent:true,depthWrite:false});lick.look={name:'flame',lib:'uniform sampler2D fluff;',
+  bend:'{float t=position.y*.5+.5,k=1.2*pow(1.-t,.42),b=time*5.+model[3].x*9.;st=vec2(t);at=(model*vec4(position.x*k,position.y+.12*t*sin(b*1.4),position.z*k,1.)).xyz;at.x+=t*t*.07*sin(b-t*4.);}',
+  skin:'{float v=max(-dot(normalize(near),n),0.),h=st.x+.3-v*.42;base.rgb=mix(mix(vec3(1.,.9,.55),vec3(1.,.42,.06),smoothstep(-.05,.4,h)),vec3(.72,.1,.02),smoothstep(.45,1.1,h));base.a*=smoothstep(.06,.5,v*(.5+1.1*texture(fluff,vec2(at.x*.7+at.z*.3,at.y*.5-time*.55)).r))*(1.-.3*st.x);}'}
+ for(const [x,y,z,w,h] of [[0,.82,1.02,.27,.52],[-.27,.66,1.03,.19,.37],[.27,.7,1,.2,.41],[-.12,.52,1.13,.13,.25],[.15,.5,1.14,.12,.22]]){const m=mesh(fire,smooth(18,14),C.gold,x,y,z);m.scale.set(w,h,w*.8);m.material=lick;m.castShadow=false}
  for(const x of [-1.15,1.15]){cyl(fire,C.gold,x,2.05,.8,.1,.1,.13,12);cyl(fire,C.gold,x,2.2,.8,.04,.24,.04,10);cyl(fire,linen,x,2.42,.8,.05,.24,.05,10)}
  ball(fire,C.teal,-.35,2.12,.8,.15,.13,.13);cyl(fire,C.teal,-.35,2.29,.8,.05,.14,.08,10)
  const basket=can(group(livingS,-3.4,0,.75),'wood',.05,later('Plenty of wood. Nobody has needed any.','Plenty of wood. You will need some now.'));cyl(basket,straw,0,.3,0,.42,.6,.34,14);cyl(basket,C.oak,0,.6,0,.45,.06,.45,14);each(4,i=>rod(basket,i%2?C.wood:C.dark,[-.2+i*.13,.4,-.15],[-.24+i*.16,.98-i%2*.1,.12],.08))
  const piano=can(group(livingE,-2.3,0,.48),'piano',.004,'It is still in tune.')
- box(piano,C.dark,0,.98,-.12,2.3,1.96,.6);box(piano,C.wood,0,1.98,-.1,2.42,.08,.7);box(piano,C.wood,0,1.5,.19,2.05,.62,.03)
- box(piano,C.dark,0,.98,.36,2.3,.16,.5);box(piano,linen,0,1.08,.4,2.1,.05,.36);each(10,i=>box(piano,soot,-.92+i*.2+(i>4?.05:0),1.115,.34,.07,.03,.22))
- for(const x of [-1.05,1.05])box(piano,C.dark,x,.46,.5,.13,.92,.13)
- box(piano,linen,-.02,1.52,.26,.62,.42,.02).rotation.x=-.2
- cyl(livingE,C.wood,-2.3,.3,1.42,.08,.6,.2,10);cyl(livingE,C.red,-2.3,.64,1.42,.33,.13,.33,18)
+ box(piano,C.dark,0,.98,-.12,2.3,1.96,.6);box(piano,tone(C.dark,1.25),0,1.945,-.1,2.36,.05,.66);box(piano,C.wood,0,1.995,-.1,2.44,.06,.72)
+ // Four octaves, felt behind them, and a fall that folds back over the keys.
+ box(piano,C.dark,0,.98,.36,2.3,.14,.5);box(piano,C.wood,0,1.055,.6,2.3,.05,.05);box(piano,C.red,0,1.075,.215,2.1,.03,.02)
+ each(28,i=>box(piano,linen,(i-13.5)*.075,1.075,.4,.07,.045,.35));each(27,i=>{if(i%7!==2&&i%7!==6)box(piano,soot,(i-13)*.075,1.115,.335,.038,.05,.22)})
+ for(const s of [-1,1]){box(piano,C.wood,s*1.1,1.1,.38,.1,.14,.46);box(piano,C.wood,s*1.1,1.185,.36,.12,.03,.42);leg(piano,C.wood,s*1.05,.53,.92,.075);box(piano,C.dark,s*1.05,.05,.5,.15,.1,.2)}
+ box(piano,C.wood,0,1.24,.205,2.06,.24,.03).rotation.x=-.12;box(piano,C.gold,0,1.24,.224,1.7,.012,.01).rotation.x=-.12;for(const s of [-1,1])panel(piano,C.wood,s*.72,1.62,.18,.56,.5)
+ panel(piano,C.wood,0,1.62,.18,.8,.5);panel(piano,C.wood,0,.5,.18,2,.7);box(piano,C.gold,0,.16,.2,.34,.1,.02);for(const x of [-.09,.09])rod(piano,C.gold,[x,.13,.19],[x,.07,.36],.022)
+ for(const s of [-1,1]){rod(piano,C.gold,[s*.72,1.62,.23],[s*.72,1.6,.4],.016);cyl(piano,C.gold,s*.72,1.62,.4,.055,.03,.035,14);cyl(piano,linen,s*.72,1.73,.4,.024,.2,.024,10);disk(piano,C.gold,s*.72,1.62,.235,.05,.02)}
+ // The song that everybody in this house can hum.
+ box(piano,C.wood,0,1.4,.3,.86,.03,.12);for(const s of [-1,1]){const g=group(piano,s*.205,1.6,.275);g.rotation.set(-.2,-s*.09,0);box(g,linen,0,0,-.006,.41,.42,.01);art(g,0,0,.002,.4,.41,prints.sheet(s))}
+ cyl(livingE,C.wood,-2.3,.42,1.42,.075,.44,.075,14);for(const [y,h,r,b=r] of [[.2,.1,.1,.18],[.46,.05,.11],[.6,.05,.3,.26]])cyl(livingE,y===.46?C.gold:C.wood,-2.3,y,1.42,r,h,b,18);each(3,i=>{const a=i*2.09+.5;rod(livingE,C.wood,[-2.3,.2,1.42],[-2.3+.36*sin(a),.05,1.42+.36*cos(a)],.045);ball(livingE,C.wood,-2.3+.36*sin(a),.045,1.42+.36*cos(a),.06,.045,.06)})
+ cyl(livingE,C.red,-2.3,.67,1.42,.33,.09,.34,24);ball(livingE,C.red,-2.3,.7,1.42,.325,.07,.325);cyl(livingE,C.gold,-2.3,.635,1.42,.345,.02,.345,24);ball(livingE,C.gold,-2.3,.77,1.42,.025)
  const standard=can(group(livingE,3.42,0,.6),'glass',.03,'It was on when you came in.');cyl(standard,C.gold,0,.05,0,.26,.08,.3,16);rod(standard,C.gold,[0,.05,0],[0,2.5,0],.035);cyl(standard,C.light,0,2.66,0,.22,.46,.42,16)
- can(picture(livingE,-2.3,3.05,1.1,1.1,c=>{fill(c,'#9cc7d3');c.fillStyle='#2d5a75';c.fillRect(0,66,100,34);c.fillStyle='#5b4a45';c.beginPath();c.moveTo(24,72);c.lineTo(50,52);c.lineTo(78,72);c.fill();c.fillStyle='#fdf3df';c.beginPath();c.moveTo(42,56);c.lineTo(46,24);c.lineTo(54,24);c.lineTo(58,56);c.fill();c.fillStyle='#b94024';c.fillRect(44,36,13,7);c.fillRect(45,17,10,8)}),'wood',.05,'The harbour light, on a calm day.')
+ can(picture(livingE,-2.3,3.05,1.1,1.1,prints.beacon),'wood',.05,'The harbour light, on a calm day.')
  plait(living,-.2,.6,5.9,4.4,['#7e3524','#c4623c','#e9b872','#c4623c','#7e3524','#e9b872','#c4623c','#e9b872','#7e3524'])
 
  // Kitchen: tiles underfoot, plates up on the dresser, pans on a rail.
@@ -101,7 +117,7 @@ export function furnish(k){
  each(4,i=>{const r=.36-i*.045,g=can(group(kitchenS,-2.95+i*.8,2.72,.24),'metal',.2,'Copper. He polished them when he was thinking.');rod(g,C.dark,[0,.02,0],[0,-.52,0],.03);disk(g,copper,0,-.48-r,0,r,.13);disk(g,0xdb8f57,0,-.48-r,.07,r*.8,.02)})
  const board=can(stand(kitchenS,-1.75,.82,2.5,1.08,1,linen,C.teal),'wood',.012,'Two stools. One of them is yours.')
  cyl(board,C.wood,-.65,1.16,0,.3,.06,.3,16);each(4,i=>ball(board,[C.red,0xd9a03a,0x7d9a4c,C.red][i],-.65+.13*cos(i*1.6),1.29,.13*sin(i*1.6),.12))
- cyl(board,C.navy,.55,1.35,0,.12,.44,.17,14);ball(board,C.navy,.75,1.4,0,.05,.11,.03);each(4,i=>rod(board,leaf,[.55,1.5,0],[.55+.17*cos(i*1.7),1.95,.17*sin(i*1.7)],.03))
+ cyl(board,C.navy,.55,1.35,0,.12,.44,.17,14);ball(board,C.navy,.75,1.4,0,.05,.11,.03);plants.fern(board,.55,1.52,0,.42,14)
  for(const x of [-2.4,-1.05]){cyl(kitchenS,C.oak,x,.72,1.72,.28,.09,.28,16);each(3,i=>rod(kitchenS,C.wood,[x,.7,1.72],[x+.26*cos(i*2.1),0,1.72+.26*sin(i*2.1)],.04))}
  const cold=can(group(kitchenE,-2.05),'hum',.008,'Milk, butter, and a note that says “milk, butter”.');box(cold,linen,0,1.4,.58,1.55,2.6,1);box(cold,0xe0d0ab,0,1.9,1.1,1.4,1.4,.05);box(cold,0xe0d0ab,0,.65,1.1,1.4,.9,.05);for(const y of [1.6,.85])box(cold,C.gold,.55,y,1.16,.08,.34,.08);for(const x of [-.55,.55])box(cold,C.dark,x,.06,.6,.2,.14,.8)
  const cake=can(group(kitchenE,-2.3,2.71,.55),'metal',.09,later('Half a cake. It is always half a cake.','Half a cake. You could finish it now.'));cyl(cake,rose,0,.15,0,.36,.3,.36,18);cyl(cake,linen,0,.32,0,.38,.06,.38,18);ball(cake,C.gold,0,.39,0,.06)
@@ -153,7 +169,7 @@ export function furnish(k){
  const pile=can(group(atticN,-2.35,0,.72),'wood',.03,'Two trunks and a hat box. Nobody is going anywhere.');trunk(pile,0,0,0,2.2,1,1.1,C.teal);trunk(pile,-.2,1,-.02,1.5,.62,.86,0x8a4a34,.1);cyl(pile,linen,-.25,1.8,-.02,.4,.36,.4,18);cyl(pile,C.red,-.25,1.99,-.02,.43,.07,.43,18)
  const kite=can(group(atticW,2.55,2.75,.2),'cloth',.2,'The kite from the photograph. It is smaller than you remember.');kite.rotation.z=.32
  const cloth=cyl(kite,C.red,0,.12,0,.66,.03,.66,4);cloth.rotation.x=pi/2;cloth.scale.z=1.3
- rod(kite,C.oak,[0,-.74,.03],[0,.98,.03],.022);rod(kite,C.oak,[-.64,.12,.03],[.64,.12,.03],.022);each(4,i=>{const x=.12*sin(i*1.5),y=-.95-i*.24;box(kite,i%2?C.gold:linen,x,y,.02,.24,.1,.02).rotation.z=i%2?.5:-.5})
+ rod(kite,C.oak,[0,-.74,.03],[0,.98,.03],.022);rod(kite,C.oak,[-.64,.12,.03],[.64,.12,.03],.022);{let from=[0,-.72,.02];each(4,i=>{const at=[.12*sin(i*1.5),-.95-i*.24,.02];rod(kite,C.dark,from,at,.009);from=at;box(kite,i%2?C.gold:linen,...at,.24,.1,.02).rotation.z=i%2?.5:-.5})}
  // The rocking horse.
  const horse=can(group(atticS,-1.7,0,1.35,.35),'toy',.17,'His name is Captain. He has not forgotten you.')
  for(const z of [-.27,.27]){each(5,i=>{const a=(i-2)*.34;if(i<4)rod(horse,C.red,[1.9*sin(a),1.98-1.9*cos(a),z],[1.9*sin(a+.34),1.98-1.9*cos(a+.34),z],.055)});for(const x of [-.46,.46])rod(horse,linen,[x*.8,1.02,z*.6],[x*1.15,.24,z],.07)}

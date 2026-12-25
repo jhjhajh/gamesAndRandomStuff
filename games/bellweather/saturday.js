@@ -1,7 +1,9 @@
 // Chapter V, Low Water: the harbour at the Pier and Edda's light on the Hill.
 // Words first, then the scenery, then how the machines move. The answers and
 // rules are in saturday-rules.js.
+import {tone} from './joinery.js'
 import {props,titled,talker} from './props.js'
+import {finch as winged,scuttle} from './acting.js'
 import {stakes,rocks,around,count,buoys,mark,channelOk,rings,ropes,untangle,swap,crossings,slack,stars,lines,firstStar,arrows,finchLine,drawn,trace,refusal,chartOk,brass,brassStart,shaft,carried,turnBrass,shadow,shadowOk,fresh} from './saturday-rules.js'
 
 export {fresh}
@@ -138,15 +140,12 @@ export const evidence=id=>id==='buoys'?sea(5,(i,x,y)=>rocks.includes(i)?buoyMark
 export function build(k){
  const {T,group,box,cyl,disk,ball,rod,art,fill,dot,line,label,mesh,parts,mat,zones,can,c:C}=k
  const {sin,cos,max,min,hypot,PI:pi}=Math,[harbour,dome]=zones,moving=[],hits=[],keep=g=>{moving.push(g);return g}
- const {plate,friend,lampPost,fingerpost}=props(k)
+ const {plate,friend,lampPost,fingerpost}=props(k),{facets,quad,tube,hull,hoop,vault:arched}=k
  // The engine draws shadows only when the view changes, so ask for new ones while something large moves.
  const {reshade}=k
  // What a repair leaves behind for good. Tests count these by name.
  const mended=(o,name)=>{o.userData.mend=name;return o}
  const V=T.Vector3,each=(n,f)=>Array.from({length:n},(_,i)=>f(i))
- // Triangles from a list of corners. One mesh for each colour.
- const cut=list=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(list.flat(2),3));g.computeVertexNormals();return g},facets=(p,col,list)=>list.length&&mesh(p,cut(list),col,0,0,0)
- const tube=(p,col,pts,r)=>mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(v=>new V(...v))),pts.length*2,r,6),col,0,0,0)
  const basic=c=>new T.MeshBasicMaterial({color:c})
  const smooth=(a,b,v)=>{const t=max(0,min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
 
@@ -157,19 +156,6 @@ export function build(k){
  const CELL=.76,X0=.7,Z0=-1.05,HALF=2.5*CELL,cellX=i=>X0+(4.5-Math.floor(i/5))*CELL,cellZ=i=>Z0+(i%5+.5)*CELL
  // What moves about is no part of the floor. It is taken away while that is laid, and comes back with the first picture.
  const away=[],loose=g=>{away.push([g,g.parent]);return keep(g)}
- const quad=(a,b,c,d)=>[[a,b,c],[a,c,d]]
- // A boat's hull, bow towards +x. The outline runs from the keel, up the side, over the rail and in to the middle of the deck.
- const hull=(p,L,W,H,cols,n=9)=>{
-  const st=t=>{
-   const b=W/2*(t<.4?1-.26*((.4-t)/.4)**2:1-((t-.4)/.6)**2.4),h=H*(1+.3*max(0,t-.35)**2+.1*max(0,.3-t)),y=H*(.62*max(0,(t-.66)/.34)**2.2+.12*max(0,(.3-t)/.3)**2),rail=.055
-   return [[y,0],[y+.27*(h-y),.7*b],[y+.56*(h-y),.95*b],[y+.66*(h-y),.98*b],[h,b],[h,max(0,b-rail)],[h-.12*H,max(0,b-rail)],[h-.09*H,0]].map(([v,w],j)=>[L*(t-.5)+L*.1*(v/H)*max(0,t-.5)*2+(t||j<6?0:.02),v,w])
-  },side=(q,s)=>[q[0],q[1],q[2]*s],tri=cols.map(()=>[])
-  for(let i=0;i<n;i++){const a=st(i/n),b=st((i+1)/n);for(let j=0;j<7;j++)for(const s of [1,-1]){const [A,B,D,E]=[a[j],b[j],b[j+1],a[j+1]].map(q=>side(q,s));tri[j].push(...s>0?quad(A,B,D,E):quad(A,E,D,B))}}
-  const e=st(0);for(let j=0;j<4;j++)tri[j].push(...quad(side(e[j],1),side(e[j+1],1),side(e[j+1],-1),side(e[j],-1)))
-  const by=new Map;cols.forEach((c,j)=>by.set(c,[...by.get(c)||[],...tri[j]]));for(const [c,t] of by)facets(p,c,t)
-  return st
- }
-
  // The quay: blocks of stone, green as far up as the sea comes. Its back is in the land.
  const stone=[0xb5a894,0xa89a86,0xc0b39d],weed=[0x6f7a62,0x7d8568,0x66705c]
  box(harbour,0x8c8071,0,0,-3.8,8.3,2.1,2.2)
@@ -185,12 +171,16 @@ export function build(k){
  const halt=can(group(quay,3,0,-.75),'wood',.008,'The Pier, halfway down the line. You can wait here for a train or for a boat.')
  for(const x of [-.58,.58])box(halt,C.wood,x,.75,0,.1,1.5,.1)
  box(halt,C.gold,0,1.24,0,1.4,.5,.07);plate(halt,'PIER',0,1.24,.04,1.3,.41);plate(halt,'PIER',0,1.24,-.04,1.3,.41).rotation.y=pi
- for(const j of [0,1])box(halt,C.oak,0,.42,.3+j*.17,1.3,.05,.14);for(const x of [-.5,.5])box(halt,C.navy,x,.2,.38,.07,.4,.3)
+ k.bench(group(halt,0,0,.36),1.3,.44)
  const shed=can(group(quay,-2.95,0,-.55),'wood',.006,'Nils’s shed. It is full of rope.')
  box(shed,0x2f7f78,0,.68,0,1.62,1.36,1.05);each(8,i=>box(shed,0x276d67,i*.22-.77,.68,0,.03,1.34,1.075))
- for(const j of [-1,1]){const r=box(shed,C.navy,0,1.62,j*.33,1.9,.1,.92);r.rotation.x=j*.7;for(const x of [-.815,.815])facets(shed,0x2f7f78,j>0?(x>0?[[[x,1.36,.52],[x,1.36,-.52],[x,1.86,0]]]:[[[x,1.36,-.52],[x,1.36,.52],[x,1.86,0]]]):[])}
+ for(const j of [-1,1]){const r=box(shed,C.navy,0,1.62,j*.33,1.9,.1,.92);r.rotation.set(j*.7,j>0?0:pi,0);r.userData.laid=1;for(const x of [-.815,.815])facets(shed,0x2f7f78,j>0?(x>0?[[[x,1.36,.52],[x,1.36,-.52],[x,1.86,0]]]:[[[x,1.36,-.52],[x,1.36,.52],[x,1.86,0]]]):[])}
  box(shed,C.wood,-.35,.55,.54,.6,1.1,.05);box(shed,C.oak,-.35,.55,.57,.48,.98,.03);ball(shed,C.gold,-.18,.55,.61,.04)
  for(const j of [-1,1])for(const [c,...at] of [[C.cream,.54,.52,.5,.05],[C.light,.57,.42,.4,.02],[C.cream,.585,.42,.04,.02],[C.cream,.585,.04,.4,.02]])box(shed,c,.38,.8,j*at[0],...at.slice(1))
+ box(shed,0x8c8071,0,.06,0,1.72,.12,1.15);box(shed,C.navy,0,1.93,0,1.96,.08,.17);for(const s of [-1,1]){ball(shed,C.gold,s*.98,1.96,0,.06);for(const j of [-1,1])box(shed,C.wood,s*.93,1.59,j*.33,.05,.1,.95).rotation.x=j*.7}
+ for(const x of [-.55,-.35,-.15])box(shed,tone(C.oak,.8),x,.55,.588,.012,.96,.01);for(const y of [.25,.86]){box(shed,C.wood,-.35,y,.592,.46,.07,.02);box(shed,C.navy,-.52,y,.605,.14,.035,.012)}
+ // On the side towards the lamp hang a lifebuoy and a pair of oars.
+ {const f=group(shed,.83,0,0,pi/2);hoop(f,C.cream,.24,.92,.04,.19,.055);for(let i=0;i<4;i++)hoop(group(f,.24,.92,.04),C.red,0,0,0,.19,.058,.5).rotation.z=i*pi/2+.5;for(const s of [-1,1]){const o=group(f,-.24,.8,.03);o.rotation.z=s*.16;rod(o,C.oak,[0,-.6,0],[0,.55,0],.018);box(o,C.cream,0,-.5,0,.1,.3,.016);box(o,C.red,0,-.6,0,.102,.07,.018)}}
  const anchor=(p,x,y,z,s,turn=0,lean=0,col=iron)=>{const g=group(p,x,y,z,turn);g.rotation.order='YXZ';g.rotation.z=lean;g.scale.setScalar(s);box(g,col,0,.6,0,.1,1.1,.1);mesh(g,new T.TorusGeometry(.13,.035,6,14),col,0,1.27,0);rod(g,col,[0,1.02,-.34],[0,1.02,.34],.045);const m=mesh(g,new T.TorusGeometry(.5,.06,6,12,pi*.8),col,0,.56,0);m.rotation.z=pi*1.1;for(const j of [-1,1])mesh(g,new T.ConeGeometry(.15,.3,4),col,j*.49,.5,0).rotation.z=-j*.5;return g}
  box(shed,C.wood,0,1.27,.73,.66,.6,.06);box(shed,C.cream,0,1.27,.765,.58,.52,.02);anchor(shed,0,1.07,.79,.3,0,0,C.navy)
  rod(shed,C.oak,[-.5,1.22,-.58],[-.5,.42,-.58],.015);for(const j of [0,1,2,3])ball(shed,[C.gold,C.red,C.cream,C.red][j],-.5,1.12-j*.21,-.61,.1)
@@ -228,12 +218,18 @@ export function build(k){
  // Nils's boat, lying on the sand until the ropes come clear.
  const boat=loose(group(harbour,-2.9,0,.35,.4)),heel=keep(can(group(boat),'wood',.012,D=>D.ropes?'She is upright, and pulling at her rope.':D.oven?'She is lying on her side until somebody sees to the ropes.':'Nils’s boat. Nobody is aboard.')),LEAN=-1.02
  const rib=hull(heel,3.8,1.5,1.05,[C.red,C.red,C.cream,0x2f7f78,C.oak,C.oak,plank])
- box(heel,C.cream,.3,1.28,0,1.05,.62,.86);box(heel,C.oak,.3,1.62,0,1.2,.08,1.02)
+ box(heel,C.cream,.3,1.28,0,1.05,.62,.86);box(heel,C.oak,.3,1.01,0,1.13,.06,.94);box(heel,tone(C.oak,.8),.3,1.6,0,1.2,.05,1.02);arched(heel,C.oak,.3,1.62,0,1.26,.13,1.08);for(const a of [-1,1])for(const b of [-1,1])cyl(heel,C.oak,.3+a*.525,1.28,b*.43,.035,.6,.035,8)
+ // Windows in front, a door behind, a stove pipe, and a lifebuoy on the roof.
+ {const f=group(heel,.83,1.37,0,pi/2),b=group(heel,-.225,0,0,-pi/2);for(let i=-1;i<2;i++){box(f,C.oak,i*.27,0,0,.25,.3,.03);box(f,C.navy,i*.27,0,.01,.2,.25,.03)}box(b,C.wood,0,1.27,0,.42,.56,.04);box(b,C.navy,0,1.39,.015,.26,.2,.03);ball(b,C.gold,.13,1.2,.04,.025)
+ cyl(heel,C.navy,0,1.84,-.3,.04,.34,.04,10);cyl(heel,C.navy,0,2.01,-.3,.02,.05,.08,10);const r=group(heel,.52,1.78,0);r.rotation.x=pi/2;hoop(r,C.cream,0,0,0,.17,.045);for(let i=0;i<4;i++)hoop(group(r),C.red,0,0,0,.17,.048,.5).rotation.z=i*pi/2}
+ // Rope fenders over the side, lines from the mast to both ends, and a coil on the deck.
+ for(const s of [-1,1]){for(const x of [-1.1,-.1,.9]){const [X,y,z]=rib(x/3.8+.5)[4];ball(heel,0xe6c48e,X,y-.2,s*(z+.07),.075,.13,.075);rod(heel,0xe6c48e,[X,y-.1,s*(z+.06)],[X,y+.05,s*(z-.02)],.014)}rod(heel,C.navy,[1,3.05,0],[.8,1.1,s*.66],.009)}
+ rod(heel,C.navy,[1,3.1,0],[1.98,1.3,0],.009);rod(heel,C.navy,[1,3.1,0],[-1.86,1.06,0],.009);for(const r of [.2,.13]){const m=hoop(heel,0xe6c48e,-1.1,1.01,.3,r,.035);m.rotation.x=pi/2}
  for(const s of [-1,1]){disk(heel,C.gold,.12,1.34,s*.44,.15,.04);disk(heel,C.navy,.12,1.34,s*.45,.1,.05);box(heel,C.navy,.56,1.36,s*.44,.3,.22,.03)}
- const cabin=mended(keep(group(heel)),'cabin light');for(const j of [-1,1]){disk(cabin,C.light,.12,1.34,j*.468,.11,.03);box(cabin,C.light,.56,1.36,j*.455,.32,.24,.03)}
+ const cabin=mended(keep(group(heel)),'cabin light');for(const j of [-1,1]){disk(cabin,C.light,.12,1.34,j*.468,.11,.03);box(cabin,C.light,.56,1.36,j*.455,.32,.24,.03)}for(let i=-1;i<2;i++)box(cabin,C.light,.858,1.37,i*.27,.02,.25,.2)
  cyl(heel,C.oak,1.0,2.05,0,.055,2.3,.08,10);rod(heel,C.oak,[1.0,1.75,0],[-1.35,1.95,0],.045);ball(heel,C.gold,1.0,3.24,0,.08)
- each(7,i=>ball(heel,C.cream,.78-i*.32,1.96+i*.02,0,.21,.13,.14))
- box(heel,C.wood,-1.96,.55,0,.12,.9,.07)
+ each(9,i=>{ball(heel,C.cream,.8-i*.245,1.95+i*.019,0,.19,.115,.13);if(i)hoop(group(heel,.922-i*.245,1.94+i*.019,0,pi/2),0xc99a5f,0,0,0,.115,.018)})
+ box(heel,C.wood,-1.96,.55,0,.12,.9,.07);rod(heel,C.oak,[-1.96,1,0],[-1.45,1.2,0],.028)
  // How high her keel is when she leans over by `roll` and rests on the sand.
  const rest=roll=>{let low=9;each(9,i=>{for(const [,y,z] of rib(i/8).slice(0,6))for(const j of [-1,1])low=min(low,y*cos(roll)-j*z*sin(roll))});return SAND-.03-low}
  boat.position.y=rest(LEAN);heel.rotation.x=LEAN
@@ -250,7 +246,7 @@ export function build(k){
  // The channel is marked out in squares with line and cork. All of it floats but the stakes, and those the tide covers.
  const channel=loose(group(harbour,0,0,0,0,'buoys')),net=keep(group(channel)),squares=[],plates=[],reefs=[]
  each(6,i=>{box(net,C.cream,X0+HALF,.012,Z0+i*CELL,5*CELL,.016,.022);box(net,C.cream,X0+i*CELL,.012,Z0+HALF,.022,.016,5*CELL)})
- each(36,i=>cyl(net,C.oak,X0+(i%6)*CELL,.02,Z0+Math.floor(i/6)*CELL,.05,.06,.05,8))
+ each(36,i=>cyl(net,C.oak,X0+(i%6)*CELL,.02,Z0+Math.floor(i/6)*CELL,.05,.06,.05,16))
  each(25,i=>{
   const g=parts(channel,'buoys',i,cellX(i),0,cellZ(i)),glow=keep(box(g,0x86cdc6,0,.004,0,CELL-.1,.012,CELL-.1));squares.push(glow);glow.visible=false
   hits.push([g,0,.12,0,CELL-.03,.26,CELL-.03])
@@ -264,7 +260,7 @@ export function build(k){
  })
  // Seven buoys on a raft at the landward end, and small flags for squares known to be clear.
  const raft=keep(group(channel,.34,0,Z0+HALF));each(12,i=>box(raft,[C.wood,0x7a4a35,C.oak][i%3],0,.05,(i-5.5)*.32,.42,.06,.29));for(const x of [-.14,.14])rod(raft,C.dark,[x,-.02,-1.9],[x,-.02,1.9],.07);raft.userData.as=()=>'part/buoys/tile32'
- const floatsAt=[],beacon=basic(0xffdc6e),lit=[],buoy=each(7,i=>{const g=keep(group(channel));g.userData.as=()=>'part/buoys/tile'+(floatsAt[i]??25+i);cyl(g,C.navy,0,.03,0,.2,.06,.17,14);cyl(g,C.red,0,.13,0,.19,.16,.22,14);cyl(g,C.cream,0,.25,0,.15,.09,.185,14);cyl(g,C.red,0,.36,0,.06,.14,.145,14);cyl(g,C.navy,0,.5,0,.018,.16,.018,6);ball(g,C.gold,0,.6,0,.065);const l=mended(keep(ball(g,C.light,0,.6,0,.12)),'buoy lamp');l.material=beacon;lit.push(l);floatsAt.push(null);return g})
+ const floatsAt=[],beacon=k.ember({color:0xffdc6e}),lit=[],buoy=each(7,i=>{const g=keep(group(channel));g.userData.as=()=>'part/buoys/tile'+(floatsAt[i]??25+i);cyl(g,C.navy,0,.03,0,.2,.06,.17);cyl(g,C.red,0,.13,0,.19,.16,.22);cyl(g,C.cream,0,.25,0,.15,.09,.185);cyl(g,C.red,0,.36,0,.06,.14,.145);cyl(g,C.gold,0,.435,0,.07,.025,.07);cyl(g,C.navy,0,.5,0,.018,.16,.018,6);ball(g,C.gold,0,.6,0,.065);const l=mended(keep(mesh(g,k.smooth(18,12),C.light,0,.6,0)),'buoy lamp');l.scale.setScalar(.12);l.material=beacon;lit.push(l);floatsAt.push(null);return g})
  const flags=each(25,i=>{if(i in stakes)return;const g=keep(group(channel,cellX(i),0,cellZ(i)));g.userData.as=()=>'part/buoys/tile'+i;cyl(g,C.oak,0,.03,0,.1,.06,.1,10);cyl(g,C.cream,0,.24,0,.016,.44,.016,6);facets(g,0xf4f0e2,[[[0,.45,.0],[0,.25,0],[.0,.35,-.26]],[[0,.25,0],[0,.45,0],[.0,.35,-.26]]]);return g})
  // His notes lie on a crate. He carries it up to the quay before the sea comes in.
  const crate=loose(group(harbour,0,0,0,0,'soundings')),stow=high=>{const [x,y,z,a]=high?[-1.5,1.1,-4.4,0]:[-.95,SAND,2.9,-1.2];crate.position.set(x,y,z);crate.rotation.y=a}
@@ -278,19 +274,21 @@ export function build(k){
  for(const at of [[relics,-2.1,SAND-.1,3.9,.85,.3,.55],[relics,-7.9,SAND-.05,.9,.95,.3,-.24],[relics,2.05,1.12,-4.6,.55,-.4,.12]])can(anchor(...at),'metal',.05,'One of Nils’s. He had given up looking for it.')
  const nils=loose(friend(harbour,'Nils',-.75,SAND,-.95));nils.name='nilsPier'
  const wreck=group(relics,-9.6,-.4,-2.2,pi-.5,'wreck');wreck.rotation.z=-.05;hits.push([wreck,0,.5,0,1.9,1.1,1])
- for(const j of [-1,1]){box(wreck,0x6f4231,j*.56,.27,-.06,.2,1.3,.2);box(wreck,0x8a553c,j*.56,.16,-.42,.15,1,.15).rotation.x=.7;box(wreck,C.steel,j*.56,.07,.12,.07,.07,.7);disk(wreck,C.steel,j*.62,.62,.16,.09,.14);disk(wreck,C.navy,j*.62,.62,.24,.19,.05);box(wreck,C.cream,j*.86,.62,.08,.09,.41,.15)}
+ for(const j of [-1,1]){box(wreck,0x6f4430,j*.56,.27,-.06,.2,1.3,.2);box(wreck,0x8a553c,j*.56,.16,-.42,.15,1,.15).rotation.x=.7;box(wreck,C.steel,j*.56,.07,.12,.07,.07,.7);disk(wreck,C.steel,j*.62,.62,.16,.09,.14);disk(wreck,C.navy,j*.62,.62,.24,.19,.05);box(wreck,C.cream,j*.86,.62,.08,.09,.41,.15)}
  box(wreck,C.red,0,.62,.08,1.8,.4,.14)
  art(wreck,0,.62,.155,.8,.3,c=>{fill(c,'#1f5a43');label(c,'DUE FOR INSPECTION',50,20,15,'#ffedbe');label(c,'FRIDAY',50,64,58,'#ffedbe')})
  // A gull or two, and a crab with somewhere to be.
- const gull=(p,x,y,z,a)=>{const g=can(group(p,x,y,z,a),'toy',.22,'It has been waiting for a sandwich since Thursday.');ball(g,0xfaf6ea,0,.13,0,.12,.11,.2);ball(g,0xfaf6ea,0,.27,.13,.08);for(const j of [-1,1])ball(g,0x9fb0b8,j*.09,.15,-.03,.05,.08,.19);box(g,0x44505e,0,.14,-.2,.1,.03,.12);const m=mesh(g,new T.ConeGeometry(.03,.1,5),C.gold,0,.26,.235);m.rotation.x=pi/2;return g}
+ const gull=(p,x,y,z,a)=>{const g=can(group(p,x,y,z,a),'toy',.22,'It has been waiting for a sandwich since Thursday.');ball(g,0,0,.16,0,.12,.13,.22);ball(g,0,0,.33,.13,.09);k.embody(g,'gull',winged);return g}
  k.people.push(gull(quay,-2.4,1.95,-.55,.5),gull(quay,3.7,.38,.93,-.5))
- const crab=loose(can(group(harbour),'wood',.3,'He has somewhere to be.'));ball(crab,0xd8622f,0,.08,0,.15,.08,.11);for(const j of [-1,1]){ball(crab,0xd8622f,j*.2,.1,.09,.06,.05,.05);ball(crab,C.navy,j*.05,.17,.07,.02);each(3,i=>rod(crab,0xb94e24,[j*.1,.07,i*.06-.07],[j*.22,-.02,i*.09-.1],.016))}
+ const crab=loose(can(group(harbour),'wood',.3,'He has somewhere to be.'));ball(crab,0,0,.1,.03,.26,.11,.16);k.embody(crab,'crab',scuttle)
  k.people.push(crab)
 
  // The Friday boat. Only her funnel and masthead lamp show until the fog lifts.
  const ferry=loose(can(group(harbour,0,0,-1.95,pi),'horn',.012,D=>D.shadow?'The Friday boat, in on a Saturday.':'Only her funnel shows above the fog.')),deck=mended(keep(group(ferry)),'Friday boat'),top=keep(group(ferry))
- hull(deck,3.7,1.34,1.05,[C.red,C.red,C.cream,C.navy,C.gold,C.oak,plank])
- box(deck,C.cream,-.25,1.25,0,1.95,.58,.86);box(deck,C.navy,-.25,1.57,0,2.1,.07,1.0);box(deck,C.cream,.42,1.82,0,.62,.46,.68);box(deck,C.navy,.42,2.08,0,.76,.07,.84)
+ const ribs=hull(deck,3.7,1.34,1.05,[C.red,C.red,C.cream,C.navy,C.gold,C.oak,plank])
+ // Portholes along her side, and a rail for the people on deck.
+ for(const s of [-1,1]){each(6,i=>{const [x,y,z]=ribs(.12+i*.11)[4];disk(deck,C.gold,x,y-.17,s*z*.996,.066,.03);disk(deck,C.light,x,y-.17,s*z,.046,.04)});const top=each(9,i=>{const [x,y,z]=ribs(i/8.2)[4],at=[x,y+.24,s*z*.96];rod(deck,C.cream,[x,y,s*z*.96],at,.014);return at});tube(deck,C.cream,top,.018);tube(deck,C.cream,top.map(([x,y,z])=>[x,y-.11,z]),.01)}
+ box(deck,C.cream,-.25,1.25,0,1.95,.58,.86);box(deck,C.navy,-.25,1.56,0,2.1,.05,1.0);arched(deck,C.navy,-.25,1.58,0,2.14,.08,1.02);box(deck,C.cream,.42,1.82,0,.62,.46,.68);box(deck,C.navy,.42,2.07,0,.76,.05,.84);arched(deck,C.navy,.42,2.09,0,.8,.09,.86)
  for(const j of [-1,1]){each(5,i=>box(deck,C.light,i*.36-.97,1.29,j*.435,.24,.26,.03));box(deck,C.light,.42,1.86,j*.345,.4,.22,.03);plate(deck,'FRIDAY',1.12,.86,j*.49,.66,.17).rotation.set(-.06*j,j>0?.3:pi-.3,0)}
  box(deck,C.light,.735,1.86,0,.03,.22,.5)
  cyl(top,C.red,-.42,1.93,0,.2,1.3,.22,16);cyl(top,C.cream,-.42,2.32,0,.212,.16,.214,16);cyl(top,C.navy,-.42,2.6,0,.2,.14,.2,16)
@@ -300,8 +298,8 @@ export function build(k){
  // The plank up to the quay, everyone who came down to meet her, and Ines with Otto and all they have brought.
  const PLANK=1.35,met=mended(keep(group(quay)),'passengers'),rosa=keep(friend(quay,'Rosa',PLANK+.64,0,.12));rosa.name='rosaQuay'
  const gangway=loose(group(quay,PLANK,-.36,1.5));gangway.rotation.x=.76;box(gangway,plank,0,0,0,.42,.05,1.1);each(5,i=>box(gangway,C.oak,0,.04,i*.2-.4,.42,.03,.04))
- // Her coat has a pocket with a button. The letter goes in on the last page.
- const pocket=keep(group(rosa,-.2,.5,.19,-.82));box(pocket,C.cream,-.02,.03,.03,.15,.12,.02).rotation.z=.12;box(pocket,0x8f2f1b,0,-.02,.045,.2,.13,.02);ball(pocket,C.gold,0,-.01,.06,.022)
+ // The letter goes into the pocket of her coat on the last page.
+ const pocket=keep(rosa.userData.figure.on('hip'));box(pocket,C.cream,-.13,.67,.115,.1,.1,.01).rotation.set(-.1,-.7,.12)
  const ines=friend(met,'Ines',PLANK-.4,0,.1),otto=friend(met,'Otto',PLANK+.1,0,.36);ines.name='inesQuay';otto.name='ottoQuay'
  box(ines,C.wood,-.38,.2,.12,.16,.34,.4);box(ines,C.gold,-.38,.39,.12,.05,.04,.12)
 
@@ -403,7 +401,7 @@ export function build(k){
  const beam=keep(group(west,0,0,0,0,'shadow'));art(beam,...onWall(49,53),.035,3.42,3.42,c=>{const g=c.createRadialGradient(50,50,8,50,50,50);g.addColorStop(0,'#fff6d6');g.addColorStop(.75,'#ffe9ae');g.addColorStop(.93,'#ffd98a');g.addColorStop(1,'#eab669');fill(c,g)},false,true)
  const dark=basic(0x33263f),tints=tint.map(basic)
  const cast=brass.map(({pivot},n)=>{const g=parts(beam,'shadow',n+3,...onWall(...pivot),.05),m=keep(mesh(g,new T.ShapeGeometry(outline(n,1)),C.navy,0,0,n*.004));m.material=dark;m.castShadow=false;return m})
- {const [cx,cy]=onWall(49,53),at=(i,f)=>{const a=i*pi/20;return [f*(cx+1.71*sin(a)),FROM[1]+f*(cy+1.71*cos(a)-FROM[1]),5-f*4.96]};flat(beam,cut(each(40,i=>quad(at(i,.16),at(i+1,.16),at(i+1,1),at(i,1))).flat()),0xffe9ae,.12)}
+ {const [cx,cy]=onWall(49,53),at=(i,f)=>{const a=i*pi/20;return [f*(cx+1.71*sin(a)),FROM[1]+f*(cy+1.71*cos(a)-FROM[1]),5-f*4.96]};flat(beam,k.cut(each(40,i=>quad(at(i,.16),at(i+1,.16),at(i+1,1),at(i,1))).flat()),0xffe9ae,.12)}
 
  // Edda's star chart: a round slate with the Finch chalked behind its own stars.
  const K=.0205,chart=group(north,-1.52,2.5,.09,0,'stars'),spot=i=>[(stars[i][0]-51)*K,(51.5-stars[i][1])*K]
@@ -475,7 +473,7 @@ export function build(k){
  const globe=can(group(dome,3.05,0,-3.05),'glass',.03,'The sky, as it looks from the outside.');cyl(globe,C.wood,0,.06,0,.34,.12,.4,18);cyl(globe,C.wood,0,.34,0,.07,.5,.09,10);mesh(globe,new T.TorusGeometry(.55,.035,6,32),C.gold,0,1.08,0).rotation.y=pi/4;mesh(globe,new T.TorusGeometry(.55,.045,6,32),C.oak,0,1.08,0).rotation.x=pi/2
  const sky=keep(group(globe,0,1.08,0));ball(sky,0x2f4a78,0,0,0,.46);each(12,i=>{const a=i*2.4,b=(i%5-2)*.42,v=[cos(b)*sin(a),sin(b),cos(b)*cos(a)];star4(sky,C.light,v.map(n=>n*.462),.06,sky.localToWorld(new V(...v).multiplyScalar(9)))})
  for(const [i,n] of [100,200,300,365].entries()){const g=can(group(dome,3.42,.035,1.1+i*.73),'cloth',.03,'A notebook for every Thursday. This pile stops at number '+n+'.'),h=i<3?6:4;each(h,j=>{box(g,cloth[(i*2+(j>>1))%6],0,.06+j*.12,0,.62,.105,.48);box(g,C.cream,.012,.06+j*.12,0,.62,.07,.45)});const t=group(g,0,h*.12,0,-pi/2);box(t,C.wood,0,.03,0,.3,.05,.12);const f=group(t,0,.17,0);f.rotation.x=-.2;for(const q of [0,pi]){const m=plate(f,String(n),0,0,q?-.012:.012,.4,.22,false,'#6a2f2a','#fbf0d6');m.rotation.y=q}}
- const edda=keep(friend(dome,'Edda',-1.95,.03,2.45));edda.rotation.y=.95;edda.name='eddaLight'
+ const edda=keep(friend(dome,'Edda',-1.95,.03,2.45));edda.rotation.y=1.5;edda.name='eddaLight'
  {const g=can(group(dome,-.25,.03,2.65,-2.2),'cloth',.03,D=>D.keys?'Edda is down in the square. The sky can look after itself.':gone?'Edda has gone up the tower. The chair is still warm.':'A good chair for looking up.');box(g,0x2f7f78,0,.32,0,.86,.26,.8);box(g,0x3a918a,0,.49,.05,.6,.12,.66);box(g,0x2f7f78,0,.78,-.35,.86,.8,.18).rotation.x=-.12;for(const j of [-1,1]){box(g,0x276d67,j*.4,.52,.02,.18,.34,.8);disk(g,C.gold,j*.4,.58,.43,.07,.03);for(const q of [-1,1])cyl(g,C.wood,j*.34,.1,q*.3,.05,.2,.04,8)}ball(g,C.gold,0,.62,-.2,.24,.17,.1)}
  {const g=can(group(dome,-2.55,.03,-3.2),'wood',.06,'Old charts of the harbour. The channel has moved since.');cyl(g,0xb5793f,0,.26,0,.3,.52,.23,12);cyl(g,C.wood,0,.5,0,.32,.06,.32,12);for(const [x,z,l,c] of [[-.12,.05,.55,C.cream],[.1,.1,.42,0xecd9ae],[.02,-.13,.66,C.cream],[.14,-.06,.5,0xecd9ae]]){const r=group(g,x,.42,z);r.rotation.set(z*1.4,0,-x*1.4);cyl(r,c,0,l/2,0,.065,l,.065,10);cyl(r,C.red,0,l*.62,0,.07,.04,.07,10)}}
 
@@ -540,7 +538,11 @@ export function build(k){
   if(film==='ropes')reshade()
   stow(D.ropes)
   // What Pip goes up to when the sand is under water is seen from the quay.
-  if(tidal!==!!D.ropes){tidal=!!D.ropes;for(const id in shores)targets[id].splice(0,7,...shores[id][+tidal])}
+  if(tidal!==!!D.ropes){
+   // Whoever is down there when the sea comes in is up on the quay again.
+   if(D.ropes&&tidal===false&&k.pip.at.y<harbour.position.y+LEVEL[2]-.2)k.ashore()
+   tidal=!!D.ropes;for(const id in shores)targets[id].splice(0,7,...shores[id][+tidal])
+  }
   // The channel: buoys fly from the raft to their squares and back.
   channel.position.y=sea();net.visible=raft.visible=pools.visible=!D.ropes
   squares.forEach((m,i)=>{m.visible=s.view==='buoys'&&look>=0&&around(look).includes(i)})
@@ -559,7 +561,7 @@ export function build(k){
   chalk.forEach((m,i)=>{m.visible=i<cross.length});strokes.visible=!shut&&!!cross.length
   // Startled, the crab jumps twice and turns right round.
   const u=fright&&ease(0,1)<1?min(1,(now-fright)/950):1;if(u===1)fright=0
-  {const x=.25*sin(t*.35)-8.4;crab.position.set(x,world.ground(x+22,-51.6)-.12+.5*Math.abs(sin(2*pi*u))*(1-.5*u),-3.6);crab.rotation.y=pi+.12*sin(t*6)+2*pi*u}
+  {const x=.25*sin(t*.35)-8.4;crab.position.set(x,world.ground(x+22,-51.6)-.12+.5*Math.abs(sin(2*pi*u))*(1-.5*u),-3.6);crab.rotation.y=pi+.12*sin(t*6)+2*pi*u;crab.userData.figure.startled=u<1}
   flag.rotation.y=.3*sin(t*1.3)+.1*sin(t*3.1)
   // The light goes round, the fog lets go, and the Friday boat comes in.
   const sail=smooth(.42,.95,home),lift=smooth(.66,.97,home)
@@ -585,7 +587,7 @@ export function build(k){
  function paintDome(ease,s){
   const {D,pieces,view,focus}=s
   // Things that would stand between the player and the chart.
-  turn(ease,'eddaLight',.95);rig.visible=scope.visible=focus!=='stars';hung.visible=!focus;edda.visible=rig.visible&&!gone;if(focus==='stars')west.parent.visible=false
+  turn(ease,'eddaLight',1.5);rig.visible=scope.visible=focus!=='stars';hung.visible=!focus;edda.visible=rig.visible&&!gone;if(focus==='stars')west.parent.visible=false
   for(const [g,next] of seams)g.visible=!next.parent.visible
   const path=D.stars?finchLine:pieces.stars||[],used=drawn(path)
   threads.forEach((m,n)=>{

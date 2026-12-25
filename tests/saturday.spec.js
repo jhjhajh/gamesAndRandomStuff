@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne,patience} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,patience,eyes} from './helpers.js'
 import {J} from '../games/bellweather/chapters.js'
 import {solutions as S,stakes,rocks,brassStart} from '../games/bellweather/saturday-rules.js'
 
@@ -18,7 +18,7 @@ test('Chapter V, from low water to the Friday boat',async({page,baseURL},info)=>
   const g=driver(page,info),title=page.locator('dialog h2')
   const start=async(name,view)=>{await g.open(name);expect((await g.where()).view).toBe(view)}
   const solved=async(n,text)=>{await expect(page.locator('#note .prize')).toContainText(text);await expect(page.locator('#tracker')).toHaveAttribute('aria-label',new RegExp(n+' of 4'));await g.out()}
-  const says=async(who,text)=>{await g.press(who);await expect(g.status()).toContainText(text)}
+  const says=async(who,text)=>expect(await g.hear(()=>g.press(who)),who+' says').toContain(text)
   // Closing a story page moves the camera a frame later, so wait for that before tapping anything.
   const turn=async name=>{await g.press(name);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await g.idle()}
   // What each repair leaves in the room, and the line that says why the answer was the answer.
@@ -151,10 +151,12 @@ test('nobody is in two places',async({page,baseURL},info)=>{
   const g=driver(page,info),title=page.locator('dialog h2')
   // Out of doors Pip goes up to each of them, and whoever is not here cannot be spoken to here. Indoors the room turns.
   const about=async()=>{
-    const all=[],{room,wild}=await g.where()
-    for(const n of ['Nils','Rosa','Ines','Otto','Edda'])for(const turn of [.6,-.6,1.3,-1.3]){
-      if(!wild)await g.press('Rotate right');else if(await page.evaluate(([n,a])=>window.bellweather.face(n,a),[n,turn]))await g.idle();else break
-      if((await g.where()).room===room&&await page.evaluate(n=>!!window.bellweather.find(n),n)){all.push(n);break}
+    const all=[],{room,wild}=await g.where(),names=['Nils','Rosa','Ines','Otto','Edda'],seen=n=>page.evaluate(n=>!!window.bellweather.find(n),n)
+    // Through Pip's own eyes it takes more steps to look all the way round.
+    if(!wild)for(let i=0;i<(eyes?16:4);i++){await g.press('Rotate right');for(const n of names)if(!all.includes(n)&&await seen(n))all.push(n)}
+    else for(const n of names)for(const turn of [.6,-.6,1.3,-1.3]){
+      if(!await page.evaluate(([n,a])=>window.bellweather.face(n,a),[n,turn]))break
+      await g.idle();if((await g.where()).room===room&&await seen(n)){all.push(n);break}
     }
     return all.sort()
   }
@@ -187,6 +189,15 @@ test('a reload on the quay starts the story again up in the light',async({page,b
 // Where a part's own middle is on the screen, and a point on it that can be tapped.
 const middle=(page,k)=>page.evaluate(k=>window.bellweather.point(k),k)
 const spot=(page,k)=>page.evaluate(k=>{const p=window.bellweather.locate(k);return [p.x,p.y]},k)
+
+test('the sea does not come in over Pip',async({page,baseURL},info)=>{
+  const g=driver(page,info),height=()=>page.evaluate(()=>window.bellweather.pip.at.y)
+  await seed(page,save(HARBOUR,'ropes'));await page.goto(baseURL);await g.idle()
+  // Down on the sand beside the boat, where the water will be.
+  await page.evaluate(()=>window.bellweather.stand(18.5,-47.5,0,-.3));await g.idle();expect(await height()).toBeLessThan(0)
+  await g.press('Moorings');await g.tiles(...S.ropes);await g.press('Continue');await g.press('Stay a while');await g.idle()
+  expect(await height()).toBeGreaterThan(.5)
+})
 
 test('the buoys and the ropes can be moved by hand',async({page,baseURL},info)=>{
   const g=driver(page,info)
@@ -296,10 +307,12 @@ test('full motion: the boat rights itself and the Friday boat comes in',async({p
   await last('Harbour lamp',S.shadow)
   // The letter is read before the light goes round.
   await expect(title).toHaveText('The one who counts things',{timeout:30000*patience});await g.click(g.button('Continue'))
-  await expect(page.locator('dialog')).toContainText('He took Friday');await g.click(g.button('Turn the light'))
-  // Then it is played out down at the harbour, and a tap ends the scene early.
-  await expect(page.locator('h1')).toHaveText('The harbour');await expect(body).toHaveClass(/cinema/);await expect(page.locator('dialog')).not.toBeVisible()
-  await expect(async()=>{await g.at(200,300);await expect(title).toHaveText('The Friday boat',{timeout:900})}).toPass({timeout:20000*patience})
+  await expect(page.locator('dialog')).toContainText('He took Friday')
+  // Then it is played out down at the harbour, with nothing in front of it. The page itself takes note, because a slow computer may look too late.
+  await page.evaluate(()=>new MutationObserver(()=>{if(document.body.classList.contains('cinema')&&!document.querySelector('dialog[open]'))window.__played=true}).observe(document.body,{attributes:true,subtree:true}))
+  await g.click(g.button('Turn the light'));await expect.poll(()=>page.evaluate(()=>window.__played)).toBe(true);await expect(page.locator('h1')).toHaveText('The harbour')
+  // A tap ends the scene early.
+  await g.skip();await expect(title).toHaveText('The Friday boat')
   await expect(body).not.toHaveClass(/cinema/)
   await expect(page.locator('dialog')).toContainText('one suitcase')
 })

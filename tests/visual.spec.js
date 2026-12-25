@@ -55,3 +55,14 @@ test('the harbour and the square',async({page,baseURL},info)=>{
   await page.evaluate(()=>window.bellweather.stand(50.1,27.5,-1.87,9));await g.idle()
   await expect(page).toHaveScreenshot('town.png',shot)
 })
+
+test('the same places through Pip’s own eyes',async({page,baseURL},info)=>{
+  const g=driver(page,info),done=n=>Object.fromEntries(story.slice(0,n).map(k=>[k,true])),end=story.indexOf('calendar')
+  await page.addInitScript(()=>localStorage.setItem('eyes','yes'))
+  await seed(page,{room:0,done:{}});await page.goto(baseURL)
+  for(const [name,room,n] of [['garden',0,0],['hall',1,2],['square',18,end]]){
+    await page.evaluate(s=>localStorage.setItem('bellweather-1',JSON.stringify({...JSON.parse(localStorage.getItem('bellweather-1')),...s,at:undefined})),{room,done:done(n),dusk:n===end,seen:{[room]:true}})
+    await page.reload();await settle(page,g);expect((await g.where()).room).toBe(room)
+    await expect(page).toHaveScreenshot(name+'-inside.png',shot)
+  }
+})

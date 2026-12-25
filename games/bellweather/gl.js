@@ -153,7 +153,8 @@ export class Box3{
  }
  setFromObject(o){
   this.min.setScalar(Infinity);this.max.setScalar(-Infinity);o.updateWorldMatrix(false,true)
-  o.traverse(m=>{if(m.geometry)this.union(boundsOf(m.geometry).clone().applyMatrix4(m.matrixWorld))});return this
+  // A figure takes up as much room as the simple shapes that answer for it, however it stands or sits.
+  o.traverse(m=>{if(m.geometry&&!m.flexed)this.union(boundsOf(m.geometry).clone().applyMatrix4(m.matrixWorld))});return this
  }
 }
 const boundsOf=g=>g.boundingBox||(g.computeBoundingBox(),g.boundingBox)
@@ -211,7 +212,7 @@ export class Mesh extends Object3D{
   for(const k of ['x','y','z']){const p=(a[k]-1e-6-o[k])/d[k],q=(b[k]+1e-6-o[k])/d[k];if(p<=q||q<=p){near=max(near,min(p,q));end=min(end,max(p,q))}else if(o[k]<a[k]-1e-6||o[k]>b[k]+1e-6)return}
   if(near>end||end<0)return
   const p=g.attributes.position.array,index=g.index?.array,n=index?index.length:p.length/3,side=this.material.side,flip=m.elements[0]*(m.elements[5]*m.elements[10]-m.elements[6]*m.elements[9])-m.elements[4]*(m.elements[1]*m.elements[10]-m.elements[2]*m.elements[9])+m.elements[8]*(m.elements[1]*m.elements[6]-m.elements[2]*m.elements[5])<0?-1:1
-  let best=Infinity
+  let best=Infinity,face
   for(let i=0;i<n;i+=3){
    const A=3*(index?index[i]:i),B=3*(index?index[i+1]:i+1),C=3*(index?index[i+2]:i+2)
    const ux=p[B]-p[A],uy=p[B+1]-p[A+1],uz=p[B+2]-p[A+2],vx=p[C]-p[A],vy=p[C+1]-p[A+1],vz=p[C+2]-p[A+2]
@@ -219,16 +220,25 @@ export class Mesh extends Object3D{
    if(!det||!side&&det*flip<0)continue
    const sx=o.x-p[A],sy=o.y-p[A+1],sz=o.z-p[A+2],t=(sx*nx+sy*ny+sz*nz)/det;if(t<0||t>=best)continue
    const ex=sy*d.z-sz*d.y,ey=sz*d.x-sx*d.z,ez=sx*d.y-sy*d.x,U=(vx*ex+vy*ey+vz*ez)/det,W=-(ux*ex+uy*ey+uz*ez)/det
-   if(U>=0&&W>=0&&U+W<=1)best=t
+   if(U>=0&&W>=0&&U+W<=1){best=t;face=det>0?[nx,ny,nz]:[-nx,-ny,-nz]}
   }
-  if(best<Infinity)hits.push({object:this,distance:best})
+  // `face` is the way the side that was hit looks.
+  if(best<Infinity)hits.push({object:this,distance:best,face:new Vector3(...face).turn(m)})
+ }
+}
+// One skin over several bones, so that a knee bends without a gap. A bone is any group, and `rest` says where each one was when the skin was made.
+export class Skin extends Mesh{
+ constructor(geometry,material,bones,rest){super(geometry,material);this.bones=bones;this.rest=rest;this.flexed=new Float32Array(16*bones.length)}
+ flex(){
+  const f=this.flexed
+  this.bones.forEach(({matrixWorld:{elements:e}},i)=>{const [x,y,z]=this.rest[i];f.set(e,i*16);for(let k=0;k<3;k++)f[i*16+12+k]-=e[k]*x+e[4+k]*y+e[8+k]*z})
  }
 }
 export class Points extends Object3D{constructor(geometry,material){super();this.geometry=geometry;this.material=material}}
 const reach=({elements:e})=>sqrt(max(e[0]**2+e[1]**2+e[2]**2,e[4]**2+e[5]**2+e[6]**2,e[8]**2+e[9]**2+e[10]**2))
 class Light extends Object3D{constructor(color,intensity=1){super();this.color=new Color(color);this.intensity=intensity}}
 export class HemisphereLight extends Light{constructor(sky,ground,n){super(sky,n);this.groundColor=new Color(ground)}}
-export class PointLight extends Light{constructor(c,n,distance=0,decay=2){super(c,n);this.distance=distance;this.decay=decay}}
+export class PointLight extends Light{constructor(c,n,distance=0){super(c,n);this.distance=distance}}
 // The sun keeps two pictures of what it can see: a sharp one round `target`, and a wide one of everything, drawn once.
 // Each is `reach` units to every side of its middle, on a square of `size` dots.
 export class DirectionalLight extends Light{
@@ -273,16 +283,31 @@ export class BufferAttribute{
 }
 export class Float32BufferAttribute extends BufferAttribute{constructor(list,n){super(new Float32Array(list),n)}}
 export class BufferGeometry{
- constructor(p,uv,index){
-  this.attributes={};this.index=null;this.boundingBox=this.boundingSphere=null;this.userData={}
+ constructor(p,uv,index,sheets=[]){
+  this.attributes={};this.index=null;this.boundingBox=this.boundingSphere=null;this.userData={};this.sheets=sheets
   if(p)this.setAttribute('position',new Float32BufferAttribute(p,3))
   if(uv)this.setAttribute('uv',new Float32BufferAttribute(uv,2))
   if(index)this.setIndex(index)
  }
  setAttribute(name,a){this.attributes[name]=a;return this}
- setIndex(list){this.index=list&&{array:new (list.some(i=>i>65534)?Uint32Array:Uint16Array)(list),count:list.length};return this}
- // Every surface is drawn flat, so the shader finds which way a face looks.
- computeVertexNormals(){}
+ setIndex(list){let top=0;for(let i=list?.length;i--;)if(list[i]>top)top=list[i];this.index=list&&{array:new (top>65534?Uint32Array:Uint16Array)(list),count:list.length};return this}
+ // Which way the surface looks at every corner: the way its faces look on average. Faces that share no corner keep their edge.
+ // Without this a surface is drawn flat, and the shader finds out which way each face looks.
+ computeVertexNormals(){
+  const {position:{array:p,count}}=this.attributes,{index}=this,q=new Float32Array(count*3),n=index?index.count:count
+  for(let i=0;i<n;i+=3){
+   const a=3*(index?index.array[i]:i),b=3*(index?index.array[i+1]:i+1),c=3*(index?index.array[i+2]:i+2),x=p[a],y=p[a+1],z=p[a+2],u=p[b]-x,v=p[b+1]-y,w=p[b+2]-z,r=p[c]-x,s=p[c+1]-y,t=p[c+2]-z
+   const X=v*t-w*s,Y=w*r-u*t,Z=u*s-v*r;q[a]+=X;q[a+1]+=Y;q[a+2]+=Z;q[b]+=X;q[b+1]+=Y;q[b+2]+=Z;q[c]+=X;q[c+1]+=Y;q[c+2]+=Z
+  }
+  // Where a sheet meets itself again, both ends look the same way. A ball looks away from its middle.
+  for(const [from,nx,ny,round] of this.sheets){
+   if(round===3)for(let i=from*3;i<(from+(nx+1)*(ny+1))*3;i++)q[i]=p[i]
+   const join=(a,b)=>{for(let k=0;k<3;k++)q[a*3+k]=q[b*3+k]=q[a*3+k]+q[b*3+k]}
+   if(round&1)for(let j=0;j<=ny;j++)join(from+j*(nx+1),from+j*(nx+1)+nx)
+   if(round===5)for(let i=0;i<=nx;i++)join(from+i,from+ny*(nx+1)+i)
+  }
+  return q
+ }
  computeBoundingBox(){const {array:a}=this.attributes.position,b=this.boundingBox=new Box3;for(let i=0;i<a.length;i+=3){tmpV.fromArray(a,i);b.min.min(tmpV);b.max.max(tmpV)}}
  computeBoundingSphere(){
   this.computeBoundingBox();const c=this.boundingBox.getCenter(new Vector3),{array:a}=this.attributes.position;let r=0
@@ -295,9 +320,9 @@ export class BufferGeometry{
  dispose(){this.free?.()}
 }
 const ballOf=g=>g.boundingSphere||(g.computeBoundingSphere(),g.boundingSphere)
-// A sheet of nx by ny squares. `at(u,v)` says where each corner goes.
-function sheet(nx,ny,at,into=[[],[],[]]){
- const [p,uv,index]=into,base=p.length/3
+// A sheet of nx by ny squares. `at(u,v)` says where each corner goes. `round` tells how it meets itself: 1 at the sides, 5 at top and bottom too, 3 as a ball.
+function sheet(nx,ny,at,into=[[],[],[],[]],round=0){
+ const [p,uv,index]=into,base=p.length/3;into[3].push([base,nx,ny,round])
  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){p.push(...at(i/nx,j/ny));uv.push(i/nx,1-j/ny)}
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
   const a=base+i+(nx+1)*j,b=a+nx+1;index.push(a,b,a+1,b,b+1,a+1)
@@ -306,20 +331,22 @@ function sheet(nx,ny,at,into=[[],[],[]]){
 }
 export class BoxGeometry extends BufferGeometry{
  constructor(w=1,h=1,d=1,a=1,b=1,c=1){
-  const all=[[],[],[]],x=w/2,y=h/2,z=d/2
+  const all=[[],[],[],[]],x=w/2,y=h/2,z=d/2
   for(const [m,n,at] of [
    [c,b,(u,v)=>[x,y-v*h,z-u*d]],[c,b,(u,v)=>[-x,y-v*h,u*d-z]],[a,c,(u,v)=>[u*w-x,y,v*d-z]],
    [a,c,(u,v)=>[u*w-x,-y,z-v*d]],[a,b,(u,v)=>[u*w-x,y-v*h,z]],[a,b,(u,v)=>[x-u*w,y-v*h,-z]]])sheet(m,n,at,all)
   super(...all)
  }
 }
-export class PlaneGeometry extends BufferGeometry{constructor(w=1,h=1){super(...sheet(1,1,(u,v)=>[u*w-w/2,h/2-v*h,0]))}}
+export class PlaneGeometry extends BufferGeometry{constructor(w=1,h=1,n=1){super(...sheet(n,1,(u,v)=>[u*w-w/2,h/2-v*h,0]))}}
 export class CylinderGeometry extends BufferGeometry{
  constructor(top=1,foot=1,h=1,n=32,rows=1,open=false,from=0,sweep=tau){
-  const all=sheet(n,rows,(u,v)=>{const r=v*(foot-top)+top,a=u*sweep+from;return [r*sin(a),h/2-v*h,r*cos(a)]}),[p,uv,index]=all
+  const all=[[],[],[],[]],[p,uv,index,sheets]=all,few=n<7,side=i=>sheet(few?1:n,rows,(u,v)=>{const r=v*(foot-top)+top,q=few?(i+u)/n:u,a=(q===1&&sweep===tau?0:q)*sweep+from;return [r*sin(a),h/2-v*h,r*cos(a)]},all,!few&&sweep===tau?1:0)
+  // With so few sides each of them is a face of its own.
+  for(let i=0;i<(few?n:1);i++)side(i)
   for(const [r,s] of open?[]:[[top,1],[foot,-1]])if(r>0){
-   const c=p.length/3;p.push(0,s*h/2,0);uv.push(.5,.5)
-   for(let i=0;i<=n;i++){const a=i/n*sweep+from;p.push(r*sin(a),s*h/2,r*cos(a));uv.push(cos(a)*.5+.5,sin(a)*.5*s+.5);if(i<n)s>0?index.push(c+1+i,c+2+i,c):index.push(c+2+i,c+1+i,c)}
+   const c=p.length/3;sheets.push([c,n,0,0]);p.push(0,s*h/2,0);uv.push(.5,.5)
+   for(let i=0;i<=n;i++){const a=(sweep===tau?i%n:i)/n*sweep+from;p.push(r*sin(a),s*h/2,r*cos(a));uv.push(cos(a)*.5+.5,sin(a)*.5*s+.5);if(i<n)s>0?index.push(c+1+i,c+2+i,c):index.push(c+2+i,c+1+i,c)}
   }
   super(...all)
  }
@@ -327,13 +354,13 @@ export class CylinderGeometry extends BufferGeometry{
 export class ConeGeometry extends CylinderGeometry{constructor(r=1,h=1,n=32,...rest){super(0,r,h,n,...rest)}}
 export class SphereGeometry extends BufferGeometry{
  constructor(r=1,nx=32,ny=16,a=0,b=tau,c=0,d=pi){
-  const [p,uv]=sheet(nx,ny,(u,v)=>{const s=sin(c+v*d);return [-r*cos(a+u*b)*s,r*cos(c+v*d),r*sin(a+u*b)*s]}),index=[]
+  const [p,uv,,sheets]=sheet(nx,ny,(u,v)=>{const s=sin(c+v*d);return [-r*cos(a+u*b)*s,r*cos(c+v*d),r*sin(a+u*b)*s]},undefined,3),index=[]
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=i+(nx+1)*j,l=k+nx+1;if(j||c>0)index.push(k+1,k,l+1);if(j<ny-1||c+d<pi)index.push(k,l,l+1)}
-  super(p,uv,index)
+  super(p,uv,index,sheets)
  }
 }
 export class TorusGeometry extends BufferGeometry{
- constructor(r=1,t=.4,n=12,m=48,arc=tau){super(...sheet(m,n,(u,v)=>{const k=r+t*cos(-v*tau);return [k*cos(u*arc),k*sin(u*arc),t*sin(-v*tau)]}))}
+ constructor(r=1,t=.4,n=12,m=48,arc=tau){super(...sheet(m,n,(u,v)=>{const k=r+t*cos(-v*tau);return [k*cos(u*arc),k*sin(u*arc),t*sin(-v*tau)]},undefined,arc===tau?5:4))}
 }
 export class CircleGeometry extends BufferGeometry{
  constructor(r=1,n=32){
@@ -344,7 +371,12 @@ export class CircleGeometry extends BufferGeometry{
 }
 export class RingGeometry extends BufferGeometry{constructor(r=.5,R=1,n=32){super(...sheet(n,1,(u,v)=>{const k=r+(R-r)*v;return [k*cos(u*tau),k*sin(u*tau),0]}))}}
 export class LatheGeometry extends BufferGeometry{
- constructor(points,n=12){super(...sheet(n,points.length-1,(u,v)=>{const q=points[Math.round((1-v)*(points.length-1))];return [q.x*sin(u*tau),q.y,q.x*cos(u*tau)]}))}
+ // Where the outline turns sharply, the surface has an edge.
+ constructor(points,n=12){
+  const all=[[],[],[],[]],list=[...points].reverse(),turn=i=>{const [a,b,c]=list.slice(i-1,i+2),x=b.x-a.x,y=b.y-a.y,u=c.x-b.x,v=c.y-b.y;return (x*u+y*v)/(hypot(x,y)*hypot(u,v)||1)<.72}
+  for(let i=0,k=1;k<list.length;k++)if(k===list.length-1||turn(k)){const from=i,m=k-i;sheet(n,m,(u,v)=>{const q=list[from+Math.round(v*m)];return [q.x*sin(u*tau),q.y,q.x*cos(u*tau)]},all,1);i=k}
+  super(...all)
+ }
 }
 class PolyhedronGeometry extends BufferGeometry{
  constructor(points,faces,r){super(faces.flatMap(i=>{const l=r/hypot(...points.slice(i*3,i*3+3));return points.slice(i*3,i*3+3).map(v=>v*l)}))}
@@ -439,7 +471,7 @@ export class TubeGeometry extends BufferGeometry{
    if(i){N=N.clone().addScaledVector(T[i],-N.dot(T[i])).normalize()}
    side.push([path.getPointAt(i/n),N,new V().crossVectors(T[i],N)])
   }
-  const all=sheet(m,n,(u,v)=>{const [P,A,B]=side[Math.round(v*n)],a=u*tau;return P.clone().addScaledVector(A,-r*cos(a)).addScaledVector(B,r*sin(a)).toArray()})
+  const all=sheet(m,n,(u,v)=>{const [P,A,B]=side[Math.round(v*n)],a=u*tau;return P.clone().addScaledVector(A,-r*cos(a)).addScaledVector(B,r*sin(a)).toArray()},undefined,1)
   super(...all)
  }
 }
@@ -477,17 +509,37 @@ for(const C of [BoxGeometry,CylinderGeometry,SphereGeometry,PolyhedronGeometry])
 // One pair of shaders does everything. A material switches parts of them on, and may bring a few lines of its
 // own: `bend` moves a corner in the world, `skin` changes a colour before the light falls on it, and `lib` holds what they share.
 const corner=({lib='',bend=''})=>`
-layout(location=0)in vec3 position;layout(location=1)in vec2 uv;layout(location=2)in vec3 color;layout(location=3)in vec4 spot;layout(location=4)in vec4 grow;layout(location=5)in vec3 normal;
+layout(location=0)in vec3 position;layout(location=1)in vec2 uv;layout(location=2)in vec4 color;layout(location=3)in vec4 spot;layout(location=4)in vec4 grow;layout(location=5)in vec3 normal;
 uniform mat4 lens,model;uniform vec3 eye;uniform vec2 slide,tile;uniform float time,size;
 out vec3 near,tint,lean;out vec2 st;
+#ifdef BONES
+layout(location=6)in vec4 joint;uniform mat4 bone[32];out float stuff;
+#endif
+#ifdef PAINT
+layout(location=7)in vec4 face;out vec4 part;out float make;
+#endif
 ${lib}
 void main(){
-vec3 p=position;tint=color;st=uv*tile+slide;lean=normal;
+vec3 p=position;tint=color.rgb;st=uv*tile+slide;lean=normal;
+#ifdef PAINT
+tint*=tint;part=face/512.;make=color.a*255.;
+#endif
 #ifdef MANY
 float ca=cos(spot.w),sa=sin(spot.w);
-p*=grow.xyz;p.xz=vec2(ca*p.x+sa*p.z,ca*p.z-sa*p.x);p+=spot.xyz;
+p*=grow.xyz;p.xz=vec2(ca*p.x+sa*p.z,ca*p.z-sa*p.x);p+=spot.xyz;lean/=grow.xyz;lean.xz=vec2(ca*lean.x+sa*lean.z,ca*lean.z-sa*lean.x);
 #endif
-vec3 at=(model*vec4(p,1.)).xyz;
+#ifdef BONES
+mat4 hold=bone[int(joint.x*255.+.5)]*(1.-joint.z)+bone[int(joint.y*255.+.5)]*joint.z;vec3 at=(hold*vec4(p,1.)).xyz;lean=mat3(hold)*normal;stuff=joint.w*255.;
+#else
+vec3 at=(model*vec4(p,1.)).xyz;lean=mat3(model)*lean;
+#endif
+#ifdef LINE
+at+=normalize(lean)*(.0005+.0007*length(at-eye))
+#ifdef BONES
+*(abs(stuff-1.)<.5?.55:1.)
+#endif
+;
+#endif
 ${bend}
 near=at-eye;gl_Position=lens*vec4(at,1.);
 #ifdef DOTS
@@ -497,8 +549,14 @@ gl_PointSize=size/gl_Position.w;
 const surface=({lib='',skin=''})=>`
 in vec3 near,tint,lean;in vec2 st;out vec4 result;
 uniform vec3 eye,ink,glow,above,below,sunWay,sunInk;uniform float opacity,time,ease;uniform mat4 toShade,toWide;
-uniform vec4 lampAt[8],lampInk[8],mist,hole,aim,home[4],yard[4];uniform float veil;uniform int lamps;
+uniform vec3 lampInk[8];uniform vec4 lampAt[8],mist,hole,aim,home[4],yard[4];uniform float veil;uniform int lamps;
 uniform sampler2D map;uniform highp sampler2DShadow shade,wide;
+#ifdef BONES
+in float stuff;
+#endif
+#ifdef PAINT
+in vec4 part;in float make;uniform sampler2D speck;
+#endif
 // How much of a surface is there. One that is in the way thins out: smoothly where every dot has several samples, otherwise dot by dot.
 float whole=1.;
 void thin(float s){float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
@@ -512,12 +570,44 @@ ${lib}
 float sunny(vec3 at,vec3 n){
 vec3 q=(toShade*vec4(at+n*ease,1.)).xyz;vec2 e=abs(q.xy-.5);float edge=smoothstep(.44,.49,max(e.x,e.y)),s=0.;
 if(edge<1.&&q.z<1.){vec2 px=1./vec2(textureSize(shade,0));
-for(int i=0;i<9;i++)s+=texture(shade,q+vec3(vec2(i%3-1,i/3-1)*px,0.));
-s/=9.;}else s=1.;
+#define TAP s+=texture(shade,q+vec3(vec2(i%3-1,i/3-1)*px,0.));
+// The four corners first. Where they agree, so does all that lies between them, and that is nearly everywhere.
+for(int i=0;i<9;i+=i==2?4:2)TAP
+if(s>0.&&s<4.){for(int i=1;i<8;i++)if(i%4!=2)TAP s/=9.;}else s/=4.;}else s=1.;
 #ifdef WIDE
 if(edge>0.){q=(toWide*vec4(at+n*ease*3.,1.)).xyz;vec3 e=abs(q-.5);float rim=max(e.x,e.y);s=mix(s,max(rim,e.z)<.5?max(texture(wide,q),smoothstep(.43,.5,rim)):1.,edge);}
 #endif
 return s;}
+// How much of a lamp's light gets this far. It fades with the distance and ends where the lamp's reach does.
+float fall(int i,float l){float k=l*lampAt[i].w;k*=k;k=max(0.,1.-k*k);return k*k/max(l*sqrt(l),.6);}
+#ifdef CEL
+// People are lit like drawings: a soft step from light to shade, a shade that keeps its colour, and a bright rim.
+vec3 figure(vec3 own,vec3 at,vec3 n){
+vec3 v=-normalize(near),deep=mix(own/max(.02,max(own.r,max(own.g,own.b))),vec3(1.),.4);
+#ifdef BONES
+int kind=int(stuff+.5);
+#else
+int kind=3;
+#endif
+if(kind==3)deep=vec3(1.,.74,.66);
+#ifdef BONES
+float face=dot(n,sunWay),s=sunny(at+n*.02,n),lit=smoothstep(-.03,.14,face)*s;
+#else
+// A face is shaded by what stands round the person, never by its own hair.
+float face=dot(n,sunWay),s=sunny(at+n*.16,n),lit=smoothstep(-.12,.2,face)*s;
+#endif
+vec3 shine=mix(below,above,.5+.5*n.y)*mix(deep,vec3(1.),.3+.7*lit)+sunInk*lit*.82;
+for(int i=0;i<lamps;i++){vec3 d=lampAt[i].xyz-at;float l=length(d);shine+=lampInk[i]*fall(i,l)*smoothstep(-.1,.5,dot(n,d)/l)*.9;}
+if(kind==3)own*=mix(vec3(1.),vec3(1.1,.9,.86),4.*lit*(1.-lit));
+vec3 c=own*shine,mirror=reflect(-v,n);
+if(kind==1&&st.y<1.){float jag=.05*sin(st.x*38.)+.03*sin(st.x*91.),ring=smoothstep(.0,.03,st.y-.3-jag)*smoothstep(.03,.0,st.y-.43+jag*.6);c+=(own*1.1+.05)*shine*ring*smoothstep(.15,.6,dot(n,v))*(.35+.65*lit);}
+if(kind==5)c=own*1.25;
+if(kind==2){float m=mirror.y;c*=mix(.62,1.35,smoothstep(-.25,.35,m));c+=(own*.6+.35)*(smoothstep(.55,.75,m)*.35*(above+sunInk*s)+pow(max(dot(mirror,sunWay),0.),18.)*sunInk*s);}
+if(kind==4)c+=pow(max(dot(mirror,sunWay),0.),10.)*sunInk*s*.12+smoothstep(.6,.9,mirror.y)*above*.05;
+float edge=1.-max(dot(n,v),0.);
+c+=smoothstep(.58,.82,edge)*(.25+.75*s*smoothstep(-.5,.3,face))*(above*.5+sunInk*.55)*(own*.7+.12)*smoothstep(-.6,.2,n.y);
+return c;}
+#endif
 void main(){
 vec3 at=near+eye;vec4 base=vec4(ink,opacity);float dim=1.;
 // This comes before anything can be thrown away, because it asks what the neighbouring dots are like.
@@ -526,8 +616,11 @@ vec3 n=normalize(lean);
 #else
 vec3 n=normalize(cross(dFdx(near),dFdy(near)));
 #endif
+#ifdef PAINT
+vec3 X=dFdx(near),Y=dFdy(near);vec2 x=dFdx(part.xy),y=dFdy(part.xy),size=max(abs(x)+abs(y),1e-4);
+#endif
 #ifndef FIRM
-if(hole.w>0.){vec2 h=(gl_FragCoord.xy-hole.xy)*vec2(1.5,1.)/hole.w;float d=max(dot(h,h),max(smoothstep(hole.z-.3,hole.z,dot(near,aim.xyz)),1.-smoothstep(aim.w+.1,aim.w+.5,at.y)));
+if(hole.w>0.){vec2 h=(gl_FragCoord.xy-hole.xy)*vec2(1.5,gl_FragCoord.y<hole.y?1.5:1.)/hole.w;float d=max(dot(h,h),max(smoothstep(hole.z-.3,hole.z,dot(near,aim.xyz)),1.-smoothstep(aim.w+.1,aim.w+.5,at.y)));
 // The houses and trees round the camera: where each one stands, how wide and deep it is, how much of it is gone, and from what height up signs hang out of it.
 // One between the camera and Pip goes as a whole. The wall of one beside the camera stays as it is, but what stands about in its yard is no wall.
 float gone=0.,wall=-1.,rim=.2;bool loose=false;for(int i=0;i<4;i++){vec4 o=home[i],y=yard[i];vec2 q=at.xz-o.xy;bool tree=y.w>5e3,own=y.w<999.;float r=length(q)-y.x;if(!tree){q=abs(vec2(o.z*q.x-o.w*q.y,o.w*q.x+o.z*q.y))-y.xy;r=max(q.x,q.y);}if(own&&r<rim){rim=r;wall=y.z;}else if(r<(!own?.3:at.y>y.w?1.1:.65)){gone=max(gone,y.z);loose=loose||!own&&!tree;}}
@@ -544,14 +637,54 @@ base*=texture(map,st);
 base.rgb*=tint;
 #endif
 vec3 extra=glow;
+#ifdef PAINT
+// Everything that is built looks painted by hand: strokes along its longer side, a grain in the wood, spots in the stone,
+// and edges that many hands have worn. The first half of what a dot knows is how far along and down its face it lies, the rest how large that is.
+int kind=int(make+.5)&3;
+// Which part of the paint this one gets. It is a whole number, but between two corners it comes out a hair too low as well.
+float lot=floor(make*.25+.1);
+// Shingles on the roofs, courses in the stone, and here and there a brick that shows through the plaster. From afar they run together.
+if(make>223.5&&min(part.z,part.w)>.3){
+bool roof=kind<2,few=kind==2;vec2 c=roof?vec2(.25,.18):few||make>239.5?vec2(.27,.12):vec2(.52,.22),g=part.xy/c;float row=floor(g.y);g.x+=.5*mod(row,2.);vec2 f=fract(g),e=min(f,1.-f)*c;
+float close=1.-smoothstep(.14,.5,max(size.x/c.x,size.y/c.y)),low=f.y-1.+.32*pow(abs(2.*f.x-1.),2.5),joint=smoothstep(.004,.014,min(e.x,e.y));
+if(roof){if(low>0.){row++;g.x+=.5;}else low=f.y+.32*pow(abs(2.*fract(f.x+.5)-1.),2.5);}
+vec2 id=vec2(floor(g.x),row)+lot*7.;float h=fract(52.9829189*fract(dot(id,vec2(.06711056,.00583715))));
+if(few){kind=0;close*=joint*step(.35,h)*step(.6,texture(speck,id*.043).r);}
+base.rgb*=mix(few?1.:.92,roof?(.82+.32*h)*mix(.5,1.,smoothstep(0.,.32,low)):few?.76+.2*h:(.84+.28*h)*mix(.6,1.,joint),close);}
+{vec2 q=min(part.xy,part.zw-part.xy)+999.*step(64.,part.xy),g=(part.z>part.w?part.xy:part.yx)+lot*vec2(1.7,3.9);
+vec4 broad=texture(speck,g*vec2(.02,.06)),fine=texture(speck,g*(kind==1?vec2(.03,.7):kind==3?vec2(.09):vec2(.06,.3)));
+float s=kind==1?.78+.34*fine.r+.1*broad.g:kind==3?.84+.2*broad.r+.13*fine.g:.93+.1*broad.r+.05*fine.g;
+vec2 wide=vec2(.01+.014*broad.b),k=clamp((wide-q)/size+.5,0.,1.)*min(vec2(1.),wide/size);
+base.rgb*=s*mix(1.05,.95,part.w>9.||part.y>=64.?.5:part.y/part.w);
+base.rgb=mix(base.rgb,base.rgb*1.35+.035,max(k.x,k.y)*.6);
+// No edge is sharp either: towards it the surface turns to the side, as if somebody had sanded it.
+vec2 r=min(vec2(.035),part.zw*.22),b=clamp(1.-q/max(r,size),0.,1.)*min(vec2(1.),r/size);
+if(b.x+b.y>0.){vec3 A=cross(Y,n),B=cross(n,X),U=A*x.x+B*y.x,V=A*x.y+B*y.y;vec2 turn=sign(part.xy*2.-part.zw)*b*b;
+n=normalize(n+(U/max(length(U),1e-9)*turn.x+V/max(length(V),1e-9)*turn.y)*sign(dot(X,A))*.8);}}
+#endif
 ${skin}
-#ifdef LIT
+#ifdef LINE
+// The line round a figure: a deep shade of what it goes round, in the light that is there.
+base.rgb*=(.12+.2*base.rgb)*(above+sunInk*.4);
+#elif defined(CEL)
+base.rgb=figure(base.rgb,at,n)+extra;
+#elif defined(LIT)
 float up=max(dot(n,sunWay),0.);
-vec3 shine=mix(below,above,.5+.5*n.y)*dim;
-if(up>0.)shine+=sunInk*up*sunny(at,n);
-for(int i=0;i<lamps;i++){vec3 d=lampAt[i].xyz-at;float l=length(d),f=1./max(pow(l,lampInk[i].w),.01),r=lampAt[i].w;
-if(r>0.){float k=clamp(1.-pow(l/r,4.),0.,1.);f*=k*k;}
-shine+=lampInk[i].rgb*f*max(dot(n,d/l),0.);}
+vec3 shine=mix(below,above,.5+.5*n.y)*dim,sun=vec3(0.);
+#ifdef PAINT
+if(up>0.||part.z==0.)
+#else
+if(up>0.)
+#endif
+sun=sunInk*sunny(at,n);
+shine+=sun*up;
+for(int i=0;i<lamps;i++){vec3 d=lampAt[i].xyz-at;float l=length(d);shine+=lampInk[i]*fall(i,l)*max(dot(n,d)/l,0.);}
+#ifdef PAINT
+vec3 to=normalize(near);float low=1.-max(-dot(to,n),0.);
+if(kind==2){vec3 back=reflect(to,n);base.rgb=base.rgb*mix(.7,1.35,smoothstep(-.3,.45,back.y))+(base.rgb*.6+.3)*pow(max(dot(back,sunWay),0.),22.)*sun;}
+if(part.z==0.)extra+=base.rgb*(base.rgb+.1)*sun*(1.3*pow(max(dot(to,sunWay),0.),5.)+.35*smoothstep(-.6,.3,dot(n,sunWay))*(1.-up));
+extra+=above*(base.rgb+.1)*.35*low*low*low;
+#endif
 base.rgb=base.rgb*shine+extra;
 #endif
 #ifndef CLEAR
@@ -565,7 +698,7 @@ base.rgb=mix(base.rgb,mist.rgb,f);
 #endif
 result=vec4(mix(pow(base.rgb,vec3(.41666))*1.055-.055,base.rgb*12.92,lessThanEqual(base.rgb,vec3(.0031308))),base.a*whole);
 }`
-const slots={position:0,uv:1,color:2,spot:3,grow:4,normal:5},units=['map','shade','wide']
+const slots={position:0,uv:1,color:2,spot:3,grow:4,normal:5,joint:6,face:7},units=['map','shade','wide']
 export class WebGLRenderer{
  constructor({canvas,...rest}){
   const gl=this.gl=canvas.getContext('webgl2',rest);if(!gl)throw Object.assign(Error('WebGL 2 is not available'),{graphics:true})
@@ -578,19 +711,20 @@ export class WebGLRenderer{
  }
  begin(){
   const {gl}=this;this.life=(this.life||0)+1;this.programs={};this.shades=[];this.fresh=true;this.now={}
-  this.sharp=gl.getExtension('EXT_texture_filter_anisotropic');this.soft=gl.getParameter(gl.SAMPLES)>1
+  // Asking the card something means waiting for it, so each question is asked once.
+  this.sharp=gl.getExtension('EXT_texture_filter_anisotropic');this.sharpest=this.sharp&&gl.getParameter(this.sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT);this.soft=gl.getParameter(gl.SAMPLES)>1
   gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0)
  }
  setSize(w,h){const c=this.domElement;if(c.width!==w)c.width=w;if(c.height!==h)c.height=h}
  // Settings stay until they are changed, so only what is different is sent.
  put(name,v,send){if(this.now[name]!==v){this.now[name]=v;send(this.gl,v)}}
  // Which parts of the shaders a thing needs is kept as a number, one bit for each of `parts`.
- program(m,g,depth){
-  const {gl}=this,{spot,color,normal}=g.attributes,{look}=m,add=m.blending===AdditiveBlending
-  const bits=spot?1:0,on=depth?bits|1024:bits|(m.lit&&2)|(m.map&&4)|(m.vertexColors&&color&&8)|(m.isDots&&16)|(normal&&32)|(this.wide&&64)|(add&&128)|(look?.clear&&256)|(look?.firm&&512)
+ program(m,g,depth,line){
+  const {gl}=this,{spot,color,normal,joint,face}=g.attributes,{look}=m,add=m.blending===AdditiveBlending
+  const bits=(spot?1:0)|(joint&&2048),on=depth?bits|1024:line?bits|8194|(color&&8)|(this.wide&&64):bits|(m.cel&&4096)|(m.lit&&2)|(m.map&&4)|(m.vertexColors&&color&&8)|(m.isDots&&16)|(normal&&32)|(this.wide&&64)|(add&&128)|(look?.clear&&256)|(look?.firm&&512)|(face&&16384)
   const made=this.programs[look?.name||'']??=[]
   if(!made[on]){
-   const head='#version 300 es\nprecision highp float;\n'+(this.soft?'#define SOFT\n':'')+parts.map((d,i)=>on>>i&1?'#define '+d+'\n':'').join(''),id=gl.createProgram(),own=look||{}
+   const head='#version 300 es\nprecision highp float;\n'+(this.soft?'#define SOFT\n':'')+parts.map((d,i)=>d&&on>>i&1?'#define '+d+'\n':'').join(''),id=gl.createProgram(),own=look||{}
    const halves=[[gl.VERTEX_SHADER,corner(own)],[gl.FRAGMENT_SHADER,depth?'void main(){}':surface(own)]].map(([type,text])=>{const s=gl.createShader(type);gl.shaderSource(s,head+text);gl.compileShader(s);gl.attachShader(id,s);return s})
    gl.linkProgram(id);made[on]={id,halves,at:null}
   }
@@ -624,8 +758,8 @@ export class WebGLRenderer{
   if(d?.life!==this.life){
    d=g.gpu={life:this.life,vao:gl.createVertexArray(),sent:[]};gl.bindVertexArray(d.vao)
    for(const k in g.attributes){
-    const a=g.attributes[k],slot=slots[k],buffer=gl.createBuffer(),bytes=a.array.BYTES_PER_ELEMENT===1
-    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,a.array,gl.STATIC_DRAW);gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,a.itemSize,bytes?gl.UNSIGNED_BYTE:gl.FLOAT,bytes,0,0)
+    const a=g.attributes[k],slot=slots[k],buffer=gl.createBuffer(),kind=a.array.BYTES_PER_ELEMENT
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,a.array,gl.STATIC_DRAW);gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,a.itemSize,kind>2?gl.FLOAT:kind>1?gl.UNSIGNED_SHORT:a.array instanceof Int8Array?gl.BYTE:gl.UNSIGNED_BYTE,kind<2,0,0)
     if(slot===3||slot===4)gl.vertexAttribDivisor(slot,1);d.sent.push([a,buffer,a.version])
    }
    if(g.index){d.index=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,g.index.array,gl.STATIC_DRAW)}
@@ -641,7 +775,7 @@ export class WebGLRenderer{
    d=t.gpu={life:this.life,id:gl.createTexture(),version:0};t.free=()=>{gl.deleteTexture(d.id);t.gpu=null}
    gl.bindTexture(gl.TEXTURE_2D,d.id);const wrap=t.wrapS||gl.CLAMP_TO_EDGE,tall=t.data?.length===t.width*t.height
    set('WRAP_S',wrap);set('WRAP_T',wrap);set('MAG_FILTER',gl.LINEAR);set('MIN_FILTER',tall?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR)
-   if(this.sharp&&t.anisotropy>1)gl.texParameterf(gl.TEXTURE_2D,this.sharp.TEXTURE_MAX_ANISOTROPY_EXT,min(t.anisotropy,gl.getParameter(this.sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT)))
+   if(this.sharp&&t.anisotropy>1)gl.texParameterf(gl.TEXTURE_2D,this.sharp.TEXTURE_MAX_ANISOTROPY_EXT,min(t.anisotropy,this.sharpest))
   }else gl.bindTexture(gl.TEXTURE_2D,d.id)
   if(!t.data&&!t.image){t.draw(192);t.idle=0;this.painted.push(t)}
   if(d.version===t.version)return
@@ -674,14 +808,16 @@ export class WebGLRenderer{
   let last;const see=frustum(lens)
   for(const o of things){
    if(!o.castShadow||i&&o.userData.near||o.frustumCulled&&!see(o))continue
-   const g=o.geometry,m=o.material,p=this.program(m,g,true)
+   const g=o.low||o.geometry,m=o.material,p=this.program(m,g,true)
    if(last!==p){this.share(p,lens);last=p}
-   this.put('cull',!m.side,cull);this.put('turn',spin(o.matrixWorld)<0,turn);gl.uniformMatrix4fv(p.at.model,false,o.matrixWorld.elements);this.load(g);this.run(g)
+   this.put('cull',!m.side,cull);this.put('turn',spin(o.matrixWorld)<0,turn);this.stand(p.at,o);this.load(g);this.run(g,4,g.core)
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.POLYGON_OFFSET_FILL)
  }
- run(g,mode=4){
-  const {gl}=this,many=g.attributes.spot&&(g.many??g.attributes.spot.count),n=g.index?g.index.count:g.attributes.position.count,type=g.index?.array.BYTES_PER_ELEMENT>2?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT
+ stand(u,o){const {gl}=this;if(o.flexed)gl.uniformMatrix4fv(u['bone[0]'],false,o.flexed);else gl.uniformMatrix4fv(u.model,false,o.matrixWorld.elements)}
+ // Of some shapes only the first part of the triangles is drawn: `part` in the picture, `core` as a shadow.
+ run(g,mode=4,first=g.part){
+  const {gl}=this,many=g.attributes.spot&&(g.many??g.attributes.spot.count),n=first||(g.index?g.index.count:g.attributes.position.count),type=g.index?.array.BYTES_PER_ELEMENT>2?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT
   if(g.index)many===undefined?gl.drawElements(mode,n,type,0):gl.drawElementsInstanced(mode,n,type,0,many)
   else many===undefined?gl.drawArrays(mode,0,n):gl.drawArraysInstanced(mode,0,n,many)
   this.drawn++;if(mode===4)this.triangles+=n/3*(many??1)
@@ -694,7 +830,7 @@ export class WebGLRenderer{
   // Everything is put in its place on the way. What is hidden, or `asleep` because it is drawn as part of something bigger, is passed over.
   const visit=o=>{
    if(!o.visible||o.asleep)return
-   o.place()
+   o.place();if(o.flexed)o.flex()
    if(o.isLight)o.isHemisphereLight?sky=o:o.isDirectionalLight?sun=o:o.intensity&&lamps.push(o)
    else if(o.material&&o.layers.test(cam.layers)){
     all.push(o);if(!o.frustumCulled||see(o)){o.far=tmpV.setFromMatrixPosition(o.matrixWorld).distanceTo(eye);(o.material.transparent?clear:solid).push(o)}
@@ -703,54 +839,59 @@ export class WebGLRenderer{
   }
   visit(scene)
   this.wide=!!sun?.shades[1].reach
-  // Every program is started before the first one is waited for.
-  for(const o of all)if(o.castShadow)this.program(o.material,o.geometry,true)
-  for(const list of [solid,clear])for(const o of list)this.program(o.material,o.geometry,false)
+  // Every program is started before the first one is waited for, and all of them are there before anything is drawn.
+  const young=new Set,start=(o,...how)=>{const p=this.program(o.material,o.geometry,...how);if(!p.at)young.add(p)}
+  for(const o of all)if(o.castShadow)start(o,true)
+  for(const list of [solid,clear])for(const o of list){start(o,false);if(o.material.cel)start(o,false,true)}
+  for(const p of young)this.use(p)
   sun?.shades.forEach((s,i)=>{if(s.reach&&(s.stale||this.fresh||!this.shades[i])){this.dim(sun.way,s,i,all);s.stale=false}});this.fresh=false
   // Light arrives as an amount of energy, and a matt surface sends back one part in pi of it.
-  const amount=(c,n)=>[c.r*n/pi,c.g*n/pi,c.b*n/pi],spots=new Float32Array(32),inks=new Float32Array(32)
+  const amount=(c,n)=>[c.r*n/pi,c.g*n/pi,c.b*n/pi],spots=new Float32Array(32),inks=new Float32Array(24)
   for(const l of lamps)l.far=tmpV.setFromMatrixPosition(l.matrixWorld).distanceTo(this.focus||eye)
   if(lamps.length>8)lamps.sort((a,b)=>a.far-b.far).length=8
-  lamps.forEach((l,i)=>{const p=tmpV.setFromMatrixPosition(l.matrixWorld);spots.set([p.x,p.y,p.z,l.distance],i*4);inks.set([...amount(l.color,l.intensity),l.decay],i*4)})
+  lamps.forEach((l,i)=>{const p=tmpV.setFromMatrixPosition(l.matrixWorld);spots.set([p.x,p.y,p.z,l.distance&&1/l.distance],i*4);inks.set(amount(l.color,l.intensity),i*3)})
   gl.viewport(0,0,width,height);this.put('write',true,write);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   this.shades.forEach((s,i)=>{gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,s.map)});Object.values(this.sheets).forEach((t,i)=>this.bind(t,units.length+i))
   solid.sort((a,b)=>a.renderOrder-b.renderOrder||a.far-b.far);clear.sort((a,b)=>a.renderOrder-b.renderOrder||b.far-a.far||a.id-b.id)
   // Out of doors things can thin out, and only those need the slower way of drawing.
   let last;const begun=new Set,holed=this.wide&&this.soft
-  for(const o of [...solid,...clear]){
-   const g=o.geometry,m=o.material;o.onBeforeRender?.(this,scene,cam,g,m)
-   const p=this.program(m,g,false)
+  const paint=(o,line)=>{
+   const g=o.geometry,m=o.material;if(!line)o.onBeforeRender?.(this,scene,cam,g,m)
+   const p=this.program(m,g,false,line)
    if(last!==p){this.use(p);last=p}
    const u=p.at
    if(!begun.has(p)){
     begun.add(p);p.keep=false;p.had=null;this.share(p,lens);gl.uniform3f(u.eye,eye.x,eye.y,eye.z)
     if(u.above){
      const {way}=sun;gl.uniform3fv(u.above,amount(sky.color,sky.intensity));gl.uniform3fv(u.below,amount(sky.groundColor,sky.intensity));gl.uniform3f(u.sunWay,way.x,way.y,way.z);gl.uniform3fv(u.sunInk,amount(sun.color,sun.intensity))
-     gl.uniform1i(u.lamps,lamps.length);if(lamps.length){gl.uniform4fv(u['lampAt[0]'],spots);gl.uniform4fv(u['lampInk[0]'],inks)}
+     gl.uniform1i(u.lamps,lamps.length);if(lamps.length){gl.uniform4fv(u['lampAt[0]'],spots);gl.uniform3fv(u['lampInk[0]'],inks)}
      gl.uniform1f(u.ease,2.2*sun.shades[0].reach/sun.shades[0].size);gl.uniformMatrix4fv(u.toShade,false,this.shades[0].to.elements);if(u.toWide)gl.uniformMatrix4fv(u.toWide,false,this.shades[1].to.elements)
     }
    }
-   gl.uniformMatrix4fv(u.model,false,o.matrixWorld.elements)
+   this.stand(u,o)
    if(p.had!==m){
     p.had=m;gl.uniform3f(u.ink,m.color.r,m.color.g,m.color.b);gl.uniform1f(u.opacity,m.transparent?m.opacity:1)
     if(u.glow){const e=m.emissive,k=m.emissiveIntensity;gl.uniform3f(u.glow,e?e.r*k:0,e?e.g*k:0,e?e.b*k:0)}
-    if(u.slide){const t=m.map;gl.uniform2f(u.slide,t?t.offset.x:0,t?t.offset.y:0);gl.uniform2f(u.tile,t?t.repeat.x:1,t?t.repeat.y:1)}
+    if(u.slide){const t=m.map,s=m.slide||t?.offset;gl.uniform2f(u.slide,s?s.x:0,s?s.y:0);gl.uniform2f(u.tile,t?t.repeat.x:1,t?t.repeat.y:1)}
     // A dot's size is given in units of the world.
     if(u.size)gl.uniform1f(u.size,m.size*height*cam.projectionMatrix.elements[5]/2)
    }
-   if(m.map){this.bind(m.map);if(m.map.draw){const t=m.map,{x,y,z}=tmpV.copy(ballOf(g).center).applyMatrix4(o.matrixWorld),e=lens.elements;t.want=max(t.want||0,1.3*ballOf(g).radius*reach(o.matrixWorld)*height*cam.projectionMatrix.elements[5]/2/max(.1,e[3]*x+e[7]*y+e[11]*z+e[15]))}}
+   if(m.map){this.bind(m.map);if(m.map.draw){const t=m.map,{x,y,z}=tmpV.copy(ballOf(g).center).applyMatrix4(o.matrixWorld),e=lens.elements;t.want=max(t.want||0,1.3/(t.repeat.x>1?t.repeat.x*.45:t.repeat.x**1.6)*ballOf(g).radius*reach(o.matrixWorld)*height*cam.projectionMatrix.elements[5]/2/max(.1,e[3]*x+e[7]*y+e[11]*z+e[15]))}}
    // Whoever the gap is made for is never part of what fades.
    if(u.hole&&p.keep!==!!o.keep){p.keep=!!o.keep;gl.uniform4fv(u.hole,p.keep?[0,0,0,0]:this.common.hole)}
    this.put('cull',!m.side,cull);this.put('test',m.depthTest,test);this.put('write',m.depthWrite,write);this.put('mix',!m.transparent?0:m.blending===AdditiveBlending?1:2,mix)
-   this.put('soft',holed&&!m.transparent&&!m.look?.firm,soft);this.put('turn',spin(o.matrixWorld)<0,turn);this.load(g);this.run(g,o.isPoints?0:4)
+   this.put('soft',holed&&!m.transparent&&!m.look?.firm,soft);this.put('turn',spin(o.matrixWorld)<0!==!!line,turn);this.load(g);this.run(g,o.isPoints?0:4)
   }
+  // The line round a figure is the same skin, a little larger, seen from the inside.
+  for(const o of solid){paint(o);if(o.material.cel&&o.far<24)paint(o,true)}
+  for(const o of clear)paint(o)
   // Out of doors the picture has no gaps, so the page behind it must not shine through what was thinned out.
   this.put('soft',false,soft)
   if(holed){gl.colorMask(false,false,false,true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.colorMask(true,true,true,true);gl.clearColor(0,0,0,0)}
   gl.bindVertexArray(null);scene.onAfterRender(this,scene,cam)
  }
 }
-const parts=['MANY','LIT','MAP','TINT','DOTS','SMOOTH','WIDE','ADD','CLEAR','FIRM']
+const parts=['MANY','LIT','MAP','TINT','DOTS','SMOOTH','WIDE','ADD','CLEAR','FIRM',,'BONES','CEL','LINE','PAINT']
 const flag=name=>(gl,on)=>gl[on?'enable':'disable'](gl[name]),cull=flag('CULL_FACE'),test=flag('DEPTH_TEST'),soft=flag('SAMPLE_ALPHA_TO_COVERAGE'),write=(gl,on)=>gl.depthMask(on),turn=(gl,on)=>gl.frontFace(on?gl.CW:gl.CCW)
 const mix=(gl,how)=>{if(!how)return gl.disable(gl.BLEND);gl.enable(gl.BLEND);if(how<2)gl.blendFunc(gl.SRC_ALPHA,gl.ONE);else gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
 const spin=({elements:e})=>e[0]*(e[5]*e[10]-e[6]*e[9])-e[4]*(e[1]*e[10]-e[2]*e[9])+e[8]*(e[1]*e[6]-e[2]*e[5])

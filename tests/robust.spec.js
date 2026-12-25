@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne,serve} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,serve,eyes} from './helpers.js'
 import {puzzles,story} from './answers.js'
 
 // Nothing a player does by accident may cost them their place: a double tap,
@@ -71,10 +71,10 @@ test('the game goes on when the browser has no room to save',async({page,baseURL
   await expect(page.getByRole('dialog')).toContainText('Keep this tab open')
 })
 
-// Escape does what the last button of a page does. Putting a page away early would take the rest of the story with it.
-for(const [id,room,pages] of [['final',7,3],['calendar',18,5]])
-  test('Escape turns the pages of a story and drops none of them: '+id,async({page,baseURL},info)=>{
-    test.skip(info.project.name!=='laptop','phones have no Escape')
+// Escape does what the last button of a page does, and so does a tap beside it. Putting a page away early would take the rest of the story with it.
+for(const [id,room,pages,how] of [['final',7,3,'Escape'],['calendar',18,5,'Escape'],['final',7,3,'A tap beside it'],['calendar',18,5,'A tap beside it']])
+  test(how+' turns the pages of a story and drops none of them: '+id,async({page,baseURL},info)=>{
+    test.skip(how==='Escape'&&info.project.name!=='laptop','phones have no Escape')
     const g=driver(page,info),dlg=page.getByRole('dialog'),read=[]
     await seed(page,{room,done:upTo(id),dusk:id!=='final',pieces:{thursday:true},seen:{[room]:true},items:['Reel']})
     await page.goto(baseURL);await g.idle()
@@ -83,7 +83,8 @@ for(const [id,room,pages] of [['final',7,3],['calendar',18,5]])
       read.push(await dlg.innerText())
       await page.waitForFunction(()=>!document.querySelector('[data-new]'))
       // A key that is held down turns one page.
-      await page.keyboard.down('Escape');await page.keyboard.down('Escape');await page.keyboard.up('Escape')
+      if(how==='Escape'){await page.keyboard.down('Escape');await page.keyboard.down('Escape');await page.keyboard.up('Escape')}
+      else{const {x,y}=await dlg.boundingBox();await g.at(...x>200?[x/2,300]:[180,y/2])}
       await g.idle()
     }
     expect(new Set(read).size).toBe(pages);expect(read).toHaveLength(pages)
@@ -151,9 +152,10 @@ test('leaving a puzzle puts down what was being carried',async({page,baseURL},in
   const g=driver(page,info)
   await seed(page,{room:1,done:done('mail','enter')})
   await page.goto(baseURL);await g.idle()
-  // Where the room's outline is on the screen, which changes when the room is turned.
-  const outline=()=>page.evaluate(()=>window.bellweather.frame().map(Math.round)),stood=await outline()
-  await g.press('Family album')
+  // Where the room's outline is on the screen, which changes when the room is turned. Through Pip's own eyes it is the way Pip looks, once Pip has turned to the album.
+  const outline=()=>page.evaluate(()=>{const {frame,pip,where}=window.bellweather;return where().eyes?[pip.az,pip.pitch]:frame().map(Math.round)})
+  let stood=await outline()
+  await g.press('Family album');if(eyes)stood=await outline()
   const hung=(await g.save()).pieces.photos,[a,b]=await page.evaluate(()=>['tile0','tile2'].map(k=>window.bellweather.locate(k)))
   await page.evaluate(async([a,b,type])=>{
     const canvas=document.querySelector('canvas'),fire=(name,{x,y})=>canvas.dispatchEvent(new PointerEvent(name,{pointerId:1,pointerType:type,isPrimary:true,bubbles:true,clientX:x,clientY:y,buttons:name==='pointerup'?0:1}))

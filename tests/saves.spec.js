@@ -87,8 +87,8 @@ test('the game runs when storage is blocked',async({page,baseURL},info)=>{
 })
 
 test('a browser too old for the game says so',async({page,baseURL})=>{
-  test.skip(!built(baseURL),'only the packed page has to be unpacked first')
-  await page.addInitScript(()=>{delete window.DecompressionStream})
+  test.skip(!built(baseURL),'only the packed page looks for this before it starts')
+  await page.addInitScript(()=>{delete window.FontFace})
   await page.goto(baseURL)
   await expect(page.getByRole('alert')).toBeInViewport({ratio:1})
   await expect(page.getByRole('alert')).toContainText('too old')

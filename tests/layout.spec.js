@@ -59,7 +59,7 @@ test('signs and pins keep clear of the title, the buttons and each other',async(
   test.skip(info.project.name!=='laptop','this test sets its own sizes')
   const g=driver(page,info),{J}=await import('../games/bellweather/chapters.js')
   await seed(page,{room:1,marks:true,dusk:true,seen:Object.fromEntries(Array.from({length:19},(_,i)=>[i,true])),done:Object.fromEntries([...chapterOne,'register','dial',...J.ids.slice(0,J.ids.indexOf('lanterns'))].map(k=>[k,true]))})
-  await page.goto(baseURL)
+  await page.goto(baseURL);await g.idle()
   for(const [width,height] of [[1000,477],[390,844],[360,640]]){
     await page.setViewportSize({width,height})
     for(const room of [1,8,12,15,17]){
@@ -168,6 +168,31 @@ test('the town map shows where you are, fits every screen and takes you there',a
   await g.click(page.locator('.map').getByRole('button',{name:'Clock tower'}));await g.idle()
   await expect(page.locator('dialog')).toBeHidden()
   await expect(page.locator('h1')).toHaveText('Clock tower')
+})
+
+test('wherever Pip stands, every name on the map can be read',async({page,baseURL},info)=>{
+  const g=driver(page,info),{J}=await import('../games/bellweather/chapters.js'),{places}=await import('../games/bellweather/map.js')
+  await seed(page,{room:12,dusk:true,seen:Object.fromEntries(Array.from({length:19},(_,i)=>[i,true])),done:Object.fromEntries([...chapterOne,'register','dial',...J.ids].map(k=>[k,true]))})
+  await page.goto(baseURL);await g.idle()
+  // All round the name of each open place, in steps of a few metres.
+  const spots=await page.evaluate(names=>names.flatMap(([i,x,z])=>{
+    const {world}=window.bellweather,out=[]
+    for(let u=-16;u<=16;u+=5.4)for(let v=-10;v<=10;v+=4)if(world.room(x+u,z+v,i)===i){const y=world.floor.stand(x+u,z+v,world.floor.base(x+u,z+v)+.1,1.2);if(y!==null)out.push([i,x+u,z+v,y])}
+    return out
+  }),places.filter(([i])=>[0,9,12,14,15,18].includes(i)).map(([i,x,y,w,h])=>[i,(x+w/2-165)/2.5,(y+h-273.4)/3.1]))
+  expect(spots.length).toBeGreaterThan(40)
+  const bad=[]
+  for(const [i,x,z,y] of spots){
+    await page.evaluate(([x,z,y])=>window.bellweather.stand(x,z,0,y),[x,z,y]);await page.keyboard.press('m')
+    bad.push(...await page.evaluate(at=>{
+      const over=(a,b)=>[Math.min(a.right,b.right)-Math.max(a.left,b.left),Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)],names=[...document.querySelectorAll('.map span')].map(e=>[e.textContent,e.getBoundingClientRect()]),out=[]
+      names.forEach(([a,A],i)=>names.slice(i+1).forEach(([b,B])=>{const [u,v]=over(A,B);if(u>1&&v>1)out.push(a+' lies on '+b+at)}))
+      const me=document.querySelector('.map .me').getBoundingClientRect();for(const [a,A] of names){const [u,v]=over(A,me);if(u>3&&v>5)out.push('Pip stands on '+a+at)}
+      return out
+    },` at ${x.toFixed(1)}, ${z.toFixed(1)} in ${i}`))
+    await page.keyboard.press('Escape')
+  }
+  expect(bad).toEqual([])
 })
 
 test('the town map keeps places you have not reached to itself',async({page,baseURL},info)=>{

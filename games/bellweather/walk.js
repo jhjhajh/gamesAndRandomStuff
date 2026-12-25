@@ -1,3 +1,4 @@
+import {walker} from './acting.js'
 // Where Pip can stand, how to get from one place to another, and what Pip looks like on the way.
 const {sin,cos,abs,min,max,hypot,floor,ceil,PI:pi}=Math
 const STEP=.46,HEAD=1.15,WIDE=.19
@@ -5,9 +6,9 @@ const STEP=.46,HEAD=1.15,WIDE=.19
 const ACROSS=[1,-1,0,0,1,1,-1,-1],ALONG=[0,0,1,-1,1,-1,1,-1],gap=(u,v)=>Math.sqrt(u*u+v*v)
 const wrap=a=>Math.atan2(sin(a),cos(a))
 // A floor is a sheet of small squares. Each one lists what is solid above it, from how low to how high.
-// `base` gives the height of the bare ground, or something far below where there is only water.
+// `base` gives the height of the bare ground, or something far below where there is only water. `head` is how much room somebody needs above the feet.
 export class Floor{
- constructor({x,z,w,d,cell,base}){Object.assign(this,{x,z,cell,base,nx:ceil(w/cell),nz:ceil(d/cell),cells:new Map})}
+ constructor({x,z,w,d,cell,base,head=HEAD}){Object.assign(this,{x,z,cell,base,head,nx:ceil(w/cell),nz:ceil(d/cell),cells:new Map})}
  at(x,z){const i=floor((x-this.x)/this.cell),j=floor((z-this.z)/this.cell);return i<0||j<0||i>=this.nx||j>=this.nz?-1:j*this.nx+i}
  // `shape` is a round-cornered outline seen from above. `when` can switch the thing off for as long as it is away.
  // Something `thin` stops the feet but not the view.
@@ -48,9 +49,13 @@ export class Floor{
  on(k,b,y,drop=STEP){
   // Something exactly one step high counts both ways, however the numbers are rounded.
   const list=this.cells.get(k),top=y+STEP+1e-4,low=y-drop-1e-4;if(!list)return b<=top&&b>=low?b:null
-  const fits=h=>h<=top&&h>=low
   let best=null
-  for(const h of [b,...list.map(s=>s[1])])if(fits(h)&&(best===null||h>best)&&!list.some(([lo,hi,when])=>lo<h+HEAD&&hi>h+.05&&(!when||when())))if(h===b||list.some(s=>s[1]===h&&(!s[2]||s[2]())))best=h
+  for(let i=-1;i<list.length;i++){
+   // The bare ground first, then the top of each thing that is there.
+   const own=i<0?null:list[i],h=own?own[1]:b;if(h>top||h<low||best!==null&&h<=best||own?.[2]&&!own[2]())continue
+   let free=true;for(const s of list)if(s[0]<h+this.head&&s[1]>h+.05&&(!s[2]||s[2]())){free=false;break}
+   if(free)best=h
+  }
   return best
  }
  // The same for one step of somebody on their way from [u,v]. A plan judges every square by the ground in its middle.
@@ -77,15 +82,24 @@ export class Floor{
   for(m+=n;m-->0&&y!==null;){let w;if(s<t){w=s;s+=p}else{w=t;t+=q}const mid=(w+min(s,t,1))/2;y=this.stand(a[0]+u*mid,a[1]+v*mid,y)}
   return y===null?null:this.stand(b[0],b[1],y)
  }
+ // How far above the feet the head can be here, `top` at most. Under a branch or a shelf one ducks.
+ over(x,z,y,top){let best=top;for(const [lo,,when] of this.cells.get(this.at(x,z))||[])if(lo>y+this.head-.01&&lo-y-.16<best&&(!when||when()))best=max(1,lo-y-.16);return best}
  // How far one can see along a line before something solid is in the way.
  sight(from,way,far){
   for(let t=.3;t<far;t+=.18){const x=from.x+way.x*t,y=from.y+way.y*t,z=from.z+way.z*t,list=this.cells.get(this.at(x,z));if(this.base(x,z)>y-.12||list?.some(([lo,hi,when,thin])=>!thin&&y>lo-.1&&y<hi+.1&&hi-lo>.5&&(!when||when())))return max(.6,t-.3)}
   return far
  }
+ // How far it is from here, at the height of the eyes, to a wall or the end of the floor. What is thin does not count.
+ gape(x,y,z,u,v,far){
+  for(let t=.06;t<far;t+=.06){const k=this.at(x+u*t,z+v*t);if(k<0||this.cells.get(k)?.some(([lo,hi,when,thin])=>!thin&&lo<y+.1&&hi>y-.45&&(!when||when())))return t}
+  return far
+ }
  // The way to within `near` of a point: a list of corners, or null. Lanes are easier walking than grass.
  // It looks at tens of thousands of squares, so nothing in here makes a list for each of them.
+ // The middle of the right square can be this far from the point itself. Asked to come closer, it would look at the whole island in vain.
  route(a,b,y,near=.3,ease){
-  const {nx,cell}=this,n=nx*this.nz,start=this.at(...a),mid=k=>[this.x+(k%nx+.5)*cell,this.z+(floor(k/nx)+.5)*cell],{cost,from,tall,done}=this.maze??={cost:new Float32Array(n),from:new Int32Array(n),tall:new Float32Array(n),done:new Uint8Array(n)}
+  const {nx,cell}=this;near=max(near,cell*.71)
+  const n=nx*this.nz,start=this.at(...a),mid=k=>[this.x+(k%nx+.5)*cell,this.z+(floor(k/nx)+.5)*cell],{cost,from,tall,done}=this.maze??={cost:new Float32Array(n),from:new Int32Array(n),tall:new Float32Array(n),done:new Uint8Array(n)}
   cost.fill(Infinity);done.fill(0);cost[start]=0;from[start]=-1;tall[start]=y
   // The bare ground in the middle of a square, and how easy it is to walk on, are worked out once.
   const low=this.low??=new Float32Array(n).fill(NaN);if(this.ease!==ease){this.ease=ease;this.easy=new Float32Array(n)}
@@ -118,82 +132,71 @@ export class Floor{
  }
 }
 const shown=o=>!o||o.visible&&shown(o.parent)
-// The outline round a handful of points, seen from above.
-function around(points){
+// The outline round a handful of points, seen from above or in the picture.
+export function around(points){
  const p=points.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]),turn=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),half=list=>{const h=[];for(const q of list){while(h.length>1&&turn(h.at(-2),h.at(-1),q)<=1e-9)h.pop();h.push(q)}h.pop();return h}
  const hull=[...half(p),...half(p.reverse())];return hull.length?hull:[points[0]]
-}
-
-// ── Pip ────────────────────────────────────────────────────────────
-// An orange coat, boots, a satchel and a scarf that is slightly too long.
-export function traveller({group,cyl,ball,box,c:C}){
- const COAT=0xe8742c,SKIN=0xe9b48c,HAIR=0x3b2a26
- const pip=group(),body=group(pip),legs=[-1,1].map(s=>{const g=group(pip,s*.1,.3,0);cyl(g,0x3a4a63,0,-.1,0,.065,.26,.07,8);ball(g,C.navy,0,-.235,.035,.085,.07,.13);return g})
- cyl(body,COAT,0,.53,0,.17,.56,.3,12);cyl(body,0xc85a1c,0,.262,0,.3,.05,.31,12);ball(body,COAT,0,.8,0,.175,.08,.165)
- for(const y of [.68,.54,.4])ball(body,C.gold,0,y,.205+(.68-y)*.24,.024)
- const arms=[-1,1].map(s=>{const g=group(body,s*.2,.76,0);const a=cyl(g,COAT,s*.045,-.15,0,.06,.34,.085,8);a.rotation.z=s*.26;ball(g,SKIN,s*.1,-.335,.01,.062);return g})
- const bag=group(body,-.27,.42,-.03);box(bag,C.wood,0,0,0,.13,.24,.3);box(bag,C.oak,-.012,.06,0,.13,.13,.32);ball(bag,C.gold,-.08,.02,0,.022)
- {const s=box(body,C.wood,.0,.62,.155,.05,.52,.035);s.rotation.z=.86;s.rotation.x=-.18;const t=box(body,C.wood,.0,.62,-.165,.05,.52,.035);t.rotation.z=-.86;t.rotation.x=.16}
- const head=group(body,0,.86,0)
- ball(head,SKIN,0,.2,0,.205,.21,.2);ball(head,HAIR,0,.27,-.035,.222,.185,.215);for(const [x,y,z,r] of [[-.12,.33,.12,.085],[0,.365,.135,.09],[.12,.34,.11,.08],[.02,.46,-.02,.07]])ball(head,HAIR,x,y,z,r)
- for(const s of [-1,1])ball(head,SKIN,s*.2,.18,0,.045);ball(head,0xe0a27c,0,.165,.2,.03)
- const eyes=[-1,1].map(s=>ball(head,C.navy,s*.08,.205,.182,.026,.034,.02))
- const scarf=group(body,0,.85,0);cyl(scarf,C.cream,0,.0,0,.15,.1,.18,12);ball(scarf,C.cream,.09,-.02,.13,.06)
- const tail=[0,1,2].map(i=>{const g=group(scarf,0,0,0);box(g,i%2?C.red:C.cream,0,0,-.095,.12,.035,.2);return g});tail[0].position.set(.1,.0,-.12);tail[1].position.set(0,0,-.19);tail[2].position.set(0,0,-.19);tail[0].add(tail[1]);tail[1].add(tail[2])
- let phase=0,speed=0,blink=0,lean=0
- // `v` is how fast Pip is going, `look` which way the head turns, both this frame.
- function move(dt,now,v,look=0,still){
-  speed+=(v-speed)*min(1,dt*10);phase+=speed*dt*3.1
-  const k=min(1,speed/3.4),run=max(0,min(1,(speed-3.8)/2.4)),s=sin(phase),c=cos(phase)
-  legs.forEach((g,i)=>{const t=i?-1:1;g.rotation.x=-t*s*(.62+.3*run)*k;g.position.y=.3+max(0,t*c)*(.07+.05*run)*k})
-  arms.forEach((g,i)=>{const t=i?1:-1;g.rotation.x=-t*s*(.5+.45*run)*k-.55*run;g.rotation.z=(i?1:-1)*(.02+.14*run)})
-  body.position.y=abs(c)*(.035+.035*run)*k+(still?0:.008*sin(now*.0021)*(1-k));lean+=((.05+.17*run)*k-lean)*min(1,dt*8);body.rotation.x=lean;body.rotation.y=s*.09*k;body.rotation.z=c*.025*k
-  head.rotation.y+=(look-head.rotation.y)*min(1,dt*7);head.rotation.x=-lean*.8
-  tail.forEach((g,i)=>{const hang=still?-1.25:-1.3+min(1.15,speed*.24)+sin(now*(.0016+.004*k)-i*.8)*(.06+.1*k);g.rotation.x=i?(hang+.4)*-.12+sin(now*.006*k-i)*.12*k:-hang*-1;if(!i)g.rotation.y=sin(now*.003)*.12*k})
-  if(!still){const t=now%4300;blink=t<130?.12:1;for(const e of eyes)e.scale.y=.034*blink}
-  return {step:floor(phase/pi),speed}
- }
- return {pip,move,body,crown:head}
 }
 
 // ── On foot ────────────────────────────────────────────────────────
 // Pip goes where the keys, the stick or a tap point, slides along walls, and the camera comes along behind.
 // `az` is the side the camera stands on, as everywhere in the game: at 0 it looks towards -z.
+// `eyes` is how high Pip's own eyes are while the game is seen through them, and 0 while it is not. Then `head` is where
+// they are, and `az` and `pitch` say which way they look: as if the camera stood just behind them.
+// How far below the top of a seat the feet of somebody would be who stood there.
+const SEAT=.47
+// How far Pip's own eyes stay from a wall, beyond the room the shoulders need.
+const ARM=.72
 export function stroll(k){
- const {T,reduce,sound}=k,V=T.Vector3,{pip,move,body,crown}=traveller(k),keys=new Set,stick=[0,0],head=new V,back=new V
- pip.traverse(o=>{o.keep=true})
- const me={figure:pip,crown,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null}
- let speed=0,path=[],then=null,later=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0
+ const {T,scene,folk,reduce,sound}=k,V=T.Vector3,figure=folk.make('pip'),pip=figure.group,{move,cheer}=walker(figure),keys=new Set,stick=[0,0],head=new V,back=new V
+ scene.add(pip);pip.traverse(o=>{o.keep=true})
+ const me={figure:pip,change:figure.change,get wears(){return figure.of.who},cheer,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null,eyes:0,aim:null}
+ let speed=0,path=[],then=null,later=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0,nod=0,since=0,tall=0,rush=0,off=0
  // Put Pip somewhere at once. `y` is about how high the ground is there.
  me.put=(floor,x,z,yaw=me.yaw,y=max(-1,floor.base(x,z))+.4)=>{
-  const [X,Z,h]=floor.nearest(x,z,y);Object.assign(me,{floor,yaw,foot:h});me.at.set(X,h,Z);speed=0;path=[];then=later=null;me.quiet=false;me.seat=null;near=me.far;pip.position.copy(me.at);pip.rotation.y=yaw
+  const [X,Z,h]=floor.nearest(x,z,y);Object.assign(me,{floor,yaw,foot:h});me.at.set(X,h,Z);speed=0;path=[];then=later=null;me.quiet=false;me.seat=null;near=me.far;tall=0;pip.position.copy(me.at);pip.rotation.y=yaw
  }
  // What comes at the end of a walk waits for as long as somebody is talking. If that has led somewhere else, it is forgotten.
  const finish=()=>{const f=then;then=null;if(f&&me.waits())later=f;else f?.()}
- // Walk to within `close` of a point, then do something. False when there is no way there, and 'part' when it ends short of it. A `quiet` walk goes through no doors, not even with the last of its swing.
+ // Walk to within `close` of a point, then do something. `after.at` is what there is to see. False when there is no way there, and 'part' when it ends short of it. A `quiet` walk goes through no doors, not even with the last of its swing.
  me.walk=(x,z,after,close=.3,ease,quiet,tries=2)=>{
   const {path:p,left}=me.floor.route([me.at.x,me.at.z],[x,z],me.foot,close,ease)
   // Where there is no way all through, nobody goes far round to be only a little nearer.
   if(left>close+.7){let [a,b]=[me.at.x,me.at.z],long=0;for(const [u,v] of p){long+=hypot(u-a,v-b);[a,b]=[u,v]}const off=hypot(x-me.at.x,z-me.at.z);if(left>.8*off||off-left<long*.35)return false}
-  path=p;then=after||null;later=null;me.quiet=!!quiet;stuck=0;least=99;again=tries&&(()=>me.walk(x,z,after,close,ease,quiet,tries-1))
+  path=p;then=after||null;later=null;me.quiet=!!quiet;stuck=0;least=99;since=looked;again=tries&&(()=>me.walk(x,z,after,close,ease,quiet,tries-1))
   if(reduce){
    const q=p.at(-1),[a,b]=p.at(-2)||[me.at.x,me.at.z],long=q&&hypot(q[0]-me.at.x,q[1]-me.at.z)>5
    // After a long way the camera would have come round behind Pip.
-   if(q){if(hypot(q[0]-a,q[1]-b)>.05)me.yaw=Math.atan2(q[0]-a,q[1]-b);me.at.set(q[0],q[2],q[1]);me.foot=q[2];if(long)me.az=me.yaw+pi}
+   if(q){me.seat=null;if(hypot(q[0]-a,q[1]-b)>.05)me.yaw=Math.atan2(q[0]-a,q[1]-b);me.at.set(q[0],q[2],q[1]);me.foot=q[2];if(long||me.eyes)me.az=me.yaw+pi}
    path=[];if(q)me.landed?.();finish()
   }
   return left>close+.7?'part':true
  }
  me.halt=()=>{path=[];then=later=null;me.quiet=false;stick[0]=stick[1]=0;keys.clear()}
+ // Whether somebody has looked about since that walk began.
+ me.looked=()=>looked!==since
  // Whether Pip is on the way somewhere by themself.
  me.led=()=>path.length>0
  me.busy=()=>path.length>0||keys.size>0||hypot(...stick)>.12||speed>.05
- me.look=(x,y,now)=>{me.az-=x;me.pitch=max(-.12,min(1.15,me.pitch+y));looked=now}
+ me.look=(x,y,now)=>{me.az-=x;me.pitch=max(me.eyes?-1.15:-.12,min(1.15,me.pitch+y));looked=now;if(me.eyes)sweep=nod=0}
+ // Sitting down is only a pose: x, the top of the seat, z, which way to look and how far to lean.
+ me.place=([x,y,z,turn,tip=0],now=0)=>{move(0,now,0,0,reduce,tip);pip.position.set(x,y-SEAT,z);pip.rotation.y=turn}
  // The camera goes behind Pip, or round to the front of somebody who has just come out of a door.
- me.behind=(turn=pi)=>{me.az=me.yaw+turn;looked=-1e9;sweep=0;me.tight=0}
+ me.behind=(turn=pi)=>{me.az=me.yaw+(me.eyes?pi:turn);looked=-1e9;sweep=nod=0;me.tight=0;if(me.eyes)me.pitch=.05}
+ // Whoever looked down at something looks ahead again.
+ me.level=()=>{if(me.eyes)nod=.05-me.pitch}
+ // With a wall at Pip's back the camera stands on the nearest side that has room for it.
+ me.clear=()=>{const {x,y,z}=me.at,from=me.az;head.set(x,y+1.25,z);for(let i=0;i<13;i++){me.az=from+(i%2?.5:-.5)*ceil(i/2);if(room(me.az)>=min(5.4,me.far))return}me.az=from}
+ const room=a=>{back.set(sin(a)*cos(me.pitch),sin(me.pitch),cos(a)*cos(me.pitch));return me.floor.sight(head,back,me.far)}
  // Bring the camera round by an angle.
  me.swing=a=>{if(reduce)me.az+=a;else sweep+=a}
- me.face=(x,z)=>{turned=Math.atan2(x-me.at.x,z-me.at.z);if(reduce){me.yaw=turned;turned=null}}
+ // Pip turns to a point. Through Pip's own eyes that is a look at it. `y` says how high it is, and `off` how far above or below the middle of the picture it may stay.
+ me.face=(x,z,y,off=0)=>{
+  const to=Math.atan2(x-me.at.x,z-me.at.z)
+  if(me.eyes){me.aim=[x,z];sweep=wrap(to+pi-me.az);const by=y===undefined?.05:Math.atan2(me.at.y+me.eyes-y,hypot(x-me.at.x,z-me.at.z));nod=(by<0?max(-.42,min(0,by+off)):min(.55,max(0,by-off)))-me.pitch}
+  else if(reduce)me.yaw=to
+  else turned=to
+ }
  // One moment of walking. `held` keeps the feet still while something is being looked at. Returns whether anything moved.
  me.step=(dt,now,az,held,follow)=>{
   if(later&&!me.waits()){const f=later;later=null;if(!held)f()}
@@ -224,14 +227,32 @@ export function stroll(k){
   const drop=me.foot-at.y;at.y=abs(drop)<.004?me.foot:at.y+drop*min(1,dt*13)
   pip.position.copy(at);pip.rotation.y=me.yaw
   const g=me.glance,turn=g?max(-1.1,min(1.1,wrap(Math.atan2(g.x-at.x,g.z-at.z)-me.yaw))):0,{step}=move(dt,now,speed,abs(turn)<1.1?turn:0,reduce)
-  // Sitting down is only a pose. `seat` says where: x, the top of the seat, z, which way to look and how far to lean. The first step gets Pip up.
+  // `seat` says where there is one to sit on. The first step gets Pip up.
   if(me.seat&&want>.05)me.seat=null
-  if(me.seat){const [x,y,z,turn,tip]=me.seat();pip.position.set(x,y-.24,z);pip.rotation.y=turn;body.rotation.x=tip;for(const leg of pip.children.slice(1,3))leg.rotation.x=-1.45}
+  if(me.seat)me.place(me.seat(),now)
   if(step!==steps){steps=step;if(speed>1)sound?.(step,at)}
   let still=!speed&&abs(drop)<.004&&turned===null;me.pace=speed
+  if(me.eyes){
+   // The view turns the way the feet are led, unless somebody has looked about meanwhile. By itself it gathers speed gently and never whirls round, or it would make people dizzy.
+   // Not far from what the walk is for it stays on that, also on the way round to its front.
+   const goal=then?.at,to=goal&&[goal.x-at.x,goal.z-at.z],led=path.length&&want&&looked===since&&(to&&hypot(...to)<6?to:left>.3?[dx,dz]:path[1]&&[path[1][0]-at.x,path[1][1]-at.z])
+   const turn=led?wrap(Math.atan2(...led)+pi-me.az)*3.2:0,all=hypot(sweep,nod);rush=turn||all?min(4,rush+dt*26):0
+   if(led){sweep=0;me.az+=max(-rush,min(rush,turn))*dt;me.pitch+=(.06-me.pitch)*min(1,dt*2)}
+   else if(want&&now-looked>700)me.pitch+=(.06-me.pitch)*min(1,dt*1.2)
+   if(sweep||nod){const by=reduce||!follow||all<.003?1:min(1,dt*min(7,rush/all));me.az+=sweep*by;sweep*=1-by;me.pitch+=nod*by;nod*=1-by;still=false}
+   // Whoever stands still faces what they see.
+   if(want<.05)me.yaw=wrap(me.az+pi)
+   const {x,y,z}=me.seat?pip.position:at,up=me.seat?SEAT+.76:min(floor.over(x,z,me.foot,me.eyes),floor.over(x+dx*.4,z+dz*.4,me.foot,me.eyes)),by=tall&&follow&&abs(up-tall)>.004?min(1,dt*9):1
+   if(by<1)still=false
+   tall+=(up-tall)*by
+   // Nobody looks at a wall with the nose against it: the eyes keep an arm's length from it, as far as there is room behind them.
+   const s=sin(me.az),c=cos(me.az),room=me.seat?ARM:floor.gape(x,y+tall,z,-s,-c,ARM),back=room<ARM?max(0,min(ARM-room,floor.gape(x,y+tall,z,s,c,ARM)-.1)):0,late=back-off
+   if(!follow||reduce||abs(late)<.004)off=back;else{off+=late*min(1,dt*7);still=false}
+   head.set(x+s*off,y+tall,z+c*off);return !still
+  }
   if(follow){
    if(sweep){const by=abs(sweep)<.004?sweep:sweep*min(1,dt*9);me.az+=by;sweep-=by;looked=now;still=false}
-   const {x,y,z}=me.seat?pip.position:at,least=min(3.7,me.far),room=a=>{back.set(sin(a)*cos(me.pitch),sin(me.pitch),cos(a)*cos(me.pitch));return floor.sight(head,back,me.far)};head.set(x,y+1.25,z)
+   const {x,y,z}=me.seat?pip.position:at,least=min(3.7,me.far);head.set(x,y+1.25+(me.seat?SEAT-.24:0),z)
    // The camera swings round behind by itself, but never while somebody is using it to look around, and not into a wall.
    if(speed>.4&&now-looked>800){const by=sin(wrap(me.yaw+pi-me.az))*dt*min(1.5,speed*.32);if(room(me.az+by+(by<0?-.1:.1))>=least||room(me.az)<least)me.az+=by;me.pitch+=(.27-me.pitch)*min(1,dt*.7)}
    // Otherwise a wall in the way brings it closer, but never so close that Pip fills the picture. The rest of the wall is seen through.

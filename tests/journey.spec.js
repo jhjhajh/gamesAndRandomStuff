@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne,patience} from './helpers.js'
+import {test,expect,driver,seed,chapterOne} from './helpers.js'
 import {solutions as S} from '../games/bellweather/puzzles.js'
 
 const upTo=(...more)=>Object.fromEntries([...chapterOne,'register','dial',...more].map(k=>[k,true]))
@@ -19,6 +19,18 @@ test('Chapters II and III, from the station to the last page',async({page,baseUR
 
   await walk('Carriage');await read('Clipboard')
   await start('Passengers');await g.tiles(...S.seats);await solved('2/4','Everyone is settled')
+  // Now that everybody has a seat, they have time to talk.
+  let words='';for(let part=1;part<8&&!/^“/.test(words);part++){
+    await page.evaluate(()=>window.bellweather.stand(0,.9,Math.PI,0));await g.idle()
+    // A passenger is found by a tap, but there is nothing to do with one.
+    const spot=await page.evaluate(k=>{
+      const {pokes,means}=window.bellweather,all=[]
+      for(let x=8;x<innerWidth-8;x+=8)for(let y=90;y<innerHeight-90;y+=8)if(document.elementFromPoint(x,y)?.id==='world'&&!means(x,y)&&pokes(x,y)===false)all.push([x,y])
+      return all[all.length*k/8|0]
+    },part)
+    if(spot)words=await g.hear(()=>g.at(...spot))
+  }
+  expect(words,'a passenger has something to say').toMatch(/^“/)
   await read('Lamp code');await start('Signal repeater')
   await expect(g.note.locator('.missing10')).toHaveCount(0)
   await g.tiles(...S.lamp);await solved('3/4','Message answered')
@@ -129,6 +141,6 @@ test('full motion: the town wakes, the train passes, and a tap skips',async({pag
   const p=await page.evaluate(k=>window.bellweather.locate(k),'tile'+S.dawn.at(-1));await g.at(p.x,p.y)
   await expect(page.locator('body')).toHaveClass(/cinema/)
   await expect(page.locator('footer')).toBeHidden()
-  await expect(async()=>{await g.at(200,300);await expect(page.locator('dialog h2')).toHaveText('The missing day',{timeout:900})}).toPass({timeout:20000*patience})
+  await g.skip();await expect(page.locator('dialog h2')).toHaveText('The missing day')
   await expect(page.locator('body')).not.toHaveClass(/cinema/)
 })

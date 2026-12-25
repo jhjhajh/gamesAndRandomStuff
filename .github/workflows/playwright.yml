@@ -36,27 +36,36 @@ jobs:
           name: portfolio-games
           path: dist/
 
-  # Every test on both screens, on a phone in Safari's engine and in Firefox.
+  # Every test on both screens, in both views, on a phone in Safari's engine and in Firefox.
   # Each run is in parts, so nobody waits for one long job. They all ask for reduced motion, where a tapped
-  # walk is a jump. So the stories, and everything about getting around, run once more with everything moving.
+  # walk is a jump. So the stories, and everything about getting around, run once more in both views with everything moving.
   play:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         run:
           - {name: laptop, size: laptop}
           - {name: phone, size: phone}
+          - {name: laptop in first person, size: laptop, eyes: 1}
+          - {name: phone in first person, size: phone, eyes: 1}
           - {name: phone in Safari, size: phone, browser: webkit}
           - {name: laptop in Firefox, size: laptop, browser: firefox}
-          - {name: full motion, size: laptop, motion: 1, tests: chapter1 prologue journey friday saturday spareday}
-          - {name: full motion on foot, size: laptop --project=phone, motion: 1, tests: town hands explore feedback keyboard}
+          - {name: full motion in the old house, size: laptop, motion: 1, tests: chapter1 prologue journey spareday}
+          - {name: full motion in the town, size: laptop, motion: 1, tests: friday saturday}
+          - {name: full motion on foot, size: laptop --project=phone, motion: 1, tests: town hands feedback keyboard}
+          - {name: full motion looking about, size: laptop --project=phone, motion: 1, tests: explore beside}
+          - {name: full motion in the old house in first person, size: laptop, motion: 1, eyes: 1, tests: chapter1 prologue journey spareday}
+          - {name: full motion in the town in first person, size: laptop, motion: 1, eyes: 1, tests: friday saturday}
+          - {name: full motion on foot in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: town hands feedback keyboard eyes}
+          - {name: full motion looking about in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: explore beside}
         part: [1, 2, 3, 4]
     name: ${{ matrix.run.name }}, part ${{ matrix.part }}
     env:
       MOTION: ${{ matrix.run.motion }}
+      EYES: ${{ matrix.run.eyes }}
       BROWSER: ${{ matrix.run.browser }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

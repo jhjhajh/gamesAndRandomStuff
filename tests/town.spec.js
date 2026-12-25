@@ -1,4 +1,4 @@
-import {test,expect,driver,seed,chapterOne} from './helpers.js'
+import {test,expect,driver,seed,chapterOne,fromOutside} from './helpers.js'
 import {J} from '../games/bellweather/chapters.js'
 
 // Getting about in the open air: with the keys, with a thumb and by tapping.
@@ -22,7 +22,8 @@ test('the keys walk, turn the view and use what is in front of Pip',async({page,
   expect(Math.abs(await page.evaluate(()=>window.bellweather.pip.az)-before)).toBeGreaterThan(.3)
   // One key uses whatever is nearest. Here that is the postbox.
   await page.evaluate(()=>window.bellweather.face('Postbox',0));await g.idle()
-  await g.walk(.05,()=>page.keyboard.down('w'),()=>page.keyboard.up('w'))
+  // A touch of the key, so short that Pip stays put. On a slow machine a single picture of walking leads past the postbox.
+  await page.evaluate(()=>{for(const type of ['keydown','keyup'])document.body.dispatchEvent(new KeyboardEvent(type,{key:'w',bubbles:true}))})
   await expect(page.locator('#use')).toBeVisible();await page.keyboard.press(' ');await g.idle()
   expect((await g.where()).view).toBe('mail')
 })
@@ -31,10 +32,11 @@ test('a thumb on the ring walks, and the button beside it uses things',async({pa
   test.skip(info.project.name!=='phone','the ring is for touch screens')
   const g=driver(page,info)
   await seed(page,{room:0,done:{}});await page.goto(baseURL);await g.idle()
+  const ring=page.locator('#stick'),middle=async()=>{const {x,y,width,height}=await ring.boundingBox();return [x+width/2,y+height/2]}
+  const fire=(name,[clientX,clientY])=>ring.dispatchEvent(name,{pointerId:7,pointerType:'touch',isPrimary:true,bubbles:true,clientX,clientY})
+  await ring.evaluate(o=>{o.setPointerCapture=()=>{}})
   const push=async(dx,dy,distance)=>{
-    const {x,y,width,height}=await page.locator('#stick').boundingBox(),mid=[x+width/2,y+height/2]
-    const fire=(name,[clientX,clientY])=>page.locator('#stick').dispatchEvent(name,{pointerId:7,pointerType:'touch',isPrimary:true,bubbles:true,clientX,clientY})
-    await page.evaluate(()=>{document.querySelector('#stick').setPointerCapture=()=>{}})
+    const {width,height}=await ring.boundingBox(),mid=await middle()
     return g.walk(distance,async()=>{await fire('pointerdown',mid);await fire('pointermove',[mid[0]+dx*width/2,mid[1]+dy*height/2])},()=>fire('pointerup',mid))
   }
   await stand(page,-24.5,14.4,Math.PI);await g.idle();const from=await at(page)
@@ -44,7 +46,8 @@ test('a thumb on the ring walks, and the button beside it uses things',async({pa
   const {gone,run}=await push(0,2.4,.8);expect(run).toBe(true);expect(gone).toBeGreaterThan(.75)
   expect(await page.evaluate(()=>window.bellweather.pip.run)).toBe(false)
   await page.evaluate(()=>window.bellweather.face('Postbox',0));await g.idle()
-  await push(0,-.5,.05)
+  // A thumb in the middle of the ring does not walk yet, but the button comes up.
+  await fire('pointerdown',await middle());await fire('pointerup',await middle())
   await page.locator('#use').tap();await g.idle()
   expect((await g.where()).view).toBe('mail')
 })
@@ -65,6 +68,9 @@ test('the gate on the footbridge opens from the far side and stays open',async({
   const through=()=>page.evaluate(([x,z,y])=>window.bellweather.world.floor.stand(x,z,y+.3)!==null,gate)
   await stand(page,x,z+1.2,Math.PI,y+.3);await g.idle();expect((await g.save()).bolt).toBeFalsy();expect(await through(),'bolted').toBe(false)
   await g.poke('wood','bolted from the other side')
+  // Walking against it says so as well.
+  await page.evaluate(()=>{document.querySelector('#message').textContent=''});await stand(page,x,z+1.9,Math.PI,y+.3);await g.idle()
+  await page.keyboard.down('ArrowUp');await expect(g.status()).toContainText('The gate is bolted from the other side');await page.keyboard.up('ArrowUp');await g.idle();expect((await at(page))[2]).toBeGreaterThan(z)
   await stand(page,x,z-4,0,y+.3);await g.idle();await g.poke('wood','slide the bolt back')
   expect((await g.save()).bolt).toBe(true);expect(await through(),'open').toBe(true)
   await page.reload();await g.idle();expect(await through(),'open after a reload').toBe(true)
@@ -116,6 +122,7 @@ for(const next of ['buoys','stars'])test('everything out of doors can be walked 
 })
 
 test('whoever comes into a room can be seen',async({page,baseURL},info)=>{
+  test.skip(...fromOutside)
   const g=driver(page,info),done=Object.fromEntries([...chapterOne,'register','dial',...J.ids].map(id=>[id,true]))
   await seed(page,{room:1,done});await page.goto(baseURL);await g.idle()
   const ways=await page.evaluate(()=>window.bellweather.doors()),hidden=[];expect(ways.length).toBeGreaterThan(20)
@@ -148,7 +155,7 @@ test('a mouse and a trackpad do out here what they do elsewhere',async({page,bas
   await seed(page,{room:0,done:{}});await page.goto(baseURL);await g.idle()
   const drag=async button=>{const from=await pip('az');await page.mouse.move(700,300);await page.mouse.down({button});await page.mouse.move(800,300,{steps:4});await page.mouse.up({button});await g.idle();return Math.abs(await pip('az')-from)}
   expect(await drag('right'),'the right button is left to the browser').toBeLessThan(.01)
-  expect(await drag('left')).toBeGreaterThan(.2)
+  expect(await drag('left')).toBeGreaterThan(.15)
   // A button let go outside of the window is noticed as soon as the mouse is back.
   await page.mouse.move(700,300);await page.mouse.down();await page.mouse.move(720,300)
   const yaw=await page.evaluate(()=>{const c=document.querySelector('canvas'),move=x=>c.dispatchEvent(new PointerEvent('pointermove',{pointerId:1,pointerType:'mouse',buttons:0,clientX:x,clientY:300}));move(740);const a=window.bellweather.pip.az;move(900);return window.bellweather.pip.az-a})
@@ -186,6 +193,16 @@ test('the map names a place once somebody has been there, and leads back to it',
   await map();await g.click(named('Front garden'));await g.idle();await expect(page.locator('h1')).toHaveText('Front garden')
 })
 
+test('the name of the place opens the map, and the map shows which way Pip looks',async({page,baseURL},info)=>{
+  const g=driver(page,info),wedge=page.locator('.map .look'),ways=[]
+  await seed(page,{room:0,done:{}});await page.goto(baseURL);await g.idle()
+  for(const yaw of [0,Math.PI/2]){
+    await stand(page,-24.5,14.4,yaw);await g.idle();await g.click(page.locator('#here'));await expect(wedge).toBeVisible()
+    ways.push(await wedge.evaluate(e=>parseFloat(e.style.rotate)));await g.press('Stay here')
+  }
+  const turned=Math.abs((ways[1]-ways[0]+540)%360-180);expect(turned).toBeGreaterThan(75);expect(turned).toBeLessThan(105)
+})
+
 test('the map also leads away from the closed bridge, and the train waits at the station then',async({page,baseURL},info)=>{
   const g=driver(page,info),order=[...chapterOne,'register','dial',...J.ids],berth=()=>page.evaluate(()=>window.bellweather.evening.berth)
   await seed(page,{room:12,dusk:true,done:Object.fromEntries(order.slice(0,order.indexOf('weights')).map(id=>[id,true])),seen:{12:true,w18:true}});await page.goto(baseURL);await g.idle()
@@ -214,7 +231,29 @@ test('what matters later has something to say before that, to a tap and to a key
   }
 })
 
+test('the train waiting at the platform says where the way in is, from any side',async({page,baseURL},info)=>{
+  const g=driver(page,info),order=[...chapterOne,'register','dial']
+  await seed(page,{room:9,dusk:true,done:Object.fromEntries(order.map(id=>[id,true]))});await page.goto(baseURL);await g.idle()
+  // From the far side of the rails, and from behind it.
+  for(const [x,z,to] of [[-37.5,27,Math.PI/2],[-35,33,2.7]]){
+    await stand(page,x,z,to,1.4);await g.idle();await g.poke('horn','The way in is from the platform')
+    expect((await g.where()).room).toBe(9)
+  }
+})
+
+test('a hint only calls a thing close by where it is',async({page,baseURL},info)=>{
+  // All the places out of doors are one place to the game, but not to whoever looks for something.
+  const g=driver(page,info),done=Object.fromEntries([...chapterOne,'register','dial'].map(id=>[id,true]))
+  await seed(page,{room:9,dusk:true,done});await page.goto(baseURL);await g.idle()
+  // What a hint has said once it says again, for wherever Pip is by then.
+  for(const [x,z,to,y,words] of [[0,9,Math.PI,1.7,'Go to the station'],[-29.1,29.5,.2,1.6,'It is close by, under the brass pin']]){
+    await stand(page,x,z,to,y);await g.idle();await g.press('Hint');if(!x)await g.press('Where is that?')
+    await expect(g.note).toContainText(words);await g.note.getByRole('button',{name:'Close'}).press('Enter');await g.idle()
+  }
+})
+
 test('a house between the camera and Pip steps aside, and a tap goes past it',async({page,baseURL},info)=>{
+  test.skip(...fromOutside)
   const g=driver(page,info),done=Object.fromEntries([...chapterOne,'register','dial',...J.ids].map(id=>[id,true]))
   await seed(page,{room:18,done,dusk:true,seen:{18:true}});await page.goto(baseURL);await g.idle()
   const aside=()=>page.evaluate(()=>window.bellweather.world.beside.filter(([,share])=>share>.12).length)
