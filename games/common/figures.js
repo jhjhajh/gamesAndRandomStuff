@@ -65,12 +65,14 @@ function tailor(who,rough){
   const S=(more=0,out=0)=>(u,t)=>{const a=turn(u,t),k=1+fold(a,t),e=t**late;return [sin(a)*(mix(wx,WX,e)+out)*k,y-t*(y-Y+tail(a)+more*(.7+.3*abs(sin(a*17)))),cos(a)*(mix(wz,WZ,e)+out)*k-.13*tail(a)*t]}
   return [S,(u,t)=>1+1.8*fold(turn(u,t),t)-.3*ramp(.14,0,t)]
  }
- // Sleeves down to `end` (1 is the wrist), and what is at the end of them. `bag` tells how much they bag, and `ts` where they are divided.
+ // Sleeves down to `end` (1 is the wrist), and what is at the end of them. `bag` tells how much they bag, and `lines` where they are divided.
  w.along=(n,k)=>{const [a,c]=[at('fore'+n),at('hand'+n)];return a.map((v,i)=>mix(v,c[i],k))}
- w.sleeves=(tint,r=.05,end=.86,bag=1,ts)=>sided((q,n)=>{
+ w.sleeves=(tint,r=.05,end=.86,bag=1,lines)=>sided((q,n)=>{
   const arm=B('arm'+n),fore=B('fore'+n),[x,y,z]=at('arm'+n),e=at('fore'+n),half=[x,y,z].map((v,i)=>mix(v,e[i],.4)),fold=(a,t)=>bag*(.05*sin(t*34+a)*bell((t-.5)/.12)+.02*sin(a*5+t*9))
-  put(drawn([[x-q*.034,y-.004,z,r*.52,r*.72],[...half,r,r*1.06],[...e,r*.9,r*.96],[...w.along(n,end*.58),r*.96,r],[...w.along(n,end),r*1.04,r*1.06]],[0,0,1],fold),20,26,tint,(x,y,z,u,t)=>t<.25?[CHEST,arm,.35+t*2.6]:[arm,fore,ramp(.42,.6,t)],0,{ts,shade:(u,t)=>1+2*fold(u*tau,t)})
+  put(drawn([[x-q*.034,y-.004,z,r*.52,r*.72],[...half,r,r*1.06],[...e,r*.9,r*.96],[...w.along(n,end*.58),r*.96,r],[...w.along(n,end),r*1.04,r*1.06]],[0,0,1],fold),20,26,tint,(x,y,z,u,t)=>t<.25?[CHEST,arm,.35+t*2.6]:[arm,fore,ramp(.42,.6,t)],0,{...lines,shade:(u,t)=>1+2*fold(u*tau,t)})
  })
+ // Sleeves rolled up over the elbow, and bare arms.
+ w.rolled=(tint,roll,seam,lines)=>{w.sleeves(tint,.056,.2,.6,lines);sided((q,n)=>{const f=(t,r)=>[...w.along(n,t),r],R=drawn([f(.02,.05),f(-.02,.064),f(.1,.069),f(.24,.066),f(.27,.05)]);put(R,24,10,roll,B('fore'+n));w.line(R,.55,.004,.002,seam,B('fore'+n),0,30);put(drawn([f(.2,.043),f(.45,.044),f(.75,.034),f(1,.028)]),16,8,b.skin,B('fore'+n),SKIN)})}
  // Turned back cuffs, wider than the sleeve.
  w.cuffs=(tint,k=1,trim=GOLD,button=1)=>sided((q,n)=>{
   const f=(t,r)=>[...w.along(n,t),r*k,r*k*1.02],fore=B('fore'+n),S=drawn([f(1,.036),f(1.02,.058),f(.98,.062),f(.76,.068),f(.72,.066),f(.76,.062),f(.98,.05),f(1.02,.036)]);put(S,26,16,tint,fore)
