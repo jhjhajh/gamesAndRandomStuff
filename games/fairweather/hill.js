@@ -94,7 +94,7 @@ export const remarks={
 export const scenes={
  tracks:[['The other boot','<p>The key is in a boot, frozen in like a bone in a stew.</p><p><i>“So that’s where that went,” says Bruno. He says it to the boot.</i></p>','Go inside',{to:HUT,look:'boot',stay:'Stay out here'}]],
  guest:[['Company','<p>Bruno ties a scarf round it and puts a cup of tea down in front of it.</p><p><i>“It doesn’t say much,” he says after a while. “Nor do I. It’s going very well.”</i></p>','Leave them to it',{look:'company'}]],
- star:[['Eight arms','<p>Bruno hangs it in the window and puts the lamp behind it. Light goes out over the snow and down the hill.</p>','Look out',{to:HILL,film:'arm'}],
+ star:[['Eight arms','<p>Bruno hangs it in the window and puts the lamp behind it. Light goes out over the snow and down the hill.</p>','Look out',{to:HILL,film:'arm',look:'lit'}],
   ['Eight arms','<p>Far below in the garden somebody lifts an umbrella.</p><p><i>“That’s Tilda,” says Bruno. “I’d know that arm.”</i></p>','Go back in',{to:HUT,look:'arm'}],
   ['The scarf','<p>He looks at the yellow umbrella for a long time. Then he puts his knitting down. The wool rolls under the stove, and nobody goes after it.</p><p><i>“You asked me for a scarf,” he says. “You said the longest one there is. I didn’t like to stop.”</i></p>','Sit with him',{look:'stove'}],
   ['Noon','<p><i>“The first flakes came at noon that day. In March, that’s not nothing. But I thought, I won’t make a fuss.”</i></p><p>He has a form as well. It is stuck to the window, and he breathes on it until it comes off.</p>','Read it',{to:'bruno',look:'stove',stay:'Not now'}]],
@@ -117,7 +117,7 @@ pours.inch=pours.host
 // The eight places as they stand round the clearing, clockwise from the far left. No two trails of one night cross that way.
 const ring=['stile','post','stump','woodpile','sledge','well','trough','signpost'],LEAN=.22,INCH=.24
 const where=places.map(n=>{const a=ring.indexOf(n)*pi/4-pi/8;return [4*sin(a),-4.3*cos(a)+(cos(a)<-.5?.45:0)]})
-const WIDE=9.8,LONG=10.2,MID=-.25,SQUARE=1.3,onLawn=i=>[(i%5-2)*SQUARE,(floor(i/5)-2)*SQUARE]
+const WIDE=9.8,LONG=10.2,MID=-.25,SQUARE=1.15,onLawn=i=>[(i%5-2)*SQUARE,(floor(i/5)-2)*SQUARE]
 // ── The star ───────────────────────────────────────────────────────
 // One sixteenth of the paper: its point is in the middle of the star, one edge runs up the middle of an arm and the other one between two arms.
 // `on` says which of the eight places are cut. Each hole is only half there, and its other half is on the next layer.
@@ -127,7 +127,7 @@ const wedge=on=>[...on[0]?[polar(.12,0),polar(.12,0,1)]:[[0,0]],...[0,1,2].flatM
 // Draws the paper as far as it has been opened: `n` layers of sixteen. The last pair is still on its way, `t` says how far.
 function unfolded(c,r,on,n,color,t=1){
  const p=new Path2D('M'+wedge(on).map(([x,y])=>(x*r).toFixed(3)+' '+(-y*r).toFixed(3)).join('L')+'Z')
- for(let i=0;i<n;i++){c.save();c.rotate((i+i%2)*NOTCH);c.scale(i%2?-1:1,1);if(t<1&&i>n-3){const a=i%2?NOTCH:0;c.rotate(a);c.scale(max(.05,t),1);c.rotate(-a)}c.fillStyle=color;c.strokeStyle=color;c.lineWidth=.3;c.lineJoin='round';c.fill(p);c.stroke(p);c.restore()}
+ for(let i=0;i<n;i++){c.save();c.rotate((i+i%2)*NOTCH);c.scale(i%2?-1:1,1);if(t<1&&i>n-3){const a=i%2?NOTCH:0;c.rotate(a);c.scale(max(.05,t),1);c.rotate(-a)}c.fillStyle=color;c.strokeStyle=color;c.lineWidth=r*.006;c.lineJoin='round';c.fill(p);c.stroke(p);c.restore()}
 }
 const yarn=[0xb94024,0xf2bf4e,0x2c7276,0xffedbe,0x7a5a96,0xe27f3c,0x6b9350,0x3f70a4]
 export function build(k){
@@ -135,7 +135,9 @@ export function build(k){
  const WHITE=0xeef2f8,plank=0x8f6f62,trim=0xcdbbd6,ink=c=>{const q=new T.Color(c);return 'vec3('+[q.r,q.g,q.b].map(v=>v.toFixed(3))+')'},own=o=>{o.userData.own=true;return o},ghost=(p,...at)=>{const m=box(p,WHITE,...at);m.layers.set(1);return m}
 
  // A surface of `nx` by `ny` squares. `f` says where a point of it lies, and where on the picture if that is not simply how far along it is.
- const sheet=(nx,ny,f,round=0)=>{const p=[],uv=[],index=[];for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const [x,y,z,s=i/nx,t=j/ny]=f(i/nx,j/ny);p.push(x,y,z);uv.push(s,t)}for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;index.push(a,b,a+1,a+1,b,b+1)}const g=new T.BufferGeometry(p,uv,index,[[0,nx,ny,round]]);g.setAttribute('normal',new T.Float32BufferAttribute(g.computeVertexNormals(),3));return g}
+ const sheet=(nx,ny,f,round=0)=>{const p=[],uv=[],index=[];for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const [x,y,z,s=i/nx,t=j/ny]=f(i/nx,j/ny);p.push(x,y,z);uv.push(s,t)}for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+nx+1;index.push(a,b,a+1,a+1,b,b+1)}const g=new T.BufferGeometry(p,uv,index,[[0,nx,ny,round]]);const m=g.computeVertexNormals();if(round)for(let i=0;i<=nx;i++)m.set([0,1,0],i*3);g.setAttribute('normal',new T.Float32BufferAttribute(m,3));return g}
+ // How much higher or lower the ground is beside a thing than under it.
+ const slope3=(g,x,z)=>{const p=g.localToWorld(new V(x,0,z));return ground(p.x,p.z)-g.getWorldPosition(new V).y}
 
  // ── Wool ──
  // One ball after the other, always in the same order. It is a rule of his. `kind` is the ball a thing begins with, and from 8 on it has plain stripes.
@@ -147,7 +149,8 @@ const uvec2 motif[5]=uvec2[5](uvec2(472516608u,136977535u),uvec2(1042024448u,357
 int row=int(floor(y)),band=row>>3,k=int(kind),a=(band*3+k)&7,m=(band+k)%5,i=(row&7)*8+(int(floor(q.x))&7);vec3 c=yarn[a];
 if(k<8){bool on=((i<32?motif[m].x>>uint(i):motif[m].y>>uint(i-32))&1u)==1u;c=mix(c,yarn[a==3?0:3],mix(on?1.:0.,.3,far));}
 float leg=1.-pow(abs(f*4.-1.),2.),h=leg*sqrt(max(0.,1.-turn*turn));base.rgb=c*mix(.4+.72*h,.86,far);}`}
- const allWool=[],skein=zone=>{
+ // It is only put together after everything else has been merged, because it has a surface of its own.
+ const knits=[],skein=(zone,{late,skin=woolly}={})=>{
   const p=[],uv=[],index=[],sheets=[],v=new V;zone.updateWorldMatrix(true,false);const home=zone.matrixWorld.clone().invert()
   // A strip of `nx` by `ny` squares, `s` stitches wide and `t` rows high. `f` says where a point of it lies in the thing `o`.
   const knit=(o,nx,ny,s,t,kind,f,round=0)=>{
@@ -157,7 +160,7 @@ float leg=1.-pow(abs(f*4.-1.),2.),h=leg*sqrt(max(0.,1.-turn*turn));base.rgb=c*mi
    sheets.push([from,nx,ny,round])
   }
   const about=r=>round(tau*r/.075),up=h=>max(3,round(h/.062))
-  return {
+  const s={
    knit,
    // Round something: from height `y` on `h` high. `r` can depend on how far up it is.
    wrap(o,y,h,r,kind=0,x=0,z=0,n=14){const at=typeof r==='function'?r:()=>r;knit(o,n,5,about(at(.5)),up(h),kind,(u,v)=>{const a=u*tau,q=at(v)+.05*sqrt(4*v*(1-v)+.02);return [x+q*sin(a),y+h*v+.03*sin(a*2+kind),z+q*cos(a)]},1)},
@@ -165,10 +168,12 @@ float leg=1.-pow(abs(f*4.-1.),2.),h=leg*sqrt(max(0.,1.-turn*turn));base.rgb=c*mi
    tail(o,x,y,z,a,l,w=.2,kind=0){knit(o,2,4,round(w/.075),up(l),kind,(u,v)=>{const s=(u-.5)*w,d=.05+.05*sin(v*4);return [x+s*cos(a)+d*sin(a),y-l*(1-v),z-s*sin(a)+d*cos(a)]})},
    // A hat with a rolled brim, `h` high.
    cap(o,y,h,r,kind=0,x=0,z=0){const line=[[1.02,0],[1.13,.07],[1.13,.2],[1,.27],[.98,.45],[.86,.7],[.58,.9],[.2,1],[0,1.01]];knit(o,14,8,about(r),up(h+r),kind,(u,v)=>{const [q,t]=line[round(v*8)],a=u*tau;return [x+q*r*sin(a),y+h*t,z+q*r*cos(a)]},1);ball(o,yarn[(kind+3)%8],x,y+h*1.06,z,r*.34)},
-   done(){const m=mesh(zone,new T.BufferGeometry(p,uv,index,sheets),0xffffff,0,0,0);m.geometry.setAttribute('normal',new T.Float32BufferAttribute(m.geometry.computeVertexNormals(),3));m.material=woolly;m.layers.enable(1);m.raycast=()=>{};allWool.push(m);return m}
-  }
+   done(){if(!p.length)return;const m=mesh(zone,new T.BufferGeometry(p,uv,index,sheets),0xffffff,0,0,0);m.geometry.setAttribute('normal',new T.Float32BufferAttribute(m.geometry.computeVertexNormals(),3));m.material=skin;m.layers.enable(1);m.raycast=()=>{};if(late)m.userData.late=late;return m}
+  };knits.push(s.done);return s
  }
- const wool=skein(out)
+ const wool=skein(out),laid=new T.MeshLambertMaterial({side:T.DoubleSide}),trail=skein(out,{skin:laid});laid.look={...woolly.look,name:'laid',bare:true}
+ // What has to be read stays free of snow.
+ const plain=map=>{const m=new T.MeshLambertMaterial({map,transparent:true});m.look={name:'plain',bare:true};return m}
 
  // ── Snow that keeps what has been trodden into it ──
  // `map` holds the heights: grey is level, darker lies deeper. `heights` says how to read it. The light comes in low, so every dent has a bright side and a dark one.
@@ -222,7 +227,7 @@ base.rgb=mix(base.rgb,vec3(.42,.56,.26),W4.w*.85);base.rgb*=1.-.25*W4.x;
  const nightly=new T.CanvasTexture(trails);nightly.anisotropy=8
  {
   // The last row hangs down in front, where he has cut the snow with his shovel.
-  const m=own(mesh(glade,sheet(64,69,(u,t)=>{const v=min(1,t*69/68);return [(u-.5)*WIDE,t===1?-1:0,(v-.5)*LONG+MID,u,v]}),WHITE,0,0,0));m.raycast=()=>{};m.castShadow=false
+  const m=own(mesh(glade,sheet(64,69,(u,t)=>{const v=min(1,t*69/68);const x=(u-.5)*WIDE,z=(v-.5)*LONG+MID,e=(u*2-1)**4+min(0,v*2-1)**4;return [x,t===1?-1:min(0,slope3(glade,x,z))*soft((e-.5)*2),z,u,v]}),WHITE,0,0,0));m.raycast=()=>{};m.castShadow=false
   // `nights` is how much was off before, how much is off now, and how far the wind has come from one to the other.
   m.material=trodden('nights',nightly,WIDE,LONG,LEAN,{lib:`uniform vec4 nights;
 float blown(vec2 q){float s=dot(q-.5,vec2(.86,.42))+(textureLod(wool,q*.9,0.).r-.5)*.5;return smoothstep(s-.04,s+.04,nights.z*2.-1.);}
@@ -256,7 +261,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  const words=notices(out)
 
  // ── What stands round the clearing ──
- let bucket,pail
+ let bucket,pail,sled
  {
   const [post,stile,well,sledge,stump,pile,trough,sign]=spots8,leg=(g,...at)=>rod(g,...at)
   // The post has a hook and the outline of a key on it.
@@ -267,9 +272,9 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
   const stone=cyl(well,0x928b93,0,.5,0,.72,1.06,.78,20);stone.userData.laid=3;cyl(well,0xa9a2aa,0,1.05,0,.8,.12,.8,20);cyl(well,0x2a2f45,0,1.112,0,.54,.01,.54,20)
   both(s=>{box(well,C.wood,s*.66,1.45,0,.1,1.1,.14);wool.wrap(well,1.42,.3,.085,s+4,s*.66,0,8)});rod(well,C.oak,[-.8,1.86,0],[.86,1.86,0],.07);rod(well,C.steel,[.86,1.86,0],[.86,1.62,0],.025);rod(well,C.steel,[.86,1.62,0],[1.06,1.62,0],.03);for(let i=0;i<5;i++)hoop(well,0xc9b28c,-.12+i*.06,1.86,0,.085,.018,tau,12).rotation.y=pi/2
   bucket=own(group(well,.02,1.86,0));rod(bucket,0xc9b28c,[0,0,0],[0,-.46,0],.012);hoop(bucket,C.steel,0,-.6,0,.15,.012,pi,14);cyl(bucket,C.oak,0,-.74,0,.16,.28,.13,14);cyl(bucket,C.steel,0,-.66,0,.163,.03,.16,14);cyl(bucket,0x54404f,0,-.598,0,.145,.004,.145,14);pail=own(cyl(bucket,0x8fc0d8,0,-.6,0,.14,.05,.14,14))
-  // The sledge stands on its end, the way one leaves a sledge.
-  sledge.rotation.x=.16;both(s=>{k.tube(sledge,0x8f3a2e,[[s*.3,-.1,0],[s*.3,.9,0],[s*.3,1.32,.04],[s*.3,1.55,.2],[s*.3,1.5,.42],[s*.3,1.34,.46]],.045);k.tube(sledge,C.steel,[[s*.3,-.1,-.05],[s*.3,.9,-.05],[s*.3,1.36,-.01],[s*.3,1.6,.2]],.018)})
-  for(let i=0;i<4;i++)box(sledge,i%2?0xd9694a:C.oak,0,.22+i*.3,.06,.78,.2,.05);rod(sledge,C.oak,[-.36,1.5,.42],[.36,1.5,.42],.035);k.tube(sledge,0xe9d9c0,[[-.3,1.5,.44],[-.12,1.05,.3],[.14,.96,.28],[.3,1.5,.44]],.016);wool.wrap(sledge,.6,.2,.075,1,.3,0,8)
+  // The sledge lies on top of whatever snow there is, and goes down with it.
+  sled=own(group(sledge,0,0,0,-.75));both(s=>{k.tube(sled,0xb23a2c,[[s*.32,.05,-.85],[s*.32,.05,.2],[s*.32,.07,.62],[s*.32,.3,.92],[s*.32,.52,.84],[s*.32,.5,.68]],.05);for(const z of [-.6,.1])box(sled,C.wood,s*.32,.17,z,.07,.24,.1)});for(let i=0;i<5;i++)box(sled,i%2?0xd9694a:C.oak,0,.31,-.72+i*.27,.86,.05,.2);rod(sled,C.oak,[-.36,.5,.74],[.36,.5,.74],.035);k.tube(sled,0xe9d9c0,[[-.3,.5,.78],[-.42,.12,1.25],[.1,.06,1.5],[.4,.1,1.2],[.3,.5,.78]],.018)
+  wool.wrap(sledge,-.1,1.5,.055,1,-.72,-.35,8);wool.cap(sledge,1.42,.16,.09,1,-.72,-.35)
   // The stump, with its rings on top.
   mesh(stump,new T.LatheGeometry([[.86,-.1],[.62,.12],[.54,.5],[.55,1.04]].map(q=>new T.Vector2(...q)),14),0x6b4a38,0,0,0);[[.53,0xd9b483],[.4,0xb98a5a],[.28,0xd9b483],[.14,0xb98a5a]].forEach(([r,c],i)=>cyl(stump,c,.02,1.045+i*.006,0,r,.03,r,16))
   for(let i=0;i<5;i++){const a=i*1.3;leg(stump,0x6b4a38,[.4*sin(a),.12,.4*cos(a)],[1*sin(a),-.12,1*cos(a)],.12)}wool.wrap(stump,.72,.24,.55,2)
@@ -341,7 +346,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  const scarfWay=[[-27.7,-45.7,.62],[-27.6,-44.6],[-28.6,-43.5],[-31,-43.3],[-33.4,-43.6],[-34.5,-45],[-35,-46.8],[-36.4,-48],[-37.8,-49.4],[-39.2,-52],[-40.2,-54.4],[-41.9,-56.4],[-41.2,-59.2],[-39.4,-61.6],[-39.6,-64.4],[-40,-66.6]]
  {
   const line=new T.CatmullRomCurve3(scarfWay.map(([x,z,y=0])=>new V(x,y,z))),long=line.getLength(),edge=(t,s)=>{const p=line.getPointAt(t),q=line.getTangentAt(t),l=hypot(q.x,q.z),w=.19*s*(1+.1*sin(t*90)),x=p.x-q.z/l*w,z=p.z+q.x/l*w,over=1.13*soft((.42-abs(hypot(p.x+35.75,p.z+47.4)))/.34);return [x-out.position.x,ground(x,z)-out.position.y+.05+.025*sin(t*long*2.6+s)+p.y+over,z-out.position.z]}
-  wool.knit(out,2,170,5,round(long/.062),8,(u,v)=>edge(v,1-u*2))
+  trail.knit(out,2,170,5,round(long/.062),8,(u,v)=>edge(v,1-u*2))
  }
  // His fence. It keeps nothing in and nothing out, and the scarf goes over it.
  for(let i=0;i<4;i++){const x=-35.2-i*.36,z=-44.2-i*2.1,y=ground(x,z)-out.position.y,g=group(out,x-out.position.x,y,z-out.position.z,.17);box(g,C.wood,0,.5,0,.14,1.3,.14).rotation.z=.05*sin(i*4);wool.cap(g,1.08,.17,.1,i*3)
@@ -364,49 +369,48 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
   const board=group(g,0,2.3,0);box(board,0xf7f1e2,0,0,0,3.7,.62,.04);words.at(board,name,0,0,.03,w);words.at(group(board,0,0,0,pi),name,0,0,.03,w)}
 
  // ── Five heaps ──
- const heapsAt=heaps.map(([x,z],i)=>{const g=parts(out,'bench',i,0,0,0);g.position.set(x-out.position.x,ground(x,z)-out.position.y,z-out.position.z);g.rotation.y=[.95,.3,-.6,1.2,2][i];return g})
- const mounds=heapsAt.map((g,i)=>own(mesh(g,sheet(22,10,(u,q)=>{const a=u*tau,r=(1.7+.16*sin(a*2+i)+.1*sin(a*3+i*2))*q;return [r*sin(a)*1.12,(1.08+.1*sin(i*3))*(1-q**3)*(1+.12*sin(a+i)*q)-.12*q,r*cos(a)]},1),WHITE,0,0,0)))
+ const heapsAt=heaps.map(([x,z],i)=>{const g=parts(out,'bench',i,0,0,0);g.position.set(x-out.position.x,ground(x,z)-out.position.y,z-out.position.z);return g})
+ const mounds=heapsAt.map((g,i)=>own(mesh(g,sheet(22,10,(u,q)=>{const a=u*tau,r=(1.7+.16*sin(a*2+i)+.1*sin(a*3+i*2))*q;return [r*sin(a)*1.12,(1.08+.1*sin(i*3))*(1-q**3)*(1+.12*sin(a+i)*q)-.12*q+slope3(g,r*sin(a)*1.12,r*cos(a)),r*cos(a)]},2),WHITE,0,0,0)))
  // What lies in them, and how far it looks out as long as there is snow on it: sideways, up, forwards, and how far it leans.
  const cover=[[0,-.1,.72,0],[0,-.05,.5,0],[.1,.74,-.1,-.25],[0,.02,-.66,0],[0,.93,0,.25]]
  // What was for the picnic: it has runners.
  const seat5=own(group(out,0,0,0));k.bench(seat5,1.9);both(s=>{k.tube(seat5,0x8f3a2e,[[s*.72,.07,-.6],[s*.72,.05,.2],[s*.72,.08,.62],[s*.72,.3,.95],[s*.72,.42,.86]],.045);k.tube(seat5,C.steel,[[s*.72,.02,-.6],[s*.72,0,.2],[s*.72,.03,.64],[s*.72,.24,.99]],.02)});rod(seat5,0x8f3a2e,[-.72,.36,.92],[.72,.36,.92],.03)
  // A smaller one, for a smaller person.
- const small=own(group(heapsAt[2],0,0,0));{const g=group(small,0,0,0);k.bench(g,1.9);g.scale.setScalar(.46)}
+ const small=own(group(heapsAt[2],0,0,0,-.6));{const g=group(small,0,0,0);k.bench(g,1.9);g.scale.setScalar(.46)}
  // His wheelbarrow, and the scarf that keeps it warm.
- const barrow=own(group(heapsAt[3],0,0,0));{const g=barrow;box(g,0x4f8a5c,0,.52,0,.62,.06,.9);both(s=>{box(g,0x4f8a5c,s*.36,.68,0,.05,.34,.96).rotation.z=-s*.22;rod(g,C.oak,[s*.27,.44,.5],[s*.36,.62,-1.05],.035);rod(g,C.wood,[s*.3,.5,-.4],[s*.32,0,-.46],.03)});box(g,0x4f8a5c,0,.68,.48,.72,.34,.05).rotation.x=.25;box(g,0x4f8a5c,0,.66,-.46,.68,.3,.05);const w=k.wheel(g,0,.24,.78,.25);w.rotation.y=pi/2}
+ const barrow=own(group(heapsAt[3],0,0,0,1.2));{const g=barrow;box(g,0x4f8a5c,0,.52,0,.62,.06,.9);both(s=>{box(g,0x4f8a5c,s*.36,.68,0,.05,.34,.96).rotation.z=-s*.22;rod(g,C.oak,[s*.27,.44,.5],[s*.36,.62,-1.05],.035);rod(g,C.wood,[s*.3,.5,-.4],[s*.32,0,-.46],.03)});box(g,0x4f8a5c,0,.68,.48,.72,.34,.05).rotation.x=.25;box(g,0x4f8a5c,0,.66,-.46,.68,.3,.05);const w=k.wheel(g,0,.24,.78,.25);w.rotation.y=pi/2}
  // The last one has nothing in it but a hat.
- const lost=own(group(heapsAt[4],0,0,0))
- for(const [o,y,i] of [[barrow,.74,6],[lost,0,2]]){const w=skein(o);if(i>2)w.wrap(o,y,.2,v=>.3,i,.1,.1);else w.cap(o,y,.3,.24,i);w.done().userData.own=true}
+ const lost=own(group(heapsAt[4],0,0,0,2))
+ skein(barrow).wrap(barrow,.74,.2,v=>.3,6,.1,.1);skein(lost).cap(lost,0,.3,.24,2)
 
  // ── The lawn beside the hut ──
- const yard=put(out,S.guest[0],S.guest[1]),row=5*SQUARE,squares=count(25,i=>{const g=parts(yard,'guest',i,onLawn(i)[0],0,onLawn(i)[1]);g.userData.kind='snow';ghost(g,0,.06,0,SQUARE,.1,SQUARE);return g})
+ const yard=put(out,-22.9,-47.8),row=5*SQUARE;yard.position.y+=.3;const squares=count(25,i=>{const g=parts(yard,'guest',i,onLawn(i)[0],0,onLawn(i)[1]);g.userData.kind='snow';ghost(g,0,.06,0,SQUARE,.1,SQUARE);return g})
  {
   // Trodden hard, with lines scratched into it, and a bank all round of what he has pushed away.
-  const w=row+3,scratched=canvas(512,512,c=>{
+  const w=row+2.4,scratched=canvas(512,512,c=>{
    c.fillStyle='#808080';c.fillRect(0,0,512,512);const u=512/w,at=v=>(v/w+.5)*512;let r=77;const rnd=()=>(r=r*16807%2147483647)/2147483647
    for(let i=0;i<170;i++){c.save();c.translate(at((rnd()-.5)*row),at((rnd()-.5)*row));c.rotate(rnd()*6);c.fillStyle=i%3?'#767676':'#878787';for(const y of [-.12,.1]){c.beginPath();c.ellipse(0,y*u,.08*u,(y<0?.13:.07)*u,0,0,tau);c.fill()}c.restore()}
    c.lineCap='round';for(const [s,d] of [['#9a9a9a',.13],['#3c3c3c',.05]])for(let i=0;i<=5;i++)for(const q of [0,1]){c.strokeStyle=s;c.lineWidth=d*u;c.beginPath();for(let j=0;j<=16;j++){const a=at((j/16-.5)*row),b=at((i-2.5)*SQUARE+.05*sin(j*1.3+i*2+q));q?c.lineTo(a,b):c.lineTo(b,a)}c.stroke()}
   })[0],map=new T.CanvasTexture(scratched);map.anisotropy=8
-  const m=mesh(yard,sheet(44,44,(u,v)=>{const x=(u-.5)*w,z=(v-.5)*w,d=max(abs(x),abs(z))-row/2,k=abs(d-.62)<.55?cos((d-.62)/.55*pi/2)**2:0;return [x,.05+k*(.26+.07*sin(x*3+z)+.05*sin(z*5))*(z>row/2&&abs(x-1.2)<1?.2:1)-.35*soft((d-1.1)/.4),z]}),0xffffff,0,0,0);m.material=trodden('trodden',map,w,w,0,{});m.layers.enable(1);m.raycast=()=>{}
+  const m=mesh(yard,sheet(44,44,(u,v)=>{const x=(u-.5)*w,z=(v-.5)*w,d=max(abs(x),abs(z))-row/2,k=abs(d-.62)<.55?cos((d-.62)/.55*pi/2)**2:0;return [x,mix(.05+k*(.26+.07*sin(x*3+z)+.05*sin(z*5))*(.12+.88*soft((x+row/2+.1)*2)),slope3(yard,x,z)-.12,soft((d-.8)/.7)),z]}),0xffffff,0,0,0);m.material=trodden('trodden',map,w,w,0,{});m.layers.enable(1);m.raycast=()=>{}
   firs.forEach((on,i)=>{if(!on)return;const g=group(squares[i],0,.05,0,i*1.7);cyl(g,C.wood,0,.1,0,.07,.24,.09,8);mesh(g,plants.boughs([[.2,.46,.3],[.45,.33,.26],[.68,.2,.24]],9,[0x10383a,0x235e4c,0x5c9a68].map(c=>{const q=new T.Color(c);return [q.r,q.g,q.b]})),0xffffff,0,0,0);wool.cap(g,.78,.2,.12,i)})
  }
  // Good snow: deep, loose, and it sparkles.
- const drift=[13,15,22].map(i=>{const g=own(group(squares[i],0,.04,0));mesh(g,sheet(16,6,(u,q)=>{const a=u*tau;return [.56*q*sin(a)*(1+.08*sin(a*3+i)),.24*(1-q**2.4)+.02*sin(a*4+i)*q*(1-q)*4,.56*q*cos(a)*(1+.08*cos(a*2+i))]},1),0xf8fbff,0,0,0).layers.enable(1);return g})
+ const drift=[13,15,22].map(i=>{const g=own(group(squares[i],0,.04,0));mesh(g,sheet(16,6,(u,q)=>{const a=u*tau;return [.56*q*sin(a)*(1+.08*sin(a*3+i)),.24*(1-q**2.4)+.02*sin(a*4+i)*q*(1-q)*4,.56*q*cos(a)*(1+.08*cos(a*2+i))]},2),0xf8fbff,0,0,0).layers.enable(1);return g})
  // Three balls. Twigs and grass stick in them, so that one sees them roll.
- const SIZE=[0,.27,.4,.54],balls=[5,12,18].map((home,i)=>{const g=own(group(yard,0,0,0)),b=group(g,0,0,0);g.userData.as=()=>'part/guest/tile'+g.userData.at;ball(b,WHITE,0,0,0,1);for(let j=0;j<9;j++){const a=j*2.4+i,y=1-(j+.5)/4.5,r=sqrt(1-y*y),v=[r*sin(a),y,r*cos(a)];rod(b,j%3?0x8a7a4a:0x5d4238,v.map(q=>q*.96),[v[0]*1.05+.1*cos(a),v[1]*1.05+.06,v[2]*1.05-.1*sin(a)],.03)}
+ const SIZE=[0,.27,.4,.54],balls=[5,12,18].map((home,i)=>{const g=own(group(yard,0,0,0)),b=own(group(g,0,0,0));g.userData.as=()=>'part/guest/tile'+g.userData.at;ball(b,WHITE,0,0,0,1);for(let j=0;j<9;j++){const a=j*2.4+i,y=1-(j+.5)/4.5,r=sqrt(1-y*y),v=[r*sin(a),y,r*cos(a)];rod(b,j%3?0x8a7a4a:0x5d4238,v.map(q=>q*.96),[v[0]*1.05+.1*cos(a),v[1]*1.05+.06,v[2]*1.05-.1*sin(a)],.03)}
   for(const m of b.children)m.layers.enable(1);return {g,b,home,x:0,z:0,s:0}})
  // The way a push can go, and where one has to stand for it.
- const chalk=k.mat(k.paint(c=>{c.clearRect(0,0,100,100);c.strokeStyle='#c8402c';c.lineWidth=13;c.lineJoin=c.lineCap='round';c.beginPath();c.moveTo(24,62);c.lineTo(50,34);c.lineTo(76,62);c.stroke()})),soles=k.mat(k.paint(c=>{c.clearRect(0,0,100,100);c.fillStyle='#4a5a86';for(const x of [30,70]){c.beginPath();c.ellipse(x,38,13,24,0,0,tau);c.fill();c.beginPath();c.ellipse(x,76,11,12,0,0,tau);c.fill()}}))
- chalk.transparent=soles.transparent=true
- const flat=(m,w)=>{const o=mesh(yard,new T.PlaneGeometry(w,w),chalk.map,0,.13,0);o.material=m;o.rotation.order='YXZ';o.rotation.x=-pi/2;o.raycast=()=>{};o.layers.enable(1);return own(o)},ways4=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>{const o=flat(chalk,.62),f=flat(soles,.5);o.rotation.y=f.rotation.y=atan2(-x,-z);return {x,z,o,f}})
+ const chalk=plain(k.paint(c=>{c.clearRect(0,0,100,100);c.strokeStyle='#c8402c';c.lineWidth=13;c.lineJoin=c.lineCap='round';c.beginPath();c.moveTo(24,62);c.lineTo(50,34);c.lineTo(76,62);c.stroke()})),soles=plain(k.paint(c=>{c.clearRect(0,0,100,100);c.fillStyle='#fff';for(const x of [30,70]){c.beginPath();c.ellipse(x,38,13,24,0,0,tau);c.fill();c.beginPath();c.ellipse(x,76,11,12,0,0,tau);c.fill()}}))
+ const flat=(m,w)=>{const o=mesh(yard,new T.PlaneGeometry(w,w),chalk.map,0,.13,0);o.material=m;o.rotation.order='YXZ';o.rotation.x=-pi/2;o.raycast=()=>{};o.layers.enable(1);return own(o)},ways4=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>{const o=flat(chalk,.62);o.rotation.y=atan2(-x,-z);return {x,z,o}}),feet2=flat(soles,.62)
  // A board with an arrow that bends back.
- const undo=parts(yard,'guest',25,-3.55,0,4.1);undo.rotation.y=.12;rod(undo,C.wood,[0,-.2,0],[0,.5,0],.05);{const g=group(undo,0,.62,0);g.rotation.x=-.75;box(g,C.oak,0,0,0,1.06,.78,.06);art(g,0,0,.035,.98,.7,c=>{k.fill(c,'#f3e6cf');c.strokeStyle='#b23a2c';c.lineWidth=7;c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(74,74);c.bezierCurveTo(92,30,56,24,26,44);c.stroke();c.beginPath();c.moveTo(42,24);c.lineTo(25,45);c.lineTo(48,58);c.stroke()});ghost(undo,0,.6,.1,1.3,1,.9)}
+ const undo=own(parts(yard,'guest',25,-3,0,3.35)),arrow=group(undo,0,.5,0);arrow.rotation.x=-.6;rod(undo,C.wood,[0,-.2,-.06],[0,.5,-.06],.045);box(arrow,C.oak,0,0,0,.9,.66,.05);mesh(arrow,new T.PlaneGeometry(.82,.58),0xffffff,0,0,.03).material=plain(k.paint(c=>{k.fill(c,'#f3e6cf');c.strokeStyle='#b23a2c';c.lineWidth=8;c.lineCap=c.lineJoin='round';c.beginPath();c.moveTo(74,74);c.bezierCurveTo(92,30,56,24,26,44);c.stroke();c.beginPath();c.moveTo(42,24);c.lineTo(25,45);c.lineTo(48,58);c.stroke()}));ghost(undo,0,.5,.1,1.1,.9,.8)
  // What it comes to: somebody who only stands about.
  let nose4
  const friend=own(group(yard,0,0,0,.25,'friend'));{
-  const g=friend,coal=0x2b2532;[[.42,.54],[1.17,.4],[1.72,.29]].forEach(([y,r],i)=>ball(g,WHITE,0,y,0,r,r*.93));both(s=>{ball(g,coal,s*.1,1.8,.25,.042,.05,.03);ball(g,0xffffff,s*.1+.014,1.818,.277,.012);rod(g,0x5d4238,[s*.05,1.9,.235],[s*.17,1.93,.2],.012);const a=[s*.36,1.24,.04],b=[s*.86,1.24+(s>0?.52:.3),.24];rod(g,0x5d4238,a,b,.03);for(const q of [-.14,.02,.16])rod(g,0x5d4238,b,[b[0]+s*(.12-abs(q)*.2),b[1]+.14-abs(q)*.2,b[2]+q],.018)})
-  nose4=own(group(g,0,1.72,.26));mesh(nose4,new T.ConeGeometry(.05,.34,10),0xf07f2c,0,.17,0);for(let i=0;i<9;i++){const a=(i-4)*.27;ball(g,coal,.17*sin(a),1.735-.13*cos(a)+.02,.262-.05*abs(sin(a)),.022)}for(const y of [1.02,1.2])ball(g,coal,0,y,.385-(y-1)*.1,.032)
-  const w=skein(g);w.wrap(g,1.42,.19,.27,1);w.tail(g,-.12,1.5,.3,-.2,.62,.2,1);w.cap(g,1.9,.26,.2,4);const m=w.done();m.userData.own=true;m.userData.late=.5
+  const g=friend,coal=0x2b2532;[[.42,.54],[1.17,.4],[1.72,.29]].forEach(([y,r],i)=>ball(g,WHITE,0,y,0,r,r*.93));both(s=>{ball(g,coal,s*.105,1.8,.245,.05,.062,.03);ball(g,0xffffff,s*.105+.016,1.825,.273,.015);rod(g,0x5d4238,[s*.05,1.945,.2],[s*.17,1.915,.17],.012);const a=[s*.36,1.24,.04],b=[s*.86,1.24+(s>0?.52:.3),.24];rod(g,0x5d4238,a,b,.03);for(const q of [-.14,.02,.16])rod(g,0x5d4238,b,[b[0]+s*(.12-abs(q)*.2),b[1]+.14-abs(q)*.2,b[2]+q],.018)})
+  nose4=own(group(g,0,1.72,.26));mesh(nose4,new T.ConeGeometry(.05,.34,10),0xf07f2c,0,.17,0);for(let i=-4;i<5;i++){const a=i*.17,p=.026*i*i-.5;ball(g,coal,.295*sin(a)*cos(p),1.72+.275*sin(p),.295*cos(a)*cos(p),.022)}for(const y of [1.02,1.2])ball(g,coal,0,y,.385-(y-1)*.1,.032)
+  const w=skein(g,{late:.5});w.wrap(g,1.42,.19,.27,1);w.tail(g,-.12,1.5,.3,-.2,.62,.2,1);w.cap(g,1.9,.26,.2,4)
   // The tea stands on a stump of snow, and it steams.
   const c=own(group(g,0,0,0));c.userData.late=.72;cyl(c,WHITE,.72,.24,.62,.2,.4,.24,16);cyl(c,0xf3e6cf,.72,.455,.62,.13,.02,.09,16);cyl(c,C.red,.72,.53,.62,.075,.13,.055,16);cyl(c,0x8a4a22,.72,.592,.62,.062,.01);hoop(c,C.red,.805,.53,.62,.035,.012,tau,10)
  }
@@ -416,11 +420,11 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  // Each has a scarf of its own, or something else that was finished that week.
  const beast=(g,who,moves,words,name,big=1)=>{own(g);box(g,C.cream,0,.5,0,.5,.8,.8);const f=k.embody(g,who,moves);k.people.push(g);f.group.scale.setScalar(big);g.userData.poke={sound:'animal',turn:0,words,who:g,name};return f}
  // One sheep stands by the path. The other one was asleep.
- beast(put(out,-18.6,-43.4,-1.1),'woolly',grazer,'It was cold. It is a sheep, but it was cold.','A sheep',1.05)
+ beast(put(out,-24.4,-41.1,.9),'woolly',grazer,'It was cold. It is a sheep, but it was cold.','A sheep',1.05)
  const woken=own(group(heapsAt[1],0,.02,0,.7));beast(woken,'woolly',grazer,'It would like to go on with that.','A sheep')
  // The badger and the magpie know where the key went, and nobody has asked them.
  beast(put(out,-37.9,-60.3,2.2),'badger',digger,'It has buried something here. It is not the key.','A badger')
- const thief=beast(group(spots8[3],.35,1.24,0,2.4),'magpie',finch,'It looks at the buttons on your coat, one after the other.','A magpie')
+ const thief=beast(group(spots8[2],.38,1.93,0,-.5),'magpie',finch,'It looks at the buttons on your coat, one after the other.','A magpie')
  // The goat stands where it cannot stand. Whenever nobody looks it stands somewhere else.
  const goat=group(out,0,0,0,0,'goat'),billy=beast(goat,'goat',climber,'It says nothing. It is standing on that on purpose.','The goat'),perch=new V;billy.perched=true
  const top=(o,...at)=>()=>o.localToWorld(perch.set(...at)).sub(out.position),perches=[[top(stack,.03,2.5,0),1.1],[top(spots8[7],0,2.8,0),-.7],[top(seat,.7,1.02,-.3),.4],[top(out,...(([x,z])=>[x-out.position.x,ground(x,z)-out.position.y+2.86,z-out.position.z])(beside(.028,1.9))),1.9]]
@@ -432,13 +436,8 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  {wool.knit(end,14,5,22,9,8,(u,v)=>{const a=(u-.5)*5,r=.34-.05*v;return [r*sin(a),.02+.2*v,-.1+.34*cos(a)*(r/.34)]});const g=group(end,.45,.12,.1,.4);g.rotation.x=-1.15;box(g,0xfff6dd,0,0,0,.56,.24,.012);words.at(g,'tag',0,0,.008,.52)}
 
  // ── The mast ──
- // Signe can see it from the ridge. The flags are hers to read, and they hang the right way round for whoever stands behind the hut.
- const mast=put(out,-28.4,-51.3,-pi/2);cyl(mast,0xf2ede6,0,3.6,0,.055,7.4,.09,10);ball(mast,C.gold,0,7.34,0,.1);cyl(mast,C.wood,0,.3,0,.16,.7,.2,10);rod(mast,C.wood,[.1,1.1,0],[.24,1.1,0],.03);wool.wrap(mast,.75,.4,.11,3);wool.cap(mast,7.16,.26,.1,1)
- const signals=k.paint(c=>{
-  // From the top: the half, the bar, the triangle, the backslash, the triangle on its head, the slash.
-  c.clearRect(0,0,100,100);const FLAG=[['#f6f1e4','#23405c','M0 0H30V10H0Z'],['#23405c','#f2b43a','M0 6.500H30V13.500H0Z'],['#f2b43a','#c8402c','M15 3L24 17.500H6Z'],['#f6f1e4','#c8402c','M30 20V14L9 0H0V6L21 20Z'],['#f2b43a','#c8402c','M15 17L24 2.500H6Z'],['#f6f1e4','#c8402c','M0 20V14L21 0H30V6L9 20Z']]
-  FLAG.forEach(([a,b,d],i)=>{c.save();c.translate(2,.8+i*16.6);c.scale(3.2,.77);c.fillStyle=a;c.fillRect(0,0,30,20);c.fillStyle=b;c.fill(new Path2D(d));c.restore()})
- }),flown=own(mesh(mast,new T.PlaneGeometry(1.35,5.3,6,1),signals,-.78,4.25,0));flown.material=new T.MeshLambertMaterial({map:signals,side:T.DoubleSide,transparent:true})
+ // It stands where one can see it from the ridge. What hangs on it is Signe's business.
+ const mast=put(out,-19.4,-51.9);cyl(mast,0xf2ede6,0,3.6,0,.055,7.4,.09,10);ball(mast,C.gold,0,7.34,0,.1);cyl(mast,C.wood,0,.3,0,.16,.7,.2,10);wool.wrap(mast,.75,.4,.11,3);wool.cap(mast,7.16,.26,.1,1)
 
  // ── The tea hut ────────────────────────────────────────────────────
  // Whoever comes in sees the stove and Bruno in front of it, the window on the left and the wool on the right.
@@ -462,27 +461,27 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  const pot=poke(group(side,.12,.93,.04,.5),'cloth',.05,'It is wearing a jumper. It has sleeves for the handle and the spout.','The teapot');ball(pot,0xf3e6cf,0,.13,0,.14,.12,.14);rod(pot,0xf3e6cf,[.1,.1,0],[.25,.2,0],.025);hoop(pot,0xf3e6cf,-.17,.13,0,.06,.014,tau,12);yarns.cap(pot,.04,.2,.13,7)
  const glasses=poke(group(side,.52,.93,.02),'plates',.03,'Eleven. He has washed them every day.','Tea glasses');for(let i=0;i<11;i++){const x=(i%4-1.5)*.1,z=((i>>2)-.8)*.11;cyl(glasses,0xe2ecec,x,.055,z,.034,.11,.028,10);cyl(glasses,C.gold,x,.03,z,.038,.05,.034,10)}
  // The table by the stove, and what he wrote down.
- const round3=group(room,-.75,0,-.75);cyl(round3,C.oak,0,.71,0,.56,.05,.55,28);cyl(round3,C.wood,0,.36,0,.05,.68,.08,12);for(let i=0;i<3;i++){const a=i*2.1;rod(round3,C.wood,[0,.16,0],[.4*sin(a),.02,.4*cos(a)],.035)}
+ const round3=group(room,-.3,0,-1.4);cyl(round3,C.oak,0,.71,0,.56,.05,.55,28);cyl(round3,C.wood,0,.36,0,.05,.68,.08,12);for(let i=0;i<3;i++){const a=i*2.1;rod(round3,C.wood,[0,.16,0],[.4*sin(a),.02,.4*cos(a)],.035)}
  const book=group(round3,.08,.735,.06,.35,'brunoDiary');both(s=>{const p=box(book,0xfbf3df,s*.145,.05,0,.28,.03,.38);p.rotation.z=s*.09;const c=box(book,0x5b3f7c,s*.15,.03,0,.31,.014,.42);c.rotation.z=s*.09;for(let j=0;j<6;j++)box(book,0xb8a7a0,s*.145,.067+s*.0-(s<0?.0:0),-.13+j*.05,.2-.03*(j%3),.002,.007).rotation.z=s*.09});box(book,C.red,0,.045,0,.012,.05,.4)
  const block=own(mesh(book,new T.BoxGeometry,0xbfe2f2,0,.09,0));block.scale.set(.74,.19,.54);block.material=new T.MeshLambertMaterial({color:0xbfe2f2,transparent:true,opacity:.42});block.layers.enable(0);both(s=>{const r=box(book,0xeef8fc,s*.36,.1,.2*s,.03,.2,.05);r.rotation.y=.3})
  const mug=poke(group(round3,-.3,.735,-.12),'plates',.06,'It is warm. It is not yours.');cyl(mug,0xf3e6cf,0,.06,0,.06,.12,.05,16);cyl(mug,0x8a4a22,0,.118,0,.05,.008);hoop(mug,0xf3e6cf,.07,.06,0,.035,.01,tau,10);yarns.wrap(mug,.01,.08,.056,2,0,0,8)
  // Where one sits: a stool for him, an armchair for nobody in particular.
- const perch3=group(room,-1.72,0,1.28,1.9);stool(perch3,.32,.27,C.oak)
+ const perch3=group(room,-2.62,0,1.86,2.15);stool(perch3,.32,.27,C.oak)
  const chair=poke(group(room,-2.45,0,-1.55,.75),'cloth',.01,'It sighs, and so does Bruno.','An armchair');box(chair,0x7a5a96,0,.28,0,.82,.34,.78);box(chair,0x8f6fae,0,.49,.05,.6,.12,.62);box(chair,0x7a5a96,0,.76,-.34,.82,.72,.16).rotation.x=-.14;both(s=>{box(chair,0x7a5a96,s*.38,.5,.02,.16,.34,.74);ball(chair,0x8f6fae,s*.38,.67,.38,.085);cyl(chair,C.wood,s*.33,.06,.32,.035,.12);cyl(chair,C.wood,s*.33,.06,-.32,.035,.12)});yarns.knit(chair,10,12,22,28,3,(u,v)=>{const s=v*1.5;return [(u-.5)*.62,s<.75?.4+s:1.16-.5*(s-.75)**2,s<.75?-.24-.1*s:-.32-.14*(s-.75)/.75-.06]});chair.userData.poke.sit=()=>[-2.41,.56,-1.51,.75,-.06]
  // His bed, along the wall with the door.
  const bed=poke(group(room,2.72,0,1.62),'cloth',.006,'It is made. He has made it two thousand times.','The bed');box(bed,C.wood,0,.24,0,.86,.3,2.1);box(bed,0xf3eadf,0,.44,0,.8,.14,2);both(s=>box(bed,C.wood,0,.5,s*1.06,.9,s>0?1:.72,.07));ball(bed,0xffffff,0,.56,.74,.32,.1,.2);yarns.knit(bed,12,12,34,64,0,(u,v)=>{const x=(u-.5)*1.16,d=max(0,abs(x)-.42);return [Math.sign(x)*(min(.42,abs(x))+d*.15)*1.03,.53+.02*sin(v*20)*cos(u*9)-d*1.6,-1.02+v*1.5]})
  // On hooks: a coat, a shovel, two odd mittens. The axe leans in the corner, with its cover on.
  {const g=group(east,1.55,1.9,.05);box(g,C.wood,0,0,0,1.5,.14,.05);for(let i=0;i<5;i++)rod(g,C.gold,[(i-2)*.3,-.02,.03],[(i-2)*.3,.03,.12],.014)
  for(const [i,l,w,kind,wo] of [[0,.62,.24,1,'A scarf. It is a short one. It is four metres.'],[1,.3,.15,4,'One mitten.'],[2,.3,.15,6,'The other one. It is not related.'],[4,.5,.26,7,'A jumper for something with six legs. He does not say what.']]){const o=poke(group(g,(i-2)*.3,-.02,.1),'cloth',.09,wo);ghost(o,0,-l/2,0,w,l,.12);yarns.knit(o,4,6,round(w/.05),round(l/.05),kind,(u,v)=>[(u-.5)*w*(.7+.3*(1-v)),-l*(1-v),.03*cos((u-.5)*pi)])}}
- const axe=poke(group(room,-2.95,0,1.75,.4),'wood',.05,'“It gets cold,” says Bruno. “It’s metal.”','The axe');axe.rotation.z=-.0;rod(axe,C.oak,[.1,0,0],[-.12,1.05,0],.026);box(axe,C.steel,-.08,.98,.03,.05,.2,.24);yarns.knit(axe,10,4,20,5,1,(u,v)=>{const a=u*tau;return [-.08+.06*sin(a),.85+.26*v,.05+.17*cos(a)]},1)
+ const axe=poke(group(room,-2.98,0,-.62,.9),'wood',.05,'“It gets cold,” says Bruno. “It’s metal.”','The axe');rod(axe,C.oak,[.1,0,0],[-.12,1.05,0],.026);box(axe,C.steel,-.08,.98,.03,.05,.2,.24);yarns.knit(axe,10,4,20,5,1,(u,v)=>{const a=u*tau;return [-.08+.06*sin(a),.85+.26*v,.05+.17*cos(a)]},1)
  // Socks on a line over the stove.
- const line2=[[-3.05,2.45,-.5],[-1.6,2.5,2.65]];rod(room,0xe9d9c0,...line2,.008);count(6,i=>{const t=.2+i*.115,p=line2[0].map((v,j)=>mix(v,line2[1][j],t)),o=poke(group(room,...p,.44+pi/2),'cloth',.16,['Dry.','Nearly dry.','Its other half is on Bruno.','Dry.','A small one. Something is coming along nicely.','Dry since Tuesday.'][i]),w=skein(o),l=.34-.12*(i===4);w.knit(o,8,8,12,round(l/.045),i,(u,v)=>{const a=u*tau,f=clamp((.38-v)/.38);return [.055*sin(a),-l*(1-v)*(1-.12*f),.035*cos(a)+.14*f*f*(cos(a)>0?1:.35)]},1);const m=w.done();m.layers.set(0);ghost(o,0,-l/2,.04,.16,l,.2);return o})
+ const line2=[[-3.05,2.45,-.5],[-1.6,2.5,2.65]];rod(room,0xe9d9c0,...line2,.008);count(6,i=>{const t=.2+i*.115,p=line2[0].map((v,j)=>mix(v,line2[1][j],t)),o=poke(group(room,...p,.44+pi/2),'cloth',.16,['Dry.','Nearly dry.','Its other half is on Bruno.','Dry.','A small one. Something is coming along nicely.','Dry since Tuesday.'][i]),w=skein(o),l=.34-.12*(i===4);w.knit(o,8,8,12,round(l/.045),i,(u,v)=>{const a=u*tau,f=clamp((.38-v)/.38);return [.055*sin(a),-l*(1-v)*(1-.12*f),.035*cos(a)+.14*f*f*(cos(a)>0?1:.35)]},1);ghost(o,0,-l/2,.04,.16,l,.2);return o})
  // A lamp over the table.
- rod(room,0x54404f,[-.75,3,-.75],[-.75,2.2,-.75],.012);const shade2=mesh(room,new T.CylinderGeometry(.09,.3,.22,18,1,true),0x7a5a96,-.75,2.1,-.75);shade2.material=new T.MeshLambertMaterial({color:0xb98ad0,side:T.DoubleSide});ball(room,0xffe3a0,-.75,2.02,-.75,.07);const lamp2=new T.PointLight(0xffcf8a,5,4.4);room.add(lamp2);lamp2.position.set(-.75,1.85,-.75)
+ rod(room,0x54404f,[-.3,3,-1.4],[-.3,2.3,-1.4],.012);const shade2=mesh(room,new T.CylinderGeometry(.09,.3,.22,18,1,true),0x7a5a96,-.3,2.2,-1.4);shade2.material=new T.MeshLambertMaterial({color:0xb98ad0,side:T.DoubleSide});ball(room,0xffe3a0,-.3,2.12,-1.4,.07);const lamp2=new T.PointLight(0xffcf8a,5,4.4);room.add(lamp2);lamp2.position.set(-.3,1.95,-1.4)
 
  // ── The window ──
  // Three panes, and frost on all of them. The one in the middle has kept the star that used to hang there.
- const PANE=.86,TALL=1.12,wide3=3*PANE,sash=group(south,0,2.02,.02)
+ const PANE=.86,TALL=1.12,wide3=3*PANE,sash=group(south,0,2.1,.02)
  const fern=(c,x,y,l,a,deep)=>{const X=x+l*sin(a),Y=y-l*cos(a);c.lineWidth=.004+.007*deep;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+l*.5*sin(a-.14),y-l*.5*cos(a-.14),X,Y);c.stroke();if(deep)for(let i=1;i<7;i++){const t=i/7.5;for(const s of [-1,1])fern(c,x+l*t*sin(a),y-l*t*cos(a),l*.42*(1-t*.75),a+s*(.75+.1*sin(i)),deep-1)}}
  const icy=k.paint(c=>{
   c.translate(50,50);c.scale(100/wide3,100/TALL);const sky=c.createLinearGradient(0,-TALL/2,0,TALL/2);sky.addColorStop(0,'#8fb6da');sky.addColorStop(.62,'#dfeaf4');sky.addColorStop(.63,'#d2dff0');sky.addColorStop(1,'#a9c0e0');c.fillStyle=sky;c.fillRect(-2,-1,4,2)
@@ -497,15 +496,15 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
    c.restore()
   }
  },wide3/TALL)
- const glass=group(sash,0,0,0,0,'frost');mesh(glass,new T.PlaneGeometry(wide3,TALL),icy,0,0,.03)
+ const glass=group(sash,0,0,0,0,'frost');const panes=own(mesh(glass,new T.PlaneGeometry(wide3,TALL),icy,0,0,.03))
  for(let i=0;i<4;i++)box(sash,trim,(i-1.5)*PANE,0,.05,i%3?.06:.12,TALL+.14,.07);both(s=>box(sash,trim,0,s*(TALL/2+.05),.05,wide3+.24,.1,.08));box(sash,C.oak,0,-TALL/2-.12,.12,wide3+.5,.05,.26)
  both(s=>{const g=poke(group(sash,s*(wide3/2+.2),.68,.12),'cloth',.03,'He knitted them as well. They let the wind in, but slowly.','A curtain');yarns.knit(g,8,8,12,30,s>0?2:6,(u,v)=>[(u-.5)*.34*(1.1-.25*sin(v*pi)),-1.36*(1-v),.045*cos(u*tau*2)]);ghost(g,0,-.66,0,.34,1.3,.14)});rod(sash,C.wood,[-wide3/2-.45,.7,.12],[wide3/2+.45,.7,.12],.018)
  // His form is stuck to the left pane. He has to breathe on it.
- const form=own(group(sash,-PANE-.05,-.2,.055,.0,'bruno'));form.rotation.z=.1;box(form,0xf7f0dc,0,0,0,.34,.44,.006);art(form,0,0,.005,.34,.44,c=>{k.fill(c,'#f7f0dc');k.label(c,'OBSERVATIONS',16,11);k.line(c,'#b23a2c',4,12,17,88,17);k.label(c,'WISHES',33,13);for(let i=0;i<4;i++)k.line(c,'#6b5a66',2.4,14,50+i*11,86-(i*17)%30,50+i*11)})
+ const form=own(group(sash,-PANE-.05,-.2,.055,.0,'bruno'));form.rotation.z=.1;box(form,0xf7f0dc,0,0,0,.34,.44,.006);art(form,0,0,.005,.34,.44,c=>{k.fill(c,'#f7f0dc');k.label(c,'OBSERVATIONS',50,16,11,'#8a7a86');k.line(c,'#b23a2c',4,12,17,88,17);k.label(c,'WISHES',50,34,14,'#4a3026');for(let i=0;i<4;i++)k.line(c,'#6b5a66',2.4,14,50+i*11,86-(i*17)%30,50+i*11)})
 
  // ── The table under it: paper, scissors and a lamp ──
- const desk=group(south,0,0,.5);joiner.board(desk,2.7,.88,.78,C.oak,C.wood,.08)
- const easel=group(desk,0,.83,.12);easel.rotation.x=-.42;box(easel,0x4f3f5e,0,.5,-.02,2.3,1.12,.035);both(s=>box(easel,C.oak,s*1.17,.5,0,.05,1.16,.07));box(easel,C.oak,0,-.06,.03,2.38,.05,.12);box(easel,C.oak,0,1.08,0,2.38,.05,.07)
+ const desk=group(south,0,0,.5);joiner.board(desk,2.7,.84,.74,C.oak,C.wood,.08)
+ const easel=group(desk,0,.84,.36);easel.rotation.x=-.62;box(easel,0x4f3f5e,0,.5,-.02,2.3,1.12,.035);both(s=>box(easel,C.oak,s*1.17,.5,0,.05,1.16,.07));box(easel,C.oak,0,-.06,.03,2.38,.05,.12);box(easel,C.oak,0,1.08,0,2.38,.05,.07)
  // The wedge lies with its point to the left. Its long fold is below, the other one above.
  const LEN=1.52,[PX,PY]=[-.76,-.17],put2=([x,y])=>[PX+y*LEN,PY+x*LEN],tip2=i=>put2(i?i<4?notch(0,i-1)[1]:i<7?notch(1,i-4)[1]:[polar(.8,0,1)[0]*.72,.86]:[0,.0])
  const tab=[[-.98,-.17],[-.36,-.42],[.0,-.42],[.38,-.42],[-.6,.33],[-.2,.36],[.2,.39],[.94,.16]]
@@ -529,15 +528,15 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  const plan2=own(mesh(easel,new T.PlaneGeometry(2.24,1.12),boardMap,0,.5,.004));plan2.material.transparent=true;plan2.raycast=()=>{}
  const cuts3=tab.map(([x,y],i)=>{const g=parts(easel,'star',i,x,.5+y,.02);g.userData.kind='paper';ghost(g,0,0,0,i%7?.36:.3,.32,.05);if(i%7){const [u,v]=tip2(i);ghost(g,u-x,v-y+(i>3?.05:-.0),0,.19,.17,.05)}return g})
  // A strip of paper that says what comes next.
- const next=parts(easel,'star',8,.72,.04,.03),says=['UNFOLD','NEW SHEET'].map((s,i)=>{const g=own(group(next,0,0,0));box(g,i?0x2c7276:0xb23a2c,0,0,0,.62,.17,.02);art(g,0,0,.012,.6,.15,c=>{k.fill(c,i?'#2c7276':'#b23a2c');k.label(c,s,50,54,58,'#fff6dd')});return g});ghost(next,0,0,0,.66,.22,.06)
+ const next=parts(easel,'star',8,.8,.06,.03),says=['UNFOLD','NEW SHEET'].map((s,i)=>{const g=own(group(next,0,0,0));box(g,i?0x2c7276:0xb23a2c,0,0,0,.62,.17,.02);art(g,0,0,.012,.6,.15,c=>{k.fill(c,i?'#2c7276':'#b23a2c');k.label(c,s,50,54,58,'#fff6dd')});return g});ghost(next,0,0,0,.66,.22,.06)
  // The star itself, on the table and later in the window. The same sheet serves for both.
  const drawnStar=canvas(512,512,()=>{}),starMap=new T.CanvasTexture(drawnStar[0]);starMap.anisotropy=4
  const drawStar=(a,n,t=1,lit)=>{const c=drawnStar[1];c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,512,512);c.translate(256,256);if(!lit){c.shadowColor='#2a184066';c.shadowBlur=10;c.shadowOffsetY=5}unfolded(c,236,a,n,'#fffaf0',t);c.shadowColor='#0000';c.lineWidth=2;c.strokeStyle=lit?'#e8a85c':'#d9c9ae';for(let i=0;i<n;i++){const q=i*NOTCH;c.beginPath();c.moveTo(0,0);c.lineTo(232*sin(q)*.6,-232*cos(q)*.6);c.globalAlpha=.4;c.stroke();c.globalAlpha=1}starMap.needsUpdate=true}
  const opened=own(group(easel,0,.62,.09)),leaf=mesh(opened,new T.PlaneGeometry(.98,.98),starMap,0,0,0);leaf.material.transparent=true;opened.userData.as=()=>'part/star/tile8'
  const hangs=own(group(sash,0,0,.13)),paper2=mesh(hangs,new T.PlaneGeometry(.88,.88),starMap,0,0,0);paper2.material=new T.MeshBasicMaterial({map:starMap,transparent:true,color:0xffe9b8,side:T.DoubleSide});rod(hangs,0xe9d9c0,[0,.4,0],[0,.68,0],.004)
- const halo=mesh(hangs,new T.PlaneGeometry(2.3,2.3),0xffffff,0,0,-.03);halo.material=new T.MeshBasicMaterial({map:k.paint(c=>{const g=c.createRadialGradient(50,50,0,50,50,50);g.addColorStop(0,'#ffcf7a');g.addColorStop(.35,'#a8662c');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,0,100,100)}),transparent:true,blending:T.AdditiveBlending,depthWrite:false});halo.raycast=()=>{};const glow3=new T.PointLight(0xffc878,0,4.6);hangs.add(glow3);glow3.position.set(0,0,.5)
- const lamp3=group(desk,1.16,.83,-.05);{const g=lamp3;cyl(g,C.gold,0,.03,0,.09,.06,.12,18);cyl(g,C.gold,0,.1,0,.035,.12,.05,12);ball(g,0xffd98a,0,.22,0,.055,.08,.055);cyl(g,0xe2ecec,0,.31,0,.03,.12,.06,14)}poke(lamp3,'glass',.03,'It has been trimmed every day, in case.','The lamp');lamp3.userData.own=true
- const cutter=poke(group(desk,-1.12,.835,.2,.6),'metal',.1,'“They’re my good ones,” says Bruno. “They’ve never cut anything but wool.”','Scissors');both(s=>{const o=hoop(cutter,0x7a5a96,s*.045,.012,.09,.035,.011,tau,14);o.rotation.x=pi/2;rod(cutter,C.steel,[s*.03,.012,.06],[-s*.03,.012,-.14],.011)})
+ const halo=mesh(hangs,new T.PlaneGeometry(1.9,1.9),0xffffff,0,0,-.03);halo.material=new T.MeshBasicMaterial({map:k.paint(c=>{const g=c.createRadialGradient(50,50,0,50,50,50);g.addColorStop(0,'#ffcf7a');g.addColorStop(.35,'#a8662c');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,0,100,100)}),transparent:true,blending:T.AdditiveBlending,depthWrite:false});halo.raycast=()=>{};const glow3=new T.PointLight(0xffc878,0,4.6);hangs.add(glow3);glow3.position.set(0,0,.5)
+ const lamp3=group(desk,1.22,.745,-.2);{const g=lamp3;cyl(g,C.gold,0,.03,0,.09,.06,.12,18);cyl(g,C.gold,0,.1,0,.035,.12,.05,12);ball(g,0xffd98a,0,.22,0,.055,.08,.055);cyl(g,0xe2ecec,0,.31,0,.03,.12,.06,14)}poke(lamp3,'glass',.03,'It has been trimmed every day, in case.','The lamp');lamp3.userData.own=true
+ const cutter=poke(group(desk,-1.24,.745,.22,.6),'metal',.1,'“They’re my good ones,” says Bruno. “They’ve never cut anything but wool.”','Scissors');both(s=>{const o=hoop(cutter,0x7a5a96,s*.045,.012,.09,.035,.011,tau,14);o.rotation.x=pi/2;rod(cutter,C.steel,[s*.03,.012,.06],[-s*.03,.012,-.14],.011)})
 
  // ── Bruno indoors ──
  const inn=own(group(perch3,0,0,.18,0,'host'));inn.userData.who='Bruno';cyl(inn,C.wood,0,.62,0,.36,1.24);ball(inn,C.wood,0,1.5,0,.27);const him2=k.embody(inn,'bruno',stander),knitting2=habits.bruno(k,him2);k.people.push(inn)
@@ -554,7 +553,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  // It shines for whoever looks up from the valley, and it lies on the snow in front of the window.
  const beam=k.paint(c=>{const g=c.createRadialGradient(50,50,0,50,50,50);g.addColorStop(0,'#fff2c8');g.addColorStop(.12,'#ffc766');g.addColorStop(.4,'#7a4a1c');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,0,100,100)}),shine=map=>new T.MeshBasicMaterial({map,transparent:true,blending:T.AdditiveBlending,depthWrite:false})
  const flare=own(group(pane,.0,0,.3));{const m=mesh(flare,new T.PlaneGeometry(1,1),beam,0,0,0);m.material=shine(beam);const r=mesh(flare,new T.PlaneGeometry(1,1),beam,0,0,.01);r.material=shine(k.paint(c=>{c.fillStyle='#000';c.fillRect(0,0,100,100);c.translate(50,50);for(let i=0;i<8;i++){c.rotate(pi/4);const g=c.createLinearGradient(0,0,0,-50);g.addColorStop(0,'#ffd98a');g.addColorStop(1,'#000');c.fillStyle=g;c.beginPath();c.moveTo(-2.4,0);c.lineTo(0,i%2?-32:-50);c.lineTo(2.4,0);c.fill()}}));for(const o of [m,r]){o.raycast=()=>{};o.layers.enable(1)}}
- const spill=own(mesh(out,sheet(14,14,(u,v)=>{const x=S.hut[0]+.1+(u-.5)*(3.4+6*v),z=S.hut[1]+2.5+v*8.5;return [x-out.position.x,ground(x,z)-out.position.y+.09,z-out.position.z]}),beam,0,0,0));spill.material=shine(k.paint(c=>{c.fillStyle='#000';c.fillRect(0,0,100,100);c.save();c.translate(50,50);c.shadowColor='#c98a3c';c.shadowBlur=9;unfolded(c,42,frost,16,'#8a5a22');c.restore()}));spill.raycast=()=>{};spill.layers.enable(1)
+ const spill=own(mesh(out,sheet(36,36,(u,v)=>{const x=S.hut[0]+.1+(u-.5)*(3.4+6*v),z=S.hut[1]+2.5+v*8.5;return [x-out.position.x,ground(x,z)-out.position.y+.16,z-out.position.z]}),beam,0,0,0));spill.material=new T.MeshBasicMaterial({map:k.paint(c=>{c.clearRect(0,0,100,100);c.translate(50,50);c.shadowColor='#ffb45a';c.shadowBlur=14;unfolded(c,42,frost,16,'#ffc983')}),transparent:true,opacity:.62,depthWrite:false});spill.raycast=()=>{};spill.layers.enable(1)
  const lantern=new T.PointLight(0xffc06a,0,9);pane.add(lantern);lantern.position.set(0,.1,1.2)
 
  // ── Down the hill ──
@@ -589,8 +588,8 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
   }
   if(id==='arm'){
    // From the window backwards over the whole valley, as far as the garden.
-   const o=spotOf(pane,0,0,.1),t=k.who.tilda?.getWorldPosition?k.who.tilda.getWorldPosition(new V).toArray():[S.tilda[0],S.tilda[2],S.tilda[1]]
-   return end({time:6200,fly:flight([0,[o[0]+1.5,o[1]+.2,o[2]+4.5],o,40],[.2,[o[0]+2.6,o[1]+1.6,o[2]+11],[o[0],o[1]-.4,o[2]],42],[.78,[t[0]+1.6,t[1]+3.4,t[2]+7.4],[o[0]+1.2,o[1]-3.5,o[2]],46],[1,[t[0]+1.5,t[1]+2.7,t[2]+6.2],[t[0]-.2,t[1]+3.1,t[2]],46]),draw:score([[.02,()=>beep(784,.8,0,.03)],[.2,()=>beep(659,.9,0,.03)],[.42,()=>beep(523,1,0,.03)],[.78,()=>{beep(392,.5,0,.05);beep(587,.7,.1,.04)}]])})
+   const o=spotOf(pane,0,0,.1),{tilda}=k.who,t=tilda?.host?tilda.host.getWorldPosition(new V).toArray():[S.tilda[0],S.tilda[2],S.tilda[1]]
+   return end({time:6200,fly:flight([0,[o[0]+1.5,o[1]+.2,o[2]+4.5],o,40],[.2,[o[0]+2.6,o[1]+1.6,o[2]+11],[o[0],o[1]-.4,o[2]],42],[.78,[t[0]+1.6,t[1]+3.4,t[2]+7.4],[o[0]+1.2,o[1]-3.5,o[2]],46],[1,[t[0]+1.5,t[1]+2.7,t[2]+6.2],[t[0]-.2,t[1]+3.1,t[2]],46]),draw:score([[.02,()=>beep(784,.8,0,.03)],[.2,()=>beep(659,.9,0,.03)],[.42,()=>beep(523,1,0,.03)],[.72,()=>tilda?.lift?.()],[.78,()=>{beep(392,.5,0,.05);beep(587,.7,.1,.04)}]])})
   }
   if(id==='bench'){
    const hear=score([[.02,()=>beep(180,.5,0,.05)],[.09,()=>beep(120,.3,0,.07)],...count(9,i=>[.16+i*.045,()=>beep(480+i*46,.06,0,.025)]),[.53,()=>{beep(440,.3,0,.05);beep(660,.4,.04,.04)}],[.6,()=>beep(98,.25,0,.1)],...count(10,i=>[.61+i*.028,()=>beep(900+(i*37)%5*160,.05,0,.022)]),[.94,()=>[392,523,659].forEach((f,i)=>beep(f,.4,i*.09,.05))]])
@@ -608,7 +607,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  const rolled=a=>{const list=balls.map(({home})=>({p:home,on:[],n:1})),snow=new Set([13,15,22]);for(const m of a){const f=m/25|0,t=m%25,b=list.filter(q=>q.p===f).sort((u,v)=>v.on.length-u.on.length)[0];if(!b)continue;b.on=list.filter(q=>q.p===t).sort((u,v)=>u.on.length-v.on.length);b.p=t;if(!b.on.length&&snow.delete(t))b.n=min(3,b.n+1)}return {list,snow}}
  // What some weather has done to something, for as long as it lasts: from 0 up to 1 and back again.
  const felt={},touchy={trough:spots8[6],well:spots8[5],cup,friend,seat,stove,samovar:urn,goat,hare,post:spots8[0]}
- let clock=0,open='',nights3=[0,0,1],stop4=[0],seenStar='',seenBoard='',tossed=-9e3
+ let clock=0,open='',nights3=[0,0,1],stop4=[0],seenStar='',seenBoard='',tossed=-9e3,trodden5=[0,1,false,-9e3]
  const felled=(n,jar,long=7000)=>{const f=felt[n];if(!f||f[0]!==jar)return 0;const t=(clock-f[1])/long;return t>1?0:min(1,t*9)*min(1,(1-t)*4)}
  const well=spots8[5],hostAt=[bruno,0,1.15,0,.9,.08,2],told5=[told,0,1.15,0,.9,.08,2]
  const outside=(ease,now,s)=>{
@@ -621,7 +620,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
   // What flies up where the wind has just got to.
   powder.forEach((w,i)=>{const t=nights3[2],q=(i-1.5)*2.3;w.visible=t<1&&t>.02;if(w.visible){w.position.set((t*1.5-.75)*WIDE+q*.35,.5+.5*t+.15*i,q+MID);w.scale.setScalar(.8+.9*t+.15*i);w.material.opacity=.5*(1-t)}})
   const digs=shown.tracks,tossing=(now-tossed)/1500
-  flags3.forEach((g,i)=>{
+  sled.position.y=ease(sled.position.y,max(0,3-max(0,a[3]))*INCH);flags3.forEach((g,i)=>{
    const p=a[i],[x,z]=p<0?g.userData.home:[where[p][0]+(where[p][0]>2?-.95:.95),where[p][1]+.42],up=pick===9+i?.45:0;g.visible=!!D.fine
    g.position.x=ease(g.position.x,x);g.position.z=ease(g.position.z,z);g.position.y=ease(g.position.y,(p<0?0:max(0,3-max(0,a[3]))*INCH)+up);g.rotation.z=ease(g.rotation.z,pick===9+i?.12:p<0?.06*(i-1):0)
   })
@@ -652,10 +651,11 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
    o.set(X,first?low+r*.96:ease(o.y,low+r*.96),Z)
   })
   const held=view==='guest'&&!D.guest&&pick>=0&&pick<25&&now5[pick]%10000?pick:-1
-  ways4.forEach(({x,z,o,f})=>{const i=held+x+z*5,back=held-x-z*5,on=held>=0&&abs(i%5-held%5)<2&&i>=0&&i<25,ok=on&&!!roll(now5,held,i),[X,Z]=onLawn(max(0,held)),lift=now5[i]%10000?.95:.14;o.visible=ok;f.visible=ok;void back;o.position.set(X+x*SQUARE,ok?lift:.14,Z+z*SQUARE);f.position.set(X-x*SQUARE,.14,Z-z*SQUARE)})
+  ways4.forEach(({x,z,o})=>{const i=held+x+z*5,ok=held>=0&&abs(i%5-held%5)<2&&i>=0&&i<25&&!!roll(now5,held,i),[X,Z]=onLawn(max(0,held));o.visible=ok;o.position.set(X+x*SQUARE,now5[i]%10000?1:.14,Z+z*SQUARE)})
+  {const [a,b,no,t]=trodden5,u=(now-t)/1700,[x,z]=onLawn(a),d=[b%5-a%5,floor(b/5)-floor(a/5)];feet2.visible=view==='guest'&&u<1;if(u<1)s.again();feet2.position.set(x-d[0]*(no?SQUARE:.2),.14,z-d[1]*(no?SQUARE:.2));feet2.rotation.y=atan2(-d[0],-d[1]);feet2.material.color.set(no?0xff5a3c:0x3f5a9a);feet2.material.opacity=still?1:1-u**3}
   friend.visible=standing;if(standing){const [x,z]=onLawn(company()),t=shown.guest??1;friend.position.set(x,.04,z);friend.children.forEach(o=>{if(o.userData.late)o.visible=t>o.userData.late});nose4.rotation.x=pi/2+.9*felled('friend',SUN,14000);friend.rotation.z=sway(9,.04)*felled('friend',WIND)}
   tea.forEach((w,i)=>{const t=still?.5:(now/2600+i*.5)%1;w.visible=standing&&far<30&&w.parent.visible&&(shown.guest??1)>.7;w.position.y=.66+t*.4;w.scale.setScalar(.05+.07*t);w.material.opacity=.4})
-  undo.visible=!D.guest
+  undo.visible=view==='guest'&&!D.guest
 
   // ── Animals ──
   const ox=out.position,away=(p)=>{const u=p.x+ox.x-at.x,v=p.z+ox.z-at.z;return (u*sin(az)+v*cos(az))/hypot(u,v)>.35&&hypot(u,v)>5}
@@ -666,11 +666,10 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
   const windy=felled('cup',WIND);cup.rotation.x=sway(1.3,.05)+sway(6,.7)*windy
   bucket.position.y=still?0:.03*sin(now*.0011);bucket.rotation.z=sway(1.1,.05)+sway(7,.5)*felled('well',WIND);pail.scale.y=.05+.95*max(felled('well',RAIN,16000),felled('well',SNOW,16000));pail.visible=pail.scale.y>.06
   smoke.forEach((w,i)=>{w.visible=!!D.tracks&&far<70;const t=still?.2+i*.18:(now/6000+i/5)%1;w.position.set(.1+.5*t*t+.12*sin(t*7+i),2.45+t*2.6,.1*sin(t*5));w.scale.setScalar(.14+.42*t);w.material.opacity=.42*(1-t)})
-  flown.visible=!!D.signal&&!D.reply;flown.rotation.y=sway(1.2,.09)
 
   // ── Under the snow ──
   const m=pieces.bench||bench.start(),things=[seat5,woken,small,barrow,lost]
-  mounds.forEach((o,i)=>{const melted=m[i]||!i&&D.bench,v=ease(o.scale.y,melted?i===4?.32:.01:1);o.scale.set(.8+.2*v,v,.8+.2*v);o.visible=v>.03&&!(D.bench&&!i);const h=1-v,[x,y,z,tip]=cover[i],g=things[i];if(i){g.position.set(x*(1-h),y*(1-h)+(i===4?.12:0),z*(1-h));g.rotation.x=tip*(1-h)}else if(ride<0&&!D.bench){const e=heapsAt[0],[X,,Z]=heaps[0],q=e.rotation.y;seatAt(X+z*(1-h)*sin(q),ground(X,Z)+y*(1-h),Z+z*(1-h)*cos(q),q,tip*(1-h))}})
+  mounds.forEach((o,i)=>{const melted=m[i]||!i&&D.bench,v=ease(o.scale.y,melted?i===4?.32:.01:1);o.scale.set(.8+.2*v,v,.8+.2*v);o.visible=v>.03&&!(D.bench&&!i);const h=1-v,[x,y,z,tip]=cover[i],g=things[i];if(i){g.position.set(x*(1-h),y*(1-h)+(i===4?.12:0),z*(1-h));g.rotation.x=tip*(1-h)}else if(ride<0&&!D.bench){const [X,Z]=heaps[0],q=.95;seatAt(X+z*(1-h)*sin(q),ground(X,Z)+y*(1-h),Z+z*(1-h)*cos(q),q,tip*(1-h))}})
   if(ride>=0){
    const u=pace(ride),[x,y,z,turn,tip]=glide(u),up=leap(u),fast=span(ride,.12,.4)*(1-span(ride,.84,.95)),end=soft(span(u,.93,1));seatAt(mix(x,TABLE[0],end),y+up+.02*sin(ride*150)*fast,mix(z,TABLE[1],end),mix(turn,TABLE[2]+pi*0,end),tip*(1-end)-.25*(up>0?cos(span(u,.55,.64)*pi):0),.08*sin(ride*26)*fast)
    rider.visible=true
@@ -681,7 +680,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
   // ── The light in the window ──
   if(hung!==!!D.star){hung=!!D.star;outlook.draw(256)}
   flare.visible=spill.visible=hung;lantern.intensity=hung?14:0
-  if(hung){const p=flare.getWorldPosition(new V),d=hypot(at.x-p.x,at.z-p.z),front=soft((at.z-p.z+3)/6),size=mix(1.7,7.5,span(d,6,80))*(1+sway(1.7,.03));flare.rotation.y=clamp(atan2(at.x-p.x,at.z-p.z),-1.2,1.2);flare.scale.set(size,size,1);for(const o of flare.children)o.material.opacity=front;flare.children[1].rotation.z=.12*sin(now*.0003)}
+  if(hung){const p=flare.getWorldPosition(new V),d=hypot(at.x-p.x,at.z-p.z),front=soft((at.z-p.z+3)/6),size=mix(1.7,7.5,span(d,6,80))*(1+sway(1.7,.03));flare.rotation.y=clamp(atan2(at.x-p.x,at.z-p.z),-1.2,1.2);flare.scale.set(size,size,1);for(const o of flare.children)o.material.opacity=front*mix(.35,1,span(d,5,26));flare.children[1].rotation.z=.12*sin(now*.0003)}
   if(live)s.stir()
  }
  let spread=0,wool5=true
@@ -692,15 +691,15 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
   if(!done&&a.join('')!==seenBoard){seenBoard=a.join('');drawBoard(a)}
   const n=max(2,floor(spread/2)*2),look=(done?frost:a.slice(0,8)).join('')+n+done;if(spread&&look!==seenStar){if(seenStar&&!done&&n>2)s.beep([0,.1]);seenStar=look;drawStar(done?frost:a,n,1,done)}
   plan2.visible=!a[8]&&!done;for(const g of [...cuts3,next])g.visible=!done;says[0].visible=!a[8];says[1].visible=!!a[8]
-  const fly2=t===undefined?0:soft(span(t,.06,.5));opened.visible=spread>0&&(!done||t<.5);opened.position.set(0,.62,.09)
-  if(fly2){const p=easel.worldToLocal(sash.localToWorld(new V(0,0,.14)));opened.position.lerp(p,fly2)}opened.rotation.x=.42*fly2
-  hangs.visible=done&&(t===undefined||t>=.5);const lights=t===undefined?1:span(t,.62,.92);halo.material.opacity=lights;paper2.material.color.setRGB(mix(.72,1,lights),mix(.72,.84,lights),mix(.8,.5,lights));hangs.rotation.y=sway(.7,.06);glow3.intensity=hangs.visible?7*lights:0
+  const fly2=t===undefined?0:soft(span(t,.06,.5));opened.visible=spread>0&&(!done||t<.5);opened.position.set(0,.5,.12)
+  if(fly2){const p=easel.worldToLocal(sash.localToWorld(new V(0,0,.14)));opened.position.lerp(p,fly2)}opened.rotation.x=.62*fly2
+  hangs.visible=done&&(t===undefined||t>=.5);const lights=done?t===undefined?1:span(t,.62,.92):0;halo.material.opacity=.7*lights;panes.material.color.setRGB(mix(1,.5,lights),mix(1,.46,lights),mix(1,.62,lights));paper2.material.color.setRGB(mix(.72,1,lights),mix(.72,.84,lights),mix(.8,.5,lights));hangs.rotation.y=sway(.7,.06);glow3.intensity=hangs.visible?7*lights:0
   lamp3.visible=!done||t<.6;form.visible=done
   // He sits until he has something to do.
   if(wool5===done){wool5=!done;knitting2(wool5)}
   const helps=t!==undefined&&t<.7;hostAt[0]=inn;inn.position.set(...helps?[0,0,0]:[0,0,.18]);
   if(helps){const p=perch3.worldToLocal(new V(-1.02,0,1.5));inn.position.copy(p);inn.rotation.y=pi-1.9;him2.rest={armR:[-1.3-1.2*fly2,0,-.15],armL:[-1.3-1.2*fly2,0,.15]}}else{inn.rotation.y=0;if(done)him2.rest={}}
-  lostWool.visible=done
+  lostWool.visible=done;if(k.who.tilda?.away)k.who.tilda.lift(false)
   const wet=felled('stove',RAIN,9000);glow.intensity=(9+(still?0:1.1*sin(now*.007)+.7*sin(now*.0173)))*(1-wet)*(1+.5*felled('stove',WIND));embers.visible=wet<.5
   steam.forEach((w,i)=>{const u=still?.3+i*.2:(now/2600+i/3)%1;w.position.set(.02+.05*sin(u*6+i),2+u*.55,.1);w.scale.setScalar(.05+.1*u);w.material.opacity=.42*(1-u)})
   s.stir()
@@ -710,15 +709,15 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  for(const p of [...spots8,...squares,...heapsAt])p.userData.kind??='snow'
  well.userData.as=()=>open==='tracks'?'part/tracks/tile5':'well'
  for(const [i,g] of heapsAt.entries())g.userData.poke={sound:'snow',turn:0,words:D=>D.bench?under[i]||'This is where it was.':'A heap of snow. It has something in it. Everything up here has something in it.'}
- k.batch(T,[out,room,north,south,east],allWool)
- wool.done();yarns.done();words.done(written)
+ k.batch(T,[out,room,north,south,east],[])
+ for(const f of knits)f();words.done(written)
  k.who.bruno=bruno;k.who.mast=mast;k.who.bench=seat5;k.who.snowman=friend
  const v5=new V,beside5=(p,q)=>p>=0&&(abs(p-q)===5||abs(p-q)===1&&floor(p/5)===floor(q/5)),NIGHT=['Fresh snow. Nobody has been here yet.','Last night.','Two nights ago.','Three nights ago.','Grass.']
  return {
   spots:[[glade,'tracks',0,1.2,0],[bruno,'inch',0,2,0],[bruno,'host',0,2,0],[yard,'guest',0,1.2,0],[seat,'bench',0,1.5,0],[easel,'star',0,1.2,.1],[glass,'frost',0,.3,.1],[picture,'view',0,.5,0],[book,'brunoDiary',0,.4,0],[form,'bruno',0,.3,0],[inn,'host',0,2,0]],
-  targets:{tracks:[glade,0,.4,0,LEAN,.8,11],guest:[yard,0,.4,0,0,.75,8.6],star:[easel,0,.7,0,pi,.12,2.8],inch:told5,host:hostAt,frost:[glass,0,0,0,pi,0,1.7],view:[picture,0,0,0,0,0,1.8],brunoDiary:[book,0,.1,0,.35,.85,1],bruno:[form,0,0,0,pi,0,.9]},
-  machines:{tracks:[glade,0,.4,.1,LEAN,.92,10.4,11],guest:[yard,-.1,.3,.35,0,.98,7.9,7.6],star:[easel,0,.86,.05,pi,.1,2.55,2.4]},
-  looks:{yard:[hut,1.2,1.6,.6,1.02,.1,8.4],boot:[boot,0,.3,0,LEAN+.2,.35,2.4],company:[friend,.1,1.1,0,.35,.08,3.2],arm:[out,S.tilda[0]-out.position.x,S.tilda[2]+1.6-out.position.y,S.tilda[1]-out.position.z,.3,.16,6],stove:[room,-1.9,1.15,1,pi/2+.35,.06,2.7],arrived:[out,TABLE[0]-out.position.x,ground(...TABLE)+.7-out.position.y,TABLE[1]-out.position.z,.5,.16,5]},
+  targets:{tracks:[glade,0,.4,0,LEAN,.8,11],guest:[yard,0,.4,0,0,.75,8.6],star:[desk,0,1.5,.1,pi,.12,2.8],inch:told5,host:hostAt,frost:[glass,0,0,0,pi,0,1.7],view:[picture,0,0,0,0,0,1.8],brunoDiary:[book,0,.1,0,.35,.85,1],bruno:[form,0,0,0,pi,0,.9]},
+  machines:{tracks:[glade,0,.4,.1,LEAN,.92,10.4,11],guest:[yard,-.1,.3,.3,0,.98,7.2,6.9],star:[desk,0,1.66,.1,pi,.2,2.15,2.45]},
+  looks:{lit:[sash,.1,-.12,0,pi+.12,.02,2.3],yard:[hut,1.2,1.6,.6,1.02,.1,8.4],boot:[boot,0,.3,0,LEAN+.2,.35,2.4],company:[friend,.1,1.1,0,.35,.08,3.2],arm:[out,S.tilda[0]-out.position.x,S.tilda[2]+1.6-out.position.y,S.tilda[1]-out.position.z,.3,.16,6],stove:[room,-2.5,1.05,1.75,2.1,.04,2.5],arrived:[out,TABLE[0]-out.position.x,ground(...TABLE)+.7-out.position.y,TABLE[1]-out.position.z,.5,.16,5]},
   drags:{tracks:{carry:i=>i>8&&flags3[i-9]},guest:{trace:(a,p)=>p,only:(i,a,p)=>p<0||p>24?pushed(a)[i]%10000>0:beside5(p,i)},star:{trace:()=>-1,only:i=>i<8}},
   gates:[],film,rain(id,jar,at){let n=touchy[id]?id:'',least=1.7;if(!n)for(const key in touchy){const d=touchy[key].getWorldPosition(v5).distanceTo(at);if(d<least){least=d;n=key}}if(n)felt[n]=[jar,performance.now()]},
   busy:(view,D,still)=>!still,
@@ -731,7 +730,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
     const r=tracks.tap(a,i,{peg:from>8?from-9:-1});pick(-1);if(typeof r==='string'){stop4=[i];tossed=performance.now();return {no:r}}
     const n=a.slice(0,3).indexOf(i);return r||(n<0?'':'Peg '+(n+1)+' stands by the '+places[i]+'.')
    }
-   if(id==='guest'){const r=guest.tap(a,i,api);if(typeof r==='string'){if(drag)pick(from);return {no:r}}if(jar<0&&i<25&&from>=0&&pick()===i)beep(150+20*(i%4),.09,0,.05);return r}
+   if(id==='guest'){const r=guest.tap(a,i,api);if(jar<0&&i<25&&from!==i&&beside5(from,i)&&(typeof r!=='string'||/^Somebody/.test(r)))trodden5=[from,i,typeof r==='string',performance.now()];if(typeof r==='string'){if(drag)pick(from);return {no:r}}if(jar<0&&i<25&&from>=0&&pick()===i)beep(150+20*(i%4),.09,0,.05);return r}
    if(id==='star'&&i<8)beep(720,.05,0,.04)
    return rules[id].tap(a,i,api)
   },
