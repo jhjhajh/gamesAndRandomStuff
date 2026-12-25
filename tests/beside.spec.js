@@ -42,8 +42,9 @@ for(const [name,ids] of Object.entries(parts))test('a tap beside a puzzle or a c
       expect((await g.where()).view,id+' stays open').toBe(id);expect((await g.save()).pieces).toEqual(pieces)
     }
     await away(page,g,id)
-    // Then something to read, if there is any in sight from here.
-    const clue=(await page.evaluate(t=>window.bellweather.reach(t),!!g.mobile)).find(p=>p.acts&&!p.says&&p.leads===undefined&&p.clean&&p.is!==id&&!(p.is in puzzles))
+    // Then something to read, if there is any in sight from here. With full motion Mica hops about on the lawn, and on a
+    // slow machine is somewhere else again by the time of the tap.
+    const clue=(await page.evaluate(t=>window.bellweather.reach(t),!!g.mobile)).find(p=>p.acts&&!(p.is==='bird'&&process.env.MOTION)&&!p.says&&p.leads===undefined&&p.clean&&p.is!==id&&!(p.is in puzzles))
     if(!clue)continue
     await g.at(clue.x,clue.y);await g.idle();expect((await g.where()).focus).toBe(clue.is)
     await away(page,g,clue.is)
