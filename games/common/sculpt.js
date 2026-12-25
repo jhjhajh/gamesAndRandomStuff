@@ -59,7 +59,7 @@ const light=v=>v<.04045?v/12.92:((v+.055)/1.055)**2.4
 export const ink=h=>[h>>16&255,h>>8&255,h&255].map(v=>light(v/255))
 // Several colours, one after the other along `t`.
 export const blend=(...list)=>{const at=table(16,3,(l=>t=>through(l,t))(list.map(ink)));return (u,t)=>at(t)}
-// Collects everything that belongs to one figure into a single skin. With `rough` it makes do with about a fifth of the corners.
+// Collects everything that belongs to one figure into a single skin. `rough` is the share of the lines it makes do with, each way: .42 leaves about a fifth of the corners.
 export function skin(rough){
  const p=[],n=[],c=[],uv=[],j=[],index=[]
  const add=(q,m,col,k,u,t,hold,kind)=>{
@@ -68,7 +68,7 @@ export function skin(rough){
  }
  // `tint` is one colour or a function. `kind` says what it is made of, and `hold(x,y,z,u,t)` which two bones it hangs on and how much on the second.
  const inked=tint=>{if(typeof tint==='function')return tint;const one=ink(tint);return ()=>one}
- const lines=(n,least)=>{const k=rough?max(least,ceil(n*.42)):n;return Array.from({length:k+1},(_,i)=>i/k)},thin=l=>rough&&l.length>6?l.filter((_,i)=>!(i%2)||i===l.length-1):l
+ const lines=(n,least)=>{const k=rough?max(least,ceil(n*rough)):n;return Array.from({length:k+1},(_,i)=>i/k)},thin=l=>rough&&l.length>6?l.filter((_,i)=>!(i%2)||i===l.length-1):l
  // `lift` moves the second number the light goes by: hair with 2 more has no bright ring.
  function put(S,nu,nt,tint,hold,kind=0,{us,ts,shade,lift=0}={}){
   const base=p.length/3,U=us?thin(us):lines(nu,min(nu,4)),T=ts?thin(ts):lines(nt,min(nt,3)),w=U.length,h=T.length,paint=inked(tint),at=[]
@@ -89,7 +89,7 @@ export function skin(rough){
  // A strip that follows a line of [u, t] points over a surface.
  const profile=rough?[-.85,.85]:[-1,-.8,.8,1],W=profile.length
  function strip(S,path,wide,lift,tint,hold,kind=0,steps=path.length*4){
-  if(rough)steps=max(2,ceil(steps*.36))
+  if(rough)steps=max(2,ceil(steps*rough*.86))
   const base=p.length/3,paint=inked(tint),row=[];for(let i=0;i<=steps;i++){const [u,t]=through(path,i/steps);row.push([S(u,t),facing(S,u,t)])}
   row.forEach(([q,f],i)=>{
    const side=cross(f,less(row[min(steps,i+1)][0],row[max(0,i-1)][0]))

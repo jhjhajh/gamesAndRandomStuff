@@ -17,15 +17,16 @@ export const lay=travels().map(at)
 // Parts 0 to 7 are the places, where a peg can be put, and 8 the snow itself. The array has the three pegs and then the inches.
 export const tracks={
  start:()=>[-1,-1,-1,0],
- tap(a,i,{jar=-1}){
+ tap(a,i,{jar=-1,peg=-1}){
   if(jar>=0){
    if(jar===WIND){if(a[3]===3)return 'That is grass. It has not been looked at for seven years.';a[3]++}
    if(jar===SNOW){if(a[3]<0)return 'There is enough on it.';a[3]--}
    return false
   }
   if(i>7)return false
-  const own=a.indexOf(i);if(own>=0&&own<3){a[own]=-1;return false}
-  a[a.indexOf(-1)]=i
+  // A tap puts down the next peg, or takes back the one that stands there. A `peg` that has been picked up changes places with it.
+  const own=a.slice(0,3).indexOf(i);if(own>=0&&(peg<0||peg===own)){a[own]=-1;return false}
+  if(own>=0)a[own]=a[peg];a[peg<0?a.indexOf(-1):peg]=i
   if(a.slice(0,3).includes(-1))return false
   if(lay.every((p,k)=>a[k]===p))return true
   a.fill(-1,0,3);return 'Bruno digs. It is a boot. “That’s mine,” he says, pleased, and hands you back the pegs.'

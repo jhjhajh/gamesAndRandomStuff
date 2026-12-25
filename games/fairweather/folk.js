@@ -255,10 +255,12 @@ Object.assign(wear,{
   yield
   {const roll=(a,t)=>.025*sin(a*20);put(turned([[n+.055,.054,.052],[n+.07,.073,.07],[n+.05,.088,.085],[n+.004,.095,.09],[n-.022,.08,.075]],roll),58,9,SEA,(x,y)=>[CHEST,HEAD,.35*ramp(n,n+.07,y)],0,{shade:(u,t)=>1+4*roll(u*tau,t)})}
   // The rope: three turns and a knot, and a snap hook. What is left over is blown away with the rest.
-  for(let i=0;i<3;i++)put(drawn(each(21,k=>{const a=k/20*tau,q=turned([[m+.05,.122,.1],[m-.05,.122,.1]])(k/20,0);return [q[0],m-.03+.022*i+.006*sin(a*2+i*2),q[2],.0115]}),[0,1,0]),7,60,i%2?0xcfa765:ROPE,HIP,0,{shade:twist})
-  const K=[-.045,m-.006,.112];for(const [a,r] of [[.5,.026],[2.4,.022],[-1.1,.024]])put(drawn(each(7,i=>{const c=i/6*tau;return [K[0]+cos(c)*r*cos(a)-.006*sin(a),K[1]+cos(c)*r*sin(a),K[2]+.006+sin(c)*.017,.0105]}),[0,0,1]),7,20,ROPE,HIP,0,{shade:twist})
-  put(drawn(calm?[[-.03,m-.02,.12,.0105],[-.02,m-.1,.135,.0105],[-.015,m-.2,.148,.0105],[-.02,m-.28,.15,.0105]]:[[-.03,m-.02,.12,.0105],[.05,m-.05,.15,.0105],[.15,m-.03,.15,.0105],[.25,m-.06,.12,.0105],[.35,m-.03,.1,.0105]]),7,30,ROPE,calm?sway:B('line'),0,{shade:twist})
-  {const [x,y,z]=calm?[-.02,m-.3,.15]:[.375,m-.03,.095],l=calm?sway:B('line');put(round(x,y,z,.014),8,6,CORAL,l);const X=.075,Y=m-.028,Z=.118;put((u,t)=>{const a=t*tau,c=u*tau;return [X+(.017+.0045*cos(c))*sin(a),Y-.02+(.027+.0045*cos(c))*cos(a),Z+.0045*sin(c)]},7,18,GOLD,HIP,METAL)}
+  if(calm!==2){
+   for(let i=0;i<3;i++)put(drawn(each(21,k=>{const a=k/20*tau,q=turned([[m+.05,.122,.1],[m-.05,.122,.1]])(k/20,0);return [q[0],m-.03+.022*i+.006*sin(a*2+i*2),q[2],.0115]}),[0,1,0]),7,60,i%2?0xcfa765:ROPE,HIP,0,{shade:twist})
+   const K=[-.045,m-.006,.112];for(const [a,r] of [[.5,.026],[2.4,.022],[-1.1,.024]])put(drawn(each(7,i=>{const c=i/6*tau;return [K[0]+cos(c)*r*cos(a)-.006*sin(a),K[1]+cos(c)*r*sin(a),K[2]+.006+sin(c)*.017,.0105]}),[0,0,1]),7,20,ROPE,HIP,0,{shade:twist})
+   put(drawn(calm?[[-.03,m-.02,.12,.0105],[-.02,m-.1,.135,.0105],[-.015,m-.2,.148,.0105],[-.02,m-.28,.15,.0105]]:[[-.03,m-.02,.12,.0105],[.05,m-.05,.15,.0105],[.15,m-.03,.15,.0105],[.25,m-.06,.12,.0105],[.35,m-.03,.1,.0105]]),7,30,ROPE,calm?sway:B('line'),0,{shade:twist})
+   {const [x,y,z]=calm?[-.02,m-.3,.15]:[.375,m-.03,.095],l=calm?sway:B('line');put(round(x,y,z,.014),8,6,CORAL,l);const X=.075,Y=m-.028,Z=.118;put((u,t)=>{const a=t*tau,c=u*tau;return [X+(.017+.0045*cos(c))*sin(a),Y-.02+(.027+.0045*cos(c))*cos(a),Z+.0045*sin(c)]},7,18,GOLD,HIP,METAL)}
+  }
   // Flags she may need, rolled up, in a case on her back.
   {const C=[-.1,.98,-.135],T=S=>w.tipped(S,-.12,-.42,C),f=(h,r)=>[C[0],C[1]+h,C[2],r];for(const [x,z,h,c] of [[-.016,0,.2,CORAL],[.016,.008,.17,0xf2c14e],[.002,-.018,.23,SEA]]){put(T(drawn([[C[0]+x,C[1],C[2]+z,.005],[C[0]+x,C[1]+h+.03,C[2]+z,.005],[C[0]+x,C[1]+h+.034,C[2]+z,.001]])),7,4,0xd9b27a,CHEST);put(T(drawn([[C[0]+x,C[1],C[2]+z,.014],[C[0]+x,C[1]+h-.03,C[2]+z,.015],[C[0]+x,C[1]+h,C[2]+z,.012],[C[0]+x,C[1]+h+.003,C[2]+z,.004]])),9,8,blend(FOAM,c,c),CHEST,0,{shade:(u,t)=>1-.2*max(0,sin(u*tau*2+t*9))})}
    put(T(drawn([f(.115,.028),f(.12,.036),f(.1,.038),f(-.13,.036),f(-.16,.03),f(-.165,.004)])),18,14,blend(0xa06a3c,0x7a4c2a),CHEST,LEATHER);for(const h of [.085,-.115])put(T(drawn([f(h+.012,.036),f(h+.011,.0405),f(h-.011,.0405),f(h-.012,.036)])),18,4,0x52301c,CHEST,LEATHER);strip(S,each(9,i=>[mix(.36,.88,i/8),mix(.86,.06,i/8)]),.017,.009,0x7a4c2a,trunk,LEATHER,30)}
@@ -299,6 +301,8 @@ Object.assign(wear,{
  },
  // The same Signe once the wind has stopped.
  *calm(w){yield* wear.signe(w,1)},
+ // And once she has untied her rope.
+ *free(w){yield* wear.signe(w,2)},
  // Striped like the awning of his van, with a cone on the apron that has not melted, a boater, and sunglasses. In `eyes` they hang from the apron.
  *otis(w,bare){
   const {b,B,put,strip,CHEST,HIP,HEAD,HY,trunk,j,sided,rough}=w,ROSE=0xe8798c,MILK=0xfff3e2,MINT=0xaadfc8,DEEP=0x6db79c,BERRY=0xb5324f,SAND=0xe6d2a8,WAFFLE=0xdf9c4c,lap=(x,y)=>[HIP,B('apron'),ramp(.71,.6,y)],n=b.neck,m=b.waist,hat=B('hat')
@@ -403,7 +407,7 @@ Object.assign(wear,{
 looks.tilda={skin:'#f6c6a0',shade:'#b5573a',iris:['#1f3a1c','#5f9a3e','#d2f08a'],lash:'#4a2016',brow:'#a8431f',cheek:'#ee6a4c',lip:'#b0503c',w:19.5,h:19,gap:20,y:55,dots:1}
 looks.bruno={skin:'#96603f',shade:'#4f2918',iris:['#1c0f08','#8a5024','#f0b866'],lash:'#1a0e08',brow:'#2e1c13',cheek:'#c0603c',lip:'#7a3426',w:17,h:15,gap:19.5,y:54,bold:1.9}
 looks.signe={skin:'#f9d6bc',shade:'#c0705a',iris:['#143650','#4a9cd0','#d8f6ff'],lash:'#5e4634',brow:'#d2b880',cheek:'#f07a62',lip:'#b9544a',w:19.5,h:18.5,gap:20,y:55.5}
-plan.calm=plan.signe;looks.calm=looks.signe
+plan.calm=plan.free=plan.signe;looks.calm=looks.free=looks.signe
 looks.una=looks.ivo={skin:'#b27a52',shade:'#7a4028',iris:['#22343f','#6f9aa6','#e4fbf6'],lash:'#3b2620',brow:'#0000',cheek:'#c8593c',lip:'#8c3f32',w:18,h:16.5,gap:20,y:54.5,old:1}
 // Where his sunglasses have been for seven years he is as pale as he ever was.
 looks.otis=looks.eyes={skin:'#f0a884',shade:'#b9563e',iris:['#0f4550','#3aa7a4','#c8fff0'],lash:'#6b4526',brow:'#0000',cheek:'#ee6a50',lip:'#a5403a',w:18,h:16,gap:20,y:54,old:1,under(c){c.fillStyle='#fbd6ba';c.beginPath();for(const q of sides){c.moveTo(50+q*20,40);c.ellipse(50+q*20,54,16.5,12.5,q*.08,0,tau);c.rect(50+q*20,49,q*32,5)}c.rect(42,48,16,5);c.fill()}}
@@ -412,7 +416,7 @@ looks.otis=looks.eyes={skin:'#f0a884',shade:'#b9563e',iris:['#0f4550','#3aa7a4',
 // `habits.tilda(k,figure)` puts somebody into the pose that is their own, with what belongs to it in their hands. What comes back is a function
 // that ends it, `(false)`, and takes it up again, `(true)`.
 // Two needles, what hangs on them, the pile it has come to, and the ball. It is measured from the feet of somebody who sits .28 lower than he stands.
-plan.knitting=thing({pinR:['hip',-.08,.83,.39],pinL:['hip',.08,.83,.39]})
+plan.knitting=thing({pinR:['hip',-.08,.83,.39],pinL:['hip',.08,.83,.39]},.5)
 wear.knitting=function*({put,strip,B}){
  const band=(rows,front,n,o,many)=>put(drawn(rows.map(p=>[...p,.055,.0105]),front),14,n,(u,t)=>YARN[t*many+o&7],0,0,{shade:(u,t)=>.9+.16*abs(cos(u*tau*3+t*many*4))})
  band([[0,.85,.42],[.02,.8,.43],[.07,.755,.455],[.12,.69,.485],[.15,.56,.5],[.17,.42,.495],[.18,.29,.5]],[0,.2,1],56,0,24);for(let i=0;i<7;i++){const x=.19+.016*sin(i*2.6),y=.294+.0215*i,z=.015*sin(i*1.9),q=i%2?-1:1;band([[x,y-.004,.635-q*.13+z],[x+.004,y+.003,.635+z],[x,y,.635+q*.13+z],[x,y+.011,.635+q*.142+z]],[0,1,0],16,i*3,9)}
