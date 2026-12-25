@@ -162,7 +162,7 @@ const nearby=()=>gaze?'':focus?.id
 let spin=0,spun=0
 function redraw(now){
  if(leaving&&now-leaving.at>stride){const {to,cut}=leaving;leaving=null;enter(to,cut)}
- const air=wild(state.room)
+ let air=wild(state.room)
  // Ambient motion runs at a low frame rate and rests after 45 s without input, to spare batteries. Out of doors there is always some wind.
  if(!dirty&&!restless&&!show&&!(here()?.busy?.(view,D,reduce||now-lastInput>45000)&&now-ambientTime>45)&&(reduce||focus&&!air||dlg.open||now-ambientTime<(air?31:48)||now-lastInput>45000))return
  ambientTime=now
@@ -180,6 +180,8 @@ function redraw(now){
   show.draw(t);if(show.fly)shot=aloft(show.fly(t))
   if(t===1){const done=show.done;show=shot=null;entitled(false);document.body.classList.remove('cinema');done?.()}
  }
+ // Either of the two can have led out of a room or into one.
+ air=wild(state.room)
  function ease(a,b,k=blend){if(Math.abs(a-b)<.001)return b;dirty=true;return a+(b-a)*k}
  // Pip first, because outside the camera goes where Pip goes.
  // A tall screen is narrow, so the camera stands further back.
@@ -192,6 +194,7 @@ function redraw(now){
  let moved=false,due=late;const room0=state.room
  // In small steps, so that nobody goes through a wall or past a door.
  do{const going=pip.step(Math.min(.12,due),now,pip.az,!foot,walk);if(going)moved=dirty=true;if(foot)roam(now,going);due-=.12}while(due>.001&&state.room===room0&&onFoot()===foot)
+ if(wild(state.room)!==air){dirty=true;return}
  // The camera takes its time over a story. Behind Pip it soon keeps up exactly.
  const target=mechanism?mechanism[0].localToWorld(new V(...mechanism.slice(1,4))):eye?eye.at.clone():pip.head.clone()
  // To something far off it cuts, as a film would.
@@ -704,7 +707,7 @@ const zones=rooms.map(()=>group()),walled=[],hung=[]
 // The places in the open air stand where they belong in the valley. The rooms are built apart from it and entered through a door.
 for(const i in places)zones[i].position.set(...places[i].slice(0,3))
 const D=state.done,N=state.notes,pieces=state.pieces
-const folk=figures(make),world=outdoors({...make,plants,scene,renderer,hemi,sun,reduce,batch,embody}),pip=glide({...make,scene,folk,reduce,embody},stroll({...make,scene,folk,reduce,sound:n=>tone(n%2?132:118,.05,0,.011)}),{world,can:()=>winged(),heard:kind=>flutter[kind]()})
+const folk=figures(make),world=outdoors({...make,plants,scene,renderer,hemi,sun,reduce,batch,embody}),pip=glide({...make,scene,folk,reduce,embody},stroll({...make,scene,folk,reduce,sound:n=>tone(n%2?132:118,.05,0,.011)}),{world,can:()=>winged()&&(D[J.gifts.lent]?'blue':'yellow'),heard:kind=>{dirty=true;flutter[kind]?.()}})
 eyes=ownEyes||!wild(state.room)
 // The programs that draw all this are built beside the rest of the start, so that nobody has to wait for them.
 renderer.prepare(scene,cam,wild(state.room))
@@ -856,7 +859,7 @@ function updateMode(keep){
  document.body?.classList?.toggle('working',!!view)
  if(!view){cursorKey='';$('#cursor').hidden=true}
  document.body?.classList?.toggle('focused',!!focus)
- $('#undo').hidden=!view||!!D[view];$('#undo').textContent=games[view]?.[2]||'Reset'
+ $('#undo').hidden=!view||!!D[view]||games[view]?.[2]===false;$('#undo').textContent=games[view]?.[2]||'Reset'
  const close=!!focus||!!view
  if(header.hidden&&!close)settleIn(header)
  header.hidden=close;back.hidden=!close
@@ -1620,7 +1623,12 @@ function nowIn(i){barredAt=-1;state.room=i;beenTo(i);entitle(i);was={...D};markD
 // Without a walk to watch, Pip is there at once and looks round then.
 pip.landed=()=>roam(performance.now(),true);pip.waits=()=>dlg.open||!!show
 // Back on the ground. What a place has to say to somebody who arrives waits for that.
-pip.down=()=>{if(!wild(state.room))return;district(pip.at.x,pip.at.z);remember();save();if(barredAt<0)welcome(state.room)}
+pip.down=()=>{
+ if(!wild(state.room))return
+ // Whoever came down with their back to a cliff would have the camera in it.
+ if(!eyes){const from=pip.az;pip.clear();const by=Math.atan2(sin(pip.az-from),cos(pip.az-from));if(by&&!reduce){pip.az=from;pip.swing(by)}}
+ district(pip.at.x,pip.at.z);remember();save();if(barredAt<0)welcome(state.room)
+}
 pip.short=()=>say('There is no way over there from here.',1800)
 // What the umbrella and those under it sound like. Nobody drowns. Mica is waterproof.
 let dips=0
@@ -1840,10 +1848,10 @@ function rainOn(o,at,key=''){
 const heard=new Map,through=new Map
 // What can only be knocked on goes by the name of its group, for `pours`.
 const groupOf=o=>{while(o&&!J.pours[o.name])o=o.parent;return o?.name}
-// What hits nothing else in a room can mean the room itself: `air` of a room is a puzzle and its part, or a function that finds them for a point.
-const besides=at=>{let {air}=info();if(typeof air==='function')air=air(at);return air&&[air[0],'tile'+air[1]]}
+// What hits nothing else in a room can mean the room itself: `air` of a room is a puzzle and its part. If it is a function it is asked first, whatever was hit.
+const besides=(at,jar,key)=>{const {air}=info(),hit=typeof air==='function'?air(at,jar,key):!key&&air;return hit&&[hit[0],'tile'+hit[1]]}
 function answer(jar,o,at,key){
- let [id,part]=partKey.test(key)?[view,key]:key?key.split('/'):besides(at)||[''];const air=wild(state.room);if(!part&&!J.pours[id])id=groupOf(o)||id
+ let [id,part]=besides(at,jar,key)||(partKey.test(key)?[view,key]:key.split('/'));const air=wild(state.room);if(!part&&!J.pours[id])id=groupOf(o)||id
  if(part&&isOpen(id)&&J.takes[id]?.includes(jar))operate(id,part,jar)
  else{
   let words=J.pours[id]?.[jar];if(typeof words==='function')words=words(D,state)
