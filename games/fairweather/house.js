@@ -160,7 +160,7 @@ export function build(k){
    // Nobody says anything. Behind both doors somebody has come up to listen.
    if(id==='week'){const hear=cues([[.45,()=>beep(110,.12,0,.05)],[.55,()=>beep(104,.12,0,.05)],[.68,()=>beep(116,.12,0,.05)],[.78,()=>beep(108,.12,0,.05)]]),a=near(-3.56,1.72,0,pi/2,0,4.6,3.9),b=near(0,1.3,-2.95,0,.05,6.6,5.7);return {time:3400,draw(t){hear(t);listens=t<1},fly:t=>blend(a,b,soft(t,.05,.6))}}
    // The umbrella holds the beam, and two doors open that have not been open together since the house was built.
-   if(id==='both'){const hear=cues([[.02,()=>{beep(392,.08,0,.05);beep(523,.1,.09,.05)}],...[...Array(9)].map((_,i)=>[.2+i*.065,()=>{beep(96+i*9,.3,0,.05);beep(128+i*12,.3,.1,.04)}]),[.86,()=>[523,659].forEach((f,i)=>beep(f,.8,i*.2,.035))]]),a=near(0,2,-2.95,0,.03,2.3,3.2),b=near(0,1.3,-2.95,0,.05,6.2,6.4);return {time:6200,draw(t){hear(t);came=t<1?soft(t,.16,.82):null;study.part(came)},fly:t=>blend(a,b,soft(t,.06,.6))}}
+   if(id==='both'){const hear=cues([[.02,()=>{beep(392,.08,0,.05);beep(523,.1,.09,.05)}],...[...Array(9)].map((_,i)=>[.2+i*.065,()=>{beep(96+i*9,.3,0,.05);beep(128+i*12,.3,.1,.04)}]),[.86,()=>[523,659].forEach((f,i)=>beep(f,.8,i*.2,.035))]]),a=near(0,2,-2.95,0,.03,2.3,3.2),b=near(0,1.3,-2.95,0,.05,6.2,4.3);return {time:6200,draw(t){hear(t);came=t<1?soft(t,.16,.82):null;study.part(came)},fly:t=>blend(a,b,soft(t,.06,.6))}}
    return end.film(id,beep)
   },
   operate(id,i,a,api){

@@ -65,10 +65,10 @@ export function office(k,zone,{says,flat,rnd}){
  // ── The board ──
  // On a wide screen each day is a column, on a tall one a row. Whoever turns the phone finds it hung the other way.
  const B=group(zone,-3.62,0,0,pi/2,'week'),wide=own(group(B)),high=own(group(B)),felt='#2f4a47',label=(p,x,y,w,h,s,n,color='#fbf1d8',bg=felt,style)=>flat(p,x,y,.034,w,h,c=>{c.fillStyle=bg;c.fillRect(0,0,100,100);notice(c,s,n,color,style)})
- for(const [p,y,w,h] of [[wide,1.735,4.52,2.7],[high,1.675,1.76,3.05]]){box(p,wood,0,y,-.03,w+.14,h+.12,.07);box(p,0x2f4a47,0,y,.01,w,h,.02);both(s=>box(p,wood,s*(w/2-.1),(y-h/2)/2,-.04,.12,y-h/2,.09));box(p,gold,0,y+h/2+.075,-.02,w+.2,.03,.1)}
+ for(const [p,y,w,h] of [[wide,1.735,4.52,2.7],[high,1.58,1.76,2.28]]){box(p,wood,0,y,-.03,w+.14,h+.12,.07);box(p,0x2f4a47,0,y,.01,w,h,.02);both(s=>box(p,wood,s*(w/2-.1),(y-h/2)/2,-.04,.12,y-h/2,.09));box(p,gold,0,y+h/2+.075,-.02,w+.2,.03,.1)}
  const plates=[own(group(wide,0,0,0,0,'quarter')),own(group(high,0,0,0,0,'quarter'))],brass='#d9a044',ivos='italic 600'
- label(plates[0],-.72,2.99,3.02,.15,'NEVER MORE THAN A QUARTER A NIGHT. Think of the cups. U.',72,'#3a2413',brass);label(plates[0],1.5,2.99,1.42,.15,'The cups are fine. I.',72,'#3a2413',brass,ivos);label(plates[1],0,3.125,1.68,.1,'NEVER MORE THAN A QUARTER A NIGHT.',78,'#3a2413',brass);label(plates[1],-.36,3.02,.96,.1,'Think of the cups. U.',78,'#3a2413',brass);label(plates[1],.48,3.02,.72,.1,'The cups are fine. I.',72,'#3a2413',brass,ivos)
- const cx=i=>-1.68+.54*i,ry=i=>2.58-.268*i;days.forEach((d,i)=>{label(wide,cx(i),2.79,.53,.12,d.toUpperCase(),68);label(high,-.72,ry(i),.27,.12,d.slice(0,3).toUpperCase(),84)})
+ label(plates[0],-.72,2.99,3.02,.15,'NEVER MORE THAN A QUARTER A NIGHT. Think of the cups. U.',59,'#3a2413',brass);label(plates[0],1.5,2.99,1.42,.15,'The cups are fine. I.',72,'#3a2413',brass,ivos);label(plates[1],0,2.665,1.7,.09,'NEVER MORE THAN A QUARTER A NIGHT.',78,'#3a2413',brass);label(plates[1],-.36,2.575,.98,.09,'Think of the cups. U.',78,'#3a2413',brass);label(plates[1],.49,2.575,.72,.09,'The cups are fine. I.',72,'#3a2413',brass,ivos)
+ const cx=i=>-1.68+.54*i,ry=i=>2.2-.235*i;days.forEach((d,i)=>{label(wide,cx(i),2.79,.53,.12,d.toUpperCase(),57);label(high,-.745,ry(i),.25,.12,d.slice(0,3).toUpperCase(),76)})
  const face=k.lit(paint(c=>star(c,50,50,49)),1.08),under=k.lit(paint(c=>plate(c,22)),1.05)
  const discs=each(7,i=>{const g=parts(B,'week',i,0,0,.03),turn=own(group(g,0,0,.02));mesh(g,new T.PlaneGeometry(.52,.52),0,0,0,.002).material=under;disk(turn,gold,0,0,0,.22,.03);mesh(turn,new T.CircleGeometry(.212,48),0,0,0,.018).material=face;box(g,0xffffff,0,0,.03,.54,.55,.08).layers.set(1);return {g,turn}})
  // The eight things a place can get: one weather, or two at once. Each small picture shows one of them.
@@ -77,20 +77,21 @@ export function office(k,zone,{says,flat,rnd}){
  const signs=each(4,i=>{const m=mesh(B,new T.CircleGeometry(.09,30),0,0,0,.034);m.material=k.lit(paint(c=>{k.fill(c,'#fbf1d8');placeSign(c,i,50,50,60,ink[i])}),1.05);return m})
  // A pawl between each two discs. It breaks open when they are too far apart.
  const pawls=each(6,()=>{const g=group(B,0,0,.075),fine=own(group(g)),bad=own(group(g));box(fine,gold,0,0,0,.13,.04,.02);both(s=>{ball(fine,dark,s*.05,0,.012,.014);const q=group(bad,s*.045,s*.025,0);q.rotation.z=.85;box(q,0xe0452c,0,0,0,.11,.045,.024)});return {g,fine,bad}})
- // The forms, with a flag at each wish.
+ // The forms, with a flag at each wish. On a tall screen there is only room for the sign. The words are on the card then.
  const script=(c,s,x,y,n,color,style='600')=>{c.save();c.translate(x,y);c.scale(min(1,1/c.shape),min(1,c.shape));c.fillStyle=color;c.font=style+' '+n+'px "DM Sans",sans-serif';c.textAlign='left';c.fillText(s,0,0);c.restore()},marks=[]
  const notes=asks.map(([who,...l],i)=>{
-  const g=own(group(B,0,0,.03)),twin=i>3,dye=twin?i<5?'#24528c':'#9a5f0c':ink[i],y0=twin?52:44,m=mesh(g,new T.PlaneGeometry(.7,.42),0,0,0,.004);g.visible=false
-  m.material=k.lit(paint(c=>{k.fill(c,twin?i<5?'#d6e4f4':'#fbeab4':'#fbf6e6');c.fillStyle=dye;c.fillRect(0,0,100,4);if(!twin)placeSign(c,i,10,18,21,dye);script(c,who,twin?6:19,19,17,dye,'700');l.forEach((w,j)=>w.forEach((s,n)=>script(c,s,6,y0+j*30+n*14,14.5,'#33291f')))},.7/.42),1.04);ball(g,gold,0,.185,.015,.016)
-  l.forEach((_,j)=>{const f=group(g,.255,.42*(.5-(y0+9+j*30)/100)-.02,.012),up=own(group(f)),down=own(group(f));for(const [q,c] of [[up,twin?i<5?0x2c62a6:0xe39a1c:0x3f8f3a],[down,0xb3a998]]){rod(q,q===up?dark:0x9a9084,[0,0,0],[0,.115,0],.007);facets(q,c,[[[0,.115,.004],[0,.04,.004],[.095,.078,.004]]])}marks.push({f,up,down})});return g
+  const g=own(group(B,0,0,.03)),twin=i>3,dye=twin?i<5?'#24528c':'#9a5f0c':ink[i],y0=twin?52:44,long=own(group(g)),short=own(group(g)),m=mesh(long,new T.PlaneGeometry(.7,.42),0,0,0,.004),q=mesh(short,new T.PlaneGeometry(.275,.18),0,0,0,.004);g.visible=false
+  m.material=k.lit(paint(c=>{k.fill(c,twin?i<5?'#d6e4f4':'#fbeab4':'#fbf6e6');c.fillStyle=dye;c.fillRect(0,0,100,4);if(!twin)placeSign(c,i,10,18,21,dye);script(c,who,twin?6:19,19,17,dye,'700');l.forEach((w,j)=>w.forEach((s,n)=>script(c,s,6,y0+j*30+n*14,14.5,'#33291f')))},.7/.42),1.04);ball(long,gold,0,.185,.015,.016)
+  q.material=k.lit(paint(c=>{k.fill(c,twin?i<5?'#d6e4f4':'#fbeab4':'#fbf6e6');c.fillStyle=dye;c.fillRect(0,0,100,7);twin?weatherSign(c,i<5?0:3,30,54,62,i<5?'#3d74ad':'#d98a1a'):placeSign(c,i,27,54,62,dye)},.275/.18),1.04)
+  l.forEach((_,j)=>{const f=group(g,0,0,.012),up=own(group(f)),down=own(group(f));for(const [q,c] of [[up,twin?i<5?0x2c62a6:0xe39a1c:0x3f8f3a],[down,0xb3a998]]){rod(q,q===up?dark:0x9a9084,[0,0,0],[0,.115,0],.007);facets(q,c,[[[0,.115,.004],[0,.04,.004],[.095,.078,.004]]])}marks.push({f,up,down,at:[.255,.42*(.5-(y0+9+j*30)/100)-.02],then:[twin?.03:j*.068-.012,-.062]})});return {g,long,short}
  })
- const bell=parts(B,'week',7,0,0,.1),clap=own(group(bell));box(bell,0xffffff,0,-.16,.02,.36,.46,.16).layers.set(1);rod(bell,dark,[0,.0,-.1],[0,0,.02],.016);cyl(clap,gold,0,-.13,0,.045,.14,.095,22);cyl(clap,gold,0,-.21,0,.1,.028,.125,22);ball(clap,gold,0,-.055,0,.046,.03,.046);ball(clap,dark,0,-.24,0,.03);rod(clap,0xb8432f,[0,-.25,0],[0,-.34,0],.011);ball(clap,0xb8432f,0,-.35,0,.022)
+ const bell=own(parts(B,'week',7,0,0,.1)),clap=own(group(bell));box(bell,0xffffff,0,-.16,.02,.36,.46,.16).layers.set(1);rod(bell,dark,[0,.0,-.1],[0,0,.02],.016);cyl(clap,gold,0,-.13,0,.045,.14,.095,22);cyl(clap,gold,0,-.21,0,.1,.028,.125,22);ball(clap,gold,0,-.055,0,.046,.03,.046);ball(clap,dark,0,-.24,0,.03);rod(clap,0xb8432f,[0,-.25,0],[0,-.34,0],.011);ball(clap,0xb8432f,0,-.35,0,.022)
  const views={week:[B,0,0,.06,pi/2,0,1,1],both:[beam,0,0,0,0,.04,1,1],quarter:[B,0,3.02,.03,pi/2,0,.6,4]}
  const lay=tall=>{
   const place=(o,x,y,s=1)=>{o.position.x=x;o.position.y=y;o.scale.setScalar(s)};wide.visible=!tall;high.visible=tall
-  discs.forEach(({g},i)=>tall?place(g,-.44,ry(i),.485):place(g,cx(i),2.44));pics.forEach((l,i)=>l.forEach((c,p)=>{c.k=tall?.557:1;place(c.m,tall?-.14+.279*p:cx(i),tall?ry(i):1.99-.305*p)}));signs.forEach((m,p)=>tall?place(m,-.14+.279*p,2.84,.95):place(m,-2.09,1.99-.305*p));pawls.forEach(({g},i)=>{tall?place(g,-.44,ry(i)-.134,.8):place(g,cx(i)+.27,2.44);g.rotation.z=tall?pi/2:0})
-  tall?place(bell,-.44,2.955,.66):place(bell,2.02,2.62);notes.forEach((g,i)=>{tall?place(g,(i%3-1)*.565,i>2?.345:.68,.775):place(g,(i-2.5)*.74,.66);g.rotation.z=[.012,-.016,.01,-.01,.018,-.014][i]})
-  Object.assign(views.week,[B,0,tall?1.675:1.735,.06,pi/2,0,tall?3.14:2.86,tall?1.86:4.68]);Object.assign(views.both,[beam,0,tall?1.55:1.3,0,0,.04,tall?2.7:2.9,tall?4.4:6.7]);Object.assign(views.quarter,[B,0,3.03,.03,pi/2,0,.6,tall?1.8:4.6])
+  discs.forEach(({g},i)=>tall?place(g,-.5,ry(i),.43):place(g,cx(i),2.44));pics.forEach((l,i)=>l.forEach((c,p)=>{c.k=tall?.638:1;place(c.m,tall?-.215+.305*p:cx(i),tall?ry(i):1.99-.305*p)}));signs.forEach((m,p)=>tall?place(m,-.215+.305*p,2.425):place(m,-2.09,1.99-.305*p));pawls.forEach(({g},i)=>{tall?place(g,-.5,ry(i)-.1175,.78):place(g,cx(i)+.27,2.44);g.rotation.z=tall?pi/2:0})
+  tall?place(bell,-.5,2.51,.57):place(bell,2.02,2.62);marks.forEach(({f,at,then})=>{[f.position.x,f.position.y]=tall?then:at;f.scale.setScalar(tall?.95:1)});notes.forEach(({g,long,short},i)=>{long.visible=!tall;short.visible=tall;tall?place(g,(i-2.5)*.288,.55):place(g,(i-2.5)*.74,.66);g.rotation.z=[.012,-.016,.01,-.01,.018,-.014][i]})
+  Object.assign(views.week,[B,0,tall?1.58:1.735,.06,pi/2,0,tall?2.42:2.86,tall?1.94:4.68]);Object.assign(views.both,[beam,0,tall?1.55:1.3,0,0,.04,tall?2.7:2.9,tall?4.4:6.7]);Object.assign(views.quarter,[B,0,tall?2.62:3,.03,pi/2,0,.6,tall?1.8:4.6])
  }
  lay(false)
 
@@ -119,7 +120,7 @@ export function office(k,zone,{says,flat,rnd}){
   const slow=still?1:1-exp(-min(220,now-last)/420),t=still?0:now/1000,narrow=innerHeight>innerWidth*1.05,apart=far(a.slice(0,7)),rung=!!(a[7]||D.week);last=now;if(narrow!==tall)lay(tall=narrow)
   twins=rung?D.week?'done':'now':false;if(rung)flown??=wishes.map(f=>f(a.slice(0,7)))
   discs.forEach(({turn},i)=>{turn.rotation.z=ease(turn.rotation.z,shortly(a[i]*pi/4,turn.rotation.z));pics[i].forEach((c,p)=>{const q=(p*2+a[i])%8;if(q!==c.q){c.s=c.q<0||still?1:.06;c.q=q;c.m.geometry=cells[q]}c.s=ease(c.s,1);c.m.scale.set(c.k,c.k*c.s,1)})})
-  pawls.forEach(({fine,bad},i)=>{bad.visible=apart.includes(i);fine.visible=!bad.visible});notes.forEach((g,i)=>{g.visible=i>3?rung:!!(D[forms[i]]||D.week)})
+  pawls.forEach(({fine,bad},i)=>{bad.visible=apart.includes(i);fine.visible=!bad.visible});notes.forEach(({g},i)=>{g.visible=i>3?rung:!!(D[forms[i]]||D.week)})
   marks.forEach(({f,up,down},i)=>{const yes=!!(D.week||flown?.[i]);up.visible=yes;down.visible=!yes;f.rotation.z=ease(f.rotation.z,yes?0:-2.15)})
   const p=(now-rang)/1000;clap.rotation.z=!still&&p<2.6?.6*sin(p*13)*exp(-p*1.7):0
   // Both ends hang down. When one door pushes, its end goes up and the other one lower still.
