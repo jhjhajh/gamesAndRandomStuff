@@ -182,7 +182,7 @@ function redraw(now){
  }
  // Either of the two can have led out of a room or into one.
  air=wild(state.room)
- function ease(a,b,k=blend){if(Math.abs(a-b)<.001)return b;dirty=true;return a+(b-a)*k}
+ function ease(a,b,k=blend){if(Math.abs(a-b)<.001)return b;dirty=true;return reduce?b:a+(b-a)*k}
  // Pip first, because outside the camera goes where Pip goes.
  // A tall screen is narrow, so the camera stands further back.
  pip.far=(portrait()?8.8:7)/closeness*(1+.14*pip.air)
@@ -480,7 +480,7 @@ function placeCursor(){
 let list=null,veiled=0
 function things(){
  if(list)return list
- const roots=!wild(state.room)?scene.children.filter(o=>o!==world.wilds&&o!==pip.figure&&(o!==pal||!underfoot())):[...zones.filter((z,i)=>wild(i)&&z.visible&&world.far(i,pip.at.x,pip.at.z)<places[i][3]+SIGHT),world.house,pal]
+ const roots=!wild(state.room)?scene.children.filter(o=>o!==world.wilds&&o!==pip.figure&&(o!==pal||!underfoot())):[...zones.filter((z,i)=>wild(i)&&z.visible&&world.far(i,pip.at.x,pip.at.z)<places[i][3]+SIGHT),world.house,world.posts,pal]
  list=[]
  const take=o=>{if(!o.visible)return;if(o.isMesh&&o.raycast===T.Mesh.prototype.raycast&&!o.userData.floor)list.push(o);for(const c of o.children)take(c)}
  for(const o of roots)if(o.visible){o.updateWorldMatrix(true,true);take(o)}
@@ -875,7 +875,7 @@ function approach(id,seen){
  maker[id]?.touch?.(id)
  if(id!=='pal'&&targets[id])glance={at:targets[id][0].getWorldPosition(new V),until:performance.now()+2400}
  if(tales[id])return tell(tales[id])
- if(!targets[id])return brief(id)
+ if(!targets[id])return games[id]?brief(id):read(id)
  if(speaks(id))return speak(id)
  focusOn(id,seen)
  if(ready(id))return start(id)
@@ -1661,7 +1661,7 @@ function hull(o){
 // It is for whoever steers Pip. A finger or a mouse goes straight to the thing itself.
 let near=null,steering=false,handy,shards
 // What has a name of its own, and the parts of the puzzles that are worked where they stand.
-const named=()=>handy??=new Set([...zones,world.house].flatMap(r=>{const all=[];r.traverse(o=>{if(o.userData.poke?.name)all.push(o)});return all}))
+const named=()=>handy??=new Set([...zones,world.house,world.posts].flatMap(r=>{const all=[];r.traverse(o=>{if(o.userData.poke?.name)all.push(o)});return all}))
 const loosePieces=()=>shards??=zones.flatMap(r=>{const all=[];r.traverse(o=>{const [,id,k]=/^part\/(\w+)\/(tile\d+)$/.exec(o.name)||[];if(J.afield.has(id))all.push([id+'/'+k,o])});return all})
 function offer(){
  const chip=$('#use');let best=null,least=1.75
