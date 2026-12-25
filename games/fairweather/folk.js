@@ -53,7 +53,7 @@ const leaf=(w,a,[r,y],long,wide,[rise,fall],tint,vein,hold,n=3)=>{
  for(let i=0;i<n;i++)for(const q of sides){const t=.1+i*.62/n;w.strip(S,[[q*.012,t],[q*.07,t+.1],[q*.125,t+.2]],.0055,.0025,vein,hold,0,4)}
 }
 
-// What Bruno knits with, one colour after the other. It is a rule of his. And what every rope in the valley is made of.
+// What every rope in the valley is made of.
 const ROPE=0xe3bf82
 // Glasses that sit before the eyes. `box` below 1 makes them square, and a `lens` fills them. `T` puts them somewhere else.
 const glasses=({b,HEAD,HY,put},{r,tall=r,box=1,thick=.004,rim,lens,kind=METAL,T=S=>S,hold=HEAD,y=-.08,far=.96,folded,drops=[]})=>{
@@ -115,9 +115,10 @@ function* brolly({put,strip,line,badge},[cloth,edge],duck,open){
  }
 }
 // Puts one up in `parent` and gives back its figure. `size` 1 is for somebody grown up. `f.spread(on)` opens and closes it.
+// What comes between the camera and Pip gets a hole cut into it, but not what Pip carries (`keep`).
 export function umbrella(k,parent,{colour='yellow',duck=colour==='yellow',size=duck?.62:1,open=false}={}){
  const name=on=>{const who=['umbrella',colour,duck,on].join(' ');plan[who]??=thing();wear[who]??=w=>brolly(w,cloths[colour],duck,on);return who}
- const g=new k.T.Group;parent.add(g);const f=k.embody(g,name(open));f.group.scale.setScalar(size);f.spread=on=>f.change(name(on));return f
+ const g=new k.T.Group;parent.add(g);const f=k.embody(g,name(open));f.group.scale.setScalar(size);f.spread=on=>f.change(name(on));for(let p=parent;p;p=p.parent)f.body.keep||=!!p.keep;return f
 }
 
 // ── Who wears what ─────────────────────────────────────────────────
@@ -493,10 +494,13 @@ export const habits={
 // ── Under the small yellow one ─────────────────────────────────────
 // Pip's umbrella: `closed` on the back and `open` in the right hand, both to be shown and hidden, and how Pip hangs from it. While Pip is in the air `pose` takes the
 // place of the walker's `move`. `lean` is 1 for a sharp turn to Pip's right and -1 for one to the left. The legs swing after it, and the free arm steers.
+// `land` comes after `move` in every picture on the ground. It only does something in the third of a second after the last `pose`: the knees give, the umbrella
+// folds up over the shoulder, and Pip walks on out of that.
 export function glider(f,k){
  const {bones:B}=f,closed=held(k,f,'cape',[.0,.6,-.215],[.1,0,.33]),open=held(k,f,'chest',GRIP,[0,0,0])
  umbrella(k,closed).group.rotation.y=2.1;umbrella(k,open,{open:true}).group.rotation.y=-1.2;open.visible=false
  let last=-1e4,up=0,swing=0,way=0,from
+ const was={},hang=[0,0,1]
  return {closed,open,pose(lean,now){
   // Whoever jumps off gets there in a quarter of a second, from whatever they were doing.
   const dt=min(.05,(now-last)/1000),t=f.still?0:now*.001;if(now-last>250){up=0;swing=lean;way=0;from={}}last=now
@@ -505,9 +509,17 @@ export function glider(f,k){
   const to={hip:[.12,-.1*swing,z],chest:[-.1,-.12*lean,.05*lean],head:[-.04,-.3*lean,-.22*swing+.08],...LIFT,armL:[-.25+.06*sin(t*1.7),0,1.75+.45*lean+.05*sin(t*2.3)],foreL:[-.25,0,.25-.2*lean],handL:[.1,0,-.2],
    legR:[.36+.07*sin(t*2.2),0,.3*late-.04],shinR:[.62-.1*sin(t*2.2),0,0],footR:[.6,0,0],legL:[.1-.07*sin(t*2.2),0,.3*late+.07],shinL:[.3+.12*sin(t*2.2),0,0],footL:[.55,0,0],
    tail0:[1.25+wave(0),0,.35-.25*swing],tail1:[-.3+wave(1,.16),0,.1-.2*swing],tail2:[.5+wave(2,.24),0,-.15],tie0:[1.05+wave(1),0,-.25-.2*swing],tie1:[-.1+wave(2,.2),0,0],cape:[.5+wave(0,.04),0,-.12*swing],braid:[.7+wave(3),0,-.2*swing],bag:[.2,0,-.12+.25*late]}
-  for(const n in to){const r=B[n].rotation,a=from[n]??=[r.x,r.y,r.z];r.set(...to[n].map((v,i)=>mix(a[i],v,e)))}
+  for(const n in to){const r=B[n].rotation,a=from[n]??=[r.x,r.y,r.z];r.set(...was[n]=to[n].map((v,i)=>mix(a[i],v,e)))}
   // The hand stays where it is, and the rest of Pip swings below it.
-  B.hip.position.x=e*(x*.6-x*cos(z)+(y-h)*sin(z));B.hip.position.y=mix(h,y+.05-x*sin(z)-(y-h)*cos(z),e)
-  open.rotation.set(-.12+.03*sin(t*2.9),0,.06*lean-.17+.03*sin(t*2.1));open.scale.setScalar(mix(.3,1,e)+.15*sin(up*pi))
+  hang[0]=B.hip.position.x=e*(x*.6-x*cos(z)+(y-h)*sin(z));hang[1]=B.hip.position.y=mix(h,y+.05-x*sin(z)-(y-h)*cos(z),e)
+  open.rotation.set(-.12+.03*sin(t*2.9),0,.06*lean-.17+.03*sin(t*2.1));open.scale.setScalar(hang[2]=mix(.3,1,e)+.15*sin(up*pi))
+ },land(now){
+  const a=(now-last)/340;if(a<0)last=-1e4;if(!(a>=0&&a<1)||f.still)return
+  // The feet are down first. The hand stays up until there is no umbrella in it any more.
+  const shut=ramp(0,.35,a),calm=ramp(0,1,a),give=.6*sin(pi*a**.6),p=B.hip.position
+  for(const n in was){const r=B[n].rotation,w=/leg|shin|foot/.test(n)?shut:n in LIFT?ramp(.35,1,a):calm,[x,y,z]=was[n];r.set(mix(x,r.x,w),mix(y,r.y,w),mix(z,r.z,w))}
+  p.x=mix(hang[0],p.x,calm);p.y=mix(hang[1],p.y,shut)+(B.shinR.position.y+B.footR.position.y)*(1-cos(give));B.chest.rotation.x+=.35*give;B.head.rotation.x-=.3*give
+  for(const q of 'RL'){B['leg'+q].rotation.x-=give;B['shin'+q].rotation.x+=2*give;B['foot'+q].rotation.x-=give}
+  if(shut<1){closed.visible=false;open.visible=true;open.rotation.set(-.12-1.9*shut,0,-.17);open.scale.setScalar(mix(hang[2],.25,shut))}
  }}
 }
