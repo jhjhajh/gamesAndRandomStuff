@@ -24,8 +24,8 @@ export function reader(page,info){
     await pages();const room=J.locations[id]
     if((await g.where()).room!==room){await g.go(room);await pages()}
     if(!J.afield.has(id)){await g.look(J.names[id]);await pages();expect((await g.where()).view,id+' opens').toBe(id)}
-    await g.play(id,rules[id].steps)
-    await expect.poll(async()=>!!(await g.save()).done[id],{message:id+' is solved'}).toBe(true)
+    const diary=await g.play(id,rules[id].steps)
+    await expect.poll(async()=>!!(await g.save()).done[id],{message:id+' is solved by '+diary}).toBe(true)
     await pages()
   }
   return {g,pages,solve,titles}

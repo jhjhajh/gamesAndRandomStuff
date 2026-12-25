@@ -176,11 +176,15 @@ export function driver(page,info){
   }
   const tiles=(...ids)=>hit(...ids.map(i=>'tile'+i))
   // Play the `steps` of a rules file: a number is a tap on that part, [jar, part] weather on it. The parts of a puzzle out in the open go by their full name.
+  // It gives back how the puzzle stood after every step, for a test that ends somewhere else than it should.
   const play=async(id,steps)=>{
+    const diary=[]
     for(const s of steps){
       const [i,part]=Array.isArray(s)?s:[-1,s],key=((await where()).view===id?'':id+'/')+'tile'+part
       if(i<0)await (key[0]==='t'?hit(key):look(key));else await pour(i,key)
+      diary.push(JSON.stringify(s)+' → '+JSON.stringify((await save()).pieces[id]))
     }
+    return diary.join(' · ')
   }
   // The camera steps back by itself, a moment after a puzzle is solved. Anything looked up before that is somewhere else by the time it is tapped.
   const out=async()=>{await expect.poll(async()=>(await where()).view,{message:'the camera steps back'}).toBe('');await idle()}
