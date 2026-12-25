@@ -1,4 +1,5 @@
 import {test,expect,seed,driver,before} from './helpers.js'
+import {FAR} from '../../games/fairweather/valley.js'
 
 // Pip stands on the terrace of the station with the umbrella, and the valley is four units lower.
 const high=async(page,done=before('choir'),more={})=>{await seed(page,{room:0,done,...more});await page.goto('')}
@@ -22,9 +23,9 @@ test('a tap down in the valley goes through the air, and one up on the terrace g
 })
 test('warm air carries Pip up, holds on, and lets go with the next tap',async({page},info)=>{
   await high(page);const g=driver(page,info);await g.idle()
-  await warm(page,{x:-4,z:14,low:3,top:13});await stand(page,g,-4,22,Math.PI)
-  await g.at(...await page.evaluate(()=>window.fairweather.spot(-4,8.5,14)));await g.idle()
-  expect(await place(page)).toMatchObject({air:true});const at=await place(page);expect(at.y).toBeCloseTo(13,0);expect(Math.hypot(at.x+4,at.z-14)).toBeLessThan(1)
+  await warm(page,{x:-1.2,z:15,low:3,top:13});await stand(page,g,0,22,Math.PI)
+  await g.at(...await page.evaluate(()=>window.fairweather.spot(-1.2,11,15)));await g.idle()
+  expect(await place(page)).toMatchObject({air:true});const at=await place(page);expect(at.y).toBeCloseTo(13,0);expect(Math.hypot(at.x+1.2,at.z-15)).toBeLessThan(1)
   // Nothing in the save stands in the air.
   expect((await g.save()).at?.[3]??7).toBeLessThan(8)
   expect(await page.evaluate(()=>{const {pip}=window.fairweather;return pip.walk(-6,1)})).toBe(true);await g.idle()
@@ -50,7 +51,7 @@ test('with everything moving Pip hangs in the air for a while, and what a walk i
 test('wherever one can come down there is a way home',async({page},info)=>{
   test.skip(info.project.name!=='laptop','the valley is the same on every screen')
   await high(page);const g=driver(page,info);await g.idle()
-  expect(await page.evaluate(()=>{
+  expect(await page.evaluate(FAR=>{
     const {pip,world,stand}=window.fairweather,{floor,stops}=world,{nx,nz,cell}=floor,out=[],reach=(x,z,y)=>{floor.route([x,z],[1e4,1e4],y,.3);return floor.maze.done.slice()}
     const [a,b,,c]=stops[9],main=reach(a,b,c),seen=new Uint8Array(nx*nz)
     for(let j=16;j<nz-16;j++)for(let i=16;i<nx-16;i++){
@@ -58,11 +59,13 @@ test('wherever one can come down there is a way home',async({page},info)=>{
       const x=floor.x+(i+.5)*cell,z=floor.z+(j+.5)*cell,y=floor.stand(x,z,world.ground(x,z)+.1,.3);if(y===null)continue
       let size=0;reach(x,z,y).forEach((d,k)=>{if(d){seen[k]=1;size++}});if(size<8)continue
       // Whoever can get there from one of the heights has to get home from there. What nobody could leave is no place to land, and then Pip comes down beside it.
-      const [u,v,h]=[[-40,-67,16],[37,-60,13.4],[57,-45,14],[0,24,7]].filter(q=>q[2]>y+1).sort((p,q)=>Math.hypot(p[0]-x,p[1]-z)-Math.hypot(q[0]-x,q[1]-z))[0]||[x,z,y]
+      // Some ledges are higher than all of them, and than any warm air.
+      const heights=[[-40,-67,16],[37,-60,13.4],[57,-45,14],[0,24,7]];if(![...heights,...world.lifts.map(l=>[l.x,l.z,l.top])].some(q=>q[2]-Math.hypot(q[0]-x,q[1]-z)/FAR>y-1))continue
+      const [u,v,h]=heights.filter(q=>q[2]>y+1).sort((p,q)=>Math.hypot(p[0]-x,p[1]-z)-Math.hypot(q[0]-x,q[1]-z))[0]||[x,z,y]
       stand(u,v,0,h);if(pip.walk(x,z,null,.3,world.pull,true,2,y)!==true)continue
       const from=[pip.at.x,pip.at.y,pip.at.z].map(v=>v.toFixed(1)).join(' ')
       if(pip.walk(a,b,null,.5,world.pull,true,2,c)!==true||Math.hypot(pip.at.x-a,pip.at.z-b)>1)out.push(from+' with '+size+' squares')
     }
     return out
-  }),'places without a way out').toEqual([])
+  },FAR),'places without a way out').toEqual([])
 })

@@ -108,7 +108,7 @@ function cameraMoving(value=true){
 }
 let lastInput=performance.now()
 // For something that keeps going by itself. It does not count as unsettled, and it rests once nobody has touched the game for a while.
-let restless=false
+let restless=false,settling=false
 const stir=now=>{if(now-lastInput<45000)restless=true}
 for(const type of ['pointerdown','keydown','wheel'])window.addEventListener(type,()=>{lastInput=performance.now()},{capture:true,passive:true})
 // How a place is called in the middle of a sentence.
@@ -165,7 +165,8 @@ function redraw(now){
  if(leaving&&now-leaving.at>stride){const {to,cut}=leaving;leaving=null;enter(to,cut)}
  let air=wild(state.room)
  // Ambient motion runs at a low frame rate and rests after 45 s without input, to spare batteries. Out of doors there is always some wind.
- if(!dirty&&!restless&&!show&&!(here()?.busy?.(view,D,reduce||now-lastInput>45000)&&now-ambientTime>45)&&(reduce||focus&&!air||dlg.open||now-ambientTime<(air?31:48)||now-lastInput>45000))return
+ // The weather may take its time while a page is open, but it needs no more than that either.
+ if(!dirty&&!restless&&!show&&!pip.busy()&&!(settling&&now-ambientTime>31)&&!(here()?.busy?.(view,D,reduce||now-lastInput>45000)&&now-ambientTime>45)&&(reduce||focus&&!air||dlg.open||now-ambientTime<(air?31:48)||now-lastInput>45000))return
  ambientTime=now
  // What moves after a rest begins with one picture's worth, however long the rest was. Else the camera would jump most of the way at once.
  const went=dirty,dt=went?Math.min(gap,now-lastFrame):now-lastFrame;lastFrame=now
@@ -173,7 +174,7 @@ function redraw(now){
  const late=Math.min(dt,Math.max(120,beat))/1000
  const step=Math.min(220,Math.max(12,dt)),blend=reduce?1:1-Math.exp(-step/59)
  if(!dlg.open)gaze=null
- dirty=restless=false
+ dirty=restless=settling=false
  if(queue.length&&!show&&!dlg.open&&!closing)solved(queue.shift())
  if(show){
   dirty=true;show.start??=now
@@ -243,7 +244,7 @@ function redraw(now){
  list=null;veiled=0;if(world.drift(late))dirty=true
  herd.paint(now,late,az);if(complete&&!herd.aloft()&&!view&&!focus&&!show&&!dlg.open&&!travelling)strayNote()
  if(air){
-  if(world.tick(now,late,pip.at,cam.position,moved||dirty||went&&reduce,mechanism||eye?center:pip.at))dirty=true
+  if(world.tick(now,late,pip.at,cam.position,moved||dirty||went&&reduce,mechanism||eye?center:pip.at)){if(reduce)dirty=true;else settling=true}
   // Whatever stands in front of what is being looked at lets it show through. Round Pip the gap is just as tall as Pip is in the picture, and low things stay as they are.
   // Nothing is in the way of Pip's own eyes.
   const k=canvas.width/w,near=mechanism||eye,own=eyes&&walk,[x,y]=near?[(clear.l+clear.r)/2,(clear.t+clear.b)/2]:onto(new V(0,.9,0).add(pip.at)),to=(near?center.clone():new V(0,.9,0).add(pip.at)).sub(cam.position)
@@ -260,7 +261,7 @@ function redraw(now){
  }
  if(went&&dirty&&dt<250&&sharp.judge(dt,now,w*h*Math.min(devicePixelRatio,2)**2))resolution()
  paintAim(now);const still=emote(now)
- if(folk.dress(cam,canvas.height,reduce?1e9:4))dirty=true
+ if(folk.dress(cam,canvas.height,reduce?1e9:Math.max(4,beat*.2)))dirty=true
  liven(dt/1000,now)
  renderer.render(scene,cam);const few=cold?99:1+Math.floor(dt/40);if(cold)warm();if(renderer.sharpen(few))dirty=true;still();settle();pins();offer();if(speaker)placeSpeech();stumbles=0
  if(cursorKey)placeCursor()
@@ -1302,7 +1303,8 @@ function marks(placed,right){
   if(!eyes&&at[2]){b.hidden=true;continue}
   const away=!!out&&!asks;let x=Math.max(50,Math.min((asks?right:w)-50,at[0])),y=at[1]
   b.dataset.side=out||(asks&&x<at[0]-20?'right':'');b.toggleAttribute('data-away',away)
-  const low=h-(h<560?66:142),high=w<721&&h>560?100:67
+  // What lies under a paper is marked at the paper's upper edge.
+  const low=Math.min(h-(h<560?66:142),aside.hidden?h:clear.b),high=w<721&&h>560?100:67
   y=Math.max(high,Math.min(low,y))
   // A thing that is done gives up its pin when there is no room close by. What was asked for always gets a place.
   const pos=away?y:Array.from({length:asks?21:done?3:5},(_,k)=>y+(k+1>>1)*(k%2?-44:44)).find(k=>k>=high&&k<=low&&!placed.some(([X,Y,W])=>Math.abs(X-x)<W+25&&Math.abs(Y-k)<42))??(asks?y:undefined)
@@ -1332,10 +1334,13 @@ function lightTheWay(placed,right,foot){
  el.dataset.side=X<x-4?'left':X>x+4?'right':''
  el.dataset.important='true';placed.push([x,y,half]);el.style.transform='translate(-50%,-100%) translate('+Math.round(x)+'px,'+Math.round(y)+'px)'
 }
+// Where the name of the place, the buttons and the jars are is measured again only when one of them has changed.
+const fixtures=[placeName,$('nav'),$('#jars')];let fixed=null
+const refix=()=>{fixed=null;dirty=true},sizes=new ResizeObserver(refix);fixtures.forEach(e=>sizes.observe(e));window.addEventListener('resize',refix)
 function pins(){
  if(focus||view)return
  // Middle, foot and half width of everything that can be seen, to keep clear of.
- const placed=[placeName,$('nav'),$('#jars')].map(e=>{const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2+17,r.width/2]}),right=aside.hidden?w:clear.r,foot=Math.min(h-120,aside.hidden?h:clear.b)
+ const placed=[...fixed??=fixtures.map(e=>{const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2+17,r.width/2]})],right=aside.hidden?w:clear.r,foot=Math.min(h-120,aside.hidden?h:clear.b)
  for(const {el,parent,point,gate:way} of labels){
   const room=state.room
   if(el===beacon.el){lightTheWay(placed,right,foot);continue}

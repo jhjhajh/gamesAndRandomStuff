@@ -103,7 +103,7 @@ export function outdoors(k){
  const looks=Object.fromEntries(Object.entries(moods).map(([n,m])=>[n,list(m)])),blend=w=>{const none=max(0,1-w[0]-w[1]-w[2]-w[3]),all=none+w[0]+w[1]+w[2]+w[3];return looks.none.map((v,i)=>(v*none+looks[0][i]*w[0]+looks[1][i]*w[1]+looks[2][i]*w[2]+looks[3][i]*w[3])/all)}
  const indoors={way:sun.way.clone(),sun:[sun.color.getHex(),sun.intensity],air:[hemi.color.getHex(),hemi.groundColor.getHex(),hemi.intensity]}
  // `told` is a mood that a story asks for. Without one it is the weather that Pip stands in.
- let told='',have=null,want=looks.none,since=0,seen=null,haze=0,evening=false
+ let told='',have=null,want=looks.none,since=0,stood=0,seen=null,haze=0,evening=false
  // Where the sun stood when the wide shadow was drawn. It changes with nothing else, so it is drawn again when the sun has gone on by half a degree.
  const shone=new T.Vector3
  function set(v){
@@ -179,9 +179,10 @@ export function outdoors(k){
    const both=odd(sky.h);want=moodAt(look.x,look.z);if(both&&!told){want=want.slice();LOW.forEach((v,i)=>want[i]+=(v-want[i])*both);want[6]*=1+.12*both}
    // The rainbow, the land in between, and evening in the cove as it is seen from somewhere else.
    const inside=hypot(look.x-places[8][0],look.z-places[8][2])<20;for(const [n,to,quick] of [['bow',both,1],['woke',flow?1:both,.4],['dusk',evening&&!inside?1:0,1.2]]){const v=common[n][0],d=to-v;if(abs(d)>.002){common[n]=[k.reduce?to:v+d*(1-exp(-dt*quick*2))];still=false}else if(d)common[n]=[to]}if(!have){have=want.slice();set(have);shone.copy(sun.way);sun.shades[1].stale=true}
-   if(have.some((v,i)=>abs(v-want[i])>.0015)){
-    const q=k.reduce?1:1-exp(-dt*1.7);have=have.map((v,i)=>v+(want[i]-v)*q);still=false;set(have);if((since+=dt)>.25&&shone.dot(sun.way)<.99996){since=0;shone.copy(sun.way);sun.shades[1].stale=true}
-   }
+    // The long shadows lie over the whole valley, so they are drawn again only when the sun has turned by half a degree, and once more when it has come to rest.
+    const turns=have.some((v,i)=>abs(v-want[i])>.0015);since+=dt
+    if(turns){const q=k.reduce?1:1-exp(-dt*1.7);have=have.map((v,i)=>v+(want[i]-v)*q);still=false;set(have)}
+    if((!turns||since>.25)&&shone.dot(sun.way)<.99996||still&&stood!==sky.h){since=0;shone.copy(sun.way);stood=sky.h;sun.shades[1].stale=true;still=false}
    house.rotation.y=sky.h*pi/4
    if(moved||!still){const u=look.x-eye.x,v=look.z-eye.z,s=5/(hypot(u,v)||1);sun.shades[0].at.set(look.x+u*s,look.y,look.z+v*s);sun.shades[0].stale=true}
    // From high up the air is clearer.
