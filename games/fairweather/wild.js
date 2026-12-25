@@ -10,15 +10,15 @@ export function wild(k,land,W){
 
  // ── How they look ──
  // Leaves right in front of the camera thin out. In the wind crowns lean over and come back, everywhere else they hardly stir, and where there is no weather they do not.
- const leafy=new T.MeshLambertMaterial({vertexColors:true});leafy.look={name:'leafy',lib:'uniform float own;',skin:'{float d=length(near)*(1.+5.*own);if(d<4.4)thin(smoothstep(2.2,4.4,d));}',bend:`tint*=grow.w;
-{float h=max(0.,p.y-spot.y);vec4 w=airs(spot.xz,0.);float g=gust(spot.xz),live=.12+min(1.,w.x+w.y*.4+w.z*2.+w.w);
+ const leafy=new T.MeshLambertMaterial({vertexColors:true});leafy.look={name:'leafy',lib:'uniform float own;',skin:'dull=.55;{float d=length(near)*(1.+5.*own);if(d<4.4)thin(smoothstep(2.2,4.4,d));}',bend:`tint*=grow.w;
+{float h=max(0.,p.y-spot.y);vec4 w=airs(spot.xz,0.);float g=gust(spot.xz),live=min(1.,w.x+w.y*.4+w.z*2.+w.w);
 at.xz+=h*h*.0045*live*vec2(sin(time*1.2+spot.x*.4),cos(time*.9+spot.z*.5))+gale.xy*w.z*min(h*h,h*2.4)*(.05+.13*g);
 #ifdef PAINT
 if(part.z==0.)at+=.022*live*(1.+2.*w.z*g)*vec3(sin(time*2.3+p.x*7.+p.y*5.),sin(time*2.9+p.z*8.+p.x*3.),cos(time*2.1+p.z*6.+p.y*4.));
 #endif
 }`}
  const crag=new T.MeshLambertMaterial({vertexColors:true});crag.look={name:'crag',lib:lib+green,skin:`
-vec3 wide=abs(dFdx(near))+abs(dFdy(near));vec4 fine=grain(at.xz*17.+at.y*vec2(13.,-9.)),mid=grain(at.xz*5.+at.y*vec2(4.,-3.));float rock=1.;vec3 c=vec3(0.);
+dull=.45;vec3 wide=abs(dFdx(near))+abs(dFdy(near));vec4 fine=grain(at.xz*17.+at.y*vec2(13.,-9.)),mid=grain(at.xz*5.+at.y*vec2(4.,-3.));float rock=1.;vec3 c=vec3(0.);
 ${stone}
 // Grass and moss sit on top of what is flat, more of it where it rains.
 {float e=(mid.r-.5)*.5+(fine.g-.5)*.2;c=mix(c,turf(at.xz,.4,L4)*(.8+.3*fine.r),smoothstep(.8,.9,lean.y+e*.5+.1*L4.x-.12*L4.w-.1*none)*(1.-.7*L4.y));}
@@ -65,10 +65,7 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
   // A willow: long strands hang from a round head down to where one can walk between them.
   willow:form(g=>{
    trunk(g,bark,[[.55,-.2],[.34,.3],[.25,1.2],[.24,2.2],[.32,3]]);for(let i=0;i<5;i++){const a=i*1.26+.3;rod(g,bark,[0,2.5,0],[1.25*sin(a),4,1.25*cos(a)],.09)}
-   crown(g,[[0,4.5,0,1.5,.95],[1.05,4.1,.5,1.05,.8],[-.9,4.15,.75,1.05,.8],[.1,4.05,-1.15,1.1,.8]],{inks:leaves.rain,hang:1.3,gap:.3,long:.42})
-   const p=[],c=[],n=[],index=[];for(let i=0;i<46;i++){const a=i*2.4,r=1.25+.95*((i*.618)%1),x=r*sin(a),z=r*cos(a),y=4.35-.25*r,l=1.5+1.5*((i*.38)%1),w=.1+.05*(i%3),t=a+.8,m=p.length/3,[A,B]=[leaves.rain[1],leaves.rain[2]]
-    for(let j=0;j<4;j++){const v=j/3,o=v*(1-v)*.35;for(const s of [-1,1]){p.push(x+sin(a)*o+cos(t)*w*s*(1-v*.7),y-l*v,z+cos(a)*o-sin(t)*w*s*(1-v*.7));n.push(sin(a)*.8,.5,cos(a)*.8);c.push(...A.map((q,h)=>(q+(B[h]-q)*v*.7)*(.7+.4*v)))}if(j)index.push(m+j*2-2,m+j*2-1,m+j*2,m+j*2,m+j*2-1,m+j*2+1,m+j*2-2,m+j*2,m+j*2-1,m+j*2,m+j*2+1,m+j*2-1)}}
-   const h=new T.BufferGeometry(p,null,index);h.setAttribute('normal',new T.Float32BufferAttribute(n,3));h.setAttribute('color',new T.Float32BufferAttribute(c,3));h.green=true;mesh(g,h,0xffffff,0,0,0)}),
+   crown(g,[[0,4.5,0,1.5,.95],[1.05,4.1,.5,1.05,.8],[-.9,4.15,.75,1.05,.8],[.1,4.05,-1.15,1.1,.8]],{inks:leaves.rain,hang:1.3,gap:.3,long:.42})}),
   fir:form(g=>{trunk(g,C.dark,[[.3,-.2],[.19,.25],[.13,1.2],[.08,4]],8);const h=plants.boughs([[.95,1.5,.5],[1.6,1.28,.5],[2.25,1.08,.5],[2.9,.88,.5],[3.5,.68,.48],[4.05,.5,.46],[4.55,.33,.45],[5.05,.18,.5]],12,leaves.fir);mesh(g,h,0xffffff,0,0,0)}),
   // On the ridge everything has grown away from the wind.
   bent:form(g=>{let x=0,y=-.2;for(let i=0;i<6;i++){const u=x+.06+i*.13,v=y+.62;rod(g,bark,[x,y,.05*sin(i)],[u,v,.05*sin(i+1)],.2-.022*i);x=u;y=v}
@@ -92,12 +89,6 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
   gorse:form(g=>{crown(g,Array.from({length:3},(_,i)=>[.38*sin(i*2.1),.28,.36*cos(i*2.1),.48,.36]),{long:.17,gap:.15,low:-.3,hang:-.3,inks:leaves.wind});for(let i=0;i<34;i++){const a=i*2.4,r=.75*sqrt((i+.5)/34);ball(g,0xf2c230,r*sin(a),.66-.42*r*r,r*cos(a),.045)}}),
   sage:form(g=>crown(g,Array.from({length:3},(_,i)=>[.3*sin(i*2.1),.24,.3*cos(i*2.1),.4,.32]),{long:.2,gap:.16,low:-.3,hang:-.6,inks:leaves.gold})),
   fern:form(g=>plants.fern(g,0,0,0,.95,18)),
-  // Leaves one could stand under. Rain drums on them.
-  big:form(g=>{
-   for(let i=0;i<6;i++){
-    const a=i*2.4+.3,h=1+.32*(i%3),r=.35+.13*i,x=r*sin(a),z=r*cos(a),R=.62+.1*(i%2);rod(g,0x5f8f3f,[x*.2,-.1,z*.2],[x,h,z],.035)
-    const p=[x,h-.12,z],c=[...leaves.rain[1].map(v=>v*.6)],q=[0,1,0],index=[],N=11;for(let j=0;j<=N;j++){const b=j/N*2*pi,o=R*(1+.1*(j%2)-.25*(j===0||j===N?1:0)),X=o*sin(b),Z=o*cos(b),lift=.18-.24*(X*sin(a)+Z*cos(a))/R;p.push(x+X,h+lift,z+Z);q.push(sin(b)*.3,.9,cos(b)*.3);c.push(...leaves.rain[2].map((v,n)=>v*(.75+.2*(j%2))*(n===1?.95:1)));if(j)index.push(0,j,j+1,0,j+1,j)}
-    const m=new T.BufferGeometry(p,null,index);m.setAttribute('normal',new T.Float32BufferAttribute(q,3));m.setAttribute('color',new T.Float32BufferAttribute(c,3));m.green=true;mesh(g,m,0xffffff,0,0,0)}}),
   reed:form(g=>{for(let i=0;i<7;i++){const a=i*.9,x=.2*cos(a),z=.2*sin(a),l=1.1+.35*(i%3);mesh(g,new T.ConeGeometry(.022,l,3),i%2?0x5d8f4a:0x7ba65a,x,l/2,z).rotation.z=-.08*cos(a);if(i%2)cyl(g,0x7a4a2c,x*1.2,l*.94,z,.038,.24,.038,6)}}),
   // Tall dry grass that nobody has cut and nothing has bent.
   straw:form(g=>{for(let i=0;i<13;i++){const a=i*2.4,r=.05+.025*i,l=.7+.3*((i*.618)%1),x=r*cos(a),z=r*sin(a);const m=mesh(g,new T.ConeGeometry(.02,l,3),i%3?0xd9cc9c:0xc3b783,x*1.4,l/2,z*1.4);m.rotation.set(.16*sin(a),0,-.16*cos(a));if(i%2)ball(g,0xe6dcb4,x*2.1,l*.98,z*2.1,.028,.09,.028)}}),
@@ -110,6 +101,51 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
   drift:form(g=>{rod(g,0xc9bda8,[-.9,.1,0],[.2,.16,.12],.085);rod(g,0xc9bda8,[.2,.16,.12],[.95,.34,-.06],.06);rod(g,0xc9bda8,[-.1,.15,.08],[.2,.5,-.3],.04);rod(g,0xc9bda8,[.6,.25,.03],[.85,.1,.4],.035)}),
   lily:form(g=>{for(const [x,z,r] of [[0,0,.42],[.62,.3,.3],[-.3,.6,.34],[.2,-.6,.26]]){const s=new T.CircleGeometry(r,14,.3,5.7),m=mesh(g,s,0x4f8f46,x,.02,z);m.rotation.set(-pi/2,0,x*3)}for(let j=0;j<2;j++)for(let i=0;i<8;i++){const a=i*pi/4+j*.4,m=ball(g,j?0xf6cbd2:0xf2a0b2,.1+.12*(1-j*.4)*sin(a),.09+j*.05,.06+.12*(1-j*.4)*cos(a),.045,.075,.03);m.rotation.y=a}})
  }
+ // Leaves as large as umbrellas. How far out a dot lies and in which direction says where the veins run, and which way it is bent.
+ function fronds(){
+  const p=[],uv=[],q=[],index=[],tips=[],M=18,rings=[0,.34,.66,.9,1]
+  const corner=(v,n,a,b)=>{p.push(...v);q.push(...n);uv.push(a,b)}
+  for(let i=0;i<6;i++){
+   const a=i*2.4+.3,s=sin(a),c=cos(a),d=.22+.13*i,h=[1.95,1.15,1.6,.85,1.35,.7][i],R=.86-.07*i,droop=.18+.05*(i%3)
+   // Outwards is z. It hangs down to the tip, is hollow along the middle, and its rim is curled.
+   const at=(t,r)=>{const o=r*R*(1+.42*max(0,cos(t))**3-.5*max(0,-cos(t))**7),X=sin(t)*o,Z=cos(t)*o+.12,Y=h-droop*Z*(1+.9*Z)+.32*X*X-.22*r**6*R+.035*sin(t*9+i)*r*r;return [d*s+X*c+Z*s,Y,d*c-X*s+Z*c]}
+   for(const t of [0,1.1,-1.3])tips.push(at(t,1));const m=p.length/3
+   for(const r of rings)for(let j=0;j<=M;j++){const t=(j/M*2-1)*pi,e=max(r,.12),[A,B,C,D]=[at(t+.08,e),at(t-.08,e),at(t,e+.04),at(t,e-.04)],u=A.map((v,n)=>v-B[n]),w=C.map((v,n)=>v-D[n]),n=[u[2]*w[1]-u[1]*w[2],u[0]*w[2]-u[2]*w[0],u[1]*w[0]-u[0]*w[1]].map(v=>-v),l=hypot(...n);corner(at(t,r),n.map(v=>v/l*(n[1]<0?-1:1)),j/M*2-1,r)}
+   for(let r=0;r<rings.length-1;r++)for(let j=0;j<M;j++){const o=m+r*(M+1)+j;index.push(o,o+M+1,o+1,o+1,o+M+1,o+M+2)}
+   const foot=p.length/3;for(let r=0;r<4;r++)for(let j=0;j<5;j++){const t=r/3,k=j/4*2*pi,w=.045-.02*t,X=s*d*t*t+(.12*s)*t*t,Z=c*d*t*t+(.12*c)*t*t;corner([X+cos(k)*w,h*t-.1*(1-t)-.02,Z+sin(k)*w],[cos(k),0,sin(k)],3,t);if(r&&j<4){const o=foot+(r-1)*5+j;index.push(o,o+5,o+1,o+1,o+5,o+6)}}
+  }
+  const g=new T.BufferGeometry(p,uv,index);g.setAttribute('normal',new T.Float32BufferAttribute(q,3));g.core=index.length;g.tips=tips;return g
+ }
+ const NOD='tint=vec3(grow.w);{float h=max(0.,p.y-spot.y);vec4 w=airs(spot.xz,0.);float g=gust(spot.xz);at.xz+=gale.xy*w.z*h*(.06+.16*g)+h*h*.004*(w.x+w.w)*vec2(sin(time*1.2+spot.x),cos(time*.9+spot.z));'
+ const wide=new T.MeshLambertMaterial({side:T.DoubleSide});wide.look={name:'frond',lib:'uniform float own;',bend:NOD+`
+// Every now and then a drop hits one, and it nods.
+float hit=fract(time*.7+spot.x*3.+floor(h*2.3)*.37);at.y-=w.x*st.y*.055*h*exp(-5.*hit)*sin(hit*26.)*step(st.x,2.);}`,skin:`
+dull=.5;{float d=length(near)*(1.+5.*own);if(d<3.)thin(smoothstep(1.2,3.,d));}
+if(st.x>2.)base.rgb=mix(vec3(.17,.25,.07),vec3(.20,.10,.10),st.y*.6);
+else{float a=st.x*4.5,to=abs(fract(a+.5)-.5)/4.5*3.1416*st.y,vein=smoothstep(.022-.012*st.y,.004,to),row=fract(st.y*6.5-abs(fract(a+.5)-.5)*2.6),fine=smoothstep(.10,.0,min(row,1.-row))*(1.-smoothstep(.006,.02,length(dFdx(near))));
+vec4 m=texture(grit,at.xz*.05+st*.1);
+vec3 c=mix(vec3(.035,.135,.045),vec3(.17,.36,.075),clamp(.25+.5*st.y+(m.r-.5)*.7,0.,1.));
+c=mix(c,vec3(.42,.56,.24),vein*.75+fine*.28);c=mix(c,vec3(.44,.46,.14),smoothstep(.95,1.,st.y)*.5);
+bool under=dot(n,near)>0.;if(under){n=-n;c=c*1.25+vec3(.03,.10,.0)*gleam;}
+// It bulges between its veins, and drops stand on it like beads.
+n=normalize(n+vec3(m.g-.5,0.,m.b-.5)*.12+(fract(a+.5)-.5)*.5*vec3(cos(a*.7),0.,-sin(a*.7)));
+if(!under&&W4.x>0.){vec2 q=at.xz*11.,o=floor(q);vec4 l=textureLod(grit,(o*3.+.5)/128.,0.);vec2 e=q-o-.3-.4*l.rg;float r=.10+.16*l.b;if(length(e)<r&&l.a>.45){n=normalize(n+vec3(e.x,0.,e.y)/r*.9);c*=1.25;}}
+base.rgb=c;}
+base.rgb*=tint;`}
+ // The hanging twigs of a willow: thin strands, and on both sides of each small leaves that point down.
+ function twigs(){
+  const p=[],uv=[],q=[],index=[]
+  for(let i=0;i<92;i++){
+   const a=i*2.4,r=1.15+1.15*((i*.618)%1)**.7,x=r*sin(a),z=r*cos(a),y=4.55-.2*r*r,l=1.7+1.7*((i*.38)%1)-(r<1.5?.5:0),t=a+1.2*sin(i*7),w=.085,m=p.length/3
+   for(let j=0;j<=4;j++){const v=j/4,o=.32*sin(v*1.9)*(r/2.3);for(const s of [-1,1]){p.push(x+sin(a)*o+cos(t)*w*s,y+.12*sin(v*3)-l*v,z+cos(a)*o-sin(t)*w*s);q.push(sin(a)*.8,.45,cos(a)*.8);uv.push(s,l*v+i*.37)}if(j){const o=m+j*2;index.push(o-2,o-1,o,o,o-1,o+1)}}
+  }
+  const g=new T.BufferGeometry(p,uv,index);g.setAttribute('normal',new T.Float32BufferAttribute(q,3));g.core=index.length;return g
+ }
+ const strand=new T.MeshLambertMaterial({side:T.DoubleSide});strand.look={name:'strand',lib:'uniform float own;',bend:NOD+'float low=max(0.,4.4-p.y+spot.y);at.xz+=low*low*(.006+.03*w.z*g)*(w.x+w.y+w.w+3.*w.z)*vec2(sin(time*1.3+p.x*1.7+low),cos(time*1.1+p.z*1.9+low*.8));}',skin:`
+dull=.55;{float d=length(near)*(1.+5.*own);if(d<3.4)thin(smoothstep(1.4,3.4,d));}
+{float s=abs(st.x),v=(st.y+(st.x>0.?.055:0.))*9.-s*.75,f=fract(v),leaf=smoothstep(.0,.16,.40*(1.-s*s)*min(1.,.35+s*3.)-abs(f-.5)),far=smoothstep(.012,.05,length(dFdx(near)));
+thin(mix(max(leaf,smoothstep(.16,.08,s)),.62,far));vec4 l=texture(grit,vec2(floor(v)*.13+step(0.,st.x)*.4,st.y*.02));
+base.rgb=mix(vec3(.07,.20,.07),vec3(.30,.46,.12),clamp(.2+l.r*.6+s*.3,0.,1.))*tint;}`}
  const bloom=(...c)=>form(g=>{for(let i=0;i<5;i++){const a=i*2.4,r=.1+.09*i,h=.24+.1*((i*.618)%1);cyl(g,0x5f8f4a,r*cos(a),h/2,r*sin(a),.009,h,.012,4);plants.bloom(g,c[i%c.length],r*cos(a),h,r*sin(a),.1,.5)}})
  Object.assign(bushes,{iris:bloom(0x6a5acd,0x8f7fe0,0xf4e9ff),poppy:bloom(0xe8502e,0xf08a3a,0xffd24a),daisy:bloom(0xfff6e2,0xffe9b0),heather:bloom(0xb565a8,0xd58ac6)})
 
@@ -120,7 +156,7 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
  // The rain garden: willows by the water, big leaves, and ferns where it is dark.
  for(const [x,z] of [[-42.8,12.6],[-28.6,.6],[-44.4,4.4],[-31.4,17.6],[-51,12],[-24.6,-7.4],[-50.6,-12.6]])if(open(x,z,.5,{pad:-.6}))tree('willow',x,z,{s:1.05,r:2})
  some(-52,14,7,5,(x,z)=>tree('willow',x,z,{r:2}));some(-37,24,8,5,(x,z)=>tree('willow',x,z,{r:2}));some(-34,-17,6,4,(x,z)=>tree('willow',x,z,{r:2}))
- for(const [x,z,r,n] of [[-39,15,6,12],[-29,2,5,8],[-45,0,5,8],[-52,2,4,7],[-35,-7,7,12],[-24,9,4,7],[-33,22,7,9]])some(x,z,r,n,(x,z)=>small('big',x,z,{r:.8,s:1.15}),{r:.5,pad:-.4})
+ for(const [x,z,r,n] of [[-39,15,6,12],[-29,2,5,8],[-45,0,5,8],[-52,2,4,7],[-35,-7,7,12],[-24,9,4,7],[-33,22,7,9]])some(x,z,r,n,(x,z)=>small('big',x,z,{r:.8,s:1.05}),{r:.5,pad:-.4})
  for(const [x,z,r,n] of [[-40,-10,8,16],[-30,20,8,14],[-50,8,8,14],[-26,-4,6,12]])some(x,z,r,n,(x,z)=>small('fern',x,z,{s:1.1}),{r:.3,pad:-.3})
  some(-38,2,16,18,(x,z)=>small('wet',x,z,{r:.6}));some(-36,8,18,14,(x,z)=>small('cap',x,z,{s:pick([.7,1,1.5])}),{r:.4,pad:-.2});some(-36,4,18,26,(x,z)=>small('iris',x,z),{r:.25,pad:-.4})
  // Reeds stand in the shallow water all round the pond.
@@ -152,6 +188,11 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
  {const [a,b,w,d,h]=pools[0];list.lily=[];for(let i=0;i<9;i++){const t=i*.7+2.2,q=.74+.12*(i%3);list.lily.push([a+sin(t)*w*q,h+.01,b+cos(t)*d*q,i*2.1,between(.8,1.2)])}}
 
  const wood=['willow','fir','bent','pine','palm','thin','old']
+ const leaf=fronds(),drips=[];strew(leaf,list.big,{look:wide,cell:26,far:30})
+ // Water runs off the tips of the leaves.
+ for(const [x,y,z,a,s,h] of list.big)for(const [u,v,w] of leaf.tips)if(rnd()<.55)drips.push([x+(cos(a)*u+sin(a)*w)*s,y+v*h-.03,z+(cos(a)*w-sin(a)*u)*s])
+ for(const [x,y,z,,s,h] of list.willow)for(let i=0;i<9;i++){const t=rnd()*6.3,r=(1.3+.9*rnd())*s;drips.push([x+sin(t)*r,y+(1.5+rnd())*h,z+cos(t)*r])}
+ strew(twigs(),list.willow,{look:strand,cell:30});delete list.big
  for(const [n,l] of Object.entries(list)){const s=trees[n]||bushes[n];s?strew(s,l,{cell:wood.includes(n)?34:24,cast:!['clock','lily','straw','iris','poppy','daisy','heather'].includes(n),far:wood.includes(n)?44:26}):strew(stones[n],l,{look:crag,cell:n==='small'?22:40,cast:n!=='small'})}
- return {form,strew,open,taken,steep,between,pick,crag,leafy,boulder,weather,put:put,list,places,atan2,rocks}
+ return {drips,form,strew,open,taken,steep,between,pick,crag,leafy,boulder,weather,put:put,list,places,atan2,rocks}
 }
