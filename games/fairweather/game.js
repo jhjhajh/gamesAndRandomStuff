@@ -466,7 +466,8 @@ function moveCursor(dx,dy){
   for(const o of all){
    const vx=o.p.x-here.p.x,vy=o.p.y-here.p.y,along=vx*dx+vy*dy
    if(o===here||along<=4)continue
-   const cost=along+2.5*Math.abs(vx*dy-vy*dx)
+   // The nearest one that lies more that way than any other. What lies further to one side only counts when there is nothing else.
+   const off=Math.abs(vx*dy-vy*dx),cost=Math.hypot(along,off)+(off>along?1e4:0)
    if(cost<score){score=cost;best=o}
   }
   if(best)cursorKey=best.k
@@ -1087,7 +1088,7 @@ function solved(id){
   if(show){closing=setTimeout(end,150);return}
   closing=0;dirty=true
   if(view===id){closeBoard(!story&&!film);feel(true);if(eyes&&!story&&!film)regard(id)}
-  if(!story&&unsaved&&!warned){warned=true;say('Your browser is not letting the game save. Keep this tab open, or you will lose your place.',7000)}
+  if(unsaved&&!warned)warned='soon'
   if(story&&dlg.open)dlg.close()
   roll(story?reel(id,area):film,()=>{if(id===J.gifts.jars)showJars(cabinet.hidden);if(story)tell(story);else if(film)read(id,true)},area)
  }
@@ -1674,8 +1675,8 @@ function hull(o){
 // It is for whoever steers Pip. A finger or a mouse goes straight to the thing itself.
 let near=null,steering=false,handy,shards
 // What has a name of its own, and the parts of the puzzles that are worked where they stand.
-const named=()=>handy??=new Set([...zones,world.house,world.posts].flatMap(r=>{const all=[];r.traverse(o=>{if(o.userData.poke?.name)all.push(o)});return all}))
-const loosePieces=()=>shards??=zones.flatMap(r=>{const all=[];r.traverse(o=>{const [,id,k]=/^part\/(\w+)\/(tile\d+)$/.exec(o.name)||[];if(J.afield.has(id))all.push([id+'/'+k,o])});return all})
+const inside=()=>[...zones,...hung.flat()],named=()=>handy??=new Set([...inside(),world.house,world.posts].flatMap(r=>{const all=[];r.traverse(o=>{if(o.userData.poke?.name)all.push(o)});return all}))
+const loosePieces=()=>shards??=inside().flatMap(r=>{const all=[];r.traverse(o=>{const [,id,k]=/^part\/(\w+)\/(tile\d+)$/.exec(o.name)||[];if(J.afield.has(id))all.push([id+'/'+k,o])});return all})
 function offer(){
  const chip=$('#use');let best=null,least=1.75
  if(steering&&onFoot()&&!travelling&&!pip.seat&&!pip.led()&&!pip.wing){
@@ -1934,6 +1935,8 @@ setInterval(()=>{
  if(document.hidden)return
  if(audio)sounds.tick()
  if(ticks%8===5)muse()
+ // The first thing solved is the time to say so. A story is told to its end first.
+ if(warned==='soon'&&!dlg.open&&!show&&!closing){warned=true;say('Your browser is not letting the game save. Keep this tab open, or you will lose your place.',7000)}
  // Whoever gets nowhere for a while sees the lamp wink, once.
  if(++ticks%4===0&&!dlg.open&&!show&&performance.now()-lastInput<60000&&openNow().length&&++stuckFor>200)document.body.classList.add('stuck')
 },250)

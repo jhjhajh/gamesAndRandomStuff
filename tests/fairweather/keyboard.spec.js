@@ -1,4 +1,5 @@
 import {test,expect,seed,driver,before,been,RAIN,WIND,SUN} from './helpers.js'
+import {J} from '../../games/fairweather/places.js'
 import {stand} from '../../games/fairweather/station-rules.js'
 
 // The whole game can be played without a mouse: arrows move a ring from part to part and Enter presses what is in it. Outside a puzzle
@@ -17,16 +18,17 @@ const typist=(page,info)=>{
     }
     throw new Error('the ring never gets to '+target)
   }
-  return {g,key,ring}
+  // Everything in sight has a button for the Tab key. What is out of the picture needs a turn of the head first.
+  const sign=async(name,kind='.spot')=>{
+    const b=page.locator(kind+':not([hidden])').and(page.getByRole('button',{name}));for(let n=0;n<8&&!await b.first().isVisible();n++)await key('e')
+    await b.first().focus();await key('Enter')
+  }
+  return {g,key,ring,sign}
 }
 
-keys('the umbrella stand with nothing but the keyboard, from the platform to the prize',async({page},info)=>{
-  await seed(page,{room:0,done:before('stand')});await page.goto('');const {g,key,ring}=typist(page,info);await g.idle()
-  // In by the sign over the door, and to the stand by its own.
-  const door=page.locator('.destination:not([hidden])').filter({hasText:'The waiting room'});for(let n=0;n<8&&!await door.isVisible();n++)await key('e')
-  await door.focus();await key('Enter')
-  expect((await g.where()).room).toBe(1);while(await page.locator('dialog[open]').isVisible())await key('Enter')
-  await page.locator('.spot[title^="Umbrella stand"]').focus();await key('Enter');expect((await g.where()).view).toBe('stand')
+keys('the umbrella stand with nothing but the keyboard',async({page},info)=>{
+  await seed(page,{room:1,done:before('stand')});await page.goto('');const {g,key,ring,sign}=typist(page,info);await g.idle()
+  await sign('Umbrella stand');expect((await g.where()).view).toBe('stand')
   await expect(page.locator('#cursor')).toBeHidden();await key('ArrowRight');await expect(page.locator('#cursor')).toBeVisible()
   for(const k of ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'])await key(k)
   expect((await g.where()).view,'arrows do not leave a puzzle').toBe('stand')
@@ -35,15 +37,18 @@ keys('the umbrella stand with nothing but the keyboard, from the platform to the
 })
 
 keys('the little weather house with nothing but the keyboard: numbers for the jars, Tab or Space for what gets the weather',async({page},info)=>{
-  await seed(page,{room:1,done:before('fine')});await page.goto('');const {g,key}=typist(page,info),chip=page.locator('#use');await g.idle()
+  await seed(page,{room:1,done:before('fine')});await page.goto('');const {g,key,sign}=typist(page,info),chip=page.locator('#use');await g.idle()
   const hold=async jar=>{const {hand}=await g.where();if(hand!==jar)await key(String((jar<0?hand:jar)+1));expect((await g.where()).hand).toBe(jar)}
-  const part=async(name,jar=-1)=>{await hold(jar);await page.locator('.spot[title="'+name+'"]').focus();await key('Enter')}
+  const part=async(name,jar=-1)=>{await hold(jar);await sign(name)}
   await part('Kettle',RAIN)
   // Up to the stove on foot. Space uses whatever Pip stands in front of, or pours on it.
   await g.game('face','Stove');await g.idle()
   for(let n=0;n<14&&!(await chip.isVisible()&&/Stove/.test(await chip.innerText()));n++){await page.keyboard.down('w');await page.waitForTimeout(140);await page.keyboard.up('w');await g.idle()}
   await hold(SUN);await expect(chip).toContainText('Sun: Stove');await key(' ');expect((await g.save()).pieces.fine,'steam').toEqual([1,1,1,0,1,0,0])
   await part('Kettle');await part('Hatch',SUN);await part('Hatch');await part('Hatch',WIND);expect((await g.save()).done.fine).toBe(true)
+  // The story ends outside. Doors have a button as well.
+  await g.skip();while(await page.locator('dialog[open]').isVisible())await key('Enter')
+  expect((await g.where()).room).toBe(0);await sign(J.rooms[1].name,'.destination');expect((await g.where()).room).toBe(1)
 })
 
 keys('the same number puts a jar away again, and so does Escape',async({page},info)=>{
