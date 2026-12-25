@@ -50,6 +50,7 @@ Rooms: 0 the station, 1 the waiting room (`station.js`). 2 the rain garden, 3 th
 | `remarks` | `{choir:['…','…']}`: what Mica says beside a puzzle, now and then. |
 | `gifts` | only `station.js`: `{jars:'late',glider:'stand'}`, after which puzzles Pip has the jars and can glide. |
 | `strays` | `{id:[room, wants, text]}`: the small clouds. `wants` is `'tap'` or the number of a jar. |
+| `opening` | only `station.js`: the pages a new game begins with, in the form of a scene. Its texts get `{D,state,known}`, and `known` says that the first game has been finished in this browser. `film('opening')` plays before them. |
 
 There is no bag of tools. Whatever Pip carries is a jar, the umbrella, or something for the table that travels by itself.
 
