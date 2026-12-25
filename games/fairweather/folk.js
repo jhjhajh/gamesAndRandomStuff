@@ -412,7 +412,7 @@ looks.otis=looks.eyes={skin:'#f0a884',shade:'#b9563e',iris:['#0f4550','#3aa7a4',
 // `habits.tilda(k,figure)` puts somebody into the pose that is their own, with what belongs to it in their hands. What comes back is a function
 // that ends it, `(false)`, and takes it up again, `(true)`.
 // Two needles, what hangs on them, the pile it has come to, and the ball. It is measured from the feet of somebody who sits .28 lower than he stands.
-plan.knitting=thing({pinR:['hip',-.08,.83,.39],pinL:['hip',.08,.83,.39]})
+plan.knitting=thing({pinR:['hip',-.08,.83,.39],pinL:['hip',.08,.83,.39]},.5)
 wear.knitting=function*({put,strip,B}){
  const band=(rows,front,n,o,many)=>put(drawn(rows.map(p=>[...p,.055,.0105]),front),14,n,(u,t)=>YARN[t*many+o&7],0,0,{shade:(u,t)=>.9+.16*abs(cos(u*tau*3+t*many*4))})
  band([[0,.85,.42],[.02,.8,.43],[.07,.755,.455],[.12,.69,.485],[.15,.56,.5],[.17,.42,.495],[.18,.29,.5]],[0,.2,1],56,0,24);for(let i=0;i<7;i++){const x=.19+.016*sin(i*2.6),y=.294+.0215*i,z=.015*sin(i*1.9),q=i%2?-1:1;band([[x,y-.004,.635-q*.13+z],[x+.004,y+.003,.635+z],[x,y,.635+q*.13+z],[x,y+.011,.635+q*.142+z]],[0,1,0],16,i*3,9)}
