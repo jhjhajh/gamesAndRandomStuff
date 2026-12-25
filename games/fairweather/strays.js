@@ -2,7 +2,7 @@
 // and sits on the chimney of the Weather House, one on top of the other, where they can be counted.
 import {J} from './places.js'
 import {spots} from './valley.js'
-const {sin,cos,min,exp,atan2,PI:pi}=Math,INK=0x24364f,ids=Object.keys(J.strays)
+const {sin,cos,min,max,exp,atan2,PI:pi}=Math,soft=t=>{t=max(0,min(1,t));return t*t*(3-2*t)},HOP=1.1,INK=0x24364f,ids=Object.keys(J.strays)
 export const LOST=ids.length
 
 // The chimney as a drawing, with as many of them on it. When all are home Mica sits on top and gets counted too.
@@ -18,6 +18,7 @@ export function flock({T,group,ball,box},{world,pal,pip,scene,state,reduce,bodyO
  const V=T.Vector3,seated=new Map,flying=[],stack=group(world.house,0,spots.chimney[2]-spots.house[2]+.2,0),up=[]
  // A thing can answer to the name of a stray without being called that, `userData.as`.
  const seats={},seat=id=>seats[id]??=bodyOf(id)||(()=>{let o;scene.traverse(m=>{if(!o&&m.userData.as?.()===id)o=m});return o})()
+ let turn=0
  const home=()=>Object.keys(state.strays).filter(id=>ids.includes(id)),hollow=o=>{let n=0;o.traverse(m=>{if(m.isMesh)n++});return !n}
  // As large as a cushion, with a face that looks at whoever looks at it.
  function cloud(p,s,x=0,y=0,z=0){
@@ -46,19 +47,25 @@ export function flock({T,group,ball,box},{world,pal,pip,scene,state,reduce,bodyO
   wants:(jar,key,at)=>ids.find(id=>!state.strays[id]&&J.strays[id][1]===jar&&(key===id||seated.has(id)&&middleOf(seat(id)).distanceTo(at)<1.2)),
   // It gets up, goes over the roofs and finds its place on the chimney.
   leave(id){
-   const o=seat(id),from=middleOf(o),c=cloud(scene,.5);if(seated.get(id)||J.strays[id][1]==='tap')o.visible=false
-   const to=stack.localToWorld(new V(0,up.length*.38,0)),long=from.distanceTo(to);c.g.position.copy(from);flying.push({c,from,to,long:reduce?0:min(9,3+long*.09),t:0});again()
+   const o=seat(id),from=middleOf(o),c=cloud(scene,.5),whole=!!seated.get(id);if(whole||J.strays[id][1]==='tap')o.visible=false
+   const to=stack.localToWorld(new V(0,up.length*.38,0)),long=min(9,3+from.distanceTo(to)*.09),way=new V(pip.at.x-from.x,0,pip.at.z-from.z)
+   // Many of them sit right in front of a wall. So it first comes to where it can be seen: beside Pip, or in first person a little way towards Pip.
+   const near=way.length(),[x,z]=[cos(turn),-sin(turn)],side=way.x*x+way.z*z>0?-1:1
+   const by=pip.figure.visible&&near<2.6?new V(pip.at.x+x*side,pip.at.y+1.2,pip.at.z+z*side):from.clone().add(way.setLength(min(.9,max(0,near-1.1)))).add(new V(0,.6,0))
+   flying.push({c,from,by,to,whole,long,t:reduce?long+HOP:0});c.g.position.copy(from);again()
   },
   // Whether one of them is still on its way.
   aloft:()=>flying.length>0,
   paint(now,dt,az){
+   turn=az
    const look=g=>{const e=g.parent.matrixWorld.elements;g.rotation.y=az-atan2(e[8],e[10])},blink=(c,n)=>{const shut=!reduce&&(now+n*977)%4300<130;for(const e of c.eyes)e.scale.y=c.s*(shut?.005:.034)}
    bag.visible=others()&&!state.strays.bag;let n=0
    for(const [id,c] of seated)if(c&&seat(id).visible){look(c.g);blink(c,++n);if(id!=='bag')c.g.position.y=reduce?0:.03*sin(now*.0019+n*2)}
    up.forEach((c,i)=>{const sway=reduce?0:sin(now*.0011-i*.28)*.016*i;c.g.position.set(.09*sin(i*2.3)+sway,i*.38,.07*cos(i*1.7));look(c.g);blink(c,i+20)})
    for(let i=flying.length;i--;){
-    const f=flying[i],{c,from,to,long}=f;f.t=long?min(1,f.t+dt/long):1;const t=f.t,k=t*t*(3-2*t);again()
-    c.g.position.copy(from).lerp(to,k);c.g.position.y+=sin(k*pi)*(2.5+long*.5)+.5*sin(min(1,t*6)*pi);c.g.scale.setScalar(.45+.55*min(1,t*7));look(c.g);blink(c,i+40)
+    // Then it goes up before it goes away, over eaves and trees.
+    const f=flying[i],{c,from,by,to,long}=f;f.t+=dt;const t=max(0,min(1,(f.t-HOP)/long)),hop=soft(f.t/HOP),off=soft((t-.12)/.88),p=c.g.position;again()
+    p.copy(from).lerp(by,hop);const y=p.y+(to.y-p.y)*(1-(1-t)**3)+sin(soft(t)*pi)*(2.5+long*.5);p.lerp(to,off);p.y=y;c.g.scale.setScalar(f.whole?1:.45+.55*hop);look(c.g);blink(c,i+40)
     if(t===1){flying.splice(i,1);c.g.parent.remove(c.g);up.push(cloud(stack,.62))}
    }
    // From then on a very small one goes with Pip.
