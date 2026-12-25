@@ -20,7 +20,8 @@ test('the stand is pushed round, with and without its light',async({page},info)=
   await g.open('Five poles')
   await g.drag('tile2','tile3','tile4','tile5');expect(await g.a()).toEqual([5,0,0])
   await g.pour(SUN,17);expect(await g.a()).toEqual([5,1,1])
-  await g.drag('tile5','tile4','tile3','tile2','tile1');expect(await g.a()).toEqual([1,1,1])
+  // Seen through Pip's eyes the light on the hook hangs before the next stop.
+  await g.drag('tile5','tile3','tile2','tile1');expect(await g.a()).toEqual([1,1,1])
   // Nobody shuts before the shadows lie where they belong.
   expect((await g.save()).done.evening).toBeFalsy()
 })

@@ -93,6 +93,8 @@ test('what a hint points at waits at the edge, on the side to turn to',async({pa
   const box=await mark.boundingBox(),{width:w}=page.viewportSize();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(w+1)
 })
 
+// How much of the picture has nothing in it, from 0 to 1.
+const holes=page=>page.evaluate(()=>{window.__PAINT__=true;const n=window.bellweather.empty();window.__PAINT__=false;return n})
 // Rooms used to be looked into from outside. From inside there has to be something in every direction, or the page shows behind the picture.
 // The carriage has an open doorway at each end, and the dome of the lighthouse has a round hole for the telescope.
 const open=[10,16],roofed=J.rooms.map((_,i)=>i+FIRST).filter(i=>![9,12,14,15,18,...open].includes(i))
@@ -104,7 +106,7 @@ for(const [part,rooms] of [['the house',[1,2,3,4]],['upstairs',[5,6,7,8]],['the 
     for(const [x,z] of [[0,0],[2.6,2.6],[-2.6,2.6]])for(let i=0;i<6;i++){
       const to=i*Math.PI/3+.2,down=[-.9,0,.6][i%3]
       await page.evaluate(([x,z,to,down])=>{const {pip}=window.bellweather;pip.put(pip.floor,x,z,to);pip.az=to+Math.PI;pip.pitch=down;window.dispatchEvent(new Event('resize'))},[x,z,to,down]);await g.idle()
-      expect(await page.evaluate(()=>window.bellweather.empty()),'room '+room+' from '+[x,z]+', looking '+Math.round(to*57.3)+'° round and '+Math.round(down*57.3)+'° down').toBeLessThan(.0002)
+      expect(await holes(page),'room '+room+' from '+[x,z]+', looking '+Math.round(to*57.3)+'° round and '+Math.round(down*57.3)+'° down').toBeLessThan(.0002)
     }
   }
 })
@@ -123,7 +125,7 @@ for(const part of [0,1,2,3])test('a close-up has walls all round, and stepping b
   for(const [goal,room,name] of sights.slice(part*9,part*9+9)){
     await change(page,g,{room,done:before(goal)});await g.press(name)
     const w=await g.where();expect(w.view||w.focus,name+' opens').toBeTruthy()
-    expect(await page.evaluate(()=>window.bellweather.empty()),'open sky round '+name).toBeLessThan(open.includes(room)?.035:.01)
+    expect(await holes(page),'open sky round '+name).toBeLessThan(open.includes(room)?.035:.01)
     for(let i=0;i<3;i++){const {view,focus}=await g.where();if(!view&&!focus)break;await g.press('Back')}
     expect(await page.evaluate(n=>window.bellweather.find(n),name),name+' is still in sight').not.toBeNull()
   }

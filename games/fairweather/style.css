@@ -168,7 +168,7 @@ body:has(#jars:not([hidden])) #note{max-height:calc(100dvh - var(--edge) - var(-
 
 /* A few words at the foot of the picture */
 #message{
- position:fixed;left:var(--mid,50%);translate:-50% 0;bottom:var(--low,82px);z-index:2;
+ position:fixed;left:var(--mid,50%);translate:-50% 0;bottom:min(var(--low,82px),100% - 84px);z-index:2;
  width:max-content;max-width:min(calc(100vw - 28px),460px);padding:10px 18px;border-radius:var(--r);
  background:var(--ink);color:var(--paper);font-size:14.5px;text-align:center;pointer-events:none;
  box-shadow:var(--shadow);animation:rise .25s ease-out;text-wrap:balance

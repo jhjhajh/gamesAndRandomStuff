@@ -76,7 +76,7 @@ export function pieces({T,scene}){
   a[n]=F.length;c[n]=C.length
   const {position}=g.attributes;Object.assign(o,{g,n,ball,far,a,c,F:F.slice(),C:new F.constructor(C),kind:new Uint8Array(n),turn:0,gone:0,seat:new Float32Array(16)})
   // Whoever taps it means the whole thing.
-  g.index={array:F,count:F.length,version:0};g.whole={array:o.F}
+  g.index={array:F,count:F.length,version:0};g.entire={array:o.F}
   if(mesh.castShadow){const has=mesh.material.map?g.attributes:{position};mesh.low=o.low=shape(has,new F.constructor(C.length),g.boundingSphere);mesh.wide=shape(has,new F.constructor(large),g.boundingSphere);if(!large.length)mesh.wide.many=0}
  }
  // What was not merged but has many triangles is taken apart into its own sheets: yarn, footprints, a pair of eyes. It is called once, when everything stands.

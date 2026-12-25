@@ -1,4 +1,4 @@
-import {test,expect,seed,driver,before} from './helpers.js'
+import {test,expect,seed,driver,before,patience} from './helpers.js'
 import {FAR} from '../../games/fairweather/valley.js'
 
 // Pip stands on the terrace of the station with the umbrella, and the valley is four units lower.
@@ -49,7 +49,7 @@ test('with everything moving Pip hangs in the air for a while, and what a walk i
   expect(Math.max(...air.map(s=>s[2]))).toBeGreaterThan(1);for(let i=1;i<air.length;i++)expect(air[i][0]-air[i-1][0]).toBeGreaterThan(-3)
 })
 test('wherever one can come down there is a way home',async({page},info)=>{
-  test.skip(info.project.name!=='laptop','the valley is the same on every screen')
+  test.skip(info.project.name!=='laptop','the valley is the same on every screen');test.skip(patience>1,'only with reduced motion is a walk over at once')
   await high(page);const g=driver(page,info);await g.idle()
   expect(await page.evaluate(FAR=>{
     const {pip,world,stand}=window.fairweather,{floor,stops}=world,{nx,nz,cell}=floor,out=[],reach=(x,z,y)=>{floor.route([x,z],[1e4,1e4],y,.3);return floor.maze.done.slice()}
