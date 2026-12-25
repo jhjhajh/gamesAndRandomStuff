@@ -31,7 +31,7 @@ float fall=textureLod(grit,vec2(s*n+p.y*.0012,p.y*.0034+time*.05),0.).r,fold=tex
 float k=1.-exp(-w.x*part*(.03-.016*bow)*(.25+1.1*fold)*(.55+.9*fall)*smoothstep(19.,14.,p.y));c+=t*k*mix(vec3(.20,.265,.315),vec3(.66,.66,.62),.75*bow)*(.8+.5*fall);t*=1.-k;}
 if(w.y>.01){float k=1.-exp(-w.y*part*.011*(.5+textureLod(wool,p.xz*.012+p.y*.01+vec2(time*.006,0.),1.).g)*smoothstep(34.,24.,p.y));c+=t*k*vec3(.74,.80,.88);t*=1.-k;}
 if(w.w>.01){vec2 q=p.xz-sunWay.xz*p.y/sunWay.y;float beam=smoothstep(.42,.72,textureLod(wool,q*.017+time*.0008,1.).r);
-float k=1.-exp(-w.w*part*.0052*(.35+1.7*beam)*smoothstep(34.,12.,p.y));c+=t*k*mix(vec3(1.25,.92,.52),vec3(1.4,.55,.26),dusk)*(.8+1.6*glare*glare*glare);t*=1.-k*.75;}
+float k=1.-exp(-w.w*part*.0052*(.35+1.7*beam)*smoothstep(34.,12.,p.y));c+=t*k*mix(vec3(1.18,.86,.46),vec3(1.4,.55,.26),dusk)*(.74+.7*glare*glare*glare);t*=1.-k*.75;}
 }
 if(bow>0.&&far>20.)c+=bow*arc(way)*(above*.16+sunInk*.15)*smoothstep(20.,95.,far)*smoothstep(-.12,.04,way.y);
 return vec4(c,t);}
@@ -62,7 +62,7 @@ base.rgb*=1.-.2*L4.x;
 if(base.a>.99){
 float up=n.y,light=dot(base.rgb,vec3(.3,.55,.15));vec3 v=normalize(near);
 base.rgb=mix(base.rgb,light*vec3(1.10,1.16,1.08)+.02,dull*none);
-if(woke>0.)base.rgb*=mix(vec3(1.),vec3(.78,1.,.56),dull*still*woke);
+if(woke>0.)base.rgb*=mix(vec3(1.),vec3(.70,.98,.44),min(1.,dull*1.7)*still*woke);
 if(dusk>0.)base.rgb*=mix(vec3(1.),vec3(1.04,.60,.40),dusk*smoothstep(24.,12.,distance(at.xz,vec2(38.,6.))));
 base.rgb*=mix(vec3(1.),vec3(1.07,1.,.84),W4.w);
 // What is wet is darker, and deeper in colour. The brighter side of the sky shines back from it in small sharp spots, where drops stand on it.

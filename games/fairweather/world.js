@@ -8,6 +8,7 @@ import {vault} from './clouds.js'
 import {odd} from './climate.js'
 import {air as flying} from './air.js'
 import {pours} from './pour.js'
+import {posts} from './posts.js'
 const {sin,cos,abs,min,max,hypot,floor,exp,PI:pi}=Math
 export {places}
 export const wild=i=>i in places
@@ -56,6 +57,11 @@ export function outdoors(k){
   for(const s of [-1,1]){k.box(g,k.c.wood,s*.7,-.24,0,.14,.26,7.8);for(let i=-2;i<=2;i++)k.box(g,k.c.wood,s*.84,.38,i*1.75,.1,1.1,.1);k.box(g,k.c.wood,s*.84,.9,0,.09,.09,7.4)}
   const at=(s,t)=>[x+cos(a)*s+sin(a)*t,z-sin(a)*s+cos(a)*t];decks.push([[at(-.9,-4),at(.9,-4),at(.9,4),at(-.9,4)],h]);for(const s of [-1,1])walls.push([at(s*.84,-3.7),at(s*.84,3.7),h])
  }
+
+ // What people have put up between the places. The engine lets it be tapped, as it does the house.
+ const works=posts(kit,{wilds,ground,W:{trunks,walls},nature:n0,rnd:l.rnd,along:l.along})
+ // The street lamps that burn give light, the nearest three of them.
+ const bulbs=[0,1,2].map(()=>{const b=new T.PointLight(0xffb45a,0,8);wilds.add(b);return b});let lit=null
 
  // ── What one can walk on ──
  const cell=.25,n=SIZE/cell,known=new Int8Array(n*n);
@@ -110,7 +116,7 @@ export function outdoors(k){
  const jars=pours(k,{wilds,ground,water,rnd:l.rnd,soil,out:()=>wilds.visible}),{lifts}=jars
 
  const me={
-  floor:feet,land:l,wild:n0,town:{plots,trunks,decks,walls},wilds,ground,water,stops,common,house,lifts,soil,shower:jars.shower,puff:jars.puff,
+  floor:feet,land:l,wild:n0,posts:works.group,town:{plots,trunks,decks,walls},wilds,ground,water,stops,common,house,lifts,soil,shower:jars.shower,puff:jars.puff,
   climate:sky.at,mark:sky.mark,
   turn(h){sky.turn(h,k.reduce)},
   get river(){return flow},set river(on){if(on!==flow){flow=on;known.fill(0);feet.low=null}},
@@ -176,6 +182,8 @@ export function outdoors(k){
    common.mist[3]=haze/(1+max(0,eye.y-14)/16)
    common.feet=[at.x,at.z,at.y,0];l.grow(eye);specks.tick(eye,look,at,k.reduce?0:abs(at.y-ground(at.x,at.z))<.12&&water(at.x,at.z)===null&&hypot(at.x-spots.clearing[0],at.z-spots.clearing[1])>7.5&&(sky.at(at.x,at.z)[1]>.5||l.sandy(at.x,at.z)));renderer.focus=look
    if(jars.warm(dt))still=false
+   if(!lit||hypot(lit[0]-look.x,lit[1]-look.z)>2||!still){lit=[look.x,look.z];works.lamps.map(([x,y,z])=>[hypot(x-look.x,z-look.z),x,y,z,max(common.lights[0],sky.at(x,z)[0])]).filter(a=>a[4]>.05&&a[0]<30).sort((a,b)=>a[0]-b[0]).concat([[],[],[]]).slice(0,3).forEach(([d,x,y,z,on],i)=>{bulbs[i].intensity=d===undefined?0:9*on;if(d!==undefined)bulbs[i].position.set(x,y,z)})}
+   works.tick(common.flow?.[0]||0,renderer.time,k.reduce)
    return !still
   },
   // The same for what works indoors as well: what comes out of a jar. Returns whether there is any.

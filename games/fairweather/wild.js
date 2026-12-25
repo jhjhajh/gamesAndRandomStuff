@@ -1,7 +1,7 @@
 // What grows and lies about in the valley: rocks, trees of the right kind for every weather, reeds, big leaves, mushrooms and flowers.
 import {scatter} from '../common/land.js'
 import {stacks} from './stone.js'
-import {spots,heaps,slates,pads,runs,river,pools,rocks,crags,stairs,places,kept} from './valley.js'
+import {spots,heaps,slates,pads,runs,river,pools,rocks,crags,stairs,places,kept,boat} from './valley.js'
 const {sin,cos,abs,min,max,hypot,floor,atan2,sqrt,PI:pi}=Math
 
 export function wild(k,land,W){
@@ -48,7 +48,7 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
  const piles=stacks(k,land,W,crag)
  // ── What stands where ──
  // Nothing may stand in the way of a puzzle: not on level ground, not where something rolls, not in a river or on a path.
- const taken=[...kept,...crags.map(([x,z,,r])=>[x,z,r*1.7])],steep=(x,z)=>hypot(ground(x+.6,z)-ground(x-.6,z),ground(x,z+.6)-ground(x,z-.6))/1.2,lines=[runs.bench,runs.van,runs.ditch,runs.spill,stairs]
+ const taken=[[boat[0],boat[1],2.6],...kept,...crags.map(([x,z,,r])=>[x,z,r*1.7])],steep=(x,z)=>hypot(ground(x+.6,z)-ground(x-.6,z),ground(x,z+.6)-ground(x,z-.6))/1.2,lines=[runs.bench,runs.van,runs.ditch,runs.spill,stairs]
  const points=[...Object.entries(spots).filter(([n])=>!/house|chimney|tunnel|buffers/.test(n)).map(([,s])=>s),...heaps,...slates]
  const level=(x,z,r)=>pads.some(([a,b,w,d])=>abs(x-a)<w+r&&abs(z-b)<d+r)
  const open=(x,z,r,{tilt=.7,low=1.1,pad=.5}={})=>free(x,z)&&free(x+r,z)&&free(x-r,z)&&free(x,z+r)&&free(x,z-r)&&ground(x,z)>low&&steep(x,z)<tilt&&!level(x,z,pad)
@@ -176,7 +176,7 @@ base.rgb=mix(vec3(.07,.20,.07),vec3(.30,.46,.12),clamp(.2+l.r*.6+s*.3,0.,1.))*ti
  some(34,14,14,24,(x,z)=>small('sage',x,z,{r:.5}),{pad:.2});some(32,8,17,34,(x,z)=>small('poppy',x,z),{r:.25,pad:-.6});some(48,3,8,5,(x,z)=>small('drift',x,z,{r:.9}),{low:.25,r:.4,pad:-1});some(48,-14,7,5,(x,z)=>small('drift',x,z,{r:.9}),{low:.25,r:.4})
  // In between: thin trees, straw, and dandelion clocks by the hundred.
  for(const [x,z,r,n] of [[14,12,5,5],[-15,8,4,3],[16,-24,4,4],[-13,-28,5,5],[4,-31,6,5],[-17,19,4,3],[12,-10,3,2],[24,30,5,5],[-28,31,5,4],[-24,-26,4,4],[-2,-40,5,5],[-14,-19,3,2],[24,-20,6,6],[33,-22,4,4]])some(x,z,r,n,(x,z)=>tree('thin',x,z))
- for(const [x,z] of [[15.5,13.4],[-17.6,13],[11.4,-26]])if(open(x,z,.8))tree('old',x,z,{r:2.6,solid:.5,s:1.1})
+ for(const [x,z] of [[4.6,10.6],[-17.6,13],[11.4,-26]])if(open(x,z,.8))tree('old',x,z,{r:2.6,solid:.5,s:1.1})
  some(0,4,19,70,(x,z)=>small('straw',x,z,{r:.3}),{r:.2});some(2,-26,20,50,(x,z)=>small('straw',x,z,{r:.3}),{r:.2});some(-3,6,17,80,(x,z)=>small('clock',x,z,{r:.2}),{r:.15,pad:-1});some(4,-28,20,34,(x,z)=>small('clock',x,z,{r:.2}),{r:.15})
  some(0,8,18,14,(x,z)=>small('bush',x,z,{r:.6}));some(3,-28,18,14,(x,z)=>small('bush',x,z,{r:.6}));some(2,2,20,26,(x,z)=>small('daisy',x,z),{r:.2,pad:-1})
  for(const [x,z,r,n] of [[8,8,9,2],[-16,-24,6,2],[-52,-46,8,2],[-30,24,8,2]]){some(x,z,r,n,(x,z)=>small('stump',x,z,{r:.7,solid:.36}));some(x,z,r,n-1,(x,z)=>small('log',x,z,{r:1.3,solid:.5}),{r:1})}
@@ -185,6 +185,9 @@ base.rgb=mix(vec3(.07,.20,.07),vec3(.30,.46,.12),clamp(.2+l.r*.6+s*.3,0.,1.))*ti
   const x=between(-58,56),z=between(-78,42),near=max(steep(x+2.2,z),steep(x-2.2,z),steep(x,z+2.2),steep(x,z-2.2));if(near<.62&&rnd()>.04)continue
   const s=between(.35,1.15)*(rnd()<.14?1.7:1);if(open(x,z,s*.8,{tilt:.8,low:.4})){rock(pick(['round','block','slab']),x,z,s);n++;if(rnd()<.6)for(let j=0;j<3;j++){const a=rnd()*6.3,X=x+cos(a)*s*1.5,Z=z+sin(a)*s*1.5;if(open(X,Z,.1,{low:.3}))put('small',X,Z,{s:between(.6,1.4),r:.2})}}
  }
+ // The dry river is full of stones, and of what it has brought down.
+ river.slice(1).forEach((b,i)=>{const a=river[i],l=hypot(b[0]-a[0],b[1]-a[1]);for(let n=0;n<l*1.5;n++){const t=rnd(),o=(rnd()+rnd()-1)*1.5*b[3],x=a[0]+(b[0]-a[0])*t-(b[1]-a[1])/l*o,z=a[1]+(b[1]-a[1])*t+(b[0]-a[0])/l*o,s=between(.18,.5)*(rnd()<.12?2:1)
+  if(ground(x,z)<.3||taken.some(([u,v,w])=>hypot(u-x,v-z)<w)||hypot(x-spots.bridge[0],z-spots.bridge[1])<1.6)continue;s>.3?rock(pick(['round','round','slab']),x,z,s,{solid:s>.55?s*.8:0}):put('small',x,z,{s:s*4,r:.2})}})
  // Stones along both sides of the paths.
  for(const {w,p} of land.lanes)for(let i=2;i<p.length-2;i++)if(rnd()<.62){const q=p[i],r=p[i+1],l=hypot(r.x-q.x,r.z-q.z)||1,s=rnd()<.5?-1:1,o=w/2+between(.22,.55),x=q.x-(r.z-q.z)/l*s*o,z=q.z+(r.x-q.x)/l*s*o;if(!taken.some(([a,b,c])=>hypot(a-x,b-z)<c)&&!points.some(([a,b])=>hypot(a-x,b-z)<1))put('small',x,z,{s:between(.4,1),r:.15,sink:.05})}
  // Waterlilies in the pond, away from where the choir sits.

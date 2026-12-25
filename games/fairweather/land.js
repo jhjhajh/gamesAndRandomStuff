@@ -102,6 +102,8 @@ export function land(k){
  // Nothing grows in a ditch either.
  const {free,shade,seal}=p.cover([...lanes,...p.lanes([runs.ditch,runs.spill].map(l=>[.9,...l.flatMap(([x,z])=>[x,z])]))],[],top=>{
   for(const [x,z,w,d] of pads.slice(0,2))top.fillRect(x-w,z-d,2*w,2*d)
+  // The bed of the river is gravel and stones.
+  top.strokeStyle='#b00';top.lineCap='butt';for(let i=1;i<river.length;i++){const [a,b]=river[i-1],[c,d,,w]=river[i];top.lineWidth=w*1.9;top.beginPath();top.moveTo(a,b);top.lineTo(c,d);top.stroke()}
   // Two ruts along every path that is wide enough for a cart.
   top.strokeStyle='#0c0';top.lineWidth=.17;for(const {w,p:q} of lanes)if(w>1.55)for(const s of [-1,1]){top.beginPath();q.forEach((a,i)=>{const b=q[min(i+1,q.length-1)],c=q[max(0,i-1)],l=hypot(b.x-c.x,b.z-c.z)||1,o=s*(.4+.05*sin(i*.7));top.lineTo(a.x+(b.z-c.z)/l*o,a.z-(b.x-c.x)/l*o)});top.stroke()}
  })
