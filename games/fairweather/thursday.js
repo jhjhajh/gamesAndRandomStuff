@@ -39,22 +39,22 @@ export function thursday(k,zone,{field,home}){
  const evening=own(group(table));evening.visible=false
  {const s=group(evening,seats[0][1]+.36,.84,-.5,.6);cyl(s,0xfbf8ef,0,-.012,0,.11,.016,.07,18);cyl(s,0x7fae4c,.02,0,.01,.05,.012,.06,7);k.embody(own(group(s,0,.004,0)),'slug0',creeper)
   for(const [n,colour] of [['Wilf','blue'],['Edda','purple']]){const {x,z}=field.place[n][0].position,g=own(group(evening,x+.42,0,z+.1));g.rotation.z=.16;umbrella(k,g,{colour})}
-  const wrap=line(k,own(group(evening)),{scarf:true}),ring=[[5.05,1.1,.1],[4.5,.96,.95],[3.3,.98,1.42],[2.5,.84,1.5],[1.65,.98,1.42],[.8,.86,1.5],[0,.98,1.42],[-.8,.84,1.5],[-1.65,1,1.4],[-2.5,.86,1.5],[-3.3,1,1.42],[-4.4,.9,1.1],[-4.95,.84,0],[-4.4,.9,-1.1],[-3.3,.98,-1.42],[-2.5,.86,-1.5],[-1.65,1.04,-1.46],[-.8,.86,-1.5],[0,.94,-1.4],[.8,.84,-1.48],[1.65,.94,-1.4],[2.5,.84,-1.5],[3.3,1,-1.42],[4.5,.96,-.95],[5.05,1.1,-.1]];wrap.through(ring)
+  const wrap=line(k,own(group(evening)),{scarf:true}),ring=[[5.05,1.1,.1],[4.5,.96,.95],[3.3,.92,1.45],[2.75,.96,1.66],[2.35,1,1.86],[1.95,.94,1.68],[1.65,.98,1.44],[.8,.86,1.5],[0,.98,1.42],[-.8,.84,1.5],[-1.65,1,1.4],[-2.5,.86,1.5],[-3.3,1,1.42],[-4.4,.9,1.1],[-4.95,.84,0],[-4.4,.9,-1.1],[-3.3,.98,-1.42],[-2.5,.86,-1.5],[-1.65,1.04,-1.46],[-.8,.86,-1.5],[0,.94,-1.4],[.8,.84,-1.48],[1.65,.94,-1.4],[2.5,.84,-1.5],[3.3,1,-1.42],[4.5,.96,-.95],[5.05,1.1,-.1]];wrap.through(ring)
   for(const s of [-1,1]){const q=group(evening,5.08,1.08,s*.05);ball(q,0xb8432f,0,0,0,.07,.06,.06).userData.soft=true;box(q,s<0?0xb8432f:0xe8c06a,.03,-.2,s*.05,.05,.36,.13).userData.soft=true}
   const c=group(evening,.82,.93,-.3);c.rotation.x=-.2;box(c,0xfdf8e8,0,.2,0,.62,.4,.014);field.flat(c,0,.2,.009,.6,.38,x=>{x.fillStyle='#fdf8e8';x.fillRect(0,0,100,100);x.strokeStyle='#c49a4a';x.lineWidth=1.4;x.strokeRect(2.4,3.6,95.2,92.8);notice(x,'THURSDAY',21,'#24364a','700',50,22);notice(x,'Rain and sun.',13,'#3a2f28','600',50,43);notice(x,'Bring something to sit on.',11,'#3a2f28','600',50,58);notice(x,'Una',17,'#24507f','italic 600',30,81);notice(x,'Ivo',17,'#b8461a','italic 600',70,81)});box(c,0x8a6a45,0,.0,-.03,.05,.26,.04);cyl(c,0x8a6a45,0,-.11,-.03,.1,.03,.12,16)}
 
  // ── Where they are ──
  const put=({g,f},x,y,z,a)=>{g.position.set(x-o.x,y-o.y,z-o.z);g.rotation.y=a;f.sits=undefined;g.visible=true}
  const sit=(n,chair,turn=0,up=0)=>{const {g,f}=cast[n],c=field.place[chair][0],h=seats.find(s=>s[0]===chair)[3],a=c.rotation.y+turn;g.position.set(TX+c.position.x+.05*sin(a),TY+h+.06-plan[n].hip+up,TZ+c.position.z+.05*cos(a));g.rotation.y=a;f.sits=.08;f.lap=1.25;g.visible=true}
- const land=(who,x,z,a)=>put(who,x,world.ground(x,z),z,a),berth=[['rosa',.7,-1.25,35.75,-1.1],['wilf',.77,.2,34.4,-1.4],['nils',.82,1,36.5,-1.7],['edda',.86,.05,36.45,-1.5],['ines',.88,-3.1,36.15,1.2],['otto',.9,-3.35,35.45,1.4]]
+ const land=(who,x,z,a)=>put(who,x,world.ground(x,z),z,a),berth=[['rosa',.7,-1.4,35.85,-2.88],['otto',.745,-.85,34.8,-.48],['wilf',.79,-3.3,35,1.28],['ines',.83,-4.2,36.2,1.7],['edda',.87,-1.95,36.45,3],['nils',.9,-.15,36.65,-2.14]]
  const stage=n=>{
   for(const {g,f} of Object.values(cast)){g.visible=false;f.sits=undefined;f.waves=false}
-  for(const f of [...Object.values(over),offer,knit])f(false);evening.visible=n>=END
+  for(const f of [...Object.values(over),offer,knit])f(false);evening.visible=n>=END;tilda.f.bones.gerald.scale.setScalar(n>=END?.001:1)
   if(n===2)land(tilda,-3.7,-9.2,-.75)
-  if(n===3){put(una,-2.35,PLATFORM,35.15,1.1);offer(true)}
+  if(n===3){put(una,-1.7,PLATFORM,34.75,.27);offer(true)}
   if(n>=END){
    knit(true);for(const c of 'Tilda Una Ivo Signe Rosa Edda Nils Wilf'.split(' '))sit(c.toLowerCase(),c,{Nils:-.75,Edda:.75,Rosa:-.35,Wilf:.5}[c]);sit('bruno','Bruno',0,.17);bruno.f.sits=.2;bruno.f.lap=1.46;sit('otto','Pip');signe.f.change('calm')
-   put(otis,TX+o.x+4.3,TY+o.y,TZ+o.z+1.35,-2.1);put(cast.ines,TX+o.x-5.1,TY+o.y,TZ+o.z+.55,1.25);otis.f.waves=otto.f.waves=true;over.una(true);over.nils(true);over.rosa(true)
+   put(otis,TX+o.x+2.35,TY+o.y,TZ+o.z+1.6,-1.75);put(cast.ines,TX+o.x-5.1,TY+o.y,TZ+o.z+.55,1.25);otis.f.waves=otto.f.waves=true;over.una(true);over.nils(true);over.rosa(true)
   }
  }
 
@@ -64,21 +64,21 @@ export function thursday(k,zone,{field,home}){
  const sweep=(...keys)=>t=>{const i=max(1,keys.findIndex(q=>q[0]>=t)),[a,c,d,l]=keys[i-1],[b,e,f,m]=keys[i],u=soft(t,a,b);return from(c.map((v,j)=>mix(v,e[j],u)),d.map((v,j)=>mix(v,f[j],u)),mix(l,m,u))}
  const cues=list=>{let was=-1;return t=>{if(t<1)for(const [when,f] of list)if(when>was&&when<=t)f();was=t}}
  let act=-1,clock=1,staged=-1,faced=null,calm=0,handed=null
- // A point in front of the two doors, once the house has turned.
+ // A point in front of the two doors, once the house has turned. The hut over the cellar stands straight in front of it, so one looks from the side.
  const front=home.front.position,porch=(x,y,z)=>{const a=FACE*pi/4,X=front.x+x,Z=front.z+z;return [HX+X*cos(a)+Z*sin(a),world.house.position.y+front.y+y,HZ-X*sin(a)+Z*cos(a)]},door=porch(0,1.6,.8),look=(at,yaw,tilt,size,wide)=>[zone,at[0]-o.x,at[1]-o.y,at[2]-o.z,yaw,tilt,size,wide]
  const middle=[TX+o.x,TY+o.y,TZ+o.z],by=(x,y,z)=>[middle[0]+x,middle[1]+y,middle[2]+z]
  const film=(id,beep)=>{
   const low=(f,d,at=0,v=.07)=>beep(f,d,at,v),turnTo=h=>{if(faced!==h){faced=h;world.turn(h)}}
   if(id==='thursday'){
-   const hear=cues([[.07,()=>{low(62,2.4,0,.09);low(78,2,.2,.07);low(93,1.6,.6,.05)}],[.2,()=>{low(70,2.2,0,.08);low(55,2,.4,.08)}],[.36,()=>{low(196,.3);low(247,.3,.12)}],...home.leaves.map((_,i)=>[.5+i*.36/home.leaves.length,()=>beep(420+i%5*46,.07,0,.035)]),[.93,()=>[523,659,784,988].forEach((f,i)=>beep(f,1.1,i*.14,.035))]]),fly=sweep([0,[-10.5,5.2,5.6],[-1.5,8.6,-20],50],[.4,[-10.4,7.8,-3.6],[-.8,9.6,-20],52],[.78,[-11.8,8.9,-11.2],[-1.2,9.7,-19],56],[1,[-6.6,8,-14.8],[door[0],door[1]-.1,door[2]],44])
+   const hear=cues([[.07,()=>{low(62,2.4,0,.09);low(78,2,.2,.07);low(93,1.6,.6,.05)}],[.2,()=>{low(70,2.2,0,.08);low(55,2,.4,.08)}],[.36,()=>{low(196,.3);low(247,.3,.12)}],...home.leaves.map((_,i)=>[.5+i*.36/home.leaves.length,()=>beep(420+i%5*46,.07,0,.035)]),[.93,()=>[523,659,784,988].forEach((f,i)=>beep(f,1.1,i*.14,.035))]]),fly=sweep([0,[-10.5,5.2,5.6],[-1.5,8.6,-20],50],[.4,[-10.4,7.8,-3.6],[-.8,9.6,-20],52],[.78,[-11.8,8.9,-11.2],[-1.2,9.7,-19],56],[1,[door[0]-5.2,door[1]+.7,door[2]+2],[door[0],door[1]-.1,door[2]],44])
    return {time:12000,fly,draw(t){act=1;clock=t;hear(t);if(t>=.08)turnTo(FACE)}}
   }
   if(id==='river'){const hear=cues([...Array(26)].map((_,i)=>[.1+i*.033,()=>{beep(300+i*97%420,.16,0,.012+i*.0008);beep(180+i*61%160,.2,.05,.014)}])),fly=sweep([0,[-10,11.6,-58],[-2,4,-49],52],[.55,[2,9.6,-46.5],[14,2.4,-37],54],[1,[15,8.6,-39],[29,1.2,-29.8],54]);return {time:6500,fly,draw(t){act=2;clock=t;hear(t);if(t>.05)world.river=true}}}
-  if(id==='train'){const w=k.who.train,puff=[...Array(18)].map((_,i)=>[.62*(1-(1-i/18)**1.6),()=>{beep(92+i%2*14,.08,0,.05);beep(330,.03,.02,.012)}]),hear=cues([...puff,[.03,()=>{beep(587,.5,0,.05);beep(740,.5,0,.04)}],[.68,()=>{low(392,.12);low(294,.16,.08)}],[.9,()=>beep(880,.2,0,.03)]]),fly=sweep([0,[4.7,8.8,35],[-9,8.7,36.6],50],[.6,[4.7,8.75,34.95],[-3,8.4,36.3],50],[1,[4.3,8.6,34.9],[-1.6,8.1,35.7],48]);return {time:8500,fly,draw(t){act=3;clock=t;hear(t);w?.put(t<1?-52*(1-min(1,t/.62))**2:0);w?.open(soft(t,.64,.7))}}}
-  if(id==='picnic'){const hear=cues([[.06,()=>[392,494,587].forEach((f,i)=>beep(f,.5,i*.2,.03))],...[.3,.42,.5,.63].map((t,i)=>[t,()=>beep(1560+i*210,.1,0,.022)]),[.8,()=>[523,659,784,1047].forEach((f,i)=>beep(f,1.2,i*.16,.035))]]),fly=sweep([0,by(-6.6,2,3.2),by(-2.6,.95,-.3),44],[.45,by(-.4,2.2,4),by(.4,.95,-.5),46],[.7,by(4.6,2.3,4.2),by(2,.95,-.2),46],[1,by(-4.2,2.9,12.6),by(.2,1.5,-.4),48]);k.pip.put(world.floor,middle[0]-.62,middle[2]-1.72,0);k.pip.behind();return {time:9000,fly,draw(t){act=END;clock=t;hear(t)}}}
+  if(id==='train'){const w=k.who.train,puff=[...Array(18)].map((_,i)=>[.62*(1-(1-i/18)**1.6),()=>{beep(92+i%2*14,.08,0,.05);beep(330,.03,.02,.012)}]),hear=cues([...puff,[.03,()=>{beep(587,.5,0,.05);beep(740,.5,0,.04)}],[.68,()=>{low(392,.12);low(294,.16,.08)}],[.9,()=>beep(880,.2,0,.03)]]),fly=sweep([0,[4.7,8.8,35.7],[-9,8.7,36.4],50],[.6,[4.7,8.75,35.7],[-3,8.4,36.1],50],[1,[3.5,8.55,36.2],[-1.5,8.1,35.5],48]);return {time:8500,fly,draw(t){act=3;clock=t;hear(t);w?.put(t<1?-52*(1-min(1,t/.62))**2:0);w?.open(soft(t,.64,.7))}}}
+  if(id==='picnic'){const hear=cues([[.06,()=>[392,494,587].forEach((f,i)=>beep(f,.5,i*.2,.03))],...[.3,.42,.5,.63].map((t,i)=>[t,()=>beep(1560+i*210,.1,0,.022)]),[.8,()=>[523,659,784,1047].forEach((f,i)=>beep(f,1.2,i*.16,.035))]]),fly=sweep([0,by(-6.6,2,3.2),by(-2.6,.95,-.3),44],[.45,by(-.4,2.2,4),by(.4,.95,-.5),46],[.7,by(.9,2.5,5.6),by(1.5,.95,-.3),46],[1,by(-4.2,2.9,12.6),by(.2,1.5,-.4),48]);k.pip.put(world.floor,middle[0]-.62,middle[2]-1.72,0);k.pip.behind();return {time:9000,fly,draw(t){act=END;clock=t;hear(t)}}}
  }
  const looks={
-  corner:look(door,-.785,.07,3.2,4.6),hedge:look([-3.7,world.ground(-3.7,-9.2)+.85,-9.2],-.6,.1,2.4,3.4),platform:look([-1.7,PLATFORM+1,35.6],1.68,.07,2.6,3.8),party:look(by(.1,.95,-.2),-.3,.24,3.4,9.6),card:look(by(.82,1.17,-.35),-.12,.13,1.2,2)
+  corner:look(door,-1.2,.1,3,2.6),hedge:look([-3.7,world.ground(-3.7,-9.2)+.85,-9.2],-.6,.1,2.4,3.4),platform:look([-1.55,PLATFORM+1,35.55],1.42,.07,2.6,2.6),party:look(by(.3,.95,-.2),-.3,.24,3.4,10.4),card:look(by(.82,1.17,-.35),-.12,.13,1.2,2)
  }
 
  // ── In every picture ──
