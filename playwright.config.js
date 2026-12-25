@@ -5,7 +5,9 @@ const browserName=process.env.BROWSER||'chromium',launch=arg=>browserName==='chr
 // and a machine without a graphics card takes about a second to draw the square at night, once for every step.
 export const patience=process.env.MOTION?3:1
 // Both games, or the one that GAME names. The second one has a folder of its own.
-const second='**/fairweather/*.spec.js',tests={bellweather:{testIgnore:['**/visual.spec.js',second]},fairweather:{testMatch:second}}[process.env.GAME]||{testIgnore:'**/visual.spec.js'}
+const second='**/fairweather/*.spec.js'
+export const only=game=>({bellweather:{testIgnore:['**/visual.spec.js',second]},fairweather:{testMatch:second}})[game]||{testIgnore:'**/visual.spec.js'}
+const tests=only(process.env.GAME)
 export default defineConfig({
   testDir:'tests',testMatch:'**/*.spec.js',timeout:process.env.MOTION?1800000:900000,expect:{timeout:15000*patience},workers:2,
   // Online a job is cut off after an hour. Stopping a little earlier leaves time to write the report.
