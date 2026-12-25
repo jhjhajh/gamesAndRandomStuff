@@ -1,11 +1,295 @@
-// The windy ridge and the Needle. A stub: the rooms and the puzzles are there, and nothing stands in them yet.
-import {signal,reply,lee,needle,bunting} from './ridge-rules.js'
-const rules={signal,reply,lee,needle,bunting}
+// The windy ridge and the Needle. This file holds words, scenery and how things move. The answers live in ridge-rules.js.
+import {props,titled,talker} from '../common/props.js'
+import {tone as shade} from '../common/joinery.js'
+import {habits} from './folk.js'
+import {stander} from '../common/acting.js'
+import {RAIN,SNOW,WIND,SUN,spots as S,slates,LIFT} from './valley.js'
+import {flags,kind,turned,up,log,sense,sent,seen,terrace,flames,screens,calm,signal,reply,lee,needle,bunting} from './ridge-rules.js'
+
+const RIDGE=6,NEEDLE=7,rules={signal,reply,lee,needle,bunting}
+const {PI:pi,sin,cos,min,max,abs,hypot,atan2,round}=Math
+const count=(n,f)=>Array.from({length:n},(_,i)=>f(i)),clamp=v=>min(1,max(0,v)),mix=(a,b,t)=>a+(b-a)*t,soft=t=>{t=clamp(t);return t*t*(3-2*t)}
+
 export const ids=['signal','reply','lee','needle','bunting']
 export const after={signal:['fine'],reply:['signal'],lee:['reply'],needle:['lee'],bunting:['needle']}
-export const rooms=[{name:'The windy ridge',needs:'fine'},{name:'The Needle',needs:'fine'}],roads=[]
-export const locations={signal:6,reply:6,lee:6,needle:7,bunting:6}
-export const quests={signal:'Learn what the flags say',reply:'Answer Bruno',lee:'Shelter seven candles',needle:'Fetch the kite from the Needle',bunting:'Get the bunting to the table'}
-export const games={signal:['Flags','',null,null,null,''],reply:['Say it back','',null,null,null,''],lee:['A quiet minute','',null,null,null,''],needle:['Thursday’s kite','',null,null,null,''],bunting:['Bunting','',null,null,null,'']}
+export const afield=['needle','bunting']
+export const takes={needle:[RAIN,SNOW,SUN],bunting:[RAIN,SNOW,WIND,SUN]}
+export const rooms=[
+ {name:'The windy ridge',needs:'fine',locked:'“Not without an umbrella,” says the sign. Somebody has underlined it.',arrive:[
+  ['The windy ridge','<p>Everything up here is tied to something. The hut is tied to the hill, and the woman is tied to the hut.</p><p><i>“You’ll have to shou!” she says.</i> The wind takes the ends off things.</p>','Look around',{look:'her'}]
+ ]},
+ {name:'The Needle',needs:'fine',arrive:[
+  ['The Needle','<p>There is room for three up here, if two of them like each other.</p><p>From this side the Weather House has windows. Two of its curtains have moved.</p>','Look up',{look:'house'}]
+ ]}
+]
+export const roads=[]
+export const locations={signal:RIDGE,reply:RIDGE,lee:RIDGE,needle:RIDGE,bunting:RIDGE}
+export const foundAt={log:RIDGE,rule:RIDGE,telescope:RIDGE,gusts:RIDGE,signeDiary:RIDGE,signe:RIDGE}
+export const quests={signal:'Ask Bruno to tea',reply:'Say back what Bruno says',lee:'Find a quiet minute for a house of cards',needle:'Fetch the kite from the Needle',bunting:'Get the bunting to the table'}
+export const links={signal:['log'],reply:['rule','telescope'],lee:['gusts'],needle:[],bunting:[]}
+export const solves={log:'signal',rule:'reply',telescope:'reply',gusts:'lee'}
+
+// ── Flags ──────────────────────────────────────────────────────────
+// Each in a box of 30 by 20: the cloth, the colour of what is on it, and its outline. A stick is sewn in along the upper edge,
+// so that one can see which way up a flag hangs. Both slanting stripes have the same colours: from behind each looks like the other.
+const RED='#c8402c',YELLOW='#f2b43a',WHITE='#f6f1e4',NAVY='#23405c',STICK='#6b4a34'
+const cloths=[
+ [YELLOW,NAVY,'M15 4a6 6 0 1 0 .01 0Z'],[RED,WHITE,'M6 5H24V15.500H6Z'],[NAVY,WHITE,'M12.500 0H17.500V7.500H30V12.500H17.500V20H12.500V12.500H0V7.500H12.500Z'],[WHITE,NAVY,'M0 0H30V10H0Z'],
+ [YELLOW,RED,'M15 3L24 17.500H6Z'],[NAVY,YELLOW,'M0 6.500H30V13.500H0Z'],[WHITE,RED,'M0 20V14L21 0H30V6L9 20Z'],[WHITE,RED,'M30 20V14L9 0H0V6L21 20Z']
+]
+const said1=v=>flags[kind(v)]+(turned(v)?', upside down':'')
+const pennant=v=>{const [a,b,d]=cloths[kind(v)];return '<svg style="width:33px;flex:none" viewBox="-1.500 -1.500 33 23" role="img" aria-label="'+said1(v)+'"><g'+(turned(v)?' transform="rotate(180 15 10)"':'')+'><path fill="'+a+'" d="M0 0H30V20H0Z"/><path fill="'+b+'" d="'+d+'"/><path stroke="'+STICK+'" stroke-width="2.600" d="M-1.500 0H31.500"/></g></svg>'}
+const hoisted=line=>'<span style="display:flex;gap:4px;flex:none">'+line.map(pennant).join('')+'</span>'
+const logbook='<div class="table"><div class="row"><small>Hoisted, from the top</small><small>What came of it</small></div>'+log.map(([line,words])=>'<div class="row" style="align-items:center;justify-content:flex-start">'+hoisted(line)+'<span>'+words+'</span></div>').join('')+'</div>'
+// What one sees through the telescope: six flags on the hill, and the rope on their right.
+const lens='<svg viewBox="0 0 120 120" style="display:block;margin:auto;width:min(100%,190px)" role="img" aria-label="Six flags on the snow hill. From the top: '+seen.map(said1).join(', ')+'. The rope is on the right."><clipPath id="lens6"><circle cx="60" cy="60" r="56"/></clipPath><circle cx="60" cy="60" r="59" fill="#4a3a2c"/><g clip-path="url(#lens6)"><path fill="#b9cfdb" d="M0 0H120V120H0Z"/><path fill="#fbfcfd" d="M0 100Q38 84 74 92T120 88V120H0Z"/><path stroke="#6d5a49" stroke-width="2.400" d="M79 0V96"/><path stroke="#c9b28c" stroke-width="1.200" d="M74 0V92"/>'
+ +seen.map((v,i)=>{const [a,b,d]=cloths[kind(v)];return '<g transform="translate(50 '+(8.500+i*13.400)+') scale(.78 .56)"><g'+(turned(v)?' transform="rotate(180 15 10)"':'')+'><path fill="'+a+'" d="M0 0H30V20H0Z"/><path fill="'+b+'" d="'+d+'"/><path stroke="'+STICK+'" stroke-width="2.600" d="M-1 0H31"/></g></g>'}).join('')+'</g></svg>'
+
+// ── Words ──────────────────────────────────────────────────────────
+const talks={her:talker(),glass:talker()}
+const days=[['Sunday','The flags were too heavy to lift.'],['Monday','Lost the white flag. It was in front of me.'],['Tuesday','Found it with my foot.'],['Wednesday','<i>The corner has blown away.</i>'],['Thursday','<i>Empty. Something has been rubbed out here.</i>']]
+export const clues={
+ log:['The log',logbook],
+ rule:['Inside the lid','“Every message is said back, flag for flag, so that they know it has arrived. The rope is on the left.”'],
+ telescope:['Through the telescope',lens],
+ gusts:['On the wall of the hut','“Whatever stands in the wind keeps two squares behind it calm. A flame wants calm from all four sides.”'],
+ signeDiary:['Signe’s diary','<div class="table">'+days.map(([a,b])=>'<div class="row"><b>'+a+'</b><span style="text-align:right">'+b+'</span></div>').join('')+'</div>'],
+ signe:['A form from the ridge','“Never wind two days running. I want to get to the fifth floor.”<br><br>“No snow on Monday. The flags freeze, and then they all mean the same.”'],
+ her:['Signe',D=>talks.her(...D.bunting?['“I can see it from here,” says Signe. “It hangs a bit to the left. I would leave it.”','“I still reach for the rope,” says Signe. “Then I put my hand in my pocket. I had forgotten I had pockets.”']
+  :D.needle?['“These were for the table,” says Signe. “They were for Saturday.”','“I let go for a whole minute this morning,” says Signe. “I counted.”']
+  :D.lee?['“It’s a kite,” Signe whispers. “It’s Thursday’s.”','“The dark stones get warm first,” Signe whispers. “The gulls know that.”','“You can hear the sea from here,” Signe whispers. “I had no idea.”']
+  :D.reply?['“I had two floors onc! Then somebody opened a do! In the next vall!”','“They stand still for everybody el!”']
+  :D.signal?['“He’s answeri! Say it back to hi! Or he’ll stand there all nigh!”','“The rope is on the lef! It has always been on the lef!”']
+  :['“I talk to them with fla! They don’t answer any mo! Or I don’t ask them prope!”','“Ask Bruno to come to te! And not to bring the sled! For heaven’s sa!”','“It’s all in the boo! What I said, and what came of i!”'])],
+ glass:['The telescope',D=>talks.glass(...D.reply?['On the hill somebody folds a flag, and then folds it again.','The hill. He has seen you looking. He waves with a sock on two needles.']:['The hill. Somebody large is sitting very still in front of a small house.','The hill again. He has moved one hand. It was the wool.'])]
+}
+export const names={signal:'Signal mast',reply:'Signal mast',lee:'House of cards',needle:'The red kite',bunting:'Bunting',log:'The log',rule:'Lid of the locker',telescope:'Telescope',glass:'Telescope',gusts:'Wall of the first hut',signeDiary:'Signe’s diary',signe:'Signe’s form',her:'Signe',sock:'Windsock',top:'Small cloud'}
+export const games={
+ signal:['Flags','<i>“Ask Bruno to come to te! And not to bring the sled! For heaven’s sa!”</i><br><br>A tap puts a flag on the line. Another turns it over, and the next takes it off. Pull the rope to send it up.',null,null,null,'The cross, the half, the bar. The triangle on its head, the slash. Bruno is coming to tea and leaving the sledge where it is.'],
+ reply:['Say it back','On the snow hill flags go up. They can be seen through the telescope.',null,null,null,'The half, the bar, the triangle, the backslash, the triangle on its head, the slash. He is coming to tea. He is bringing cake and not the sledge.'],
+ lee:['A quiet minute','For seven years Signe has been trying to build a house of cards. She has never got past the second floor.<br><br>There are six windbreaks. A side that is calm lights up.',null,null,null,'Six windbreaks, and not a breath of wind on the table.'],
+ needle:['Thursday’s kite','Something red hangs on top of the Needle, a rock in the sea.',null,null,null,'It is red, which means storm. One string is torn.'],
+ bunting:['For over the table','A long line of small flags, as stiff as boards.',null,null,null,'It hangs over the table in the meadow.']
+}
+export const tips={
+ signal:['The log says what was hoisted and what came of it. Look for flags that turn up twice.','Who it is for comes first. One flag is there twice, once on its head, and the second time Otis did the opposite.','From the top: the cross, the half, the bar, the triangle upside down, the slash.'],
+ reply:['Look through the telescope, and look which side the rope is on.','You see his flags from behind. It is the same as with the window at the station.','From the top: the half, the bar, the triangle, the backslash, the triangle upside down, the slash.'],
+ lee:['The wind comes from four sides in turn, and a flame has to be out of it every time. Barrels and lanterns help.','There are more gaps than windbreaks. So nearly every one has to do two jobs: look for squares that lie in line with two of them.','Row and place: 1 5, 2 3, 4 2, 4 5, 5 1, 5 3.'],
+ needle:['Dark rock gets warm in the sun, and warm air goes up.','One column is not enough. You need a second on the far side of the first, and only two stay warm.','First the slate on the ledge nearest to the middle of the ridge. Then the one on the highest of the rocks. Glide into the first column, then into the second, then to the Needle.'],
+ bunting:['They are stiff with salt. What gets salt out of cloth?','Then they are wet.','Rain, then wind. Then hang them between the poles in the meadow.']
+}
+export const whys={
+ signal:'Otis came up with the disc and the half. With the half on its head he stayed at home. So a flag upside down means the opposite.',
+ reply:'Behind a flag, left is right. The two slanting stripes had changed places.',
+ lee:'Eleven gaps, and six windbreaks to stop them.'
+}
+export const prizes={
+ signal:['An answer','Flags are going up on the snow hill.'],
+ reply:['Signe’s diary','She was the observer. It is one of four.'],
+ lee:['A third floor','Now that it is quiet, Signe has something to show you.'],
+ needle:['A form for the house','Signe has filled it in twice.'],
+ bunting:['Something for the table','It hangs between the two poles.']
+}
+export const scenes={
+ reply:[['Good evening','<p>Bruno takes his flags down, one after the other, and folds them.</p><p>In the garden a pair of trousers goes up a pole. It is not in the book. Signe says it means good evening.</p>','Say good evening',{look:'trousers'}],
+  ['The observer','<p>She unties a book from her belt and gives it to you.</p><p><i>“I was the observ!”</i></p><p>A corner has blown away.</p>','Open the diary',{to:'signeDiary',look:'her',stay:'Not now'}]],
+ lee:[['The third floor','<p>The wind goes round the table and finds no way in.</p><p>Signe puts the third floor on, which she has never seen. She does not breathe until the roof is up.</p><p><i>“There,” she says.</i> It is the first word you have heard her finish.</p>','Breathe',{look:'floors'}]],
+ needle:[['Three o’clock','<p><i>“It went up at three,” says Signe, quite clearly. “Red means stop the train. Then the string broke. I thought, somebody will have seen it.”</i></p><p>She reads the tag on the yellow umbrella. Then she unties the rope from round her middle. She does not fly away.</p>','Read her form',{to:'signe',look:'her',stay:'Not now'}]]
+}
+export const waits={needle:'It has caught on the very top. Nobody has said yet whose it is.',bunting:'It rattles like cutlery.',lee:'Two floors of a house of cards, and one card that never stops shaking.',reply:'Six flags and nobody to send them to.'}
+export const early={}
+export const remarks={
+ signal:['“In my book the half means half a parcel,” says Mica.','“Read what happened, not what she wanted,” says Mica. “They are different columns.”'],
+ reply:['“I always read an address from the front,” says Mica.','“The other side of the letter is also the letter,” says Mica.'],
+ lee:['“It has just been round the back,” says Mica, and holds on to the bag.','“The barrel is not on duty,” says Mica. “It helps anyway.”'],
+ needle:['“I could go,” says Mica. “But it is not addressed to me.”','“Air comes up from there,” says Mica. “I have sat on it.”'],
+ bunting:['“It is not a letter,” says Mica. “It is far too long. I will need the wind.”','“Salt,” says Mica. “I can taste it from here.”']
+}
 export const fresh=Object.fromEntries(ids.map(id=>[id,()=>rules[id].start()]))
-export const build=()=>({spots:[],targets:{},machines:{},gates:[],operate:(id,i,a,api)=>rules[id].tap(a,i,api),paint(){}})
+export const strays={
+ sock:[RIDGE,WIND,'It had gone in at the wrong end and could not turn round.'],
+ top:[NEEDLE,'tap','It has the nicest view of all of them, and it knows.']
+}
+export const pours={
+ signal:['They get too heavy to mean anything.','They all mean the same now.','They were out in it already.','They dry so fast that they crack like whips.'],
+ her:[D=>D.lee?'“That was only rain,” Signe whispers. “I heard every drop.”':'“Thank yo!” It is gone again before it lands.',D=>D.lee?'It falls straight down. She holds out her sleeve and looks at it.':'It goes past her, and past the hill, and some of it past the lake.',D=>D.lee?'“Please don’t,” Signe whispers.':'“More? I’ve got mo! I’ve got all of i!”',D=>D.lee?'She takes her goggles off for it.':'It is blown off her again. She got a bit of it.'],
+ telescope:['The hill swims.','It snows on the hill. It always does.','It turns away and shows you a goat.','Do not look at that with a telescope.']
+}
+pours.glass=pours.telescope;pours.reply=pours.signal
+
+// ── Building ───────────────────────────────────────────────────────
+const WOOD=0xa58c66,DEEP=0x8a7048,SLATE=0x6b747c,DARK=0x50575e,SAGE=0x8fa58a,MOSS=0x5f7a68,PALE=0xe9e6d8,ROPE=0xcdb78a,IRON=0x3b4450,CRIMSON=0xc8402c,AMBER=0xf2b43a,SEA=0x2f6394,PANE=0x9db9c2
+// Whatever is turned like this has the gale blowing along its x, from left to right.
+const LEE=-2.615
+const both=f=>{f(-1);f(1)}
+
+export function build(k){
+ const {T,group,mesh,box,cyl,disk,ball,rod,art,fill,dot,line,label,caption,tube,hoop,facets,parts,can,world}=k,[ridge,rock]=k.zones,V=T.Vector3
+ const put=(x,z,a=0,id='')=>world.put(ridge,x,z,a,id),own=o=>{o.userData.own=true;return o},each=(n,f)=>{for(let i=0;i<n;i++)f(i)}
+ // A point of a thing, and a point on the ground, as the zone sees them.
+ const from=(o,...p)=>{o.updateWorldMatrix(true,false);return ridge.worldToLocal(o.localToWorld(new V(...p))).toArray()},floor=(x,z,y=0)=>[x-29,world.ground(x,z)-13+y,z+56]
+ const rope=(p,a,b,sag=.1,r=.018,c=ROPE)=>tube(p,c,count(sag?6:2,i=>{const t=i/(sag?5:1);return a.map((v,n)=>mix(v,b[n],t)-(n===1?4*sag*t*(1-t):0))}),r)
+ // A peg in the ground that leans away from what it holds.
+ const peg=(x,z,to)=>{const [a,b,c]=floor(x,z),u=a-to[0],v=c-to[2],l=hypot(u,v)||1;rod(ridge,DEEP,[a-u/l*.05,b-.2,c-v/l*.05],[a+u/l*.1,b+.24,c+v/l*.1],.04);return [a+u/l*.07,b+.15,c+v/l*.07]}
+ const guy=(to,x,z,sag=.06)=>rope(ridge,to,peg(x,z,to),sag)
+
+ // ── Cloth ──
+ // Everything that flies is one shape. A corner knows how loose it is and which piece it belongs to, and the shader does the rest.
+ const flown=[[],[],[]];let pieces=0
+ const fly=(o,n,m,at,ink,free=1)=>{const q=pieces++;each(n,i=>each(m,j=>{
+  const {r,g,b}=new T.Color(ink(i,j)),c=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>[from(o,...at(a/n,b/m)),a/n*free])
+  for(const e of [0,1,2,0,2,3]){flown[0].push(...c[e][0]);flown[1].push(c[e][1],q);flown[2].push(r,g,b)}
+ }))}
+ const gale=new T.MeshLambertMaterial({vertexColors:true,side:2})
+ gale.look={name:'gale',bend:`{float h=uv.x,q=uv.y*1.7,v=airs(at.xz,0.).z,b=v*(.5+.8*gust(at.xz));vec2 s=vec2(-gale.y,gale.x);
+at.xz+=s*h*b*(.12*sin(time*9.-h*6.+q)+.04*sin(time*17.-h*11.+q*2.))-gale.xy*h*.75*(1.-v);at.y+=h*b*(.05*sin(time*7.-h*5.+q*1.4)-.03)-h*(1.-v);}`,skin:'extra+=base.rgb*(sunInk*.1*max(0.,-dot(n,sunWay))+above*.12);'}
+
+ // ── The hut ──
+ // It has stood with its back to the wind for so long that it leans.
+ const hut=put(30,-57,-1.04),H=group(hut);H.rotation.set(.055,0,.02)
+ both(a=>both(b=>{rod(H,DEEP,[a*1.02,-.3,b*.95],[a*.9,1.75,b*.8],.075);cyl(hut,SLATE,a*1.02,.05,b*.98,.2,.22,.27,7)}))
+ both(a=>{rod(H,WOOD,[a,.2,-.92],[a*.92,1.6,.8],.03);rod(H,WOOD,[a,.2,.92],[a*.92,1.6,-.8],.03);rod(H,WOOD,[a,.2,-.92],[-a*.9,1.6,-.82],.03)})
+ both(a=>box(H,DEEP,a*.8,1.7,.2,.12,.12,2.5));each(9,i=>box(H,i%3?WOOD:DEEP,0,1.8,-.98+i*.3,2.24,.07,.285))
+ box(H,PALE,0,2.9,-.14,1.76,2.12,1.5)
+ const faces=count(4,i=>{const g=group(H,0,1.84,-.14,i*pi/2),w=i%2?1.5:1.76,d=i%2?.88:.75;each(9,j=>box(g,SAGE,(j-4)*w/8,1.06,d,.035,2.12,.035));box(g,SAGE,0,.05,d+.01,w+.08,.1,.05);box(g,SAGE,0,2.08,d+.01,w+.08,.1,.05);return g})
+ const pane=(g,x,y,z,w,h)=>{box(g,PANE,x,y,z+.02,w,h,.05);for(const [u,v,a,b] of [[0,-h/2,w+.12,.07],[0,h/2,w+.12,.07],[-w/2,0,.07,h],[w/2,0,.07,h],[0,0,.03,h],[0,0,w,.03]])box(g,PALE,x+u,y+v,z+.04,a,b,.05)}
+ const [front,right,back,left]=faces
+ // A door, a window for each side, and boards over the one the wind comes in at.
+ box(front,MOSS,-.4,.88,.76,.68,1.66,.05);both(s=>box(front,shade(MOSS,1.2),-.4,.88+s*.38,.79,.48,.6,.03));ball(front,k.c.gold,-.14,.86,.82,.035);pane(front,.42,1.2,.75,.62,.72)
+ pane(right,0,1.2,.88,1,.76);pane(left,0,1.2,.88,1,.76);pane(back,0,1.2,.75,.9,.76);each(3,i=>{box(back,i%2?DEEP:WOOD,(i-1)*.04,.96+i*.26,.83,1.2,.17,.04).rotation.z=.06*(1-i)})
+ // The roof: slates, and stones on ropes that hold them down.
+ for(const z of [.61,-.89])facets(H,PALE,[[[-.88,3.95,z],[.88,3.95,z],[0,4.82,z]],[[.88,3.95,z],[-.88,3.95,z],[0,4.82,z]]])
+ both(s=>{const r=box(H,DARK,s*.55,4.38,-.14,1.52,.09,2.06);r.rotation.z=-s*.78;r.userData.laid=1
+  for(const [z,l] of [[-.95,.5],[-.35,.34],[.3,.55],[.7,.38]]){rod(H,ROPE,[0,4.99,z],[s*1.12,3.89,z],.017);rod(H,ROPE,[s*1.12,3.89,z],[s*1.13,3.89-l,z],.014);ball(H,SLATE,s*1.13,3.8-l,z,.1,.13,.1)}})
+ box(H,DARK,0,4.94,-.14,.14,.09,2.12)
+ cyl(H,IRON,.5,4.86,-.55,.075,.9,.075,10);rod(H,IRON,[.5,5.28,-.55],[.5,5.42,-.2],.085)
+ // The last letter has gone with the wind.
+ {const s=group(front,.05,1.86,.8);s.rotation.z=-.05;box(s,DEEP,0,0,0,1.24,.26,.04);art(s,0,0,.025,1.2,.23,c=>{fill(c,'#e9e6d8');label(c,'LOOKOU',44,54,17,'#3b4450')})}
+ // The balcony, and the ladder up to it.
+ both(s=>{rod(H,DEEP,[s*1.05,1.8,1.4],[s*1.05,2.66,1.4],.04);rod(H,ROPE,[s*1.05,2.58,1.4],[s*.9,2.58,.6],.018);rod(H,ROPE,[s*1.05,2.22,1.4],[s*.9,2.22,.6],.018)});rod(H,DEEP,[.22,1.8,1.4],[.22,2.66,1.4],.035)
+ for(const y of [2.22,2.58])rod(H,ROPE,[.22,y,1.4],[1.05,y,1.4],.018)
+ const ladder=can(group(H,-.42,0,1.5),'wood',.02,'It is tied at the top, at the bottom and in the middle.');both(s=>rod(ladder,WOOD,[s*.24,-.2,.62],[s*.22,2.3,-.02],.035));each(7,i=>rod(ladder,WOOD,[-.24,.1+i*.3,.55-i*.077],[.24,.1+i*.3,.55-i*.077],.022))
+
+ // Ropes in every direction. The wind only ever comes from one of them.
+ const corner=(a,b,y=3.92)=>from(H,a*.88,y,b*.75-.14),guys=group(ridge)
+ for(const [a,b,x,z] of [[1,-1,34.9,-56.3],[1,-1,35.2,-59],[-1,-1,33.4,-61.8],[-1,-1,31,-62.4],[-1,1,26.6,-60.6],[-1,1,25.4,-58.2]])guy(corner(a,b),x,z,.05)
+ // What hangs on it: chimes that never stop, one sock out of a whole wash, and hooks for what has gone.
+ const chimes=can(group(H,.86,2.98,1.12),'glass',.12,'They have not stopped since the Thursday. One no longer hears them. One hears it when they stop, says Signe.');rod(H,DEEP,[.86,3.02,.6],[.86,3.02,1.3],.02);disk(chimes,WOOD,0,-.1,0,.13,.02).rotation.x=0
+ const tubes=count(6,i=>{const a=i*pi/3,g=own(group(chimes,sin(a)*.1,-.12,cos(a)*.1));cyl(g,k.c.steel,0,-.2-.03*i,0,.013,.36+.05*i,.013,8);return g});void tubes
+ const post=put(27.5,-60.6,LEE);cyl(post,DEEP,0,1,0,.045,2.3,.06,8);rod(post,DEEP,[0,1.98,-.35],[0,1.98,.35],.03)
+ const washed=[from(H,-1.05,2.6,1.4),from(post,0,1.98,0)];rope(ridge,...washed,.1,.012)
+ const alone=can(group(ridge,...washed[0].map((v,i)=>mix(v,washed[1][i],.42)),LEE),'cloth',.05,'One sock. The other thirty things are in the next valley, says Signe.')
+ each(7,i=>{const t=.12+i*.12,[x,y,z]=washed[0].map((v,n)=>mix(v,washed[1][n],t));box(ridge,WOOD,x,y-.4*t*(1-t)-.03,z,.03,.11,.03)})
+ for(const [i,w] of [[0,'HAT'],[1,'OTHER HAT'],[2,'CHAIR']]){const g=group(right,(i-1)*.36,.44,.9);rod(g,IRON,[0,.1,0],[0,.06,.09],.012);rod(g,IRON,[0,.06,.09],[0,.11,.11],.012);art(g,0,-.03,.012,.31,.1,c=>{fill(c,'#f6f1e4');caption(c,w,'#3b4450',30)})}
+
+ // ── All that is left up here ──
+ // The kettle is tied to the hut, and Signe is tied to the kettle.
+ const kettle=can(put(28.75,-56.2,.4),'metal',.1,'It is empty. It is only tied on so that it does not go anywhere.');kettle.position.y+=1.24
+ {const p=kettle;cyl(p,CRIMSON,0,-.12,0,.1,.18,.15,18);cyl(p,CRIMSON,0,-.02,0,.06,.05,.11,18);ball(p,IRON,0,.02,0,.025);rod(p,CRIMSON,[.12,-.14,0],[.25,-.02,0],.026);const h=hoop(p,IRON,0,-.04,0,.13,.014,pi);h.scale.y=1.1}
+ rope(ridge,from(H,.6,1.7,1.1),from(kettle,0,.1,0),.02)
+ // Bits of kites: a frame with half its cloth, one that is only sticks, and string.
+ const bits=can(put(31.1,-58.9,.5),'wood',.03,'A red one, a yellow one and a very good one. You can see where they start.');{const g=group(bits,0,.75,0);g.rotation.set(-.28,0,.2);rod(g,WOOD,[0,-.8,0],[0,.7,0],.018);rod(g,WOOD,[-.5,.2,.02],[.5,.2,.02],.016);for(const [a,b] of [[[0,.7],[.5,.2]],[[.5,.2],[0,-.8]],[[0,-.8],[-.5,.2]],[[-.5,.2],[0,.7]]])rod(g,ROPE,[...a,0],[...b,0],.007);facets(g,AMBER,[[[0,.7,.01],[-.5,.2,.01],[0,.2,.01]],[[0,.7,-.01],[0,.2,-.01],[-.5,.2,-.01]]])
+  const h=group(bits,.62,.5,.2,.6);h.rotation.x=-.4;rod(h,WOOD,[-.1,-.55,0],[.14,.5,0],.016);rod(h,WOOD,[-.36,.2,.02],[.4,.02,.02],.014);const s=group(bits,-.5,.1,.35);cyl(s,WOOD,0,0,0,.09,.2,.09,10).rotation.x=pi/2;cyl(s,ROPE,0,0,0,.075,.15,.075,12).rotation.x=pi/2}
+ // The box with the thermometer in it, on legs of its own and four ropes.
+ const box1=can(put(23.6,-57.2,.9),'wood',.02,'Seven years of wind, written down every hour. The last page says see page one.');each(4,i=>rod(box1,DEEP,[(i%2-.5)*.6,-.1,(i>>1)*.5-.25],[(i%2-.5)*.5,.95,(i>>1)*.4-.2],.035));box(box1,PALE,0,1.32,0,.72,.72,.6);each(6,i=>{const y=1.04+i*.11;box(box1,shade(PALE,.86),0,y,.31,.62,.075,.03).rotation.x=-.5;box(box1,shade(PALE,.86),0,y,-.31,.62,.075,.03).rotation.x=.5});box(box1,SAGE,0,1.73,0,.86,.06,.76);box(box1,SAGE,0,1.79,0,.6,.07,.5)
+ both(a=>both(b=>{const g=box1,p=[a*.36,1.7,b*.3];guy(from(g,...p),23.6+a*1.15+b*.5,-57.2+b*1.05-a*.4,.02)}))
+ // A gate without a fence. The fence was not tied.
+ const gate=can(put(29.7,-52.9,.5),'wood',.12,'It is locked. The fence was not tied.');both(s=>{const g=group(gate,s*.62,0,0);cyl(g,DEEP,0,.55,0,.055,1.3,.065,8);ball(g,DEEP,0,1.22,0,.075)});each(5,i=>box(gate,PALE,(i-2)*.22,.62,.02,.13,1-.05*abs(i-2),.035));for(const y of [.36,.86])box(gate,PALE,0,y,-.01,1.12,.09,.03);disk(gate,k.c.gold,.44,.62,.06,.035,.03)
+ // The post comes up here once a week. The flap keeps talking in between.
+ const mail=put(25.9,-51.1,-.75,'mail');cyl(mail,DEEP,0,.5,0,.05,1.2,.065,8);can(mail,'metal',.03,'There is nothing in it. The flap has been saying so since March.');box(mail,CRIMSON,0,1.2,0,.42,.3,.5);k.vault(mail,CRIMSON,0,1.35,0,.42,.13,.5);const flap=own(group(mail,0,1.33,.255));box(flap,shade(CRIMSON,.8),0,-.09,.01,.34,.18,.02)
+
+ // ── The windsocks ──
+ // They stand straight out, all but one, and that has something in it.
+ const sock=(o,l,r,colours,free=.5)=>fly(o,8,9,(u,v)=>{const a=v*2*pi,q=r*(1-.5*u);return [u*l,-.05*u*l+cos(a)*q,sin(a)*q]},i=>colours[(i>>1)%colours.length],free)
+ const row=can(group(ridge),'metal',.012,'Straight out. They have been saying the same thing for so long that nobody looks.')
+ const poles=[[24.3,-65,3.5],[26.6,-65.7,3.9],[29.2,-65.2,3.3],[31.7,-65.9,3.7]].map(([x,z,h],i)=>{const g=put(x,z,LEE);row.add(g);cyl(g,PALE,0,h/2,0,.035,h+.3,.055,8);ball(g,k.c.gold,0,h+.2,0,.06);hoop(g,IRON,.09,h-.12,0,.2,.014).rotation.y=pi/2;rod(g,IRON,[0,h-.12,0],[.09,h-.12+.2,0],.012);if(i!==2)sock(group(g,.09,h-.12,0),1.35,.2,[[CRIMSON,PALE],[AMBER,PALE],0,[CRIMSON,PALE]][i]);return [g,h]})
+ const wrong=can(group(poles[2][0],-.09,poles[2][1]-.12,0,pi,'sock'),'cloth',.05,'It points at the wind. Somebody is in it.');sock(wrong,1.25,.2,[AMBER,CRIMSON],.12)
+
+ // ── Flags ──
+ // All of them, wherever they are, are one shape with many places. Each has a group of its own that `paint` or a finger moves about.
+ // In `grow` stand its width and height, how far it is turned in its own plane, and which picture it has: eight more is upside down, a half more is out of the wind.
+ const sheet=k.paint(c=>cloths.forEach(([a,b,d],i)=>{c.save();c.translate(i%2*50,(i>>1)*25);c.beginPath();c.rect(0,0,50,25);c.clip();c.scale(5/3,1.25);c.fillStyle=a;c.fillRect(0,0,30,20);c.fillStyle=b;c.fill(new Path2D(d));c.fillStyle=STICK;c.fillRect(0,0,30,1.7);c.fillStyle='rgba(60,50,40,.28)';c.fillRect(0,0,1,20);c.restore()}))
+ sheet.draw(1024);delete sheet.draw
+ const linen=new T.MeshLambertMaterial({map:sheet,side:2});linen.look={name:'linen',bend:`{float kind=floor(grow.w),calm=step(.25,fract(grow.w)),down=step(7.5,kind),h=position.x;kind=mod(kind,8.);
+vec2 q=position.xy;if(down>.5)st=vec2(1.-uv.x,1.-uv.y);else st=uv;st=(vec2(mod(kind,2.),3.-floor(kind*.5+.01))+mix(vec2(.012),vec2(.988),st))*vec2(.5,.25);
+q=(q-vec2(.5,0.))*grow.xy;float s=sin(grow.z),c=cos(grow.z);q=vec2(c*q.x-s*q.y,s*q.x+c*q.y)+vec2(.5*grow.x,0.);
+float v=airs(spot.xz,0.).z*(1.-calm),a=q.y*1.1-q.x*7.+time*8.+spot.y*2.6+spot.x;vec2 e=vec2(cos(spot.w),-sin(spot.w)),f=vec2(-e.y,e.x);
+at=spot.xyz+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9));at.y+=h*v*.022*sin(a*.8+1.)-(1.-v)*(1.-calm)*h*.12;}`,skin:'extra+=base.rgb*above*.55;'}
+ const flags3=[],leaf=new T.PlaneGeometry(1,1,8).translate(.5,0,0),most=64
+ for(const [n,name] of ['spot','grow'].entries())leaf.setAttribute(name,new T.Float32BufferAttribute(new Float32Array(most*4),4)),n
+ leaf.many=0;leaf.boundingSphere={center:new V(0,0,0),radius:200}
+ const flock=new T.Mesh(leaf,linen);ridge.add(flock);flock.frustumCulled=false;flock.castShadow=true;flock.raycast=()=>{}
+ const wave=new V;flock.onBeforeRender=()=>{
+  let n=0;const {spot,grow}=leaf.attributes
+  for(const f of flags3){let o=f.o;while(o&&o.visible)o=o.parent;if(o||!(f.size>.02))continue
+   f.o.getWorldPosition(wave);spot.array.set([wave.x,wave.y,wave.z,LEE],n*4);grow.array.set([f.w*f.size,f.h*f.size,f.roll,f.kind+(f.down?8:0)+(f.calm?.5:0)],n*4);n++}
+  leaf.many=n;spot.needsUpdate=grow.needsUpdate=true
+ }
+ const flag=(p,x,y,z,o={})=>{const f={o:own(group(p,x,y,z)),kind:0,down:false,roll:0,size:1,w:.76,h:.5,...o};flags3.push(f);return f}
+
+ // ── The mast ──
+ // A pole with a rope that runs up to the yard and down again. There are four of them in the valley, and this one is the largest.
+ const pole=(g,h,r=.075)=>{cyl(g,PALE,-.3,h/2,0,r*.6,h+.3,r,12);ball(g,k.c.gold,-.3,h+.2,0,r*1.5);rod(g,PALE,[-.3,h-.45,0],[.12,h-.45,0],r*.45);rod(g,ROPE,[0,h-.47,0],[0,.32,0],.014);rod(g,ROPE,[.07,h-.47,0],[.07,.32,0],.011);disk(g,IRON,.035,h-.47,0,.055,.04);each(3,i=>{const a=i*2.1+.5;ball(g,SLATE,-.3+sin(a)*.3,.04,cos(a)*.3,.24,.16,.2)})}
+ const mast=put(37,-61,LEE,'signal');pole(mast,8.2,.095)
+ for(const [x,z] of [[40,-63.4],[39.6,-58.4],[34.4,-58.2]])guy(from(mast,-.3,7.1,0),x,z,.03)
+ fly(mast,14,1,(u,v)=>[-.3+u*2.6,8.02-(v-.5)*(.34-.3*u)-.03*u,0],i=>i%4<2?CRIMSON:PALE,1.1)
+ // The locker: eight sorts of flags in eight holes, and the rule inside the lid.
+ const locker=group(mast,-1.42,0,-.05),HOLE=.6,ROW=.56
+ both(a=>both(b=>box(locker,DEEP,a*.6,.16,b*.16,.09,.34,.09)))
+ box(locker,DEEP,0,.36,0,1.34,.06,.46);box(locker,DEEP,0,.4+ROW*4,0,1.34,.06,.46);for(const s of [-1,0,1])box(locker,WOOD,s*.64,.38+ROW*2,0,.05,ROW*4,.44)
+ each(3,i=>box(locker,WOOD,0,.38+ROW*(i+1),0,1.26,.04,.42));each(5,i=>box(locker,i%2?MOSS:shade(MOSS,.9),0,.4+ROW*(i+.5)*.8,-.225,1.34,ROW*.78,.03))
+ const lid=group(locker,0,.44+ROW*4,-.2);lid.rotation.x=-.16;box(lid,MOSS,0,.4,-.02,1.34,.82,.05);for(const [x,y,w,h] of [[0,.03,1.34,.06],[0,.78,1.34,.06],[-.64,.4,.06,.8],[.64,.4,.06,.8]])box(lid,DEEP,x,y,.015,w,h,.05)
+ // The other side is what one sees from the path.
+ art(group(locker,0,1.5,-.245,pi),0,0,0,1.1,.7,c=>{fill(c,'#5f7a68');const p=['M15 4a6 6 0 1 0 .01 0Z','M0 6.500H30V13.500H0Z'];c.save();c.translate(8,18);c.scale(1.35,2.6);c.fillStyle=YELLOW;c.fillRect(0,0,30,20);c.fillStyle=NAVY;c.fill(new Path2D(p[0]));c.translate(33,0);c.fillStyle=NAVY;c.fillRect(0,0,30,20);c.fillStyle=YELLOW;c.fill(new Path2D(p[1]));c.restore();label(c,'FLAGS',50,86,20,'#f6f1e4')})
+ // What the rule says is also what the picture beside it shows.
+ const rule=group(lid,-.2,.4,.03,0,'rule');art(rule,0,0,.005,.78,.62,c=>{fill(c,'#f3e6c4');line(c,'#3b4450',2,22,8,22,94);line(c,'#b0522c',1.500,28,10,28,90);for(const [i,[a]] of cloths.slice(0,4).entries()){c.fillStyle=a;c.fillRect(29,14+i*19,24,14);c.strokeStyle='#3b4450';c.lineWidth=.8;c.strokeRect(29,14+i*19,24,14)}for(let i=0;i<7;i++)line(c,'#6b5a48',1.300,60,18+i*10.500,i===6?78:94,18+i*10.500)})
+ const log1=group(lid,.44,.42,.05,0,'log');rod(log1,IRON,[0,.27,0],[0,.27,.07],.014);rod(log1,ROPE,[-.1,.12,.02],[0,.27,.05],.008);rod(log1,ROPE,[.1,.12,.02],[0,.27,.05],.008);box(log1,0xf3e6c4,0,-.08,.025,.27,.38,.05);both(s=>box(log1,SEA,0,-.08,.025+s*.03,.3,.42,.014));art(log1,0,-.02,.041,.24,.13,c=>{fill(c,'#f3e6c4');caption(c,'LOG','#23405c')})
+
+ // ── The telescope ──
+ // It looks at the hill, and it is tied down on all three legs.
+ const HILL=[-27.4,-51.4],glass=put(25.4,-61,Math.atan2(HILL[0]-25.4,HILL[1]+61),'telescope'),barrel1=group(glass,0,1.32,0);barrel1.rotation.x=.012
+ each(3,i=>{const a=i*2.094+.5,p=[sin(a)*.62,-.05,cos(a)*.62];rod(glass,DEEP,p,[sin(a)*.06,1.24,cos(a)*.06],.032);ball(glass,SLATE,p[0]*1.2,.08,p[2]*1.2,.17,.12,.15);rod(glass,ROPE,[p[0]*1.05,.12,p[2]*1.05],[sin(a)*.12,1.1,cos(a)*.12],.011)})
+ cyl(glass,k.c.gold,0,1.24,0,.05,.1,.07,14)
+ for(const [z,l,r,c] of [[.38,.5,.085,k.c.copper],[.02,.36,.07,k.c.gold],[-.28,.3,.055,k.c.copper]]){const m=cyl(barrel1,c,0,.06,z,r,l,r*.94,20);m.rotation.x=pi/2;const e=cyl(barrel1,k.c.gold,0,.06,z+l/2,r*1.15,.035,r*1.15,20);e.rotation.x=pi/2}
+ cyl(barrel1,k.c.dark,0,.06,-.45,.05,.06,.065,16).rotation.x=pi/2;disk(barrel1,0x9fd0de,0,.06,.652,.08,.01)
+
+ // ── The terrace ──
+ // Seven squares by seven. Row by row from the back, as in the rules.
+ const yard=put(19.6,-52,0,'lee'),SQ=.9,at7=i=>[(i%7-3)*SQ,((i/7|0)-3)*SQ]
+ each(49,i=>{const [x,z]=at7(i);box(yard,shade((i%7+(i/7|0))%2?0x858e94:0x727b82,.94+.1*sin(i*7)),x,-.01,z,SQ-.045,.12,SQ-.045)})
+ const cask=(p,x,z,y=0)=>{const g=group(p,x,y,z);for(const [h,a,b] of [[.13,.25,.21],[.36,.28,.25],[.6,.25,.28]])cyl(g,WOOD,0,h+.02,0,b===.28?.25:a,.24,b,16);for(const [h,r] of [[.08,.225],[.25,.262],[.49,.268],[.66,.24]])cyl(g,IRON,0,h+.02,0,r,.045,r,16);cyl(g,DEEP,0,.735,0,.2,.02,.2,16);return g}
+ const lamp=(p,x,z)=>{const g=group(p,x,.05,z);box(g,IRON,0,.03,0,.32,.06,.32);both(a=>both(b=>box(g,IRON,a*.13,.23,b*.13,.03,.36,.03)));cyl(g,IRON,0,.45,0,.07,.1,.24,4).rotation.y=pi/4;hoop(g,IRON,0,.54,0,.06,.012);cyl(g,PALE,0,.1,0,.05,.1,.055,12);return g}
+ const table=group(yard,...[at7(terrace.indexOf('T'))].flatMap(([x,z])=>[x,.05,z]));box(table,WOOD,0,.6,0,.8,.05,.8);each(4,i=>box(table,DEEP,(i%2-.5)*.62,.29,((i>>1)-.5)*.62,.07,.58,.07));for(const y of [.14,.52])both(s=>{box(table,DEEP,0,y,s*.31,.6,.05,.04);box(table,DEEP,s*.31,y,0,.04,.05,.6)})
+ each(49,i=>{const [x,z]=at7(i),c=terrace[i];if(c==='#')cask(yard,x,z,.04);if(c==='L')lamp(yard,x,z)})
+ // The house of cards. Each floor is a row of cards that lean on each other, and one that lies across.
+ const cardhouse=own(group(table,.02,.625,-.04)),card=(p,c,x,y,a)=>{const g=group(p,x,y,0);g.rotation.z=a;box(g,0xfbf6e8,0,0,0,.008,.2,.14);box(g,c,(a>0?-1:1)*.0045,0,0,.003,.17,.11)}
+ const floors=[5,4,3,2].map((n,f)=>{const g=own(group(cardhouse,0,f*.2,0));each(n,i=>{const x=(i-(n-1)/2)*.13;card(g,i%2?0xb8472f:0x2f5f8a,x-.031,.096,-.3);card(g,i%2?0x2f5f8a:0xb8472f,x+.031,.096,.3)});each(n-1,i=>box(g,i%2?0xfbf6e8:0xf3e2c0,(i-(n-2)/2)*.13,.197,0,.2,.006,.14));return g})
+ // One wall is left of the first hut. Somebody has painted on it what the wind does.
+ const wall=put(16.6,-57.4,.16,'gusts');for(const [i,w] of [.5,.42,.55,.47,.5,.44,.38].entries())box(wall,i%2?WOOD:DEEP,-1.42+[0,.47,.96,1.48,1.98,2.46,2.88][i],1.02+.12*sin(i*5),0,w-.02,2.1+.24*sin(i*5),.06)
+ for(const y of [.5,1.66])box(wall,DEEP,-.02,y,-.07,3.3,.13,.07);both(s=>{rod(wall,DEEP,[s*1.2,1.7,-.1],[s*1.35,-.1,-1.2],.055);rod(wall,ROPE,[s*1.55,1.9,.05],[s*2.1,0,.7],.014)})
+ art(wall,-.05,1.13,.045,2.5,1.4,c=>{fill(c,'#e9e6d8')})
+ // Out over the edge goes a gangway of planks, with a rope on each side, to a rock with nothing behind it.
+ const quay=ridge;each(12,i=>{const g=group(quay,...floor(38.7+i*.36,-54).map((v,n)=>n===1?-.03:v));box(g,i%3?WOOD:DEEP,0,0,0,.33,.08,1.24)})
+ both(s=>{box(quay,DEEP,11.7,-.14,2+s*.5,4.4,.14,.12);const top=[];each(4,i=>{const x=9.75+i*1.35,z=2+s*.62;cyl(quay,DEEP,x,.36,z,.045,1.1,.05,8);top.push([x,.84,z])});each(3,i=>{rope(quay,top[i],top[i+1],.05);rope(quay,...[top[i],top[i+1]].map(([a,b,c])=>[a,b-.4,c]),.05)})})
+
+ // ── For over the table ──
+ // The two posts between which it has been hanging.
+ const ends=[[31.7,-53.2],[34.1,-50.9]].map(([x,z])=>{const g=put(x,z,LEE);cyl(g,DEEP,0,.95,0,.05,2.3,.07,8);return from(g,0,2,0)})
+
+ // ── Signe ──
+ // She stands the other way round from how she was drawn, so that the wind comes from her other side and she can see who comes up the path.
+ const her=put(27.3,-55.4,.25,'her');her.scale.x=-1;her.userData.who='Signe';cyl(her,SEA,0,.6,0,.2,1.2,.2,12);ball(her,PALE,0,1.35,0,.2)
+ const signe=k.embody(her,'signe',stander);k.people.push(her);k.who.signe=signe;const {act}=signe;signe.act=(dt,now)=>{signe.look=-signe.look;act(dt,now)}
+ signe.group.updateWorldMatrix(true,true);const leans=habits.signe(k,signe,signe.group.worldToLocal(kettle.localToWorld(new V(0,-.02,0))).toArray());void leans
+
+ // ── Put together ──
+ const cloth=new T.BufferGeometry;for(const [i,[name,n]] of [['position',3],['uv',2],['color',3]].entries())cloth.setAttribute(name,new T.Float32BufferAttribute(flown[i],n))
+ const sails=new T.Mesh(cloth,gale);ridge.add(sails);sails.castShadow=true;sails.raycast=()=>{}
+ for(let i=0;i<8;i++)flag(mast,1,1+i*.6,0,{kind:i})
+ k.batch(T,[ridge,rock],[])
+ return {
+  spots:[],targets:{her:[her,0,1.1,0,.3,.05,1.8],telescope:[glass,0,1.2,0,1.5,.2,1.6]},machines:{},drags:{},gates:[],looks:{house:[rock,0,1,0,0,.1,6],trousers:[ridge,0,0,0,0,.1,6],floors:[table,0,.9,0,0,.2,1.6]},
+  operate:(id,i,a,api)=>rules[id].tap(a,i,api),
+  paint(ease,now,s){if(!s.still)s.stir()}
+ }
+}

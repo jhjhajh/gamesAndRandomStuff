@@ -128,8 +128,9 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
  // The snow hill: firs in groups, more of them towards the mountains.
  for(const [x,z,r,n] of [[-53,-37,6,14],[-54,-54,5,12],[-43,-47,4,6],[-22,-71,8,14],[-51,-72,6,9],[-15,-57,4,5],[-37,-33,5,7],[-24,-52.6,3,3],[-12,-46,4,5],[-46,-29,6,9],[-56,-26,5,8]])some(x,z,r,n,(x,z)=>tree('fir',x,z,{r:1.15,solid:.8}),{r:.8,tilt:1})
  // The windy ridge: pines that have given in, and gorse.
- for(const [x,z] of [[22.6,-65],[41.6,-64.4],[14.6,-61.5],[13.4,-54.6],[26.6,-45.6],[38,-44.4],[20,-41.4],[31,-40.6]])if(open(x,z,.5,{tilt:1.1,pad:-.8}))tree('bent',x,z,{turn:between(-.25,.25)+.53,r:1.3})
- some(20,-68,7,5,(x,z)=>tree('bent',x,z,{turn:between(-.2,.3)+.53,r:1.3}),{tilt:.9});some(32,-40,10,6,(x,z)=>tree('bent',x,z,{turn:between(-.2,.3)+.53,r:1.3}),{tilt:.9})
+ const [gx,gz]=k.renderer.common.gale,off=atan2(-gz,gx)
+ for(const [x,z] of [[22.6,-65],[41.6,-64.4],[14.6,-61.5],[13.4,-54.6],[26.6,-45.6],[38,-44.4],[20,-41.4],[31,-40.6]])if(open(x,z,.5,{tilt:1.1,pad:-.8}))tree('bent',x,z,{turn:between(-.25,.25)+off,r:1.3})
+ some(20,-68,7,5,(x,z)=>tree('bent',x,z,{turn:between(-.2,.3)+off,r:1.3}),{tilt:.9});some(32,-40,10,6,(x,z)=>tree('bent',x,z,{turn:between(-.2,.3)+off,r:1.3}),{tilt:.9})
  some(26,-44,14,30,(x,z)=>small('gorse',x,z,{r:.6}),{tilt:.9,pad:.1});some(27,-62,13,16,(x,z)=>small('gorse',x,z,{r:.6}),{tilt:.9,pad:-.9});some(27,-50,17,26,(x,z)=>small('heather',x,z),{r:.25,tilt:.9,pad:-1})
  // The sunny cove: stone pines and a few palms.
  for(const [x,z,r,n] of [[24,25,6,7],[40,24,7,9],[52,27,5,5],[31,-10,4,4],[45,-11,5,5],[31,18,5,4],[21,12.5,3,2]])some(x,z,r,n,(x,z)=>tree('pine',x,z,{r:1.4}),{r:.8,low:1.5})
