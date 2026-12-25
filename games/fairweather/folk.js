@@ -1,4 +1,4 @@
-// The people of Fairweather: Tilda, Bruno, Signe and Otis. Those who come over from Bellweather stand in ../common/people.js, and how
+// The people of Fairweather: Tilda, Bruno, Signe, Otis, and the twins Una and Ivo. Those who come over from Bellweather stand in ../common/people.js, and how
 // all of them are put together in ../common/figures.js.
 import {plan,wear,looks,grown,ring,star,oak,at3,less3,HAIR,METAL,SKIN,LEATHER,GLOW,GOLD,CREAM,HIDE,DARK,RED,STITCH} from '../common/figures.js'
 import {sin,cos,sqrt,max,min,abs,hypot,atan2,pi,tau,bell,sides,each,through,turned,drawn,round,piece,edged,facing,off,plus,mix,ramp,ink,blend} from '../common/sculpt.js'
@@ -30,6 +30,8 @@ plan.otis=plan.eyes=grown({skirt:1,hip:.56,knee:.3,ankle:.075,waist:.735,neck:1.
   chest.rotation.x-=.02*b;head.rotation.x+=.035*b;if(f.naps&&f.talks&&!f.still&&now%340<190)f.mood(3)
  }
 }})
+// The twins have the same bones and the same face.
+plan.una=plan.ivo=grown({skirt:1,hip:.56,knee:.3,ankle:.075,waist:.735,neck:.985,wide:.112,reach:.385,legs:.056,head:[.15,.162,.15],skull:{chin:.27,nose:.014},skin:0xb27a52,blush:0x8a5638,hair:[0x7f858f,0xb9bfc8,0xf4f6f8],more:{cape:['chest',0,.93,-.07]}})
 
 // ── What more than one of them wears ───────────────────────────────
 // A hat for rain: a round crown sewn from six pieces, and a brim that is turned up in front and comes down over the neck.
@@ -53,15 +55,24 @@ const leaf=(w,a,[r,y],long,wide,[rise,fall],tint,vein,hold,n=3)=>{
 // What Bruno knits with, one colour after the other. It is a rule of his. And what every rope in the valley is made of.
 const YARN=[RED,0xf2bf4e,0x2c7276,CREAM,0x7a5a96,0xe27f3c,0x6b9350,0x3f70a4].map(ink),ROPE=0xe3bf82
 // Glasses that sit before the eyes. `box` below 1 makes them square, and a `lens` fills them. `T` puts them somewhere else.
-const glasses=({b,HEAD,HY,put},{r,tall=r,box=1,thick=.004,rim,lens,kind=METAL,T=S=>S,hold=HEAD,y=-.08,far=.96,folded})=>{
+const glasses=({b,HEAD,HY,put},{r,tall=r,box=1,thick=.004,rim,lens,kind=METAL,T=S=>S,hold=HEAD,y=-.08,far=.96,folded,drops=[]})=>{
  const [hw,hh,hd]=b.head,Y=HY+y*hh,p=v=>Math.sign(v)*abs(v)**box
  for(const q of sides){
   const X=q*hw*.405,c=cos(q*.26),s=sin(q*.26),at=(a,k,h)=>{const i=p(sin(a))*r*k;return [X+i*c+h*s,Y+p(cos(a))*tall*k*(1+.12*q*i/r),hd*far+h*c-i*s]},end=at(q*pi/2,1,0)
   put(T(drawn(each(25,i=>[...at(i/24*tau,1,0),thick,thick*1.3]),[0,0,1])),8,44,rim,hold,kind)
   if(lens){put(T((u,t)=>at(u*tau,sin(t*pi/2),.004+.012*cos(t*pi/2))),28,6,(u,t)=>through(lens.map(ink),.5-.5*cos(u*tau)*t),hold,GLOW);for(const [a,k,R] of [[-.75,.62,.0085],[-.3,.66,.004],[2.4,.66,.004]])put(T(round(...at(a,k,.0105),R*1.2,R,.003)),8,6,0xffffff,hold,GLOW)}
+  for(const [a,k,R] of drops)put(T(round(...at(a*q+q,k,.003),R,R*1.25,R*.7,1,(x,y,z)=>[x*(1-.4*max(0,y)),y,z])),9,7,0xd6f1ff,hold,GLOW)
   if(!folded)put(T(drawn([[end[0]-q*.002,Y+tall*.35,end[2]-.002,thick*1.3],[q*hw*1.0,Y+tall*.35,end[2]*.55,thick],[q*hw*1.05,Y+tall*.3,-.012,thick],[q*hw*1.03,Y-tall*.1,-.03,thick*.8]],[0,1,0])),7,12,rim,hold,kind)
  }
  const x=hw*.405-r*.94;put(T(drawn([[-x,Y+tall*.3,hd*(far+.02),thick],[0,Y+tall*.5,hd*(far+.075),thick*1.1],[x,Y+tall*.3,hd*(far+.02),thick]],[0,1,0])),7,10,rim,hold,kind)
+}
+// A weather glass the size of a coin, with its hand turned to `to`, and the brows of somebody of sixty.
+const glass=({put,badge},S,u,t,hold,to)=>{const q=S(u,t),f=facing(S,u,t),[x,y,z]=plus(q,f,.0168);put(round(...plus(q,f,.006),.021,.021,.009),18,8,GOLD,hold,METAL);badge(off(S,.0125),u,t,()=>.0165,18,.002,CREAM,hold);put(drawn([[x,y,z,.0022],[x+sin(to)*.013,y+cos(to)*.013,z,.0008]],[0,0,1]),5,2,RED,hold)}
+const brows=(w,wide,...tint)=>{for(const q of sides)for(let i=0;i<4;i++)w.lock(q*(11+i*8),14+1.8*i-i*i,q*(26+i*8),19-1.5*i*i,wide,{out:.06,puff:.04,thick:.7,tint:blend(...tint)})}
+// A hat of straw, woven round and round. `rows` is its crown, [how high, how wide] from the top down, and `dip(a)` how far the brim hangs down on each side.
+const straw=(w,{y=.064,r=.172,tall=.1,rows,brim=.092,dip=()=>0,fold,ax=-.07,az=.08,back=-.004,tint=0xf3d58c,low=0xc99f58,hold=w.HEAD})=>{
+ const Y=w.HY+y,lean=S=>w.tipped(S,ax,az),weave=t=>(u,v)=>.9+.12*abs(cos(v*t)),crown=lean(turned(rows.map(([h,f])=>[Y+h*tall,r*f,r*f*.95,back]),fold))
+ w.put(crown,40,24,tint,hold,0,{shade:weave(34)});w.put(lean((u,t)=>{const a=u*tau,s=t<.5?t*2:2-t*2,R=r*.98+brim*s;return [sin(a)*R,Y+(t<.5?.009:-.006)*(1-s**9)+.002-dip(a)*s**1.5,cos(a)*R*.95+back]}),56,22,blend(tint,tint,low,low),hold,0,{shade:weave(40)});return crown
 }
 // A bow: two loops with a knot between them at `at`, and two ends of the length `long`.
 const bow=(put,[x,y,z],r,long,tint,hold,back=1)=>{for(const q of sides){put(round(x+q*r*.95,y+r*.12,z,r,r*.62,r*.34,1,(i,o,k)=>[i,o*(.3+.7*ramp(-1,.3,i*q)),k*(.5+.5*ramp(-1,.3,i*q))]),14,10,tint,hold);if(long)put(drawn([[x+q*r*.1,y,z,r*.2,r*.12],[x+q*r*.5,y-long*.5,z+back*.012,r*.4,r*.1],[x+q*r*.85,y-long,z+back*.016,r*.5,r*.08]],[0,0,back]),8,8,tint,hold)}put(round(x,y,z+back*r*.1,r*.3,r*.34,r*.36),10,8,tint,hold)}
@@ -300,7 +311,7 @@ Object.assign(wear,{
  *calm(w){yield* wear.signe(w,1)},
  // Striped like the awning of his van, with a cone on the apron that has not melted, a boater, and sunglasses. In `eyes` they hang from the apron.
  *otis(w,bare){
-  const {b,B,put,strip,CHEST,HIP,HEAD,HY,trunk,j,sided,rough}=w,ROSE=0xe8798c,MILK=0xfff3e2,MINT=0xaadfc8,DEEP=0x6db79c,BERRY=0xb5324f,SAND=0xe6d2a8,STRAW=0xf3d58c,WAFFLE=0xdf9c4c,lap=(x,y)=>[HIP,B('apron'),ramp(.71,.6,y)],n=b.neck,m=b.waist,hat=B('hat')
+  const {b,B,put,strip,CHEST,HIP,HEAD,HY,trunk,j,sided,rough}=w,ROSE=0xe8798c,MILK=0xfff3e2,MINT=0xaadfc8,DEEP=0x6db79c,BERRY=0xb5324f,SAND=0xe6d2a8,WAFFLE=0xdf9c4c,lap=(x,y)=>[HIP,B('apron'),ramp(.71,.6,y)],n=b.neck,m=b.waist,hat=B('hat')
   // Canvas shoes, and trousers that are rolled up in case there is time to paddle.
   w.boots({top:.16,tint:0xfbf3e2,low:0xe3d3b4,dark:0xc58a58,trim:BERRY,laces:0,fold:0,strap:0,wide:1.14});w.legs(blend(SAND,SAND,0xd3bb88),.09,.075,.14)
   sided((q,s)=>{const x=q*b.legs*1.06,R=turned([[.165,.07,.074,0,x],[.17,.084,.089,0,x],[.14,.088,.093,0,x],[.112,.085,.09,0,x],[.108,.07,.075,0,x]],(a,t)=>.02*sin(a*4+q));put(R,24,8,0xf4e6c8,B('shin'+s));w.line(R,.45,.004,.002,0xcdb27c,B('shin'+s),0,30)})
@@ -330,14 +341,72 @@ Object.assign(wear,{
   put(round(0,HY-b.head[1]*.2,b.head[2]*1.05,.027,.0225,.024,.95),16,12,blend(0xe8705c,0xd4493f),HEAD,SKIN)
   yield
   // The boater, woven round and round.
-  const Y=HY+.064,r=.172,k=.95,lean=S=>w.tipped(S,-.07,.08),weave=t=>(u,v)=>.9+.12*abs(cos(v*t)),crown=lean(turned([[Y+.1,.003,.003],[Y+.102,r*.5,r*.5*k],[Y+.1,r*.93,r*.93*k],[Y+.094,r*.985,r*.985*k],[Y+.05,r,r*k],[Y-.004,r*1.005,r*1.005*k]]))
-  const brim=lean((u,t)=>{const a=u*tau,s=t<.5?t*2:2-t*2,R=r*.98+.092*s;return [sin(a)*R,Y+(t<.5?.009:-.006)*(1-s**9)+.002,cos(a)*R*k-.004]})
-  put(crown,40,24,STRAW,hat,0,{shade:weave(34)});put(brim,56,22,blend(STRAW,STRAW,0xc99f58,0xc99f58),hat,0,{shade:weave(40)});{const C=(u,t)=>crown(u-.2,t);w.band(C,.62,.965,BERRY,hat,.004);w.band(C,.73,.86,MILK,hat,.0065)}
-  bow((S,a,c,t,h)=>put(w.tipped(S,0,0,[0,0,0],-1.25),a,c,t,h),[-.0,Y+.042,.176],.036,0,BERRY,hat)
+  const crown=straw(w,{rows:[[1,.02],[1.02,.5],[1,.93],[.94,.985],[.5,1],[-.04,1.005]],hold:hat})
+  {const C=(u,t)=>crown(u-.2,t);w.band(C,.62,.965,BERRY,hat,.004);w.band(C,.73,.86,MILK,hat,.0065)}
+  bow((S,a,c,t,h)=>put(w.tipped(S,0,0,[0,0,0],-1.25),a,c,t,h),[0,HY+.106,.176],.036,0,BERRY,hat)
   const [X,Y0,Z]=at(.012,.39,.026),far=b.head[2]*.96,T=S=>{const f=w.tipped(S,-.16,.16,[0,HY-.013,far]);return (u,t)=>{const q=f(u,t);return [q[0]*.8+X,(q[1]-HY)*.8+Y0,(q[2]-far)*.8+Z]}}
   glasses(w,{r:.052,tall:.04,box:.72,thick:.0062,rim:0xfff6e6,lens:[0x0a1020,0x1f2f50,0x7d95bb],kind:LEATHER,...bare&&{T,hold:CHEST,folded:1}})
  },
- *eyes(w){yield* wear.otis(w,1)}
+ *eyes(w){yield* wear.otis(w,1)},
+ // The rain side: a navy cape with a silver edge of drops and a cloud on the back, a sou'wester, a grey bob, and glasses it has rained on.
+ *una(w){
+  const {b,B,put,strip,badge,CHEST,HEAD,trunk,j,sided}=w,INK=0x2b4272,DEEP=0x1b2c52,RAIN=0xa9cfe6,SILVER=0xd3dce6,SLATE=0x6684a0,WELLY=0x3f6f8c,sway=w.sway(1),n=b.neck,m=b.waist
+  const drop=r=>a=>r*(1+1.15*max(0,1-abs(atan2(sin(a),cos(a))))**1.5)
+  w.legs(0x24324e,.058,.046,.2);w.boots({top:.25,tint:WELLY,low:0x2d5570,dark:0x22405a,trim:SILVER,laces:0,fold:0,strap:0,wide:1});sided((q,s)=>w.line(turned([[.262,.05,.055,0,q*.059],[.262,.058,.063,0,q*.059],[.236,.058,.064,0,q*.059],[.236,.05,.055,0,q*.059]]),.5,.026,.002,RAIN,B('shin'+s),0,26))
+  // A dress in the colour of wet slate, with folds.
+  const S=w.torso();put(S,28,14,SLATE,trunk,0,{shade:w.creased});const [cut,shade]=w.flared([m-.03,.114,.095],[.29,.176,.158],{folds:.1,n:13}),D=cut();put(D,72,12,blend(SLATE,SLATE,0x4d6a88),sway,0,{shade});put(off(D,-.006,1),72,4,0x3c5674,sway);for(const t of [.86,.92])w.line(D,t,.006,.004,SILVER,sway,0,64);for(let i=0;i<6;i++)w.button(i<3?S:D,0,i<3?.42+i*.2:i*.19-.52,.0088,i<3?trunk:sway,SILVER)
+  w.sleeves(blend(SLATE,SLATE,0x4d6a88),.045,.86);w.cuffs(blend(INK,DEEP),.86,SILVER,0);w.hands()
+  yield
+  // The cape reaches to the hip, longer behind, and meets under the clasp.
+  const part=t=>.05+.5*t**1.6,turn=(u,t)=>mix(part(t),tau-part(t),u),wave=(a,t)=>ramp(.25,1,t)*(.045*cos(a*9+.3)+.02*sin(a*5)),rows=[[.072,.072],[.15,.114],[.196,.136],[.226,.156],[.246,.17],[.262,.186]]
+  const cape=(u,t)=>{const a=turn(u,t),[x,z]=through(rows,t),k=1+wave(a,t);return [sin(a)*x*k,n+.018-(.4-.06*cos(a))*t**1.35,cos(a)*z*k-.012*t]}
+  const drape=(x,y,z)=>z<-.02&&abs(x)<.12?[CHEST,B('cape'),ramp(n-.05,n-.25,y)*ramp(.12,.05,abs(x))]:[CHEST,B(x<0?'armR':'armL'),.62*ramp(.05,.17,abs(x))*ramp(n-.01,n-.12,y)]
+  const dark=(u,t)=>1+2*wave(turn(u,t),t);put(cape,64,18,blend(INK,INK,DEEP),drape,0,{shade:dark});put(off(cape,-.005,1),44,8,RAIN,drape,0,{shade:dark})
+  for(const t of [.86,.985])w.line(cape,t,.0065,.006,SILVER,drape,METAL,72);for(const u of [.006,.994])w.edge(cape,u,.04,.985,.008,.006,SILVER,drape);for(let i=0;i<21;i++)badge(cape,(i+.5)/21,.925,drop(i%2?.0068:.0095),14,.006,i%2?RAIN:SILVER,drape,i%2?0:METAL)
+  // The cloud, and what comes out of it.
+  for(const [u,t,r] of [[.455,.5,.027],[.5,.465,.037],[.545,.505,.028],[.52,.52,.024],[.48,.52,.024]])badge(cape,u,t,()=>r,22,.006+r*.05,0xeef4fa,drape);for(const [i,u] of [.448,.482,.516,.55].entries())for(const k of [0,1])badge(cape,u-.006*k,.595+.075*k+.03*(i%2),drop(.0085),14,.007,RAIN,drape,METAL)
+  yield
+  // A collar that stands up, with the clasp: a small weather glass that says wet.
+  const stand=(u,t)=>{const a=mix(.42,tau-.42,u),h=t*(.05-.03*bell(min(u,1-u)/.12));return [sin(a)*(.07+.03*t),n+.006+h,cos(a)*(.068+.03*t)-.002]};put(stand,36,6,DEEP,CHEST);put(off(stand,-.005,1),36,6,INK,CHEST);strip(stand,each(17,i=>[.006+.988*i/16,.97]),.0065,.004,SILVER,CHEST,METAL,44)
+  glass(w,turned([[n+.03,.06,.068],[n-.05,.12,.1]]),0,.5,CHEST,-2)
+  w.neck(.045);w.ears();w.scalp(b.hair[1])
+  yield
+  // The bob ends at the chin, all of it, and turns in.
+  const hat={y:.066,r:.166,tall:.112,front:.045,behind:.14,up:.012,down:.09,ax:-.06,tint:INK,low:DEEP,lining:RAIN,thread:0x7793bd};brows(w,.0085,0x8b9098,0xc3c8cf);w.under({y:.06,r:.166,tall:.13,ax:-.06,az:0,back:-.012})
+  for(let i=0;i<17;i++){const a=62+i*14.75;w.lock(a+j(4),26,a+j(3),-50+j(4)-6*bell((a-180)/60),.036,{out:-.03+j(.02),puff:.15,thick:.42,drop:.02})}for(let i=0;i<9;i++){const a=68+i*28;w.lock(a+j(8),28,a+j(6),-30+j(8),.036,{out:.06+j(.03),puff:.17,thick:.36})}
+  for(const q of sides)w.lock(q*56,34,q*62,-40,.024,{out:.0,puff:.12});w.lock(-8,38,-48,20,.028,{out:.06,puff:.1});w.lock(6,38,44,22,.026,{out:.06,puff:.1})
+  yield
+  const [crown,rim]=souwester(w,hat);for(let i=0;i<6;i++)strip(crown,[[i/6,.12],[i/6,.45],[i/6,.9]],.0045,.0025,0x7793bd,HEAD,0,12);for(const [u,t,r] of [[.04,.5,.0062],[.93,.62,.0075],[.13,.7,.005],[.86,.42,.005],[.99,.78,.0068],[.3,.55,.006],[.7,.6,.007],[.5,.5,.006],[.42,.72,.0075],[.58,.75,.005]]){const q=crown(u,t);put(round(q[0],q[1]-.002,q[2],r,r*1.25,r),8,6,0xd6f1ff,HEAD,GLOW)}for(const u of [.03,.955])put(round(...plus(rim(u,.5),[0,-1,0],.007),.0052,.0085,.0052,1,(x,y,z)=>[x*(1-.5*max(0,y)),y,z]),8,7,0xd6f1ff,HEAD,GLOW)
+  glasses(w,{r:.0455,thick:.0034,rim:0xe3c07a,drops:[[-1.9,.62,.0062],[-.75,.74,.0045],[.9,.72,.0056],[1.75,.5,.004]]})
+ },
+ // The sun side: a cream jacket with a sun on the back, a yellow waistcoat, a hat of straw, and a white moustache. His weather glass says fine.
+ *ivo(w){
+  const {b,B,put,strip,badge,CHEST,HIP,HEAD,trunk,j,sided}=w,LINEN=0xfdf3dd,DEEP=0xe8d5ae,SUN=0xf7c233,AMBER=0xe58a2e,TAN=0xc79f6b,SKY=0x5fa9d3,THREAD=0xd39b3c,sway=w.sway(1),n=b.neck,m=b.waist
+  w.legs(blend(TAN,TAN,0xab8452),.068,.063,.095);w.boots({top:.125,tint:0xfdf6e8,low:0xe9dcc2,dark:0x8f5c34,trim:SUN,laces:0,fold:0,strap:0,wide:.95});put(turned([[.71,.112,.096],[.65,.114,.096],[.59,.108,.086],[.545,.085,.066],[.52,.02,.02]]),24,10,TAN,HIP);sided((q,s)=>{const x=q*b.legs*1.06;put(turned([[.125,.058,.062,0,x],[.128,.066,.07,0,x],[.098,.068,.072,0,x],[.094,.058,.062,0,x]]),20,5,0xb98f58,B('shin'+s))})
+  // The waistcoat comes to two points. Above it there is a shirt, with a tie the colour of a good day.
+  const S=w.torso({chest:1.05,belly:1.04});put(S,30,16,SUN,trunk,0,{shade:w.creased});const [vest]=w.flared([m-.035,.117,.1],[m-.13,.124,.108],{tail:a=>.05*bell((min(a,tau-a)-.32)/.19)-.03,late:1,folds:0});put(vest(),40,5,blend(SUN,0xe5aa22),HIP);w.line(vest(),.95,.005,.003,THREAD,HIP,0,50)
+  put(piece(S,0,0,0,0,.004,(u,t)=>[mix(-1,1,u)*mix(.1,.004,t),mix(.0,.56,t)],.03),12,8,0xffffff,trunk);for(const q of sides)strip(S,[[q*.1,.03],[q*.058,.28],[q*.006,.56]],.007,.006,THREAD,trunk,0,10)
+  put(drawn([[0,n-.006,.079,.012,.008],[0,n-.024,.094,.016,.009],[0,n-.034,.098,.01,.006],[0,n-.09,.108,.017,.005],[0,n-.16,.11,.02,.004]],[0,0,1]),10,10,SKY,trunk);for(let i=0;i<4;i++)w.button(S,0,.63+i*.115,.0088,trunk)
+  {const L=each(11,i=>{const k=i/10;return S(mix(.005,.13,k),.78+.13*sin(k*pi))});for(const [x,y,z] of L)put(round(x,y,z+.006,.0052,.0042,.003),6,4,GOLD,trunk,METAL)}glass(w,off(vest(),.004),.075,.3,HIP,.9)
+  yield
+  const C=w.coat(S,{tint:[LINEN,DEEP],open:[.085,.115,.15],low:.42,out:[.186,.166],lining:0xf7d98f,trim:THREAD,lift:.016,folds:.05,n:6});for(const u of [.17,.83])w.pocket(C,u,.2,.05,.4,LINEN,DEEP,sway)
+  for(const q of sides){put(piece(S,0,0,0,0,.024,(u,t)=>[q*(mix(.085,.118,t)+(q>0?u:1-u)*(.075*(1-t)+.004)),mix(.03,.62,t)],.08),8,10,0xfffaf0,trunk);strip(S,[[q*.162,.05],[q*.163,.13],[q*.147,.3],[q*.12,.6]],.005,.026,THREAD,trunk,0,12);w.button(off(S,.016),q*.135,.8,.011,trunk,0x9a6a3c)}
+  // A sunflower in the buttonhole, and the sun itself where Una has the rain.
+  {const P=off(S,.027);badge(P,.128,.2,a=>.026*(.62+.38*abs(cos(a*5))),40,.002,SUN,trunk);badge(P,.128,.2,a=>.02*(.6+.4*abs(sin(a*5))),40,.0045,0xffe07a,trunk);badge(P,.128,.2,()=>.0095,12,.0075,0x6a3f1e,trunk);const B=off(S,.016);badge(B,.5,.47,a=>.036+.03*max(0,cos(a*8))**1.5,96,.003,AMBER,trunk);badge(B,.5,.47,a=>.036+.017*max(0,-cos(a*8))**1.5,96,.0045,SUN,trunk);badge(B,.5,.47,()=>.033,28,.0065,0xffd64f,trunk)}
+  w.sleeves(blend(LINEN,LINEN,DEEP),.048,.86);w.cuffs(blend(0xfffaf0,LINEN),.84,THREAD);w.hands()
+  yield
+  // The collars, one in the other.
+  {const L=(k,h)=>turned([[n+.028+h,.06*k,.058*k],[n+.034+h,.069*k,.067*k],[n+.004+h,.088*k,.086*k],[n-.02+h,.1*k,.097*k],[n-.024+h,.085*k,.083*k]],(a,t)=>-.6*bell(a>pi?(a-tau)/.2:a/.2)*ramp(.2,1,t));put(L(.98,.004),40,8,0xffffff,CHEST);put(piece(L(1.12,-.004),.1,.9,0,1,.002,0,.03),40,8,0xfffaf0,CHEST)}
+  w.neck(.045);w.ears();w.scalp(b.hair[1])
+  yield
+  const WHITE=blend(0xd9d6d0,0xf6f4ef,0xffffff);brows(w,.0105,0xe6e2da,0xffffff);w.under({y:.05,r:.152,tall:.1,ax:-.1,az:-.05,back:-.006})
+  for(let i=0;i<13;i++)w.lock(180+(i-6)*17+j(8),24,180+(i-6)*17+j(10),-36+j(8),.033,{out:.1+j(.1),puff:.13,tint:WHITE});for(const q of sides){w.lock(q*74,26,q*78,-22,.024,{out:.06,puff:.1,tint:WHITE});w.lock(q*86,28,q*92,-24,.032,{out:.18,puff:.15,tint:WHITE})}w.lock(6,38,-30,22,.024,{out:.1,puff:.12,tint:WHITE});w.lock(8,38,34,24,.022,{out:.1,puff:.12,tint:WHITE})
+  // A moustache that goes up at both ends whenever he says that it will hold.
+  for(const q of sides)for(let i=0;i<3;i++)put(drawn([[1,-24-i*3,.012],[13,-26-i*3.6,.0155],[26-i*2,-23-i*4,.0118],[36-i*4,-15-i*5,.0068],[40-i*5,-7-i*6,.0015]].map(([a,e,r],k)=>[...w.spot(q*a,e,1.045+.02*sin(k*.8)-.012*i),r*(1-.14*i),r*.7]),[0,0,1]),9,14,WHITE,HEAD,HAIR,{lift:2})
+  yield
+  const pinch=(a,t)=>-.13*(bell((a-.55)/.35)+bell((a-tau+.55)/.35))*bell((t-.42)/.17),H=straw(w,{y:.06,r:.158,tall:.115,rows:[[.86,.02],[.88,.3],[1.0,.6],[.95,.82],[.66,.95],[.2,1],[-.04,1.03]],fold:pinch,brim:.125,dip:a=>.05*cos(a)**2-.016,ax:-.1,az:-.05,tint:0xf6e2ae,low:0xcfae72}),R=(u,t)=>H(u+.3,t);w.band(R,.7,.93,AMBER,HEAD,.004);for(const t of [.7,.935])w.line(R,t,.005,.006,0xfff3d6,HEAD,0,40)
+  badge(R,0,.81,a=>.022*(.62+.38*abs(cos(a*5))),40,.007,SUN,HEAD);badge(R,0,.81,()=>.0085,12,.0115,0x6a3f1e,HEAD)
+ }
 })
 
 // ── Faces ──────────────────────────────────────────────────────────
@@ -345,6 +414,7 @@ looks.tilda={skin:'#f6c6a0',shade:'#b5573a',iris:['#1f3a1c','#5f9a3e','#d2f08a']
 looks.bruno={skin:'#96603f',shade:'#4f2918',iris:['#1c0f08','#8a5024','#f0b866'],lash:'#1a0e08',brow:'#2e1c13',cheek:'#c0603c',lip:'#7a3426',w:17,h:15,gap:19.5,y:54,bold:1.9}
 looks.signe={skin:'#f9d6bc',shade:'#c0705a',iris:['#143650','#4a9cd0','#d8f6ff'],lash:'#5e4634',brow:'#d2b880',cheek:'#f07a62',lip:'#b9544a',w:19.5,h:18.5,gap:20,y:55.5}
 plan.calm=plan.signe;looks.calm=looks.signe
+looks.una=looks.ivo={skin:'#b27a52',shade:'#7a4028',iris:['#22343f','#6f9aa6','#e4fbf6'],lash:'#3b2620',brow:'#0000',cheek:'#c8593c',lip:'#8c3f32',w:18,h:16.5,gap:20,y:54.5,old:1}
 // Where his sunglasses have been for seven years he is as pale as he ever was.
 looks.otis=looks.eyes={skin:'#f0a884',shade:'#b9563e',iris:['#0f4550','#3aa7a4','#c8fff0'],lash:'#6b4526',brow:'#0000',cheek:'#ee6a50',lip:'#a5403a',w:18,h:16,gap:20,y:54,old:1,under(c){c.fillStyle='#fbd6ba';c.beginPath();for(const q of sides){c.moveTo(50+q*20,40);c.ellipse(50+q*20,54,16.5,12.5,q*.08,0,tau);c.rect(50+q*20,49,q*32,5)}c.rect(42,48,16,5);c.fill()}}
 
@@ -379,6 +449,21 @@ export function line(k,parent,{scarf}={}){
  f.through=points=>{for(let i=0;i<LINKS;i++){const t=i/(LINKS-1),a=through(points,min(1,t+.01)),b=through(points,max(0,t-.01)),[x,y,z]=a.map((v,k)=>v-b[k]),l=f.bones['l'+i];l.position.set(...through(points,t));l.rotation.set(0,atan2(-z,x),Math.asin(y/hypot(x,y,z)))}return f}
  return f
 }
+// The two on the beam of the little weather house, a thumb high, turned from wood and painted. They are a bit too stiff.
+plan.woodenUna=plan.woodenIvo={neck:0,head:[1,1,1],bones:{hip:['',0,0,0]}}
+const wooden=(w,ivo)=>{
+ const put=(S,a,c,tint,o)=>w.put((u,t)=>S(u,t).map(v=>v*.1),a,c,tint,0,LEATHER,o),pin=(a,b,r,tint)=>put(drawn([[...a,r],[...a.map((v,i)=>mix(v,b[i],.5)),r*.92],[...b.map((v,i)=>mix(a[i],v,.97)),r*.8],[...b,.002]]),9,6,tint),SKINNED=0xb27a52
+ put(turned([[.05,.01,.01],[.05,.17,.17],[.03,.18,.18],[.005,.18,.18],[0,.01,.01]]),26,6,ivo?0xf2c14e:0x5f93b5)
+ if(ivo){put(turned([[.3,.1,.09],[.2,.098,.085],[.06,.09,.08],[.05,.08,.07]]),20,6,0xc79f6b);put(turned([[.6,.045,.045],[.59,.1,.08],[.52,.118,.092],[.36,.12,.095],[.24,.135,.11],[.235,.1,.09]]),24,10,(u,t)=>ink(min(u,1-u)<.09&&t>.12&&t<.72?0xf6c02f:0xfdf3dd),{us:[0,.05,.088,.092,.15,.25,.4,.5,.6,.75,.85,.908,.912,.95,1]});put(piece(turned([[.55,.112,.09],[.36,.122,.097]]),-.012,.012,.05,.7,.006),4,4,0x5fa9d3)}
+ else{put(turned([[.6,.05,.05],[.57,.1,.085],[.44,.155,.14],[.3,.185,.17],[.29,.15,.14]]),26,10,0x2b4272);put(turned([[.31,.13,.12],[.16,.165,.155],[.05,.18,.17],[.045,.1,.1]]),24,6,0x6684a0);for(const y of [.32,.1])put(turned([[y+.02,.1,.1],[y+.018,y>.2?.186:.182,y>.2?.172:.173],[y,y>.2?.189:.185,y>.2?.175:.176],[y-.003,.1,.1]]),26,4,0xd3dce6)}
+ put(round(0,.7,0,.115,.12,.112),18,14,SKINNED);put(round(0,.685,.112,.017),8,6,0xc98a5e)
+ for(const q of sides){put(round(q*.042,.715,.104,.0115,.0155,.006),8,6,0x22252c);pin([q*.115,.54,0],ivo||q<0?[q*.17,.3,.02]:[.17,.5,.16],.032,ivo?0xf6e6c4:0x2b4272)}
+ if(ivo){put(round(0,.72,-.02,.124,.105,.115,1,(x,y,z)=>[x,y,min(z,.2)]),18,10,0xf4f2ec);for(const q of sides)put(drawn([[0,.655,.115,.012],[q*.04,.648,.118,.017],[q*.075,.668,.1,.004]]),7,6,0xffffff);put(turned([[.9,.01,.01],[.9,.08,.075],[.88,.095,.09],[.8,.1,.095],[.795,.19,.185],[.78,.195,.19],[.775,.05,.05]]),26,10,0xf6e2ae);put(turned([[.835,.09,.09],[.834,.102,.097],[.806,.104,.099],[.805,.09,.09]]),26,4,0xe58a2e)}
+ else{put(round(0,.7,-.012,.135,.13,.128,1,(x,y,z)=>[x,max(y,-.75),z>.45?.45:z]),20,12,0xb9bfc8);for(const q of sides)put((u,t)=>{const a=t*tau,c=u*tau,r=.034+.0055*cos(c);return [q*.043+r*sin(a),.715+r*cos(a),.112+.0055*sin(c)]},6,18,GOLD);put((u,t)=>{const a=u*tau,s=min(1,t*1.6),f=.5-.5*cos(a),e=max(0,(t-.62)/.38),r=.128*sin(s*pi/2)+e*mix(.03,.11,f);return [sin(a)*r,.79+.1*cos(s*pi/2)-e*mix(-.01,.06,f),cos(a)*r-.01]},28,14,0x2b4272)
+  pin([.17,.36,.17],[.17,1.26,.17],.011,0x9a6a3c);put((u,t)=>{const a=u*tau,k=1-.09*sin(a*4)**2*t,r=.36*sin(t*1.25)*k;return [.17+sin(a)*r,1.2-.24*(1-cos(t*1.35))-.02*sin(a*4)**2*t,.17+cos(a)*r]},33,8,(u)=>ink((u*8|0)&1?0xfff1d6:0xc8402c),{us:each(33,i=>i%4?i/32:i/32+(i&&i<32?.0005:0))});put((u,t)=>{const a=-u*tau,k=1-.09*sin(a*4)**2*t,r=.355*sin(t*1.25)*k;return [.17+sin(a)*r,1.195-.24*(1-cos(t*1.35))-.02*sin(a*4)**2*t,.17+cos(a)*r]},33,4,0xa8352a)}
+}
+wear.woodenUna=function*(w){wooden(w)};wear.woodenIvo=function*(w){wooden(w,1)}
+const STRAIGHT={hip:[0,0,0],chest:[-.04,0,0],legR:[0,0,0],legL:[0,0,0],footR:[0,-.08,0],footL:[0,.08,0],armR:[.03,0,-.02],armL:[.03,0,.02],foreR:[-.05,0,0],foreL:[-.05,0,0],handR:[0,0,0],handL:[0,0,0]}
 const taken=(f,rest,things,flags={})=>{const was=Object.fromEntries(Object.keys(flags).map(n=>[n,f[n]])),set=on=>{f.rest=on?rest:{};Object.assign(f,on?flags:was);for(const o of things)o.visible=on};set(true);return set}
 const held=(k,f,bone,at,turn)=>{const g=new k.T.Group;f.on(bone).add(g);g.position.set(...at);g.rotation.set(...turn);return g}
 export const habits={
@@ -400,5 +485,11 @@ export const habits={
   const g=new k.T.Group;f.group.add(g);const rope=line(k,g),{bones:B,also}=f,v=new k.T.Vector3,palm=n=>f.group.worldToLocal(B[n].localToWorld(v.set(0,-.045,.012))).toArray(),knot=()=>f.group.worldToLocal(B.hip.localToWorld(v.set(-.045,.19,.125))).toArray()
   f.also=(dt,now)=>{also(dt,now);if(!g.visible)return;const t=f.still?0:now*.001,w=.02*sin(t*1.3)+.012*sin(t*3.7);B.hip.rotation.z+=w;B.hip.position.y-=.02;B.head.rotation.z-=.14;const a=knot(),l=palm('handL'),r=palm('handR'),m=i=>r.map((c,k)=>mix(c,to[k],i)-(k===1?.05*sin(i*pi)*(1-w*12):0));rope.through([a,[(a[0]+l[0])/2,(a[1]+l[1])/2-.05,(a[2]+l[2])/2+.03],l,r,m(.25),m(.5),m(.75),to])}
   return taken(f,{hip:[.04,-.2,.2],chest:[.08,-.25,.05],armR:[-.46,.73,-.56],foreR:[-.94,-.36,-.51],handR:[-.18,-.05,-.14],armL:[-.29,-.96,-.1],foreL:[-1.39,-.01,.15],handL:[-.31,-.09,.08],legL:[.06,.2,.2],shinL:[.05,0,0],footL:[-.12,.2,-.36],legR:[-.22,0,-.12],shinR:[.2,0,0],footR:[0,0,-.06]},[g])
- }
+ },
+ // Very straight, as on the end of a beam. Una can have an umbrella of some `colour`: an `open` one is over herself, a closed one she holds out to whoever is in front of her.
+ una(k,f,{colour,open}={}){
+  if(!colour)return taken(f,STRAIGHT,[])
+  const g=held(k,f,'chest',open?[-.15,.9,.2]:[-.1,.16,.4],open?[-.08,0,-.1]:[.06,0,0]);umbrella(k,g,{colour,open,duck:false});return taken(f,{...STRAIGHT,...open?{armR:[-.02,.39,-.08],foreR:[-2.03,.03,0],handR:[-.01,0,-.16]}:{armR:[-1.05,.21,.27],foreR:[-.44,-.23,.02],handR:[-.18,.04,-.19]}},[g])
+ },
+ ivo:(k,f)=>taken(f,STRAIGHT,[])
 }
