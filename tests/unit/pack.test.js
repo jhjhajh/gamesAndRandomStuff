@@ -12,7 +12,7 @@ const samples={
   'the same letter over and over':Buffer.alloc(70000,'x'),
   'noise':Buffer.from(Array.from({length:20000},()=>chance(256))),
   'the code of a chapter':readFileSync(new URL('../../games/bellweather/friday.js',import.meta.url)),
-  'a font':readFileSync(new URL('../../games/bellweather/fraunces.woff2',import.meta.url)),
+  'a font':readFileSync(new URL('../../games/common/fraunces.woff2',import.meta.url)),
   // Something that comes back only after a long while needs the far distances.
   'an echo from far away':Buffer.concat([Buffer.from('Lunch is at one. Bring the bird.'),Buffer.from(Array.from({length:300000},()=>97+chance(4))),Buffer.from('Lunch is at one. Bring the bird.')])
 }

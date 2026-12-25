@@ -1,15 +1,13 @@
 // What stands against the walls of the house, room by room, and what lies on its floors.
 // On a wall, x runs along it from -4 to 4 and z comes out into the room. The doors sit
 // near x = 1.6, so the long stretch to their left is the one to fill.
-import {tone,joinery} from './joinery.js'
+import {can} from '../common/kit.js'
+import {tone,joinery} from '../common/joinery.js'
 const pi=Math.PI,cos=Math.cos,sin=Math.sin
 const brick=0xa9573d,soot=0x2a2320,linen=0xf3e6c8,leaf=0x3f7d5c,rose=0xd0705c,iron=0x44505e,plum=0x7c5a94,copper=0xc4703c,stone=0x9b948c,straw=0xc99a56
 
-// Furniture answers a poke. It says what it sounds like, how far it swings in radians, and what there is to say about it.
-// The words are only ever talk. Nothing here is a clue, and none of it sounds like one.
 // Some things notice that it is not Thursday any more.
 const later=(before,after)=>D=>D.name?after:before
-export const can=(g,sound,turn=.02,words='')=>{g.userData.own=true;g.userData.poke={sound,turn,words};return g}
 
 export function furnish(k){
  const {T,plants,group,mesh,smooth,paint,rand,box,cyl,disk,ball,rod,art,fill,dot,line,label,cushion,book,walls,zones,prints,c:C}=k,{leg,panel}=joinery(k)

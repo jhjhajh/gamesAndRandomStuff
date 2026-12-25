@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {shapes} from '../../games/bellweather/props.js'
+import {shapes} from '../../games/common/props.js'
 import * as P from '../../games/bellweather/puzzles.js'
 
 const permutations=a=>a.length<2?[a]:a.flatMap((x,i)=>permutations([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]))

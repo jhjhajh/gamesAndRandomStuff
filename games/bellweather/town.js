@@ -1,9 +1,8 @@
 // What stands on the land between the rooms: houses, trees, the railway and the things along the lanes.
 import {DECK} from './land.js'
-import {tints as C} from './kit.js'
+import {can,tints as C} from '../common/kit.js'
 import {life} from './life.js'
-import {can} from './rooms.js'
-import {joinery,tone} from './joinery.js'
+import {joinery,tone} from '../common/joinery.js'
 const {sin,cos,tan,abs,max,hypot,floor,atan2,PI:pi}=Math
 // Who lives where: x, z, which way the front looks, and what the house is like.
 export const homes=[

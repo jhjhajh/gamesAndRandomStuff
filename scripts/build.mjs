@@ -1,6 +1,6 @@
 import {build,transform} from 'esbuild'
 import {createHash} from 'node:crypto'
-import {copyFileSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {copyFileSync,existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {squeeze,expand,write,read} from './pack.mjs'
 const games=JSON.parse(readFileSync('games.json'))
@@ -16,14 +16,15 @@ const licences=(list=[])=>{
 mkdirSync('dist',{recursive:true})
 for (const game of games){
   const dir='games/'+game.slug+'/'
-  const file=name=>readFileSync(dir+name,'utf8')
+  // What both games use, the fonts above all, lies in a folder of its own.
+  const at=name=>existsSync(dir+name)?dir+name:'games/common/'+name,file=name=>readFileSync(at(name),'utf8')
   const [tag,entry]=file('index.html').match(/<script type="module" src="([\w-]+\.js)"><\/script>/)
   const {outputFiles:[{text:js}]}=await build({entryPoints:[dir+entry],bundle:true,minify:true,write:false,format:'iife',target:'es2020',charset:'utf8'})
   const {code:styles}=await transform(file('style.css'),{loader:'css',minify:true,charset:'utf8'}),face=/@font-face\{([^}]*)\}/g,css=styles.replace(face,'')
   // Styles and code are packed together. The fonts are packed already, so they follow as they are, each with its name, its length and what it is for.
   const fonts=[...styles.matchAll(face)].map(([,rule])=>{
     const of=name=>rule.match(new RegExp('(?:^|;)'+name+':([^;]*)'))?.[1]
-    return [of('font-family'),readFileSync(dir+of('src').match(/^url\(([\w-]+\.woff2)\)$/)[1]),{weight:of('font-weight'),style:of('font-style')||'normal',display:of('font-display')}]
+    return [of('font-family'),readFileSync(at(of('src').match(/^url\(([\w-]+\.woff2)\)$/)[1])),{weight:of('font-weight'),style:of('font-style')||'normal',display:of('font-display')}]
   })
   assert(fonts.length&&!js.includes('\0')&&!css.includes('url('))
   const plain=Buffer.from(css+'\0'+js),packed=squeeze(plain),all=Buffer.concat([packed,...fonts.map(([,bytes])=>bytes)]),text=write(all)
@@ -47,7 +48,7 @@ for (const game of games){
   const loose='dist/'+game.slug+'/';mkdirSync(loose,{recursive:true})
   writeFileSync(loose+'index.html',file('index.html').replace(tag,()=>'<script src="game.js"></script>')+licences(game.licenses?.map(file)))
   writeFileSync(loose+'style.css',styles);writeFileSync(loose+'game.js',js)
-  for(const [,font] of styles.matchAll(/url\(([\w-]+\.woff2)\)/g))copyFileSync(dir+font,loose+font)
+  for(const [,font] of styles.matchAll(/url\(([\w-]+\.woff2)\)/g))copyFileSync(at(font),loose+font)
   const bytes=Buffer.byteLength(html),budget=game.budget||420000
   console.log(game.slug,bytes,'bytes of',budget)
   // A single self-contained page should stay quick to load on a phone.

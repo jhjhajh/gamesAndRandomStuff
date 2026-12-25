@@ -16,6 +16,9 @@ export function caption(c,s,color,most=66){
  c.font='600 100px Fraunces,Georgia,serif'
  label(c,s,50,53,Math.min(most,88*Math.max(1,c.shape)/c.measureText(s).width*100),color)
 }
+// Furniture answers a poke. It says what it sounds like, how far it swings in radians, and what there is to say about it.
+// The words are only ever talk. Nothing here is a clue, and none of it sounds like one.
+export const can=(g,sound,turn=.02,words='')=>{g.userData.own=true;g.userData.poke={sound,turn,words};return g}
 export function makers(T,scene){
  const V=T.Vector3,mats=new Map,unit=new T.BoxGeometry
  const mat=c=>{if(!mats.has(c))mats.set(c,c.isTexture?new T.MeshBasicMaterial({map:c}):new T.MeshLambertMaterial({color:c}));return mats.get(c)}

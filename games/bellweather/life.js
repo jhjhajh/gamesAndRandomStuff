@@ -1,9 +1,8 @@
 // What goes on in the town when nobody is solving anything: smoke over the roofs, gulls over the bay, sheep, a swing.
 // Smoke and gulls are moved by the graphics card, so there can be many of them for the price of one drawing.
-import {can} from './rooms.js'
-import {tints as C} from './kit.js'
+import {can,tints as C} from '../common/kit.js'
 import {cast} from './figures.js'
-import {grazer} from './acting.js'
+import {grazer} from '../common/acting.js'
 const {sin,cos,abs,hypot,atan2,PI:pi}=Math
 
 export function life(k,land,{form,strew,open,trunks,taken,decks,plots,flues,built,shapes}){

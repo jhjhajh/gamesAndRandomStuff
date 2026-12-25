@@ -1,8 +1,8 @@
 // Chapters II and III: the station, the carriage, the signal box and the bridge.
 // This file holds their words, their scenery and how their machines move. The
 // rules and answers live in puzzles.js, and game.js runs taps, saves and panels.
-import {joinery,tone} from './joinery.js'
-import {props,symbol,glyph} from './props.js'
+import {joinery,tone} from '../common/joinery.js'
+import {props,symbol,glyph} from '../common/props.js'
 import {routeOrder,trainNames,stamped,ticketHoles,passengers,letters,morse,signalWord,leverLocks,leverStops,leverFree,cases,span,lean,turnRing,journeyOk,freshPieces,keeperName,shown} from './puzzles.js'
 
 export const STATION=9,CARRIAGE=10,BOX=11,BRIDGE=12

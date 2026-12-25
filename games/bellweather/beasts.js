@@ -1,6 +1,6 @@
 // The animals of Bellweather, modelled the way the people are, see figures.js: a cat that sits and one that sleeps,
 // sheep, hens, gulls and a crab. `plans` are their skeletons, `coats` what covers them, and `faces` what is painted on their heads.
-import {turned,drawn,round,mix,ramp,ink,blend} from './sculpt.js'
+import {turned,drawn,round,mix,ramp,ink,blend} from '../common/sculpt.js'
 const {sin,cos,acos,ceil,sqrt,max,min,abs,atan2,PI:pi}=Math,tau=pi*2,sides=[-1,1],each=(n,f)=>Array.from({length:n},(_,i)=>f(i))
 const HAIR=1,METAL=2,LEATHER=4,GLOW=5,GOLD=0xe9b04e,CREAM=0xfff1d6,WHITE=0xfffaf0,NIGHT=0x1a1c26,PINK=0xe9a092,ORANGE=0xf0983a,RED=0xc8402c
 

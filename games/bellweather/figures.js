@@ -1,6 +1,6 @@
 // The people of Bellweather: what they look like and how they are put together. Its animals are in beasts.js.
 // Each is one skin over a small skeleton, facing +z, with the feet at 0. Sizes are in the units of the town, about a metre.
-import {skin,through,turned,drawn,round,piece,edged,facing,off,plus,mix,ramp,ink,blend} from './sculpt.js'
+import {skin,through,turned,drawn,round,piece,edged,facing,off,plus,mix,ramp,ink,blend} from '../common/sculpt.js'
 import {plans,coats,faces} from './beasts.js'
 const {sin,cos,sqrt,max,min,abs,hypot,PI:pi}=Math,tau=pi*2,bell=x=>Math.exp(-x*x),sides=[-1,1],each=(n,f)=>Array.from({length:n},(_,i)=>f(i))
 // What a part is made of, for the light: cloth, hair, metal, skin, leather, something that glows.
