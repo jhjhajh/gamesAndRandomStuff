@@ -192,7 +192,7 @@ const holds=habits.tilda(k,tilda,{gerald:[-.75,.37,.15]})   // holds(false) puts
 | `magpie`, `gull` | .46, .39 | `finch` out of `acting.js`. `f.flies`, `f.talks` |
 | `woolly` | 1.15 | The sheep in a scarf, with `grazer` out of `acting.js` |
 | `bee` | .12 | `waggler`. `f.dances=[degrees,shakes]`: runs that way, shakes that often, and comes back in a bow, once on this side and once on that. The degrees count from +z and to the right for somebody who looks down on its back. On a plate that hangs or lies in a rack its group needs +y out of the wax and +z up. With reduced motion it stands still and points that way |
-| `smallbee` | .03 | For many of them: `cast(T,'smallbee')` is a geometry with colours in it, for a mesh of its own or for `strew` |
+| `smallbee`, `flyer` | .03, 2 wide | A bee and a gull from afar, for many of them: `cast(T,'smallbee')` is a geometry with colours in it, for a mesh of its own or for `strew` |
 | `bather` | .23 | The crab on its towel, `lounger`. `f.shaded` folds the claws, `f.naps` shuts the eyes, `f.lifts` raises one claw. It is .54 wide |
 
 What moves by how far it is moved only needs its group to be moved, at any speed. With `f.still`, which the engine sets for reduced motion, everybody holds still, and flags take effect at once.
