@@ -100,6 +100,17 @@ vec4 grain(vec2 p){return texture(speck,p/128.);}
 vec4 pick(vec2 p){return textureLod(speck,p/128.,0.);}
 vec3 meadow(vec2 p,float dry){float big=grain(p*.7).r*.6+grain(p*2.1).g*.4;return mix(grassA,grassB,smoothstep(.2,.8,big*.6+dry*.5));}
 `
+// Rock lies in beds, and each bed is broken into blocks. A block has a face of its own, a worn upper edge, and moss where it can hold on.
+// It needs `u ux uy wide` (where a dot is on the ground, and how far its neighbours are), `fine mid` (grain) and `rock` (how much of it there is), and changes `c` and `n`.
+export const rock=(dark='vec3(.40,.35,.36)',pale='vec3(.69,.60,.51)',moss='vec3(.33,.42,.17)')=>`if(rock>0.){vec4 big=pick(at.xz*.8);float s=at.y*1.45+(big.r-.5)*1.3+(mid.a-.5)*.14,l=floor(s),t=s-l,f=length(wide),near1=1.-smoothstep(.2,.9,f);
+vec2 p=at.xz*.6+vec2(l*3.7,l*1.9)+(mid.rg-.5)*.1,o=floor(p-.5),id=o;float d1=9.,d2=9.;
+for(int i=0;i<4;i++){vec2 q=o+vec2(i&1,i>>1);float d=length(q+.2+.6*pick(q*5.+.5).rg-p);if(d<d1){d2=d1;d1=d;id=q;}else d2=min(d2,d);}
+vec4 one=pick(id*7.+l*3.+.5),tiny=textureGrad(speck,u*.55,ux*.55,uy*.55);float crack=smoothstep(.02,.08+f,d2-d1),under=smoothstep(.0,.16+f,t);
+vec3 r=mix(${dark},${pale},one.r*.65+.35*pick(vec2(l*3.+.5,7.5)).g)*(.76+.18*fine.a+.14*mid.b+.18*tiny.r)*mix(.8,1.1,t);r*=1.-.3*step(.86,tiny.g)*near1;
+r*=mix(1.,.45+.55*min(crack,under),near1);r+=r*.3*smoothstep(.8,.93,t)*under*near1;
+r=mix(r,${moss}*(.8+.4*fine.r),smoothstep(.45,.75,mid.g*.6+t*.5)*smoothstep(.12,.5,lean.y+.3*(big.g-.4))*.8);
+c=mix(c,r,rock);n=normalize(n+rock*((one.gba-.5)*vec3(.9,.5,.9)+vec3(0.,.45*smoothstep(.75,1.,t)-.35*smoothstep(.25,0.,t),0.)*near1));}
+`
 
 // ── Grass ──
 // One square of tufts, `size` wide, is drawn again and again round the camera, `far` squares to every side. Each tuft finds its own height, and stays away from paths.

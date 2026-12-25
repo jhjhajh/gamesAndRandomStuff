@@ -13,22 +13,24 @@ const sights=[
  [0,0,31,7,12,8],[2,-47,-4,2,6.5,4.6],[4,-31,-47,11,17,4.5],[6,37,-61,13,21,3],[7,58,-46,0,17,4],[8,38,-1.5,1.8,6,3.4],[9,0,-20,6,16,6]
 ]
 // ── Moods ──────────────────────────────────────────────────────────
-// The sun: where it stands, its colour and strength. Then the light from above and below, the sky overhead and at
-// the edge, the haze, the sea, the clouds, how many lamps are lit and how many stars are out, and how much of the sky is `over`cast.
-// The first four belong to the weathers, in the usual order. What Pip sees is mixed from them by what Pip stands in. `none` is what lies between.
+// How much light a place gets is worked out for every dot, by the weather it lies in. What is here changes with where Pip stands:
+// how wide open the eyes are, and the air. The sun: where it stands, its colour and strength. Then the light from above and below, the sky overhead and at
+// the edge, the haze, the sea, the clouds, how many lamps are lit and how many stars are out, and how much of the sky is clouded far away.
+// The first four belong to the weathers, in the usual order. `none` is what lies between.
+const EAST=[.84,.54,.1]
 const moods={
- 0:{way:[-.45,.8,.4],sun:[0xcdd8e2,1.1],air:[0xb4c6d4,0x7f8f86,1.95],sky:[0x566c80,0xa3b2ba,0x9fb0c0],haze:[0x92a4ae,.0115],sea:[0x2b5468,0x5d8a90],cloud:0x8995a2,over:.9},
- 1:{way:[-.45,.62,.42],sun:[0xfff1e0,1.9],air:[0xe2ecfb,0xc2cbd9,1.95],sky:[0x9fb9d0,0xe8eef2,0xfff3e2],haze:[0xdfe7ee,.0105],sea:[0x35708c,0x7fb6bd],cloud:0xf6f8fc,over:.7},
- 2:{way:[-.55,.7,.42],sun:[0xfff0d0,2.95],air:[0xd8eaff,0xb6b08c,1.6],sky:[0x3a8ad8,0xcde4f0,0xfff1c9],haze:[0xc6dcea,.0065],sea:[0x17648f,0x4dbcb8],cloud:0xffffff,over:.45},
- 3:{way:[-.6,.6,.42],sun:[0xffdc9c,3.1],air:[0xece6da,0xceb07c,1.6],sky:[0x4a9ad6,0xf8e2bb,0xffe2a0],haze:[0xf4deb4,.0075],sea:[0x1b7a9c,0x62d0c0],cloud:0xfff4de,over:.15},
- none:{way:[-.52,.7,.42],sun:[0xfff3df,2.25],air:[0xdfe8f0,0xb4b2a2,1.8],sky:[0x86aec8,0xe0e6e2,0xfff4d8],haze:[0xd4dedd,.0068],sea:[0x2a7390,0x68b8b4],cloud:0xf7f6f0,over:.42},
- evening:{way:[-.84,.2,.36],sun:[0xffa060,2.4],air:[0xb0a4c8,0x9a7a6a,1.4],sky:[0x4a5c98,0xf2b27e,0xffb56e],haze:[0xe2ac86,.0085],sea:[0x2c4f7c,0x8f8f9c],cloud:0xf6b893,lamps:1,stars:.15,over:.3}
+ 0:{way:EAST,sun:[0xffeed2,3.3],air:[0xc4d4e6,0x8f9a86,2.5],sky:[0x5b86ae,0xc3d2d8,0xffeccc],haze:[0xaebfc8,.0042],sea:[0x2b6484,0x6fa9aa],cloud:0xe6e9ea,over:.5},
+ 1:{way:EAST,sun:[0xfff1dc,2.7],air:[0xcfe0f8,0xc6cfdc,1.75],sky:[0x5c94c8,0xd9e6ee,0xfff0d8],haze:[0xcbdae6,.0040],sea:[0x2b6c8c,0x7fb6bd],cloud:0xffffff,over:.42},
+ 2:{way:EAST,sun:[0xffeccb,3.1],air:[0xcfe4ff,0xb4b08c,1.7],sky:[0x3480cc,0xc6e0ee,0xffefc6],haze:[0xbcd6e6,.0036],sea:[0x17648f,0x4dbcb8],cloud:0xffffff,over:.4},
+ 3:{way:EAST,sun:[0xffdda2,3.2],air:[0xe6e2dc,0xceb07c,1.7],sky:[0x4a96cf,0xf2dcb8,0xffe2a0],haze:[0xe6d3b0,.0042],sea:[0x1b7a9c,0x62d0c0],cloud:0xfff4de,over:.3},
+ none:{way:EAST,sun:[0xfff0d8,2.95],air:[0xd2e2f2,0xb6b49c,1.75],sky:[0x5d9ac6,0xdbe4e2,0xfff0d0],haze:[0xc6d6da,.0040],sea:[0x256f90,0x64b6b4],cloud:0xfbfaf6,over:.42},
+ evening:{way:[-.92,.24,.12],sun:[0xff9a58,2.9],air:[0xb4a6cc,0x9a7a6a,1.45],sky:[0x4a5c98,0xf2ac78,0xffb56e],haze:[0xdca488,.0046],sea:[0x2c4f7c,0x9a8f9c],cloud:0xf6b893,lamps:1,stars:.15,over:.4}
 }
 
 export function outdoors(k){
  const {T,scene,group,hemi,sun,renderer}=k,wilds=group(scene),kit={...k,scene:wilds},{common}=renderer
  const tone=c=>{const q=new T.Color(c);return [q.r,q.g,q.b]}
- Object.assign(common,{grassA:tone(0x7d9a62),grassB:tone(0xb4bf80),deep:[0,0,0],shallow:[0,0,0],skyTop:[0,0,0],skyLow:[0,0,0],sunDisc:[0,0,0],cloudInk:[1,1,1],stars:[0],cloudy:[.4],lights:[0],tide:[0,0],feet:[999,999,0,0],mist:[0,0,0,0],hole:[0,0,0,0],aim:[0,0,1,0],veil:[0],own:[0],home:Array(16).fill(0),yard:Array(16).fill(-9)})
+ Object.assign(common,{grassA:tone(0x7d9a62),grassB:tone(0xb4bf80),deep:[0,0,0],shallow:[0,0,0],skyTop:[0,0,0],skyLow:[0,0,0],sunDisc:[0,0,0],cloudInk:[1,1,1],stars:[0],cloudy:[.4],gale:[.86,-.5,1,0],bow:[0],lights:[0],tide:[0,0],feet:[999,999,0,0],mist:[0,0,0,0],hole:[0,0,0,0],aim:[0,0,1,0],veil:[0],own:[0],home:Array(16).fill(0),yard:Array(16).fill(-9)})
  const l=land(kit),{ground,sky}=l,plots=[],trunks=[],decks=[],walls=[];l.seal()
  // The Weather House turns on its mound. Whatever belongs to it goes in here.
  const house=group(wilds,...[0,2,1].map(i=>spots.house[i]));house.userData.own=true
