@@ -743,7 +743,7 @@ const picture=id=>'<svg aria-hidden="true" viewBox="0 0 48 48"><path d="'+(motif
 // ── The paper beside a thing ───────────────────────────────────────
 // Links are quiet buttons under the words.
 function sheet(title,body='',ways=[]){
- aside.hidden=!title;delete aside.dataset.hint
+ aside.hidden=!title;delete aside.dataset.hint;delete aside.dataset.about
  if(title){
   // A blank line is a lot of paper beside a puzzle.
   aside.innerHTML='<h2>'+title+'</h2><div class="words">'+body.replaceAll('<br><br>','<span class="gap"></span>')+'</div>'
@@ -767,7 +767,7 @@ const kept=()=>$('#notes').animate?.([{scale:'1',boxShadow:'0 0 0 0 #ffd98a'},{s
 const speaks=id=>id in clues&&!games[id]&&(J.said.includes(id)||!solves[id]&&!stories.includes(id))
 function speak(id){
  const text=solves[id]?learn(id):wordsOf(id)
- if(text)say(text,Math.max(3600,1500+text.length*58),targets[id][0])
+ if(text)say(text,Math.max(3600,1500+text.length*58),targets[id]?.[0])
 }
 const wordsOf=id=>{const line=clues[id][1];return typeof line==='function'?line(D):line}
 // Keep a clue. If its puzzle is open, it is written on the card there and then.
@@ -826,7 +826,7 @@ function showHelp(id){
 const hint=id=>{const n=helped(id);!n||(id===view||aside.dataset.hint===id)&&!aside.hidden&&n<2?ask(id):showHelp(id)}
 // It is about what Pip looks at, or else about what is open where Pip is. With several of those the player picks one.
 function lamp(){
- const at=[view,focus?.id].find(id=>id in games&&isOpen(id));if(at)return hint(at)
+ const at=[view,focus?.id,aside.dataset.about].find(id=>id in games&&isOpen(id));if(at)return hint(at)
  const all=openNow(),near=[k=>locations[k]===state.room,k=>info(locations[k]).module===info().module].map(f=>all.filter(f)).find(l=>l.length)||all
  if(!all.length)return sheet('Nothing left to solve',pages()<stories.length?'There is still something to read somewhere.':'You have seen all of it.',[['Close',()=>sheet('')]])
  if(near.length===1)return hint(near[0])
@@ -840,6 +840,13 @@ const guided=()=>state.hinted&&isOpen(state.hinted),wanted=id=>guided()&&(id===s
 // ── Looking at something ───────────────────────────────────────────
 // `maker` is the area that a thing comes from, wherever it stands by now. `tales` are pages that a thing tells when it is tapped.
 const targets={},activeMachine={},points=[],maker={},tales={}
+// Where a thing is and how it is seen best. A puzzle that is worked where it stands has no close look, so for that it is the thing its sign hangs on.
+function placeOf(id){
+ if(targets[id]||!J.afield.has(id))return targets[id]
+ const o=points.find(p=>p.id===id)?.o||bodyOf(id+'/tile0');if(!o)return
+ const {x0,x1,z0,z1,top,size}=hull(o),e=o.matrixWorld.elements
+ return [o,...o.worldToLocal(new V((x0+x1)/2,(top+e[13])/2,(z0+z1)/2)).toArray(),Math.atan2(e[8],e[10]),0,Math.max(.8,Math.min(3,size))]
+}
 function reward(id){
  const [title,where='']=J.prizes[id]||[];return title?'<div class="prize">'+picture(id)+'<div><strong>'+title+'</strong><small>'+where+'</small></div></div>':''
 }
@@ -864,10 +871,16 @@ function approach(id,seen){
  maker[id]?.touch?.(id)
  if(id!=='pal'&&targets[id])glance={at:targets[id][0].getWorldPosition(new V),until:performance.now()+2400}
  if(tales[id])return tell(tales[id])
+ if(!targets[id])return brief(id)
  if(speaks(id))return speak(id)
  focusOn(id,seen)
  if(ready(id))return start(id)
  read(id)
+}
+// What a puzzle without a close look is about, on paper, for whoever comes by its sign or from a story. Its parts answer where they are.
+function brief(id){
+ if(!isOpen(id))return read(id)
+ sheet(games[id][0],'<div class="instruction">'+games[id][1]+'</div>'+helpList(id)+(links[id]||[]).filter(k=>N[k]||D[k]).map(evidence).join(''),[...state.help?.[id]?helpMore(id):[],['Close',()=>sheet('')]]);aside.dataset.about=id
 }
 function focusOn(id){
  view=''
@@ -1005,7 +1018,7 @@ function tell([[title,body,button,way],...rest],done=lead,ways){
 }
 // Only what is in this room, or anywhere in the open air, can be looked at. A story can also be read again from somewhere else.
 function watch(id){
- const looks=here()?.looks||{},at=id&&(eyes&&looks[id+' eyes']||looks[id]||targets[id]);let o=at?.[0]
+ const looks=here()?.looks||{},at=id&&(eyes&&looks[id+' eyes']||looks[id]||placeOf(id));let o=at?.[0]
  while(o&&o!==zones[state.room]&&o!==walled[state.room]?.g&&!(wild(state.room)&&(o===world.wilds||wild(zones.indexOf(o)))))o=o.parent
  if(!o){gaze=null;return}
  // A puzzle that was opened in the meantime is put away first.
@@ -1507,7 +1520,7 @@ const peek=new T.Raycaster;peek.layers.enable(1)
 function remember(){const {x,y,z}=pip.at;state.at=[x,z,pip.yaw,y].map(v=>+v.toFixed(2))}
 // Pip goes up to a thing before using it.
 function beside(id){
- const [o,x,y,z,yaw,,width]=targets[id],c=o.localToWorld(new V(x,y,z)),r=Math.min(2.2,.75+width*.26)
+ const [o,x,y,z,yaw,,width]=placeOf(id),c=o.localToWorld(new V(x,y,z)),r=Math.min(2.2,.75+width*.26)
  return [c.x+sin(yaw)*r,c.z+cos(yaw)*r,c]
 }
 const cheapest=(list,cost)=>list.map(v=>[cost(v),v]).sort((a,b)=>a[0]-b[0])[0][1]
@@ -1557,7 +1570,7 @@ function reach(id,then,tapped){
  const c=beside(id)[2],far=Math.hypot(pip.at.x-c.x,pip.at.z-c.z)
  // What somebody tapped they could see. So Pip only leans in to it, and stepping back leads to the same place and the same view as before. Out of doors that goes for what is close by.
  if(eyes&&tapped&&(far<5||!wild(state.room))){pip.halt();return then()}
- const look=()=>pip.face(c.x,c.z,c.y,.2),turn=Object.assign(()=>{look();then()},{at:c}),[o,,,,yaw,,size]=targets[id],spot=eyes&&outlook(c,yaw,size,o);let [x,z]=spot||beside(id)
+ const look=()=>pip.face(c.x,c.z,c.y,.2),turn=Object.assign(()=>{look();then()},{at:c}),[o,,,,yaw,,size]=placeOf(id),spot=eyes&&outlook(c,yaw,size,o);let [x,z]=spot||beside(id)
  if(spot){
   if(Math.hypot(x-pip.at.x,z-pip.at.z)<.2){pip.halt();return turn()}
   // Whoever is looking at something already has no way to watch.
@@ -1606,7 +1619,7 @@ pip.landed=()=>roam(performance.now(),true);pip.waits=()=>dlg.open||!!show
 const zoneOf=o=>{while(o&&o.parent!==scene)o=o.parent;return zones.indexOf(o)},sealed=o=>{const i=zoneOf(o);return i>=0&&barred(i)}
 // Which of the open-air places a thing stands in. What has gone to the table is there, and no longer where it was built.
 function site(id){
- const o=targets[id]?.[0],i=o?zoneOf(o):-1;if(!wild(i)&&!(o&&within(o,world.house)))return
+ const o=placeOf(id)?.[0],i=o?zoneOf(o):-1;if(!wild(i)&&!(o&&within(o,world.house)))return
  const {x,z}=o.getWorldPosition(new V);return world.room(x,z)??(i<0?undefined:i)
 }
 // Whoever taps the wall or the roof of a house wants to go there, and one goes to a house by its door. `near` of a door says how far its house reaches. False when it has none.
@@ -1779,7 +1792,7 @@ function pour(x,y,touch){
  if(point.distanceTo(from)>SIGHT+pip.far)return say('That is too far away. It would be rained out on the way.',2400)
  rainOn(self?pip.figure:thing||(ground?null:hit.object),point,key)
 }
-const onPip=(from,way,far)=>{const p=pip.at.clone().add(new V(0,.75,0)).sub(from),t=p.dot(way);return t>0&&t<far&&p.addScaledVector(way,-t).multiply(new V(1,.45,1)).length()<.36}
+const onPip=(from,way,far)=>{const p=pip.at.clone().add(new V(0,.75,0)).sub(from),t=p.dot(way);p.addScaledVector(way,-t);return t>0&&t<far&&Math.hypot(p.x,p.y*.45,p.z)<.36}
 // `o` is the thing, or nothing for the ground, and `key` its name if it has one. The cloud takes a moment to let go.
 let pouring=0
 function rainOn(o,at,key=''){
