@@ -141,7 +141,7 @@ export function build(k){
  // Paved in rings. The shadows of the poles are drawn here, one for each: a line with a round head. `casts` says where each begins and how far it reaches.
  floor1.material=surface('terrace',{color:0xf7e8cb},{lib:'uniform vec4 casts[5],beam;',skin:`
 vec2 p=at.xz-vec2(${X0}.,${Z0}.);float r=length(p),e=max(fwidth(p.x),fwidth(p.y));
-float ring=floor(r/.94),n=ring<1.?1.:ring*5.,a=atan(p.x,-p.y)/6.28318*n+ring*.37,w=r*6.28318/n,d=min(min(fract(a),1.-fract(a))*(ring<1.?9.:w),min(fract(r/.94),1.-fract(r/.94))*.94);
+float ring=floor(r/.94),many=ring<1.?1.:ring*5.,a=atan(p.x,-p.y)/6.28318*many+ring*.37,w=r*6.28318/many,d=min(min(fract(a),1.-fract(a))*(ring<1.?9.:w),min(fract(r/.94),1.-fract(r/.94))*.94);
 float tile=fract(sin(floor(a)*12.9898+ring*78.233)*43758.5453);base.rgb*=.93+.12*tile;base.rgb*=1.-.24*smoothstep(.014+e,.008,d)*smoothstep(.12,.02,e);
 base.rgb=mix(base.rgb,vec3(.80,.36,.24),.5*smoothstep(e,0.,abs(r-4.2)-.02));
 float k=0.;for(int i=0;i<5;i++){vec2 u=p-casts[i].xy,v=casts[i].zw;float t=clamp(dot(u,v)/max(dot(v,v),1e-4),0.,1.),s=min(length(u-v*t)-.052,length(u-v)-.135);k=max(k,smoothstep(.5*e+.004,-.5*e-.004-.03*t*(1.-beam.w),s));}
