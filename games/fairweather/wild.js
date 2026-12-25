@@ -1,6 +1,6 @@
 // What grows and lies about in the valley: rocks, trees of the right kind for every weather, reeds, big leaves, mushrooms and flowers.
 import {scatter} from '../common/land.js'
-import {spots,heaps,slates,pads,runs,river,pools,rocks,stairs,places} from './valley.js'
+import {spots,heaps,slates,pads,runs,river,pools,rocks,stairs,places,kept} from './valley.js'
 const {sin,cos,abs,min,max,hypot,floor,atan2,sqrt,PI:pi}=Math
 
 export function wild(k,land,W){
@@ -46,7 +46,7 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
 
  // ── What stands where ──
  // Nothing may stand in the way of a puzzle: not on level ground, not where something rolls, not in a river or on a path.
- const taken=[],steep=(x,z)=>hypot(ground(x+.6,z)-ground(x-.6,z),ground(x,z+.6)-ground(x,z-.6))/1.2,lines=[runs.bench,runs.van,runs.ditch,runs.spill,stairs]
+ const taken=kept.slice(),steep=(x,z)=>hypot(ground(x+.6,z)-ground(x-.6,z),ground(x,z+.6)-ground(x,z-.6))/1.2,lines=[runs.bench,runs.van,runs.ditch,runs.spill,stairs]
  const points=[...Object.entries(spots).filter(([n])=>!/house|chimney|tunnel|buffers/.test(n)).map(([,s])=>s),...heaps,...slates]
  const level=(x,z,r)=>pads.some(([a,b,w,d])=>abs(x-a)<w+r&&abs(z-b)<d+r)
  const open=(x,z,r,{tilt=.7,low=1.1,pad=.5}={})=>free(x,z)&&free(x+r,z)&&free(x-r,z)&&free(x,z+r)&&free(x,z-r)&&ground(x,z)>low&&steep(x,z)<tilt&&!level(x,z,pad)
@@ -124,7 +124,7 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
  for(const [x,z,r,n] of [[-40,-10,8,16],[-30,20,8,14],[-50,8,8,14],[-26,-4,6,12]])some(x,z,r,n,(x,z)=>small('fern',x,z,{s:1.1}),{r:.3,pad:-.3})
  some(-38,2,16,18,(x,z)=>small('wet',x,z,{r:.6}));some(-36,8,18,14,(x,z)=>small('cap',x,z,{s:pick([.7,1,1.5])}),{r:.4,pad:-.2});some(-36,4,18,26,(x,z)=>small('iris',x,z),{r:.25,pad:-.4})
  // Reeds stand in the shallow water all round the pond.
- {const [a,b,w,d,h]=pools[0];for(let i=0;i<90;i++){const t=i*2.4,q=between(.9,1.12),x=a+sin(t)*w*q,z=b+cos(t)*d*q;if(sin(t*.5+1)>-.25&&ground(x,z)<h+.25)(list.reed??=[]).push([x,min(ground(x,z),h)-.08,z,rnd()*6.3,between(.8,1.2),between(.8,1.3),between(.85,1.1)])}}
+ {const [a,b,w,d,h]=pools[0];for(let i=0;i<90;i++){const t=i*2.4,q=between(.9,1.12),x=a+sin(t)*w*q,z=b+cos(t)*d*q;if(sin(t*.5+1)>-.25&&ground(x,z)<h+.25&&!kept.some(([a,b,c])=>hypot(a-x,b-z)<c))(list.reed??=[]).push([x,min(ground(x,z),h)-.08,z,rnd()*6.3,between(.8,1.2),between(.8,1.3),between(.85,1.1)])}}
  // The snow hill: firs in groups, more of them towards the mountains.
  for(const [x,z,r,n] of [[-53,-37,6,14],[-54,-54,5,12],[-43,-47,4,6],[-22,-71,8,14],[-51,-72,6,9],[-15,-57,4,5],[-37,-33,5,7],[-24,-52.6,3,3],[-12,-46,4,5],[-46,-29,6,9],[-56,-26,5,8]])some(x,z,r,n,(x,z)=>tree('fir',x,z,{r:1.15,solid:.8}),{r:.8,tilt:1})
  // The windy ridge: pines that have given in, and gorse.
