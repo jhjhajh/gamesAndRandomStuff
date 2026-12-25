@@ -182,7 +182,7 @@ function redraw(now){
  }
  // Either of the two can have led out of a room or into one.
  air=wild(state.room)
- function ease(a,b,k=blend){if(Math.abs(a-b)<.001)return b;dirty=true;return a+(b-a)*k}
+ function ease(a,b,k=blend){if(Math.abs(a-b)<.001)return b;dirty=true;return reduce?b:a+(b-a)*k}
  // Pip first, because outside the camera goes where Pip goes.
  // A tall screen is narrow, so the camera stands further back.
  pip.far=(portrait()?8.8:7)/closeness*(1+.14*pip.air)
@@ -875,7 +875,7 @@ function approach(id,seen){
  maker[id]?.touch?.(id)
  if(id!=='pal'&&targets[id])glance={at:targets[id][0].getWorldPosition(new V),until:performance.now()+2400}
  if(tales[id])return tell(tales[id])
- if(!targets[id])return brief(id)
+ if(!targets[id])return games[id]?brief(id):read(id)
  if(speaks(id))return speak(id)
  focusOn(id,seen)
  if(ready(id))return start(id)

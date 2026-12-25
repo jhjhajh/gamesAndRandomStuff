@@ -53,7 +53,7 @@ export function posts(k,{wilds,ground,W,nature,rnd,along}){
  sheets(k,wilds,rnd)('glow',lamps.length*2,`{vec4 r=spot;float big=r.w;vec3 q=r.xyz;
 #define LAMP q.xz
 ${DARK}
-at=eye;lean=vec3(0.);if(lit>.02){float way=distance(q,eye);at=facing(q,vec2(position.x,position.y*2.-1.)*(big>1.?big:.5),0.);at+=normalize(eye-at)*.35;lean=vec3(big,lit*smoothstep(.8,3.,way),0.);}}`,`{float d=length(st*2.-1.);if(d>1.)discard;float a=pow(1.-d,lean.x>1.?2.2:3.);base=vec4(vec3(1.,.62,.24)*a*lean.y*(lean.x>1.?.30:.9),1.);}`,{add:true,places:lampAt.flatMap(([x,y,z])=>[[x,y+2.7,z,0],[x,y+2.7,z,2.6]]),lib:'uniform float lights;'})
+at=eye;lean=vec3(0.);if(lit>.02){float way=distance(q,eye);at=facing(q,vec2(position.x,position.y*2.-1.)*(big>1.?big:.5),0.);at+=normalize(eye-at)*.35;lean=vec3(big,lit*smoothstep(.8,3.,way),0.);}}`,`{float d=length(st*2.-1.);if(d>1.)discard;float a=pow(1.-d,lean.x>1.?2.2:3.);base=vec4(vec3(1.,.62,.24)*a*lean.y*(lean.x>1.?.22:.6),1.);}`,{add:true,places:lampAt.flatMap(([x,y,z])=>[[x,y+2.7,z,0],[x,y+2.7,z,2.6]]),lib:'uniform float lights;'})
 
  // ── A swing on the old tree ──
  {
