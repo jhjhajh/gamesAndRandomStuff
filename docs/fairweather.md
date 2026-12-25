@@ -251,6 +251,8 @@ Una's hook goes up. Pip can glide from now on.
 
 ### 2. `fine`, Unless it is fine
 
+The room can be used from the moment Pip has the jars, because the first puzzle needs the steam. Ivo's hook only counts once the umbrellas are right. If the air is dry by then already, both go up one after the other.
+
 Ivo's hook hangs on a wire from the toy weather house. Two small figures on one beam: when the air is damp the woman with the umbrella comes out, when it is dry the man in the straw hat. On arriving both stand half in their doors. The barometer beside it reads WET, DAMP, CHANGE, FAIR, FINE.
 
 The room is a small machine. What it knows: kettle (empty, water, ice; on the stove or beside it), stove (lit or not), hatch (iced, shut, open), steam in the air, a wet floor.
@@ -485,12 +487,12 @@ Beside the hut a flat place, five squares by five. Bruno: *"There used to be gue
  .  .  *  .  .
 ```
 
-Fifteen pushes at best, and only one way in fifteen. The unit test finds it.
+Fifteen pushes at best. The unit test finds them.
 
 Hints:
 1. One ball has to stay small. One gets one patch, and one gets two.
 2. The small one must never cross a patch. Work out first which ball can reach two of them and still come out of the corner.
-3. The whole way, push by push (from the solver, written out as *top left ball: right, right …*).
+3. The one in the middle first: right, left, left, down, down, right, left, left. Then the one on the left: down three times. Then the last one: down, and left three times.
 
 **After, "Company":**
 
@@ -539,15 +541,15 @@ From now on the star shines over the whole valley, and one can see it from every
 
 *"There was a bench," says Bruno. "It was for the picnic. You could see everything from it."* Five heaps of snow lie on the hill.
 
-**Clue `view`**, a small painting in the hut: the view from the bench. The chimney of the Weather House stands exactly in front of the station clock, and the Needle is just to the right of a crooked fir.
+**Clue `view`**, a small painting in the hut: the view from the bench. The big ice cream over the cove stands right on the chimney of the Weather House, as if the house had bought one, and the Needle is just to the right of a crooked fir.
 
-Only from one of the five heaps do they stand like that: the one furthest west, at -48,-54. Sun on it, and the bench comes out. It has runners. Pip sits down, the wind gives a push, and they go down the hill, across the line where the snow stops, and into the meadow. (A ride of a few seconds. With reduced motion it is simply there.)
+Only from one of the five heaps do they stand like that: the one furthest west (`heaps[0]` in `valley.js`). Sun on it, and the bench comes out. It has runners. Pip sits down, the wind gives a push, and they go down the hill, across the line where the snow stops, and into the meadow. (A ride of a few seconds. With reduced motion it is simply there.)
 
 The other heaps: *A sheep. It was asleep.* / *A smaller bench, for a smaller person.* / *Bruno's wheelbarrow, with a scarf on.* / *More snow.*
 
 Hints:
 1. Bruno painted the view from the bench. It hangs in the hut.
-2. In the picture the chimney of the Weather House stands in front of the station clock. Find the heap from where it does.
+2. In the picture the big ice cream stands on the chimney of the Weather House. Find the heap from where it does.
 3. The heap furthest to the west, by the crooked fir. Sun first, then wind.
 
 ## The windy ridge
@@ -662,7 +664,7 @@ From the lookout the umbrella alone does not get there. It needs one column to g
 Hints:
 1. Dark rock gets warm in the sun, and warm air goes up.
 2. One column is not enough. You need a second on the far side of the first, and only two stay warm.
-3. (the two slates by where they lie, written when the place is built)
+3. First the slate on the ledge nearest to the middle of the ridge. Then the one on the highest of the rocks. Glide into the first column, then into the second, then to the Needle.
 
 **On the Needle:** the kite is red, which means storm. One string is torn. From up there one sees the house from the side, and that two curtains have moved.
 
@@ -909,9 +911,9 @@ The board: seven discs, Monday to Sunday, each like the ones at the gate, with a
 
 The twins speak up when somebody rings for the first time with all four forms on the board. Ring the bell, and by each form and each door a little flag goes up or stays down.
 
-**With whole quarters it does not work.** The eight wishes leave three weeks, and they differ only on Thursday: rain, sun, or a wind that nobody wants. With the blue door alone exactly one week fits. *"That's right," says the blue door. "No," says the yellow one.* With the yellow door alone exactly one other fits. Never both.
+**With whole quarters it does not work.** The eight wishes leave three weeks. One has wind on Thursday, and nobody asked for that. The other two differ only on Thursday: rain or sun. With the blue door alone exactly one week fits. *"That's right," says the blue door. "No," says the yellow one.* With the yellow door alone exactly one other fits. Never both.
 
-**The step:** a disc can stop **between two quarters**. Then every place gets both. It can be found by dragging a disc, and it has been in sight since the first room: the toy weather house with both figures half in their doors, and a bucket full of rainbow.
+**The step:** a disc can stop **between two quarters**. Then every place gets both. It can be found by dragging a disc, and it has been in sight since the first room: the toy weather house with both figures half in their doors, and a bucket full of rainbow. A tap turns a disc by a whole quarter, until the twins have spoken. From then on a tap stops halfway too, so that nobody needs to drag.
 
 **Answer**, in quarters: **1, 2, 3, 3½, 3, 0, 3.**
 

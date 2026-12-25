@@ -30,7 +30,7 @@ Rooms: 0 the station, 1 the waiting room (`station.js`). 2 the rain garden, 3 th
 
 | | |
 | --- | --- |
-| `station.js` | `late` → `stand` → `fine` |
+| `station.js` | `late` → `stand` and `fine`. The machine in the room works from the start, `fine` is solved as soon as the air is dry **and** `stand` is solved |
 | `garden.js` | after `fine`: `choir` → `boards` → `bells` → `pumpkin` |
 | `hill.js` | after `fine`: `tracks` → `guest` → `star` → `bench` |
 | `ridge.js` | after `fine`: `signal` → `reply` → `lee` → `needle` → `bunting` |
