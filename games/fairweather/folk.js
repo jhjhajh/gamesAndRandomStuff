@@ -93,7 +93,7 @@ function* brolly({put,strip,line,badge},[cloth,edge],duck,open){
  tube([[0,open?-.03:.03,0],[0,.4,0],[0,open?.66:.69,0]],.0075,open?0x8a8f98:0x6a6f78,METAL,8,2)
  if(open){
   const S=(u,t)=>{const a=u*tau,s=sin(a*4)**2,v=t*(1-.075*s*t),r=.5*v*(1-.05*s);return [sin(a)*r,.65-.235*(1-cos(v*1.22))/.656-.012*s*sin(t*pi),cos(a)*r]}
-  put(S,64,12,blend(cloth,cloth,cloth,edge),0,0,{shade:(u,t)=>1-.12*sin(u*tau*4)**2});put(off(S,-.005,1),64,8,blend(edge,cloth),0,0,{shade:()=>2.6});put(round(0,.638,0,.035,.008),12,4,edge,0)
+  put(S,64,12,blend(cloth,cloth,cloth,edge),0,0,{shade:(u,t)=>1-.12*sin(u*tau*4)**2});put(off(S,-.005,1),64,8,blend(edge,cloth),0,0,{shade:()=>1.5});put(round(0,.638,0,.035,.008),12,4,edge,0)
   strip(S,ring(.93,64),.02,.003,hem,0,0,64);strip(S,ring(.985,64),.008,.005,edge,0,0,64)
   for(let i=0;i<8;i++){const u=i/8,[x,y,z]=S(u,1),[X,q,Z]=S(u,.52);strip(S,[[u,.03],[u,.5],[u,.99]],.006,.004,edge,0,0,10);put(round(x,y-.002,z,.0085),8,6,GOLD,0,METAL);tube([[0,.36,0],[X*.5,mix(.36,q,.52)-.004,Z*.5],[X,q-.008,Z]],.0026,0x9aa0a8,METAL,5,3)}
   put(turned([[.37,.009,.009],[.368,.015,.015],[.34,.014,.014],[.338,.009,.009]]),12,4,0x6a6f78,0,METAL);put(turned([[.71,.002,.002],[.705,.006,.006],[.665,.008,.008],[.66,.022,.022],[.645,.045,.045]]),12,8,(u,t)=>ink(t<.6?GOLD:edge),0,METAL)
