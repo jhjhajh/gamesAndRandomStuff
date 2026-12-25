@@ -73,6 +73,8 @@ Everything can be seen through Pip's own eyes as well, and a room then stands al
 - Pip stands on the floor and goes round the furniture. It is worked out from what is there, once, with nothing hidden. Leave a way of about half a unit between things, and a place to stand in front of each door and each target.
 - Whoever comes in stands a few steps inside the door they came by, and looks to where there is most room and whoever is in there can be seen. The game finds that place by itself, so leave some free floor by each door. Eyes never come closer than an arm's length to a wall.
 - A close look is taken from where a person could stand. If something is in the way, hide it while `s.focus` is that target.
+- What a page or a film looks at is seen from the ground as well. The game looks for a place where Pip could stand with nothing in the way: about as far off as the picture is wide, and as near as it can get to the side that `looks` names. So leave some free floor in front of whatever a story is about. A close-up is put away when such a page opens, and with it whatever had stepped aside.
+- Pip is never in the picture. On the train they ride in front, over the engine if there is one: `aboard` in `game.js`.
 - If the ground under Pip can go, as the sand does when the tide comes in, call `k.ashore()`. It puts Pip where people arrive.
 - `EYES=1 npm test` plays every chapter this way. `window.bellweather.empty()` says how much of the picture has nothing in it.
 
@@ -152,7 +154,7 @@ Nothing is marked on screen until the player asks for it, so the scene has to do
 - No walk may be one way. From any room the player can reach, they can reach the next puzzle and its clues. `tests/explore.spec.js` proves it at every stage.
 - Solid things stop a tap. Nothing can be tapped through furniture, so keep clues in the open from at least one side.
 - What is tapped squarely wins. Something with an answer of its own gives way only to something smaller, never to a way out. A tap that lands on nothing much finds the nearest thing within a finger's width.
-- One tap is enough. On a puzzle it moves in and opens it. On a clue it moves in and lays the words on a card beside the object. From either, a tap on anything else in sight goes there, and a tap beside it steps back. What belongs to a close-up is everything that answers to its name, with the gaps in between.
+- One tap is enough. On a puzzle it moves in and opens it. On a clue it moves in and lays the words on a card beside the object. From either, a tap on another clue, puzzle, person or door in sight goes there. Any other tap beside it steps back, also on furniture that would wobble from across the room. What belongs to a close-up is everything that answers to its name, with the gaps in between.
 - An open puzzle keeps its instruction and the clues found so far on that same card. The player can fold it away.
 - A locked door says so without saying where the key is.
 

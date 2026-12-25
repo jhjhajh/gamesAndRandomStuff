@@ -23,7 +23,7 @@ Fourteen story pages are hidden along the way. They solve nothing and are kept i
 - The island is one place. Walk down any lane, over any hill and up to any door. What you can see from a hilltop you can get to, some of it only once a bridge is mended or a gate is open.
 - On a laptop, WASD or the arrow keys walk, Shift runs, dragging looks round and Space uses what is in front of you. On a phone there is a ring for the thumb. Or tap where you want to go, and Pip walks there.
 - Indoors a room stands in front of you like a doll's house. Turn it to see its other side.
-- Or see it all through Pip's own eyes. The eye at the top, or V, changes the view at any time, and everything can be played either way. Then a room is all round you, and you lean in to whatever you tap. The game remembers which view you had. With `data-eyes="yes"` on its `<html>` tag it begins in this one.
+- Or see it all through Pip's own eyes. The eye at the top, or V, changes the view at any time, and everything can be played either way. Then a room is all round you, you lean in to whatever you tap, and you ride in front when the train leaves. The game remembers which view you had. With `data-eyes="yes"` on its `<html>` tag it begins in this one.
 - Nothing is marked on screen. Tap whatever looks interesting. "Show clues and puzzles" in the menu, or L, marks everything.
 - A clue is read where it lies, and a puzzle is worked where it stands: by tapping, by dragging or with the keyboard.
 - A door with light behind it leads to something unfinished. Out of doors a small lamp does the same.
@@ -113,7 +113,7 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | beside.spec.js | A tap beside a clue, a puzzle or a page puts it away, and a near miss does not |
 | order.spec.js | The whole game solved in a shuffled order: nothing stays shut for good (`ORDER_SEED`) |
 | town.spec.js | Getting about: keys, thumb and taps, the gate on the footbridge, hints that know where Pip is, and hundreds of walks that all have to arrive |
-| eyes.spec.js | The view through Pip's eyes: changing it, looking round, walking, walls on every side of a room and of each close-up, room to look into at every door, and what Pip looks at after a repair |
+| eyes.spec.js | The view through Pip's eyes: changing it, looking round, walking, walls on every side of a room and of each close-up, room to look into at every door, what Pip looks at after a repair, where each page of the story is seen from, and the ride on the train |
 | post.spec.js | The lost letters, the doors they belong to, and sitting down |
 | hands.spec.js | Dragging, turning and threading, clues read in place, and furniture that answers |
 | feedback.spec.js | Repairs that last, parts that go into the bag, help one step at a time, doors and Mica |
@@ -125,7 +125,7 @@ The browser tests open fresh contexts at 1440 × 900 with mouse input and 390 ×
 | monkey.spec.js | Seeded random play: no errors, and the save stays valid and loads (`MONKEY_SEED`, `MONKEY_STEPS`) |
 | visual.spec.js | Pixel snapshots of key screens |
 
-Update snapshots on purpose with `npx playwright test --project=visual --update-snapshots`. CI runs them as an advisory step, since its Chromium can draw text slightly differently. `npm run shots` saves every puzzle close-up at both sizes to screenshots/ for a quick visual review, and `EYES=1 npm run shots` does so in first person. The build fails if the single-file game grows past its size budget in `games.json`. The limit is 410 kB. The whole island with its six chapters, seen both ways, is 408 kB, about 56 kB of it fonts. The version in separate files comes to about 372 kB when a web server compresses it.
+Update snapshots on purpose with `npx playwright test --project=visual --update-snapshots`. CI runs them as an advisory step, since its Chromium can draw text slightly differently. `npm run shots` saves every puzzle close-up at both sizes to screenshots/ for a quick visual review, and `EYES=1 npm run shots` does so in first person. The build fails if the single-file game grows past its size budget in `games.json`. The limit is 410 kB. The whole island with its six chapters, seen both ways, is 409 kB, about 56 kB of it fonts. The version in separate files comes to about 373 kB when a web server compresses it.
 
 Use `MOTION=1 npm test` to exercise full motion, or `BROWSER=webkit npm test` and `BROWSER=firefox npm test` for the engines of Safari and Firefox (run `npx playwright install --with-deps webkit firefox` once). Default runs request reduced motion. `EYES=1 npm test` plays everything through Pip's own eyes. Set CHROME_BIN for a custom Chromium executable. Run `npx playwright show-report` after a run to see screenshots and any failure traces.
 

@@ -71,7 +71,8 @@ export function driver(page,info){
   const mobile=info.project.use.hasTouch
   const button=name=>page.getByRole('button',{name,exact:typeof name==='string'})
   const click=target=>mobile?target.tap():target.click()
-  const at=(x,y)=>mobile?page.touchscreen.tap(x,y):page.mouse.click(x,y)
+  // The game takes a second tap in the spot of a button that was just pressed for the rest of a double tap.
+  const at=async(x,y)=>{await page.waitForFunction(([x,y])=>!window.bellweather?.echo?.(x,y),[x,y]);return mobile?page.touchscreen.tap(x,y):page.mouse.click(x,y)}
   // Some tests switch to full motion by themselves, and without a graphics card a single picture can take a second or two.
   const idle=()=>expect.poll(()=>page.evaluate(()=>window.bellweather?.idle()),{message:'scene settles',timeout:135000}).toBe(true)
   // Tap something in the scene by its name, turning the room until it comes into view. Out of doors nothing turns:

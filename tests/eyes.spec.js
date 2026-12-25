@@ -1,6 +1,7 @@
 import {test,expect,driver,seed,chapterOne,atRest,eyes} from './helpers.js'
 import {J,FIRST} from '../games/bellweather/chapters.js'
 import {solutions as S} from '../games/bellweather/puzzles.js'
+import {puzzles} from './answers.js'
 
 // The game can also be seen through Pip's own eyes. With EYES=1 every other test plays that way. These are about the view itself.
 const order=[...chapterOne,'register','dial',...J.ids],all=ids=>Object.fromEntries(ids.map(k=>[k,true]))
@@ -239,4 +240,36 @@ test('after a repair Pip looks at what it has changed',async({page,baseURL},info
     if(typeof what==='string')expect(await page.evaluate(n=>window.bellweather.find(n),what),what+' after '+id).not.toBeNull()
     else{const p=await way(page);expect(Math.abs(turn(Math.atan2(what[0]-p.x,what[1]-p.z),p.to)),'what '+id+' has changed is straight ahead').toBeLessThan(g.mobile?.3:.5)}
   }
+})
+
+// Every page there is to read again once its puzzle is solved.
+for(const [part,ids] of [['the house and the line',['final','register','dial','levers','name']],['the post and the mill',['sorting','stamps','gears','oven']],['the harbour and the square',['ropes','shadow','drum','keys','calendar']]])test('a page of the story is seen from where Pip could stand · '+part,async({page,baseURL},info)=>{
+  test.skip(...twice);test.skip(...atRest)
+  const g=await begin(page,baseURL,info,{seen:known}),dialog=page.locator('dialog')
+  for(const id of ids){
+    await change(page,g,{room:puzzles[id][1],done:all(order.slice(0,order.indexOf(id)+1))})
+    await page.evaluate(k=>window.bellweather.approach(k,true),id);await g.idle();await g.click(page.locator('#note button').filter({hasText:/again/}).first())
+    for(let n=1;await dialog.isVisible();n++){
+      await g.idle();const s=await page.evaluate(()=>{
+        const g=window.bellweather,[x,y,z]=g.camera().at,{floor}=g.pip,on=floor.stand(x,z,floor.base(x,z)+.1,1.2),look=g.gaze();return {pip:g.pip.figure.visible,look,what:look&&g.means(look.x,look.y),up:on===null?0:y-on,out:g.where().wild?0:Math.max(Math.abs(x),Math.abs(z))}
+      }),page_=id+', page '+n
+      expect(s.pip,'Pip is in the picture of '+page_).toBe(false);expect(s.out,'how far out of the middle of the room '+page_+' is seen from').toBeLessThan(4)
+      if(s.look){expect(s.look.clear,s.look.id+' is in sight on '+page_).toBe(true);expect(s.up,'the height of the eyes on '+page_).toBeGreaterThan(1.3);expect(s.up,'the height of the eyes on '+page_).toBeLessThan(2)}
+      // The book had stepped aside for the bells, and the page about it showed the floor.
+      if(id==='register')expect(s.what,'what the page about the book looks at').toBe('lectern')
+      await g.click(dialog.locator('.choices button').last());await g.idle()
+    }
+  }
+})
+
+test('on the train Pip sees the line come nearer',async({page,baseURL},info)=>{
+  test.skip(...twice);await page.emulateMedia({reducedMotion:'no-preference'})
+  await begin(page,baseURL,info,{room:12,done:all(order.slice(0,order.indexOf('name')+1)),seen:known})
+  await page.evaluate(()=>{
+    const {camera,evening,pip,film}=window.bellweather;window.__ride=[];film('cross')
+    const look=()=>{if(!document.body.classList.contains('cinema'))return;const [x,y,z]=camera().at,[a,b,c]=evening.at(evening.s+3.35);window.__ride.push({s:evening.s,off:Math.hypot(x-a,z-c),up:y-b,pip:pip.figure.visible});requestAnimationFrame(look)};requestAnimationFrame(()=>requestAnimationFrame(look))
+  })
+  await expect(page.getByRole('heading',{name:'Wren'})).toBeVisible({timeout:120000})
+  const ride=await page.evaluate(()=>window.__ride);expect(ride.length).toBeGreaterThan(3);expect(new Set(ride.map(r=>Math.round(r.s))).size,'places on the way').toBeGreaterThan(3)
+  for(const r of ride){expect(r.pip).toBe(false);expect(r.off,'beside the line').toBeLessThan(1);expect(r.up).toBeGreaterThan(1.5);expect(r.up).toBeLessThan(3.5)}
 })

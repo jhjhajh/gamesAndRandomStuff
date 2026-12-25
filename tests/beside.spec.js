@@ -1,4 +1,4 @@
-import {test,expect,driver,seed} from './helpers.js'
+import {test,expect,driver,seed,eyes} from './helpers.js'
 import {puzzles,story} from './answers.js'
 import {J,FIRST} from '../games/bellweather/chapters.js'
 
@@ -16,6 +16,8 @@ const spot=(page,g,beside)=>page.evaluate(([beside,touch])=>{
 },[beside,!!g.mobile])
 // Right after something has opened, a tap beside it could be the second half of a double tap.
 const settled=page=>page.waitForFunction(()=>!window.bellweather.calm())
+// Two taps in one place, as fast as they come.
+const twice=async(page,g,x,y)=>{if(g.mobile){await page.touchscreen.tap(x,y);await page.touchscreen.tap(x,y)}else await page.mouse.dblclick(x,y);await g.idle()}
 const away=async(page,g,what)=>{
   const at=await spot(page,g,true)
   // The drum fills a whole phone together with its paper. For that there is the button.
@@ -101,7 +103,35 @@ test('a tap beside a page puts it away, and one on its margin does not',async({p
   }
   expect(Object.keys((await g.save()).done)).toEqual(Object.keys(upTo('music')))
   // Two quick taps on the button leave the menu open.
-  const {x,y,width,height}=await page.getByRole('button',{name:'Menu',exact:true}).boundingBox(),at=[x+width/2,y+height/2]
-  if(g.mobile){await page.touchscreen.tap(...at);await page.touchscreen.tap(...at)}else await page.mouse.dblclick(...at)
-  await expect(dlg).toBeVisible()
+  const {x,y,width,height}=await page.getByRole('button',{name:'Menu',exact:true}).boundingBox()
+  await twice(page,g,x+width/2,y+height/2);await expect(dlg).toBeVisible()
+})
+
+test('a double tap puts away one thing and does nothing to what lies behind it',async({page,baseURL},info)=>{
+  const g=driver(page,info),dlg=page.getByRole('dialog'),[title,room]=puzzles.photos
+  const pip=()=>page.evaluate(()=>window.bellweather.pip.at.toArray().map(v=>v.toFixed(2)).join())
+  await seed(page,{room,done:upTo('photos')})
+  await page.goto(baseURL);await g.idle()
+  await g.press(title);const at=await spot(page,g,true);await settled(page)
+  // First a page over the puzzle, then the puzzle itself, and then the button for stepping back.
+  await g.press('Clue book');await page.waitForFunction(()=>!document.querySelector('dialog[data-new]'))
+  const {x,y,height}=await dlg.boundingBox();await twice(page,g,x/2,y+height/2)
+  await expect(dlg).toBeHidden();expect((await g.where()).view).toBe('photos')
+  const stood=await pip();await page.waitForFunction(([x,y])=>!window.bellweather.echo(x,y),at);await twice(page,g,...at)
+  expect(await g.where()).toMatchObject({room,view:'',focus:''});expect(await pip()).toBe(stood)
+  await g.press(title);const b=await page.getByRole('button',{name:'Back',exact:true}).boundingBox();await twice(page,g,b.x+b.width/2,b.y+b.height/2)
+  expect(await g.where()).toMatchObject({room,view:'',focus:''});await expect(dlg).toBeHidden();expect(await pip()).toBe(stood)
+})
+
+test('a door that is tapped from a close-up is walked to in plain view',async({page,baseURL},info)=>{
+  const g=driver(page,info)
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await seed(page,{room:2,done:upTo('photos')})
+  await page.goto(baseURL);await g.idle()
+  await g.press('Armchair');await expect.poll(async()=>(await g.where()).focus).toBe('chair');await g.idle();await settled(page)
+  const at=await page.evaluate(()=>window.bellweather.find('Entrance hall'));expect(at,'the door is in sight').toBeTruthy()
+  // What is looked at is put away at once, and not only on the other side of the door.
+  await page.evaluate(()=>{const seen=window.steps=[],look=()=>{const {room,focus}=window.bellweather.where();if(seen.at(-1)!==room+focus)seen.push(room+focus);if(room===2)requestAnimationFrame(look)};look()})
+  await g.at(at.x,at.y);await expect(page.locator('h1')).toHaveText('Entrance hall',{timeout:60000});await g.idle()
+  expect(await page.evaluate(()=>window.steps.map(String))).toEqual(eyes?['2chair','2','1']:['2chair','1'])
 })
