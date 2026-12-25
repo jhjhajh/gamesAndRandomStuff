@@ -23,7 +23,7 @@ for(const [name,state] of [
     const rand=()=>((r=Math.imul(r^r>>>15,1|r)+0x6d2b79f5>>>0)%1e6)/1e6
     const pick=a=>a[Math.floor(rand()*a.length)]
     if(state)await seed(page,state)
-    await page.goto('/fairweather.html')
+    await page.goto('')
     const {width,height}=page.viewportSize()
     // Starting the whole game again is the one thing it must not do: there would be nothing left to check.
     const click=async(x,y)=>{
