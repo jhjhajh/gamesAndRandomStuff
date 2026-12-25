@@ -4,7 +4,7 @@ import {abode} from './abode.js'
 import {meadow} from './meadow.js'
 import {mound,within,RING,GATE} from './gate.js'
 import {cellar} from './cellar.js'
-import {gate,wheel,week,both} from './house-rules.js'
+import {gate,wheel,week,both,pipe} from './house-rules.js'
 import * as garden from './garden.js'
 import * as hill from './hill.js'
 import * as ridge from './ridge.js'
@@ -118,7 +118,8 @@ export function build(k){
   targets:{gate:[yard.G,0,1.2,0,0,.05,3.6],stood:[yard.G,0,2.23,.14,0,0,2.9],wheel:[below,0,1.6,0,0,.45,4.4],brake:[engine.slope,0,0,0,0,.72,2.6]},
   looks:{spread:[field.table,0,.6,0,0,.5,9,9.6],windows:[world.house,0,4.55,1.7,.2,.3,3.4,3.4]},
   machines:{gate:[yard.G,0,1.5,0,0,.05,2.9,3.72],wheel:[below,0,1.27,.35,0,.5,4.8,3.66]},
-  drags:{gate:{turn:i=>[yard.discs[i],0,0,0],steps:4},wheel:{turn:i=>i===2?null:i>2?[below,0,1.5,0]:[engine.crank,0,0,0],steps:4}},
+  // The ring is seen from the side, so the way from one bucket to the next is short on two sides and long on the other two. The finger is counted round a point that makes them even.
+  drags:{gate:{turn:i=>[yard.discs[i],0,0,0],steps:4},wheel:{turn:i=>i===2?null:i>2?[below,...[[.5,1.85],[.5,1.17],[-.4,1.68],[-.6,2.36]][pipe(k.pieces.wheel||wheel.start(),i-3)],0]:[engine.crank,0,0,0],steps:4}},
   gates:[],
   film(id,{tone:beep}){
    // The gate swings open, and somebody upstairs has seen it. So has somebody else.
