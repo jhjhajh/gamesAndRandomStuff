@@ -85,6 +85,8 @@ export function land(k){
  line(river,14,(x,z,off,h,w)=>p.level(x,z,min(ground(x,z),h+.12*(off/w)**2+max(0,off-w)*.95),1))
  p.flat([[-8,-66,6,4.6,8,3]])
  p.flat(pads);p.flat(pads.map(([x,z,w,d,h])=>[x,z,w-.4,d-.4,h,.4]))
+ // Water that stands lies in a bowl.
+ for(const [x,z,w,d,h,deep] of pools)p.each(x-w-1,x+w+1,z-d-1,z+d+1,(a,b)=>p.level(a,b,min(ground(a,b),h+.1-(deep+.1)*smooth(1.04,.62,hypot((a-x)/w,(b-z)/d))),1))
  line(runs.bench,3,(x,z,off,h)=>p.level(x,z,h,1-smooth(.8,3,off)));line(runs.van,3,(x,z,off,h)=>p.level(x,z,h,1-smooth(1,3,off)))
  // What slides to the table, and what runs into the pond, does so in a ditch between two low banks.
  for(const l of [runs.ditch,runs.spill])line(l,2.6,(x,z,off,h)=>p.level(x,z,h+.42*smooth(.45,1,off),1-smooth(1.2,2.6,off)))
@@ -93,13 +95,12 @@ export function land(k){
  for(const l of ramps)line(l,2.4,(x,z,off,h)=>p.level(x,z,h,1-smooth(.95,2.4,off)))
  // Under the stairs there is room for them.
  line(stairs,1.5,(x,z,off,h)=>p.level(x,z,min(ground(x,z),h-.4),off<1.2?1:0))
- // Water that stands lies in a bowl.
- for(const [x,z,w,d,h,deep] of pools)p.each(x-w,x+w,z-d,z+d,(a,b)=>{const r=hypot((a-x)/w,(b-z)/d);if(r<1)p.level(a,b,h-deep*smooth(1,.55,r)-.06,1)})
  // Every place that has a height has just that one.
  p.flat([...Object.entries(spots).filter(([n])=>!/chimney|bridge|needle|buffers|tunnel|pond|stairs/.test(n)).map(([,s])=>s),...heaps].map(([x,z,h])=>[x,z,.5,.5,h,1.8]))
  // Rocks that stand alone. Their sides are nearly upright, and no two are quite round.
  for(const [x,z,h,r] of rocks)p.each(x-r-3,x+r+3,z-r-3,z+r+3,(a,b)=>{const t=Math.atan2(a-x,b-z),d=hypot(a-x,b-z)-r*(1+.12*sin(t*3+x)+.07*sin(t*5+z));p.level(a,b,h,1-smooth(.1,1.3,d))})
- const {free,shade,seal}=p.cover(lanes,[],top=>{
+ // Nothing grows in a ditch either.
+ const {free,shade,seal}=p.cover([...lanes,...p.lanes([runs.ditch,runs.spill].map(l=>[.9,...l.flatMap(([x,z])=>[x,z])]))],[],top=>{
   for(const [x,z,w,d] of pads.slice(0,2))top.fillRect(x-w,z-d,2*w,2*d)
   // Two ruts along every path that is wide enough for a cart.
   top.strokeStyle='#0c0';top.lineWidth=.17;for(const {w,p:q} of lanes)if(w>1.55)for(const s of [-1,1]){top.beginPath();q.forEach((a,i)=>{const b=q[min(i+1,q.length-1)],c=q[max(0,i-1)],l=hypot(b.x-c.x,b.z-c.z)||1,o=s*(.4+.05*sin(i*.7));top.lineTo(a.x+(b.z-c.z)/l*o,a.z-(b.x-c.x)/l*o)});top.stroke()}

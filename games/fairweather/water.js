@@ -23,11 +23,13 @@ if(ice>0.){vec4 g=grain(w*7.),h=pick(w*.9);vec2 q=w*.42+(big.rg-.5)*1.6,o=floor(
 float crack=smoothstep(.05,.0,d2-d1),deep=smoothstep(.16,.02,d2-d1);vec3 s=mix(vec3(.16,.36,.45),vec3(.42,.66,.72),clamp(big.r*1.1-.1+(h.r-.5)*.3,0.,1.));s=mix(s,vec3(.62,.80,.84),deep*.35);s=mix(s,vec3(.90,.95,.97),crack*.8);
 float snow=smoothstep(.50,.60,big.g+(g.r-.5)*.12+.4*smoothstep(.5,.0,depth));s=mix(s,vec3(.88,.90,.94),snow);n=normalize(mix(n,vec3((g.r-.5)*.2+(big.r-.5)*.5*snow,1.,(g.b-.5)*.2),ice));
 base=mix(base,vec4(s,1.),ice);extra+=ice*(1.-snow)*(above*(.06+.55*f)+sunInk*gleam*pow(max(dot(reflect(v,normalize(n+vec3(g.g-.5,0.,g.a-.5)*.2)),sunWay),0.),60.)*.8)+ice*snow*above*vec3(-.16,-.07,.05);}`)
- for(const [x,z,w,d,h] of pools){
+ const pool=([x,z,w,d,h])=>{
   const p=[],index=[],N=36;for(const r of [0,.5,1.35])for(let i=0;i<=N;i++){const a=i/N*2*pi;p.push(x+sin(a)*w*r,h,z+cos(a)*d*r)}
   for(let j=0;j<2;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i;index.push(a,a+N+1,a+1,a+1,a+N+1,a+N+2)}
-  show(p,null,index,still)
+  return show(p,null,index,still)
  }
+ // The pond belongs to the garden, which has more to do with it.
+ pool(pools[1])
  // Water that runs along a line. st.x goes across it from -1 to 1, st.y says how far down the line a dot lies.
  const running=look('brook',`
 float l=length(vec2(dFdx(st.y),dFdy(st.y)));vec2 q=vec2(st.x*lean.x,st.y);vec4 a=grain(vec2(q.x*7.,q.y*2.1-time*5.2)),b=grain(vec2(q.x*13.+3.,q.y*4.4-time*8.6)),c0=grain(at.xz*3.);
@@ -64,7 +66,7 @@ extra+=above*(.08+.5*f)+sunInk*gleam*pow(max(dot(reflect(v,n),sunWay),0.),40.)*.
   rows.forEach(([z,y,o],j)=>{for(let i=0;i<=N;i++){const t=i/N*2-1,w=3.4-.1*j,x=-8.5+j*.2+t*w,lump=.22*Math.abs(sin(i*1.9+1))+.13*Math.abs(sin(i*4.3)),e=o*.35*lump*3;p.push(x,y-(j>1&&j<8?.1*lump*j:0)-.5*t**6,z+e+.55*(1-t*t)*(j>2?1:.2));uv.push(t,j/(rows.length-1))}if(j)for(let i=0;i<N;i++){const a=(j-1)*(N+1)+i;index.push(a,a+N+1,a+1,a+1,a+N+1,a+N+2)}})
   const o=show(p,uv,index,ice),g=o.geometry;g.setAttribute('normal',new T.Float32BufferAttribute(g.computeVertexNormals(),3));o.renderOrder=3
  }
- return {stream,flood,
+ return {pool,stream,flood,
   // `on` is whether the river should run. It comes down in about ten seconds. Returns whether it is still on its way.
   tick(dt,on,quick){const to=on?1:0,was=common.flow[0];if(was===to)return false;common.flow=[quick?to:on?min(1,was+dt/11):max(0,was-dt)];flood.visible=common.flow[0]>0;return true}
  }
