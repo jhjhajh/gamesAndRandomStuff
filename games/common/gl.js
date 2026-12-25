@@ -884,8 +884,9 @@ export class WebGLRenderer{
    this.put('cull',!m.side,cull);this.put('test',m.depthTest,test);this.put('write',m.depthWrite,write);this.put('mix',!m.transparent?0:m.blending===AdditiveBlending?1:2,mix)
    this.put('soft',holed&&!m.transparent&&!m.look?.firm,soft);this.put('turn',spin(o.matrixWorld)<0!==!!line,turn);this.load(g);this.run(g,o.isPoints?0:4)
   }
-  // The line round a figure is the same skin, a little larger, seen from the inside.
-  for(const o of solid){paint(o);if(o.material.cel&&o.far<24)paint(o,true)}
+  // The line round a figure is the same skin, a little larger, seen from the inside. It goes round whoever is no more than 24 steps away, and round something small only from closer by.
+  const large=o=>o.far<24&&cam.projectionMatrix.elements[5]*ballOf(o.geometry).radius*reach(o.matrixWorld)>o.far*.05
+  for(const o of solid){paint(o);if(o.material.cel&&large(o))paint(o,true)}
   for(const o of clear)paint(o)
   // Out of doors the picture has no gaps, so the page behind it must not shine through what was thinned out.
   this.put('soft',false,soft)
