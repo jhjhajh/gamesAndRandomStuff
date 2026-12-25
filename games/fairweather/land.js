@@ -154,7 +154,7 @@ base.rgb=c;dim*=k.b;`}
  const grow=field(k,here,ground,rnd,{name:'grass',firm:true,lib:lib+green+'uniform vec4 feet;',bend:`
 {vec2 o=(model*vec4(spot.xyz,1.)).xz;vec4 k=texture(cover,sheet(o)),raw=skies(o),w=smoothstep(.2,.8,raw);float y=tall(o),far=distance(o,eye.xz),none=1.-min(1.,w.x+w.y+w.z+w.w);
 float up=tall(o+vec2(.5,0.))-tall(o-vec2(.5,0.)),side=tall(o+vec2(0.,.5))-tall(o-vec2(0.,.5));
-float size=(1.-smoothstep(.12,.34,k.r))*smoothstep(.62,.95,k.b)*smoothstep(1.25,1.8,y+w.x)*(1.-smoothstep(.6,.85,length(vec2(up,side))))*(1.-smoothstep(${PATCH*2}.,${PATCH*3-2}.,far));
+float size=(1.-smoothstep(.12,.34,k.r))*smoothstep(.62,.95,k.b)*smoothstep(1.25,1.8,y+.3*w.x)*(1.-smoothstep(.6,.85,length(vec2(up,side))))*(1.-smoothstep(${PATCH*2}.,${PATCH*3-2}.,far));
 size*=(.45+k.a*1.1)*smoothstep(.8,2.4,far)*(.62+.75*w.x+.55*w.w+.5*w.z)*(1.-.62*step(.5,raw.y));
 vec2 lift=(at.xz-o)*size;float h=p.y*size,g=gust(o);
 lift+=h*h*(vec2(.5,.3)*(sin(time*1.7+o.x*.35+o.y*.5)+.5*sin(time*3.1+o.x*1.3))*(.25+w.w*.4+w.x*.4)*(1.-.8*none)+gale.xy*w.z*(.5+1.7*g));h*=1.-.35*w.z*g;
