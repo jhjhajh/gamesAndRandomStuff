@@ -67,7 +67,7 @@ There is no bag of tools. Whatever Pip carries is a jar, the umbrella, or someth
 | `k.zones` | The groups of the area's rooms, in the order of `rooms`. Indoors 0 is the middle of the floor. Out of doors it is the point in `places`; use `k.world.put` there. |
 | `k.walls(zone)` | `[west,north,south,east]`: a group on each wall, with x along it, y up and z into the room. **Hang what hangs on a wall in there**, not in the zone. It is out of the way when a close look needs the room behind it. |
 | `k.door(parent,to,x,z,{wide,high,color,frame,side,y,…})` | A door that is ready to use, in a wall that faces +z. Whatever else is in the last argument goes along to `k.doors`: `when(D)` whether it is open, `locked` what is said when it is not, `by` a name that the door on the other side has as well (needed where two doors lead to the same room), `view` from which side the camera looks at somebody who comes out. A leaf of your own goes into `k.doors.push({leaf,to,turn,…})` as before. |
-| `air` in a room | `['fine',3]`: a puzzle that is `afield` and the part that stands for the room itself. It gets all weather that hits nothing with a name. It can also be a function of the point, which returns that pair or nothing. |
+| `air` in a room | `['fine',3]`: a puzzle that is `afield` and the part that stands for the room itself. It gets all weather that hits nothing with a name. It can also be a function `(at,jar,key)`: the point, the weather and the name of what was hit, if it has one. It is asked first, and if it returns such a pair, that is the answer. |
 | `k.who`, `k.world` | see below |
 
 Every room of the valley has `needs:'fine'`, so nobody gets there before the door is open. `exits` lists where the doors of a room lead, for the lights and the hints.
@@ -90,7 +90,7 @@ In `drags`, `trace(a,pick)` and `only(i,a,pick)` also get what is picked up. For
 
 A part of a puzzle that is `afield` answers at once within seven steps. From further off Pip walks up to it first. Weather gets there from wherever Pip can see it, up to 45 steps.
 
-`tips` can hold functions `(D,pieces)=>text`, for a hint that depends on how far somebody is. `waits[id]` is what a puzzle says while it is not open yet, a text or a function; without one it is *Nothing moves yet.* The third entry of `games[id]` is the name of the button that begins again, if *Reset* does not fit.
+`tips` can hold functions `(D,pieces)=>text`, for a hint that depends on how far somebody is. `waits[id]` is what a puzzle says while it is not open yet, a text or a function; without one it is *Nothing moves yet.* The third entry of `games[id]` is the name of the button that begins again, if *Reset* does not fit, or `false` for none.
 
 **Films.** `film(id,{tone,title,jars})` returns `{time,draw(t),fly,look,still}`. With `fly(t)=>[x,y,z,yaw,tilt,width,lens]` it takes the camera along: what it looks at, from which side, how steeply, how wide the picture is there. `title(true)` puts the name of the game over the picture. `jars(n)` puts the first `n` jars into their corner, for the film in which Pip gets them. `film('opening')` is played before the opening. A film called like a puzzle is played when that is solved, also when the puzzle has no `scenes`; its card comes up afterwards.
 
@@ -140,7 +140,18 @@ All of what `outdoors.js` gives the first game (`floor ground spot room pull cle
 - Seven units forward and 1.3 down in a second. `FAR` in `valley.js` is the ratio, and `LIFT` how far above a slate its warm air carries. Keys, stick and the view steer. A tap while gliding means: go there. If that is a column of warm air, stay in it, up at its top, until the next tap.
 - Everything can be done with taps alone: a tap on something that can be reached only through the air makes Pip walk to the best edge and glide.
 - The end: feet on the ground, no fall ever hurts. In the sea Mica pulls Pip out, back to the nearest shore.
-- With reduced motion a glide is worked out and Pip is simply there. `flight(from,to,lifts)` is a pure function and has unit tests.
+- With reduced motion a glide is worked out and Pip is simply there. `flight(from,to,lifts)` in `flight.js` is a pure function and has unit tests.
+
+What came of it, in `glide.js`, which wraps the walking of the first game:
+
+- `k.pip.walk(x,z,then,close,ease,quiet,tries,y)` finds the way for everybody, on foot or through the air. `y` is about how high the goal is, and worth giving wherever something stands on a rock. Pip takes the air when there is no way on foot, or when it saves a good few seconds. Where nothing leads straight to a place, Pip glides down to somewhere from where there is a path. So there is a way from everywhere in the valley to every place on foot, and **nobody has to build a way down**.
+- `k.pip.wing` is `null` on the ground. `k.pip.ride(lift)` takes Pip into a column of warm air, if there is a way.
+- A column takes hold of whoever comes in, on foot as well, between a step below `low` and `top`. At the top Pip hangs still and counts as somebody who stands: things can be tapped and jars poured from up there. The next tap or key goes on. Somebody on the way to a place only gets into the columns that are on that way.
+- Things that stand out of doors are solid in the air too. What is higher than a step and has no way down is landed on like a rock, so roofs are fine. In a hollow that nobody could leave Pip does not come to rest, they are pushed on to the nearest place that has a way out.
+- Six units before the edge of the world the wind turns everybody round.
+- Pages about arriving and things to read wait until Pip has landed. Nothing is saved in the air.
+- `pour.js` draws the warm air. `k.world.lifts.push({x,z,r,low,top,on})` is all an area has to do.
+- From `both` on the yellow umbrella is in the beam of the house, and Pip glides with Una's, which is blue like her door (`J.gifts.lent`).
 
 ## People and animals
 

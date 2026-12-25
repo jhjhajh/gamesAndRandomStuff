@@ -28,14 +28,14 @@ vec2 heads(vec3 p){vec2 a=texture(block,p*.0156).rg,b=texture(block,p*.0531+.3).
 float lit(vec3 p,float a){vec2 b=texture(block,(p+sunWay*4.5)*.0156).rg;return a-(b.r*.6+b.g*.4);}
 vec4 heap(vec3 p){
 vec2 o0=texture(block,p*vec3(.021,.03,.021)).rg-.7;vec4 w=airs(p.xz+vec2(o0.x+o0.y*.5,o0.y-o0.x*.4)*22.,3.2);float all=0.;vec3 c=vec3(0.);
-if(w.x>.02&&p.y<36.){float h=(p.y-16.)/19.;vec3 o=p+vec3(time*.25,0.,time*.12);vec2 n=heads(o);float top=.30+.70*airs(p.xz,5.).x,d=clamp((n.y-1.+1.5*w.x*smoothstep(-.02,.09,h+.09*(n.x-.6))*smoothstep(top,top*.35,h))*3.4,0.,1.);
-if(d>0.){float l=clamp(.42+lit(o,n.x)*2.1+(h-.45)*.9,0.,1.);c+=d*mix(vec3(.10,.13,.17)+.09*n.y,mix(vec3(.24,.30,.36),vec3(1.0,.96,.90),l*l),smoothstep(.04,.62,h));all+=d;}}
+if(w.x>.02&&p.y<36.){float h=(p.y-16.)/19.;vec3 o=p+vec3(time*.25,0.,time*.12);vec2 n=heads(o);float top=.30+.70*airs(p.xz,5.).x,d=clamp((n.y-1.+(1.5-.5*w.w-.42*bow)*w.x*smoothstep(-.02,.09,h+.09*(n.x-.6))*smoothstep(top,top*.35,h))*3.4,0.,1.);
+if(d>0.){float l=clamp(.42+lit(o,n.x)*2.1+(h-.45)*.9,0.,1.);c+=d*mix(vec3(.10,.13,.17)+.09*n.y+bow*vec3(.22,.21,.22),mix(vec3(.24,.30,.36)+bow*.2,vec3(1.0,.96,.90),l*l),smoothstep(.04,.62,h));all+=d;}}
 if(w.y>.02&&p.y>30.){float h=(p.y-31.)/15.;vec3 o=p*vec3(1.,1.1,1.)+vec3(time*.2+20.,0.,9.);vec2 n=heads(o);float d=clamp((n.y-1.+.86*w.y*smoothstep(0.,.16,h)*smoothstep(1.,.35,h))*4.,0.,1.);
 if(d>0.){float l=clamp(.5+lit(o,n.x)*2.2+(h-.45)*.7,0.,1.);c+=d*mix(vec3(.50,.58,.70),vec3(1.08,1.05,1.0),l);all+=d;}}
 if(w.z>.02&&p.y>28.){float h=(p.y-29.)/10.;vec2 r=p.xz-gale.xy*time*3.4;vec3 o=vec3(dot(r,gale.xy)*.36,p.y*1.3+dot(r,gale.xy)*.12,dot(r,vec2(-gale.y,gale.x)));vec2 n=heads(o);float d=clamp((n.y-1.+.80*w.z*smoothstep(0.,.3,h)*smoothstep(1.,.5,h))*3.,0.,1.);
 if(d>0.){float l=clamp(.55+lit(o,n.x)*1.7+(h-.5)*.6,0.,1.);c+=d*mix(vec3(.44,.54,.67),vec3(1.2,1.14,1.04),l);all+=d;}}
 if(w.w>.02&&p.y>32.){float h=(p.y-33.)/7.;vec3 o=p+vec3(40.+time*.3,0.,0.);vec2 n=heads(o);float d=clamp((n.y-1.+.52*w.w*smoothstep(0.,.3,h)*smoothstep(1.,.4,h))*3.,0.,1.);
-if(d>0.){float l=clamp(.6+lit(o,n.x)*1.6,0.,1.);c+=d*mix(vec3(.74,.70,.70),vec3(1.3,1.14,.92),l);all+=d;}}
+if(d>0.){float l=clamp(.6+lit(o,n.x)*1.6,0.,1.);c+=d*mix(mix(vec3(.74,.70,.70),vec3(1.3,1.14,.92),l),mix(vec3(.62,.42,.50),vec3(1.5,.74,.42),l),dusk);all+=d;}}
 return all>0.?vec4(c/all,min(1.,all)):vec4(0.);}
 void main(){
 vec3 way=normalize(ahead+right*q.x+up*q.y),lo=(vec3(${X0-4}.,16.,${Z0-4}.)-eye)/way,hi=(vec3(${X0+SIZE+4}.,46.,${Z0+SIZE+4}.)-eye)/way,m=min(lo,hi),M=max(lo,hi);
@@ -50,10 +50,11 @@ vec4 clouds(){vec2 q=gl_FragCoord.xy/full,h=.6/vec2(textureSize(vault,0));vec4 k
 `
 // Paints them whenever a picture is made in which `seen()` is true.
 export function vault({renderer,scene,hemi,sun},seen){
- const sheet={data:true,version:0},data=heads(),{common}=renderer;let pass,block,frame,size=''
+ const sheet={data:true,version:0},data=heads(),{common}=renderer;let pass,block,frame,size='',made
  common.full=[1,1];renderer.sheets.vault=sheet
  const set=(gl,kind,how)=>{for(const [n,v] of [['MIN_FILTER',gl.LINEAR],['MAG_FILTER',gl.LINEAR],['WRAP_S',how],['WRAP_T',how],['WRAP_R',how]])if(n!=='WRAP_R'||kind===gl.TEXTURE_3D)gl.texParameteri(kind,gl['TEXTURE_'+n],v)}
- // Everything is made anew when a phone has taken the drawing away in the meantime.
+ // Everything is made anew when a phone has taken the drawing away in the meantime. In a room nothing is painted, but the renderer lays out this sheet with all the others,
+ // so whether the sheet is there says nothing about the rest.
  function begin(gl){
   const id=gl.createProgram();pass={id,at:null,halves:[[gl.VERTEX_SHADER,EDGE],[gl.FRAGMENT_SHADER,FILL]].map(([type,text])=>{const s=gl.createShader(type);gl.shaderSource(s,text);gl.compileShader(s);gl.attachShader(id,s);return s})};gl.linkProgram(id)
   gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_3D,block=gl.createTexture());gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage3D(gl.TEXTURE_3D,0,gl.RG8,32,32,32,0,gl.RG,gl.UNSIGNED_BYTE,data);set(gl,gl.TEXTURE_3D,gl.REPEAT)
@@ -63,7 +64,7 @@ export function vault({renderer,scene,hemi,sun},seen){
  scene.onBeforeRender=(...all)=>{
   was.apply(scene,all);if(!seen())return
   const {gl}=renderer,cam=all[2],{width:w,height:h}=renderer.domElement,k=max(3,sqrt(w*h/110000)),W=ceil(w/k),H=ceil(h/k),e=cam.matrixWorld.elements,p=cam.projectionMatrix.elements
-  if(sheet.gpu?.life!==renderer.life)begin(gl)
+  if(made!==renderer.life){made=renderer.life;begin(gl)}
   common.full=[w,h];Object.values(renderer.sheets).forEach((t,i)=>renderer.bind(t,3+i))
   gl.activeTexture(gl.TEXTURE15)
   if(size!==W+'x'+H){size=W+'x'+H;gl.bindTexture(gl.TEXTURE_2D,sheet.gpu.id);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,frame);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sheet.gpu.id,0)}
