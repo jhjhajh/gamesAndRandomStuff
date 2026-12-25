@@ -64,7 +64,7 @@ Everything about the game is in `games/bellweather`.
 | post.js | Mica's six lost letters and what the front doors say |
 | rooms.js | The furniture of the house |
 | props.js | People, signs, lamps and symbols that several chapters share |
-| figures.js, beasts.js | The people and the animals: skeletons, clothes and faces |
+| figures.js, people.js, beasts.js | How the people and the animals are put together, and who there is: skeletons, clothes and faces |
 | sculpt.js | What they are modelled with |
 | acting.js | How they stand, walk, look round, peck and fly |
 | greens.js | Trees, bushes and flowers |
