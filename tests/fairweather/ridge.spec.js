@@ -44,7 +44,7 @@ test('a windbreak can be dragged, a reload keeps it, and then the third floor st
   await page.reload();await g.idle();await g.look('House of cards');expect((await g.save()).pieces.lee[4]).toBe(1)
   await g.tiles(9,22,25,28,30);await expect.poll(async()=>!!(await g.save()).done.lee).toBe(true);await pages(page,g)
   // From now on she can be understood.
-  await g.read('Signe',/whispers/);expect(await g.game('stale')).toEqual([])
+  expect(await g.told(()=>g.look('Signe'))).toMatch(/whispers/);expect(await g.game('stale')).toEqual([])
 })
 
 test('two small clouds are found up here, and the flags hang over the table',async({page},info)=>{
