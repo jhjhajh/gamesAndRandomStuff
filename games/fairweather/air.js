@@ -13,22 +13,27 @@ float tall(vec2 p){return texture(land,lay(p)).r;}
 vec3 facing(vec3 p,vec2 q,float turn){vec3 v=normalize(p-eye),r=normalize(cross(v,vec3(0.,1.,0.))),u=cross(r,v);float c=cos(turn),s=sin(turn);return p+r*(q.x*c-q.y*s)+u*(q.x*s+q.y*c);}
 `
 const FAST='uniform highp sampler2D land;'+BOX
-export function air(k,{rnd,ground},{drips=[]}){
- const {T,scene,renderer}=k,{common}=renderer;common.mid=[0,0,0,0]
- // `n` sheets, each `parts` pieces long. Every one gets eight numbers by chance.
- function many(name,n,bend,skin,{parts=1,places,add}={}){
+// `n` sheets, each `parts` pieces long. Every one gets eight numbers by chance, or `places` for the first four of them.
+export const sheets=({T,renderer},scene,rnd)=>{
+ renderer.common.mid??=[0,0,0,0]
+ return (name,n,bend,skin,{parts=1,places,add}={})=>{
   const p=[],uv=[],index=[];for(let i=0;i<=parts;i++){p.push(-1,i/parts,0,1,i/parts,0);uv.push(0,i/parts,1,i/parts);if(i)index.push(i*2-2,i*2-1,i*2,i*2,i*2-1,i*2+1)}
   const g=new T.BufferGeometry(p,uv,index),dice=Float32Array.from({length:n*8},rnd);if(places)places.forEach((v,i)=>dice.set(v,i*4))
   g.setAttribute('spot',new T.BufferAttribute(dice.subarray(0,n*4),4));g.setAttribute('grow',new T.BufferAttribute(dice.subarray(n*4),4))
   const m=new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide});if(add)m.blending=T.AdditiveBlending
   m.look={name,clear:true,firm:true,lib:FAST,bend,skin};const mesh=new T.Mesh(g,m);mesh.frustumCulled=mesh.castShadow=false;mesh.renderOrder=60;mesh.raycast=()=>{};scene.add(mesh);return mesh
  }
+}
+export function air(k,{rnd,ground},{drips=[]}){
+ const {common}=k.renderer,many=sheets(k,k.scene,rnd)
  // `lean` tells the other half what kind it is, and how much of it there is.
  many('flying',4200,`{vec4 r=spot,s=grow;float kind=r.w,way=length(vec2(0.));vec3 q;lean=vec3(0.);at=eye;
 if(kind<.52){vec3 v=vec3(-1.5,-14.-3.*s.x,.9);q=within(r.xyz*tight+v*time,tight);vec4 w=skies(q.xz);if(w.x>.5&&q.y>tall(q.xz)){
 vec3 d=normalize(v),e=normalize(cross(d,q-eye));way=distance(q,eye);at=q+d*(position.y-.5)*(.34+.4*s.y)+e*position.x*(.0042+.0012*way);lean=vec3(0.,(.34+.34*s.z)*smoothstep(1.,2.6,way)*smoothstep(15.,8.,way),0.);tint=vec3(.86,.93,1.);}}
 else if(kind<.80){vec3 v=vec3(.5,-.9-.5*s.x,-.25);q=r.xyz*tight+v*time;q.xz+=.45*vec2(sin(time*(.7+s.y)+r.x*40.),cos(time*(.6+s.z)+r.z*40.));q=within(q,tight);vec4 w=skies(q.xz);if(w.y>.5&&q.y>tall(q.xz)){
-way=distance(q,eye);at=facing(q,vec2(position.x,position.y*2.-1.)*(.024+.03*s.w*s.w+.0012*way),0.);lean=vec3(1.,.92*smoothstep(.7,2.,way)*smoothstep(15.,10.,way),0.);tint=vec3(.97,.985,1.);}}
+way=distance(q,eye);at=facing(q,vec2(position.x,position.y*2.-1.)*(.024+.03*s.w*s.w+.0012*way),0.);lean=vec3(1.,.92*smoothstep(.7,2.,way)*smoothstep(15.,10.,way),0.);tint=vec3(.97,.985,1.);}
+// Where there is no weather, seeds hang in the air. Somebody blew on them seven years ago.
+else if(s.w<.4){q=within(r.xyz*tight,tight);w=skies(q.xz);if(max(max(w.x,w.y),max(w.z,w.w))<.45){q.y=tall(q.xz)+.35+r.y*r.y*4.2;way=distance(q,eye);at=facing(q,vec2(position.x,position.y*2.-1.)*(.045+.03*s.x+.0012*way),(s.z-.5)*1.3);lean=vec3(4.,.8*smoothstep(.8,2.,way)*smoothstep(15.,8.,way),0.);tint=vec3(1.05,1.06,1.02);}}}
 else if(kind<.93){float f=5.5+5.*s.x;q=within(r.xyz*box+vec3(gale.x,0.,gale.y)*f*time,box);vec4 w=skies(q.xz);if(w.z>.5){float g=gust(q.xz);
 q.y=tall(q.xz)+.25+r.y*r.y*5.+.5*sin(time*(1.4+s.y)+r.x*30.)*(.4+r.y);way=distance(q,eye);at=facing(q,vec2(position.x*cos(time*(5.+4.*s.z)+r.z*20.),position.y*2.-1.)*(.035+.05*s.w),time*(2.+3.*s.y)+r.x*9.);
 lean=vec3(2.,smoothstep(.8,2.,way)*smoothstep(15.,10.,way)*(.35+.65*g),0.);tint=s.w<.35?vec3(.62,.75,.25):s.w<.6?vec3(.94,.90,.80):s.w<.8?vec3(.86,.52,.70):vec3(.30,.50,.20);}}
@@ -37,7 +42,8 @@ at=facing(q,vec2(position.x,position.y*2.-1.)*(.012+.016*s.x+.001*way),0.);lean=
 }`,`{float a=lean.y;vec2 q=st*2.-1.;
 if(lean.x<.5)a*=(1.-q.x*q.x)*smoothstep(0.,.5,st.y);
 else if(lean.x>1.5&&lean.x<2.5)a*=step(abs(q.x),(1.-q.y*q.y)*.62);
-else a*=smoothstep(1.,.35,length(q));
+else if(lean.x<3.5)a*=smoothstep(1.,.35,length(q));
+else{float t=atan(q.x,q.y+.1),l=length(q+vec2(0.,.1));a*=max(smoothstep(1.,.5,l)*smoothstep(1.7,1.4,abs(t))*(.35+.65*smoothstep(.28,.12,abs(fract(t*2.4)-.5)))*smoothstep(.0,.3,l),smoothstep(.09,.03,abs(q.x))*step(-.95,q.y)*step(q.y,.05)*.8);}
 if(a<.01)discard;base=vec4(tint*(above*.95+sunInk*(lean.x<.5?.06:.3)),a);}`)
  // Where drops land: a ring that opens on the ground, and out of its middle a few smaller drops jump up.
  many('splash',760,`{vec4 r=spot;float slot=.34+.2*r.w,t=time/slot+r.y*9.,n=floor(t),f=t-n;vec2 o=fract(r.xz+n*vec2(.6180,.4142)),lo=mid.xz-9.,p=lo+mod(o*18.-lo,18.);vec4 w=skies(p);at=eye;lean=vec3(0.);

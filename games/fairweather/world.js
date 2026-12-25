@@ -6,6 +6,7 @@ import {Floor} from '../common/walk.js'
 import {wild as nature} from './wild.js'
 import {vault} from './clouds.js'
 import {air as flying} from './air.js'
+import {pours} from './pour.js'
 const {sin,cos,abs,min,max,hypot,floor,exp,PI:pi}=Math
 export {places}
 export const wild=i=>i in places
@@ -26,7 +27,7 @@ const moods={
  1:{way:EAST,sun:[0xfff1dc,2.7],air:[0xcfe0f8,0xc6cfdc,1.75],sky:[0x5c94c8,0xd9e6ee,0xfff0d8],haze:[0xcbdae6,.0040],sea:[0x2b6c8c,0x7fb6bd],cloud:0xffffff,over:.42},
  2:{way:EAST,sun:[0xffeccb,3.1],air:[0xcfe4ff,0xb4b08c,1.7],sky:[0x3480cc,0xc6e0ee,0xffefc6],haze:[0xbcd6e6,.0036],sea:[0x17648f,0x4dbcb8],cloud:0xffffff,over:.4},
  3:{way:EAST,sun:[0xffdda2,3.2],air:[0xe6e2dc,0xceb07c,1.7],sky:[0x4a96cf,0xf2dcb8,0xffe2a0],haze:[0xe6d3b0,.0042],sea:[0x1b7a9c,0x62d0c0],cloud:0xfff4de,over:.3},
- none:{way:EAST,sun:[0xfff0d8,2.95],air:[0xd2e2f2,0xb6b49c,1.75],sky:[0x4f92c8,0xd6e4ea,0xfff0d0],haze:[0xb4cddc,.0050],sea:[0x256f90,0x64b6b4],cloud:0xfbfaf6,over:.42},
+ none:{way:EAST,sun:[0xfff3e2,2.8],air:[0xdce9f4,0xb2bcaa,1.95],sky:[0x5b9aca,0xdde9ec,0xfff2da],haze:[0xbfd3dd,.0050],sea:[0x256f90,0x64b6b4],cloud:0xfbfaf6,over:.42},
  evening:{way:[-.92,.24,.12],sun:[0xff9a58,2.9],air:[0xb4a6cc,0x9a7a6a,1.45],sky:[0x4a5c98,0xf2ac78,0xffb56e],haze:[0xdca488,.0046],sea:[0x2c4f7c,0x9a8f9c],cloud:0xf6b893,lamps:1,stars:.15,over:.4}
 }
 
@@ -97,18 +98,16 @@ export function outdoors(k){
  }
  const moodAt=(x,z)=>told?looks[told]:evening&&hypot(x-places[8][0],z-places[8][2])<20?looks.evening:blend(sky.at(x,z))
 
- // ── Clouds on call ──
- const guests=[]
- function shower(jar,{x,y,z},size=1){
-  const g=group(scene,x,y+1.5*size,z);for(let i=0;i<5;i++)k.wisp(g,[0x8d99a6,0xf4f7fb,0xe6eef0,0xfff0c8][jar],.26*(i-2)*size,.05*sin(i*2),.1*cos(i*3),(.3-.04*abs(i-2))*size)
-  guests.push({g,age:0})
+ // ── What the jars do ──
+ // What is on the ground at a point, in the words of `jars.js`.
+ function soil(x,z){
+  const h=water(x,z),cold=sky.at(x,z)[1]>.5;if(h!==null&&ground(x,z)<h-.04)return cold?'ice':'water'
+  return cold?'snow':l.sandy(x,z)?'sand':hypot(ground(x+.3,z)-ground(x-.3,z),ground(x,z+.3)-ground(x,z-.3))>.5||!l.free(x,z)?'stone':n0.petals(x,z)?'flowers':'grass'
  }
- // ── Columns of warm air ──
- const lifts=[],swirl=k.vapour({color:0xfff2d0,opacity:.35})
- const draw=o=>{const m=k.mesh(wilds,new T.CylinderGeometry(1,.8,1,20,1,true),0xffffff,o.x,(o.low+o.top)/2,o.z);m.material=swirl;m.scale.set(o.r,o.top-o.low,o.r);m.castShadow=false;m.raycast=()=>{};return m}
+ const jars=pours(k,{wilds,ground,water,rnd:l.rnd,soil,out:()=>wilds.visible}),{lifts}=jars
 
  const me={
-  floor:feet,land:l,wild:n0,town:{plots,trunks,decks,walls},wilds,ground,water,stops,common,house,lifts,shower,
+  floor:feet,land:l,wild:n0,town:{plots,trunks,decks,walls},wilds,ground,water,stops,common,house,lifts,soil,shower:jars.shower,puff:jars.puff,
   climate:sky.at,mark:sky.mark,
   turn(h){sky.turn(h,k.reduce)},
   get river(){return flow},set river(on){if(on!==flow){flow=on;known.fill(0);feet.low=null}},
@@ -171,14 +170,11 @@ export function outdoors(k){
    // From high up the air is clearer.
    common.mist[3]=haze/(1+max(0,eye.y-14)/16)
    common.feet=[at.x,at.z,at.y,0];l.grow(eye);specks.tick(eye,look);renderer.focus=look
-   for(const o of lifts){o.mesh??=draw(o);o.mesh.visible=!!o.on}
+   if(jars.warm(dt))still=false
    return !still
   },
-  // The same for what works indoors as well: the clouds that come when a jar is opened. Returns whether there are any.
-  drift(dt){
-   for(const o of [...guests]){o.age+=dt;const t=o.age/2.6;o.g.scale.setScalar(max(.01,sin(pi*min(1,t))**.5));if(t>=1){scene.remove(o.g);guests.splice(guests.indexOf(o),1)}}
-   return guests.length>0
-  }
+  // The same for what works indoors as well: what comes out of a jar. Returns whether there is any.
+  drift:jars.drift
  }
 
  wilds.visible=false

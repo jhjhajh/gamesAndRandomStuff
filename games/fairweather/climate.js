@@ -20,7 +20,7 @@ export function climate(k,p){
   }
  }
  // Rain and sun, snow and wind: whatever comes on top takes something away from what was there.
- const less=[[0,.5,0,.4],[.3,0,0,1],[.6,.9,0,0],[1,1,0,0]]
+ const less=[[0,.3,0,.4],[.3,0,0,1],[.6,.35,0,0],[1,1,0,0]]
  function paint(){
   data.set(base)
   for(const {jar,x,z,r,k} of marks){

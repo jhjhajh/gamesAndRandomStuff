@@ -111,7 +111,9 @@ export function land(k){
  const lib=reading(here)+crag.lib+RINGS
  // Grass has another green in every weather. Where there is none it is short and pale. It has not grown for seven years.
  const green=`vec3 turf(vec2 p,float dry,vec4 w){vec3 c=meadow(p,dry),g=c;float still=1.-min(1.,w.x+w.y+w.z+w.w);
-c=mix(c,mix(vec3(.35,.41,.25),vec3(.69,.68,.43),smoothstep(.15,.5,g.r)),still);c=mix(c,g*vec3(.30,.66,.36),w.x);c=mix(c,g*vec3(.8,.94,.9),w.y);c=mix(c,g*vec3(.92,1.06,.52),w.z);return mix(c,g*vec3(1.2,.98,.38),w.w);}
+c=mix(c,mix(vec3(.30,.42,.33),vec3(.62,.75,.57),smoothstep(.15,.5,g.r)),still);c=mix(c,g*vec3(.30,.66,.36),w.x);c=mix(c,g*vec3(.8,.94,.9),w.y);c=mix(c,g*vec3(.92,1.06,.52),w.z);return mix(c,g*vec3(1.2,.98,.38),w.w);}
+// Short blades, painted on the ground between those that stand on it.
+float blades(vec2 p,float f){if(f>.05)return .5;vec2 q=vec2(p.x*.8+p.y*.6,p.y*.8-p.x*.6),w=(textureLod(wool,p*.12,0.).rg-.5)*.7;return mix(max(grain((p+w)*vec2(30.,6.)).r*.95,max(grain((q+w)*vec2(27.,5.5)).g,grain((p.yx-w)*vec2(33.,7.)).b*.9)),.62,smoothstep(.012,.05,f));}
 // Stones that lie on a path: where a dot is on one of them, whether it is on one at all, and which one it is.
 vec4 stones(vec2 p,float size,float many,float f){vec2 q=p/size,o=floor(q);vec4 a=pick(o*3.+.5+size*90.),b=pick(o*5.+7.5+size*50.);vec2 d=q-o-.3-.4*a.rg;float t=b.r*6.3,r=.13+.2*a.b*a.b;d=vec2(cos(t)*d.x+sin(t)*d.y,(cos(t)*d.y-sin(t)*d.x)*(1.15+.7*b.g));r*=1.+.12*sin(atan(d.y,d.x)*3.+t);return vec4(d/r,smoothstep(r,r-.05-f/size*.7,length(d))*step(1.-many,a.a),b.b);}
 `
@@ -125,7 +127,7 @@ if(steep>0.){vec2 s=vec2(abs(lean.x)>abs(lean.z)?at.z:at.x,at.y);fine=mix(fine,r
 vec2 lawn=at.xz;
 if(steep>.5)lawn=vec2(abs(lean.x)>abs(lean.z)?at.z:at.x,at.y);
 float edge=(mid.r-.5)*.34+(fine.g-.5)*.16,wander=(texture(wool,at.xz*.11).g-.5)*.9+edge;
-vec3 c=turf(lawn,k.a,L4)*(.88+.24*fine.r);
+vec3 c=turf(lawn,k.a,L4)*(.52+.12*fine.r+.62*blades(lawn,foot));
 // Grass comes in from both sides of a path, in tongues, and nobody walks on it quite so often in the middle.
 float path=smoothstep(.44,.54,k.r+wander*.62*smoothstep(1.,.55,k.r)),rim=smoothstep(.95,.5,k.r);
 c=mix(c,c*vec3(.7,.68,.52),smoothstep(.22,.44,k.r+edge*.7)*(1.-path));
@@ -137,10 +139,10 @@ float f=foot*2.;vec2 tilt=vec2(0.);
 for(int i=0;i<3;i++){float s=i==0?.52:i==1?.27:.13;vec4 o=stones(at.xz+float(i)*3.7,s,i==0?.03+.2*rim:i==1?.07+.33*rim:.12+.3*rim,f);
 earth=mix(earth,mix(mix(vec3(.34,.33,.34),vec3(.60,.52,.43),o.w),vec3(.76,.72,.66),step(.8,o.w))*(.75+.4*fine.b)*mix(.55,1.,smoothstep(1.,.75,length(o.xy))),o.z*(1.-smoothstep(.0,s*.4,foot)));tilt=mix(tilt,o.xy*.55,o.z);}
 n=normalize(n+vec3(tilt.x,0.,tilt.y));c=mix(c,earth*(.86+.28*fine.b),path);}
-float sand=(1.-smoothstep(1.05,1.6,at.y+edge*.8+(mid.a-.5)*.5))*(1.-L4.x);
+float sand=(1.-smoothstep(1.05,1.6,at.y+edge*.8+(mid.a-.5)*.5))*smoothstep(-4.,6.,at.x);
 c=mix(c,mix(vec3(.86,.72,.48),vec3(.96,.85,.62),mid.b)*(.93+.14*fine.r),sand);
 c=mix(c,c*vec3(.62,.6,.62),(1.-smoothstep(.05,.42,at.y+edge*.4)));
-float bare=lean.y+edge*.26,rock=1.-smoothstep(.70,.75,bare);hold=.72-.1*rock;nag=(mid.r-.5)*.22+(texture(wool,at.xz*.05+at.y*.03).r-.5)*.5+(texture(wool,at.xz*.17+at.y*.11).g-.5)*.4;c*=mix(vec3(1.),vec3(.62,.60,.62),L4.y*(1.-flat1));
+float bare=lean.y+edge*.26,rock=1.-smoothstep(.70,.75,bare);hold=.72-.1*rock+.32*L4.y*(1.-steep)*smoothstep(.60,.70,texture(wool,at.xz*.045+.3).g);nag=(mid.r-.5)*.22+(texture(wool,at.xz*.05+at.y*.03).r-.5)*.5+(texture(wool,at.xz*.17+at.y*.11).g-.5)*.4;c*=mix(vec3(1.),vec3(.62,.60,.62),L4.y*(1.-flat1));
 c*=1.-.3*smoothstep(.84,.76,bare);
 ${stone}
 // Where it rains, water stands in every hollow, and each drop makes a ring.
@@ -171,14 +173,14 @@ base.rgb=c;dim*=k.b;`}
  const grow=field(k,here,ground,rnd,{name:'grass',firm:true,lib:lib+green+'uniform vec4 feet;',bend:`
 {vec2 o=(model*vec4(spot.xyz,1.)).xz;vec4 k=texture(cover,sheet(o)),raw=skies(o),w=smoothstep(.2,.8,raw);float y=tall(o),far=distance(o,eye.xz),none=1.-min(1.,w.x+w.y+w.z+w.w);
 float up=tall(o+vec2(.5,0.))-tall(o-vec2(.5,0.)),side=tall(o+vec2(0.,.5))-tall(o-vec2(0.,.5));
-float size=(1.-smoothstep(.12,.34,k.r))*smoothstep(.62,.95,k.b)*smoothstep(1.25,1.8,y+w.x)*(1.-smoothstep(.6,.85,length(vec2(up,side))))*(1.-smoothstep(${PATCH*2}.,${PATCH*3-2}.,far));
-size*=(.45+k.a*1.1)*smoothstep(.8,2.4,far)*(.74+.63*w.x+.43*w.w+.38*w.z)*(1.-.62*step(.5,raw.y));
+float size=(1.-smoothstep(.12,.34,k.r))*smoothstep(.62,.95,k.b)*smoothstep(1.25,1.8,y+step(o.x,0.))*(1.-smoothstep(.6,.85,length(vec2(up,side))))*(1.-smoothstep(${PATCH*2}.,${PATCH*3-2}.,far));
+size*=(.45+k.a*1.1)*smoothstep(.8,2.4,far)*(.74+.63*w.x+.43*w.w+.38*w.z)*(raw.y<.5?1.:.62*smoothstep(.58,.70,textureLod(wool,o*.045+.3,0.).g+.35*length(vec2(up,side))+.1*fract(grow.w*5.)));
 vec2 lift=(at.xz-o)*size;float h=p.y*size,g=gust(o);
 lift+=h*h*(vec2(.5,.3)*(sin(time*1.7+o.x*.35+o.y*.5)+.5*sin(time*3.1+o.x*1.3))*(.25+w.w*.4+w.x*.4)*(1.-none)+gale.xy*w.z*(.5+1.7*g));h*=1.-.35*w.z*g;
 vec2 off=o-feet.xy;float d=length(off);if(d<.75&&abs(feet.z-y)<.6){lift+=off/max(d,.05)*(.75-d)*h*1.6;h*=.45+.55*d/.75;}
 at=vec3(o.x+lift.x,y+h-.02,o.y+lift.y);
 vec3 c=turf(o,k.a,w);
-tint=mix(c*.6,mix(c*1.24,vec3(.95,.86,.42),grow.w*k.a*.4+.25*w.w),color.r)*(1.+.35*w.z*g*color.r);tint=mix(tint,vec3(.86,.88,.92),step(.5,raw.y)*color.r*.8);
+tint=mix(c*.6,mix(c*1.24,vec3(.95,.86,.42),grow.w*k.a*.4+.25*w.w),color.r)*(1.+.35*w.z*g*color.r);tint=mix(tint,vec3(.86,.88,.92),step(.5,raw.y)*color.r*.6);tint=mix(tint,vec3(.80,.92,.82),none*color.r*(.25+.35*fract(grow.w*3.)));
 if(color.g>.5)tint=mix(vec3(.62,.36,.08),mix(vec3(.96,.92,.86),mix(vec3(.95,.66,.14),vec3(.86,.26,.34),step(.5,fract(grow.w*7.))),step(.35,fract(grow.w*13.))),color.r);
 lean=vec3(0.,1.,0.);}`,skin:'dim*=texture(cover,sheet(at.xz)).b;',bare:true},{size:PATCH,tufts:900,far:FAR,petals:corner=>{for(let i=0;i<5;i++){const a=i*1.2566,put=(b,r,y,c)=>corner(cos(b)*r,y,sin(b)*r,c,1);put(a,.012,.455,0);put(a+.42,.062,.475,1);put(a,.105,.49,1);put(a,.012,.455,0);put(a,.105,.49,1);put(a-.42,.062,.475,1)}}})
 
@@ -210,5 +212,5 @@ base.rgb=c+(grain(gl_FragCoord.xy).r-.5)*.008;`})
 
  const round=mountains(k,{ground,inland,rough,lib,green,rnd})
  const water=waters(k,{lib})
- return {...p,outer:round,water,free,shade,seal,lanes,surface,rnd,grow,sky,lib,stone,green,along}
+ return {...p,outer:round,water,free,sandy:(x,z)=>ground(x,z)<1.25&&x>0,shade,seal,lanes,surface,rnd,grow,sky,lib,stone,green,along}
 }
