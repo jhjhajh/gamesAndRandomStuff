@@ -327,20 +327,20 @@ export function build(k){
   // Nothing holds the door any more. It swings, and daylight comes as far as Pip's feet.
   const free5=D.fine?soft(.56,.74,went.fine):0,swung=free5*(1+.06*swing(clamp((went.fine-.7)/.2),3));valley.rest=1.25*(valley.open||0)*(1-free5)-swung;day.intensity=3.4*free5;ray.visible=free5>0;ray.scale.x=free5;ray.material.opacity=.75*free5
   // The people on the beam, the word on the barometer, and the red in its glass.
-  beam.rotation.y=ease(beam.rotation.y,-(dry-2)*.42,.09);needle.position.y=ease(needle.position.y,(dry-2)*.224,.09);red.scale.y=needle.position.y+.53;red.position.y=(needle.position.y-.53)/2
+  beam.rotation.y=ease(beam.rotation.y,-(dry-2)*.42,slow(5.7));needle.position.y=ease(needle.position.y,(dry-2)*.224,slow(5.7));red.scale.y=needle.position.y+.53;red.position.y=(needle.position.y-.53)/2
   // Stove and kettle.
   const boils=boiling(room5),burn=room5[2],F2=.75+.25*sin(sway*9)*sin(sway*5.3);flames.forEach((m,i)=>{m.visible=!!burn;m.scale.y=.1*(1+.25*sin(sway*(7+i*2)+i*2));m.position.y=.55+.02*sin(sway*(8+i)+i)});embers.material.color.setHex(burn?0xd9581c:0x241712);hearth.intensity=ease(hearth.intensity,burn?2.6+.5*F2:0)
-  const aside=ease(kettle.userData.aside||0,room5[0]?0:1,.2);kettle.userData.aside=aside;kettle.position.set(-.72*aside,mix(.98,.62,aside)+.22*swing(aside),mix(.05,.06,aside));cap.position.y=.245+(boils?.012*abs(sin(sway*21)):0);cap.rotation.z=boils?.08*sin(sway*17):0
+  const aside=ease(kettle.userData.aside||0,room5[0]?0:1,slow(13.4));kettle.userData.aside=aside;kettle.position.set(-.72*aside,mix(.98,.62,aside)+.22*swing(aside),mix(.05,.06,aside));cap.position.y=.245+(boils?.012*abs(sin(sway*21)):0);cap.rotation.z=boils?.08*sin(sway*17):0
   water.visible=room5[1]===1;water.scale.y=ease(water.scale.y,room5[1]===1?.115:.01);water.position.y=.035+water.scale.y/2;frost.visible=room5[1]===2
   // The hatch: ice that lets go, and a leaf that swings out.
-  const thaw=hatch.userData.thaw=ease(hatch.userData.thaw||0,room5[3]?1:0,.12);ice.visible=thaw<.97;ice.scale.set(1,1-.5*thaw,1-.6*thaw);ice.position.y=.2*thaw;flap.rotation.x=ease(flap.rotation.x,room5[3]===2?1.2:0,.16)
+  const thaw=hatch.userData.thaw=ease(hatch.userData.thaw||0,room5[3]?1:0,slow(7.7));ice.visible=thaw<.97;ice.scale.set(1,1-.5*thaw,1-.6*thaw);ice.position.y=.2*thaw;flap.rotation.x=ease(flap.rotation.x,room5[3]===2?1.2:0,slow(10.5))
   // Steam. It hangs under the ceiling, dims the lamps and lies on the glass.
   fog=ease(fog,room5[4],still?1:room5[4]?.035:.07);world.common.mist=[.8,.82,.8,.062*fog];world.common.skyTop=[.34,.44,.6];world.common.skyLow=[.86,.8,.72];if(abs(fog-room5[4])>.001)s.again();mist.material.opacity=clamp(fog*1.15-.1);mist.visible=fog>.02
   for(const {m,l} of lamps){l.intensity=3*(1-.55*fog)*(s.show&&!went.stand?1-.75*soft(.55,.62,went.late):1);m.material.color.setRGB(1,.78-.2*fog,.42-.2*fog)}
   clouds.forEach((m,i)=>{const b=i*2.4+sway*.05;m.visible=fog>.03&&s.focus!=='pane';m.position.set(3.4*sin(b),2.95-.25*(i%3)+.05*sin(sway*.5+i),2.4*cos(b*1.3));m.scale.set(1.15*fog+.01,.42*fog+.01,.9*fog+.01)})
   const spout=kettle.getWorldPosition(new V);puffs.forEach((m,i)=>{const t=(sway*.7+i/4)%1;m.visible=boils&&!still;m.position.set(spout.x+.02+.18*t,spout.y+.22+t*1.1,spout.z-.34-.1*t);m.scale.setScalar(.05+.2*t)})
   drops.forEach((m,i)=>{const t=(sway*(.05+.013*(i%3))+i*.37)%1;m.visible=glassed()&&!still;m.position.y=.36-1.1*t*t-.05*sin(t*40)*.2})
-  puddle.material.opacity=ease(puddle.material.opacity,room5[5],.1);puddle.visible=puddle.material.opacity>.01;if(wetAt)puddle.position.set(wetAt[0],.047,wetAt[1])
+  puddle.material.opacity=ease(puddle.material.opacity,room5[5],slow(6.3));puddle.visible=puddle.material.opacity>.01;if(wetAt)puddle.position.set(wetAt[0],.047,wetAt[1])
   // The machine and what is under it.
   const w=went.late,on=D.late;cogs.forEach(([g,r],i)=>{g.rotation.z=(i%2?-1:1)*(.02/r)*(28*soft(.12,.44,w)+(still?0:.4*sin(sway*.7+i)))});gong.rotation.z=.5*swing(clamp((w-.29)/.12),6)*(1-clamp((w-.29)/.12))
   lid.rotation.x=-2.3*soft(.42,.46,w);const go=soft(0,.09,w),into=soft(.1,.16,w),back=soft(.43,.48,w);card.visible=open==='late'||on;card.position.set(mix(-.02,-.24,go)+.14*back,back?mix(.16,.125,back):mix(.12,.46,go)+(on||still?0:.012*sin(sway*1.7)),back?mix(.1,.385,back):mix(.62,.33,go)-.34*into);card.rotation.set(back?-1.05:0,0,on?0:-.06*(1-go));plain.visible=!back;stamped.visible=!!back
@@ -348,7 +348,7 @@ export function build(k){
   lit4=on?soft(.58,.63,w):0;glow4.intensity=4.5*lit4;lamp4.material.color.setHex(lit4>.5?0xffe7ad:0x3a2a1c);wings.forEach((g,i)=>{g.rotation.y=(i?1.9:-1.9)*soft(.64,.73,w)});smoked.color.setRGB(mix(.02,.7,lit4),mix(.025,.8,lit4),mix(.035,.85,lit4));smoked.opacity=mix(.6,.2,lit4)
   glasses.forEach(({g,live},i)=>{const t=sway;if(i===0)live.children.forEach((d,j)=>{d.position.y=.14-((t*.5+j*.17)%1)*.115});if(i===1)live.children.forEach((d,j)=>{d.position.set(.055*sin(j*2.4+t*.3),.17-((t*.12+j*.11)%1)*.14,.055*cos(j*2.4+t*.3))});if(i===2)live.rotation.y=-t*3.4;if(i===3)live.rotation.z=t*.5;g.visible=!on||w<fly4(i)[1]})
   // The fern gets up when somebody waters it.
-  leaves.scale.y=ease(leaves.scale.y,leaves.userData.happy?1.15:.62,.06);leaves.scale.x=leaves.scale.z=ease(leaves.scale.x,leaves.userData.happy?1.1:.94,.06)
+  leaves.scale.y=ease(leaves.scale.y,leaves.userData.happy?1.15:.62,slow(3.7));leaves.scale.x=leaves.scale.z=ease(leaves.scale.x,leaves.userData.happy?1.1:.94,slow(3.7))
   bob.rotation.z=still?0:.05*sin(sway*2.2);for(const m of moods)if(m.jar>=0&&m.where===ROOM){const t=(now-m.since)/1000;m.f(m.jar,t);if(t>9)m.jar=-1;else s.again()}
   last=s
  }
@@ -502,14 +502,15 @@ export function build(k){
  const note=own(group(out,-2.3,.78,6.6,1.5));note.rotation.set(-.25,1.45,.12);box(note,0xfaf0d4,0,0,0,.36,.23,.008);front()(note,.35,.22);
  for(const m of lamps5)m.userData.base=m.material.color.clone();arrive(k.D)
  const plume=(list,t,x,y,z,size,back=0)=>list.forEach((m,i)=>{const a=(t+i/list.length)%1;m.visible=size>0&&!!t;m.position.set(x+(.7-back)*a,y+2.1*size*a,z+.2*sin(i*2.6)*a);m.scale.setScalar(size*(.18+.62*a)*(1-a*a*a)+.001)})
+ let before=0,slow=()=>1
  function paintOut(ease,now,s){
   const {D,pieces,still,show}=s,t=still?0:now/1000,near=s.far<46||show,f=pieces.fine||fine.start(),dusk=!D.late
   small.visible=near;if(s.room===STATION&&mood!==(dusk?'evening':''))world.weather(mood=dusk?'evening':'',true)
   for(const l of night)l.intensity=dusk&&near?5:0;for(const m of lamps5)m.material.color.copy(m.userData.base).multiplyScalar(dusk?1:.86);{const v=dusk?1.05:f[2]?.96:.62;light5.material.color.setRGB(v,v,v)};mist5.visible=!!f[4];mist5.material.opacity=1
-  if(!show)train.open(D.late?0:1);shutter.rotation.x=ease(shutter.rotation.x,f[3]===2?-1.2:0,.16);valleyDoor.rest=D.fine?2:0;platformDoor.rest=D.late?0:.62;note.visible=s.look==='card';gates5.forEach((g,i)=>{g.visible=!!i===!!D.fine})
+  if(!show)train.open(D.late?0:1);shutter.rotation.x=ease(shutter.rotation.x,f[3]===2?-1.2:0,slow(10.5));valleyDoor.rest=D.fine?2:0;platformDoor.rest=D.late?0:.62;note.visible=s.look==='card';gates5.forEach((g,i)=>{g.visible=!!i===!!D.fine})
   // Wren breathes, and whoever keeps the stove going can see it from the valley.
   if(near){plume(steam,t*(pace5?.8:.3),train.x+12.58,2.2,8,(pace5?1.1:.55)+hiss,pace5);if(!still)s.stir?.()}else for(const m of steam)m.visible=false
-  plume(smoke,t*.16,-3.3,7.6,.5,f[2]?.9:0);buds.scale.y=ease(buds.scale.y,buds.userData.wet?1.25:.5,.06);hiss=0
+  plume(smoke,t*.16,-3.3,7.6,.5,f[2]?.9:0);buds.scale.y=ease(buds.scale.y,buds.userData.wet?1.25:.5,slow(3.7));hiss=0
   for(const m of moods)if(m.jar>=0&&m.where===STATION){const t=(now-m.since)/1000;m.f(m.jar,t);if(t>9)m.jar=-1;else s.again()}
   last=s
  }
@@ -568,7 +569,8 @@ export function build(k){
    if(!steamed&&a[4]&&!pane.userData.seen){pane.userData.seen=true;setTimeout(()=>{if(last.room===ROOM&&!last.view){pip.face(...pane.getWorldPosition(new V).toArray().filter((_,j)=>j!==1),1.6);say('The window goes grey, from the bottom up.')}},1500)}
    return r===true&&!D.stand?'It is fine in here. The lower hook waits for the upper one.':r
   },
-  paint(ease,now,s){hand=s.jar;here=s.room;arrive(s.D);if(s.room===ROOM)paintRoom(ease,now,s);else paintOut(ease,now,s)},
+  // `slow(n)` goes by time, so that a slow picture does not make a slow plant.
+  paint(ease,now,s){const gone=min(.22,max(.012,(now-before)/1000));before=now;slow=n=>1-Math.exp(-gone*n);hand=s.jar;here=s.room;arrive(s.D);if(s.room===ROOM)paintRoom(ease,now,s);else paintOut(ease,now,s)},
   busy:(v,D,rest)=>!rest,
   rain(id,jar,p){
    if(here!==ROOM)return rainOut(id,jar,p)

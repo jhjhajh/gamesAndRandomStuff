@@ -95,13 +95,13 @@ const f1=v=>v.toFixed(3)
 const drops=`vec2 drops(vec2 p){vec2 r=vec2(0.);for(int i=0;i<3;i++){vec2 q=p*(1.5+float(i)*.6)+float(i)*.37,o=floor(q);vec4 one=pick(o*5.+.5+float(i)*31.);float t=fract(time*(.8+one.a*.6)+one.b);vec2 d=q-o-.3-.4*one.rg;float l=length(d);r+=d/max(l,.01)*sin((l-t*.55)*46.)*smoothstep(.1,.0,abs(l-t*.55))*(1.-t);}return r;}`
 // All the water of the garden is one surface. The colour of a corner says what it belongs to: 0 and 5 the pond, 1 to 4 the ditch and how far along it that lies, 6 what runs over
 // an edge, 7 a puddle and how far out in it that lies.
-// Frozen, the pond is a black mirror. What stands in it is worked out for every line of sight, so it is there from every side.
-const water=lib=>({name:'gardenwater',firm:true,bare:true,lib:lib+'uniform vec4 wet,icy;uniform vec3 skyLow;uniform float still,cosy;',far:drops+`
-vec3 mirror(vec3 p,vec3 r){
+// Frozen, the pond is a black mirror. Before that only the colour of what stands in it can be seen, and no letters. What stands in it is worked out for every line of sight, so it is there from every side.
+const water=lib=>({name:'gardenwater',firm:true,bare:true,lib:lib+'uniform vec4 wet,icy;uniform vec3 skyLow;uniform float pondice,cosy;',far:drops+`
+vec3 mirror(vec3 p,vec3 r,float ice){
 vec3 sky=mix(vec3(.05,.10,.07),above*.62,smoothstep(.08,.55,r.y+(textureLod(wool,r.xz/(r.y+.3)*.09+time*.002,0.).g-.5)*.5));
 vec2 o=p.xz-vec2(${FACE.map(f1)});float d=dot(o,vec2(${f1(S)})),k=dot(r.xz,vec2(${f1(S)}));if(k>-.05)return sky;
 float t=-d/k;vec3 h=vec3(o,0.).xzy+r*t;float u=dot(h.xz,vec2(${f1(S)},-${f1(S)}));vec2 q=vec2(u/${f1(PITCH*5)}+.5,h.y/${f1(HIGH)});
-if(d>0.&&abs(q.x-.5)<.5&&q.y<1.){vec4 b=texture(map,q);if(b.a>.5)return b.rgb*above*1.5;}
+if(d>0.&&abs(q.x-.5)<.5&&q.y<1.){vec4 b=texture(map,q);if(b.a>.5)return mix(vec3(.50,.47,.32),b.rgb,.12+.88*ice)*above*mix(.8,1.5,ice);}
 // Behind them the front of the greenhouse, pale, with its door.
 t=-(d+3.3)/k;if(d<-3.3)return sky;h=vec3(o,0.).xzy+r*t;u=dot(h.xz,vec2(${f1(S)},-${f1(S)}));
 if(abs(u)<3.1&&h.y<4.6-abs(u)*.35){float bar=step(.86,fract(u*2.))+step(.9,fract(h.y*1.4));return mix(vec3(.16,.21,.18)+cosy*vec3(.9,.5,.18)*smoothstep(1.6,.2,abs(u)),vec3(.4,.47,.42),min(bar,1.))*above;}
@@ -109,12 +109,12 @@ return sky;}`,skin:`
 vec2 w=at.xz;int lane=int(tint.r*8.+.5);float depth=at.y-tall(w);bool pond=lane==0||lane==5,ditch=lane>0&&lane<5;
 if(depth<0.||lane==5&&length((w-vec2(${pools[0].slice(0,2).map(f1)}))/vec2(${pools[0].slice(2,4).map(f1)}))<.985||ditch&&tint.g>wet[lane-1])discard;
 vec3 v=normalize(near);float close=1.-smoothstep(12.,34.,length(near)),shore=1.-smoothstep(.0,.2,depth);vec4 big=grain(w*.5),fine=grain(w*2.3);
-float lump=textureLod(wool,w*.06+.3,0.).g*.5+shore*-.3+.35,ice=smoothstep(lump,lump+.12,(pond?still:ditch?icy[lane-1]:0.)*1.15);
-vec2 r=drops(w)*W4.x*close*.55*(1.-ice);
+float lump=textureLod(wool,w*.06+.3,0.).g*.5+shore*-.3+.35,ice=smoothstep(lump,lump+.12,(pond?pondice:ditch?icy[lane-1]:0.)*1.15);
+vec2 r=drops(w)*W4.x*close*.75*(1.-ice);
 if(!pond&&lane<7){vec4 run=grain(vec2(st.x*1.1-time*1.5,st.y*1.9)),race=grain(vec2(st.x*.6-time*1.1,st.y*3.1));r+=(run.rg+race.gr-1.)*.5*(1.-ice);}
 else r+=(grain(w*.7+time*.05).rg-.5)*.1*(1.-ice);
 r+=(fine.rg-.5)*.03*ice;n=normalize(vec3(r.x,1.,r.y));
-float f=pow(1.-max(-dot(v,n),0.),3.);vec3 back=reflect(v,n);back.y=abs(back.y)+.02;vec3 seen=pond?mirror(at,back):mix(vec3(.05,.10,.07),above*.55,smoothstep(.1,.7,back.y+(big.g-.5)*.6));
+float f=pow(1.-max(-dot(v,n),0.),3.);vec3 back=reflect(v,n);back.y=abs(back.y)+.02;vec3 seen=pond?mirror(at,back,ice):mix(vec3(.05,.10,.07),above*.55,smoothstep(.1,.7,back.y+(big.g-.5)*.6));
 vec3 c=mix(vec3(.15,.19,.10),vec3(.030,.066,.050),smoothstep(0.,.5,depth+(big.r-.5)*.2));
 // Water that runs is white where it breaks.
 if(!pond&&lane<7)c=mix(c,vec3(.62,.74,.70),smoothstep(.68,.9,grain(vec2(st.x*1.7-time*2.2,st.y*2.6)).r*.6+fine.g*.3+abs(st.y)*.18)*.6);
@@ -170,7 +170,7 @@ export function build(k){
   g.setAttribute('normal',new T.Float32BufferAttribute(q,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));return g
  }
  const tint=(h,q)=>[16,8,0].reduce((o,s)=>o|min(255,(h>>s&255)*q)<<s,0),ink=c=>{const q=new T.Color(c);return [q.r,q.g,q.b]},shade=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t))
- Object.assign(common,{wet:[1,0,0,1],icy:[0,0,0,0],still:[0],cosy:[0]})
+ Object.assign(common,{wet:[1,0,0,1],icy:[0,0,0,0],pondice:[0],cosy:[0]})
 
  // ── The water ──
  const planks=each(5,i=>HIGH-.05*((i*2)%3)),face=paint(c=>{
@@ -573,14 +573,14 @@ base=vec4(c*(.85+.3*wet),mix(.96,.16+.5*f,smoothstep(.02,.4,up)));extra+=above*(
  for(const z of [garden,room])k.batch(T,[z],skip)
  // Nobody walks on lily pads, and nobody bumps into a frog.
  for(const g of airy)g.traverse(o=>{delete o.userData.baked})
- const scene={},ICE=toTable.l*.8
+ const scene={},aired={},ICE=toTable.l*.8
  let rocked=-1e9,lifted=-1e9,right=[],home=0
  // From behind the pumpkin, looking where it goes.
  const chase=(way,d,turn=0,tilt=.3,wide=8)=>{const n=min(way.l,d+2.4),[x,z,h]=way.at(n),[a,b]=way.at(n-4);return [x,h+1.1,z,atan2(a-x,b-z)+turn,tilt,wide,48]},dipping=t=>toPond.l*soft(.06,.82,t),stopping=t=>ICE*soft(.05,.5,t)*(1-soft(.6,.97,t))
  return {
   spots:[[lock,'boards',0,.6,.1],[desk,'choir',0,1.5,0],[gourd,'pumpkin',0,2.7,0],[her,'gardener',0,1.75,0],[bed,'bells',0,1.1,1.6],[card,'planting',0,.2,0]],
   targets:{boards:[lock,0,0,0,pi/4,.12,3],word:[sign,0,.1,0,pi/4,.2,3.4],choir:[desk,0,.6,0,-pi/2,.7,3.6],sheet:[desk,0,.31,0,-pi/2,LEAN,3.2],gardener:[her,-.2,.75,0,pi/2+.1,.12,2.4],tildaDiary:[diary,0,.05,0,1.2,.9,.8],bells:[bed,0,.4,0,0,.8,4.6],planting:[card,0,0,0,0,.6,.8],tilda:[form,0,0,0,0,1,.8]},
-  machines:{boards:[house,0,.12,4.4,pi/4,.28,3.5,2.8],choir:[stage,0,.3,-.02,-pi/2,.98,4.75,3.85],bells:[bed,0,.12,.12,0,.92,4.9,4.9]},
+  machines:{boards:[house,0,.12,4.4,pi/4,.28,3.5,3.3],choir:[stage,0,.3,-.02,-pi/2,.98,4.75,3.85],bells:[bed,0,.12,.12,0,.92,4.9,4.9]},
   looks:{pond:[stage,0,0,1.3,-pi/2-.5,.32,5.4],heads:[bed,0,.8,0,.25,.2,3.6],potted:[guest,.1,.8,0,.9,.1,1.9]},
   drags:{boards:{roll:9},bells:{roll:5},choir:{carry:i=>i<8&&choirs[i].hat,places:choirs.flatMap(({seat})=>[[seat,.55,.03,.4],[seat,0,.5,-.3]]),at:(a,i)=>2*i+a[i]}},
   gates:[],
@@ -607,7 +607,7 @@ base=vec4(c*(.85+.3*wet),mix(.96,.16+.5*f,smoothstep(.02,.4,up)));extra+=above*(
    return rules[id].tap(a,i,api)
   },
   film(id,{tone}){
-   const runs=(time,at,fly)=>({time,fly,draw(t){const was=scene[id]??-1;scene[id]=t<1?t:undefined;if(t<1)for(const [when,...notes] of at)if(was<when&&t>=when)tone(...notes)}}),slide=(n,a,b)=>each(n,i=>[mix(a,b,i/n),180+i*14,.16,0,.025,'triangle'])
+   const runs=(time,at,fly)=>({time,fly,draw(t){const was=scene[id]??-1;scene[id]=t<1?t:undefined;aired[id]=t>=1;if(t<1)for(const [when,...notes] of at)if(was<when&&t>=when)tone(...notes)}}),slide=(n,a,b)=>each(n,i=>[mix(a,b,i/n),180+i*14,.16,0,.025,'triangle'])
    if(id==='choir')return runs(5200,[...[262,330,392].map((f,i)=>[.02+.05*i,f,.5,0,.06]),[.2,523,1.2,0,.07],...each(8,i=>[(1.95+i*.42)/6,150+31*(i*3%8),.12,0,.09])],t=>[-32.6,1.55,7.8,-pi/2+mix(.75,.15,soft(0,1,t)),mix(.5,.32,t),mix(5.6,7,t),40])
    if(id==='boards')return runs(3400,each(5,i=>[.06+.07*i,420+40*i,.05,0,.06]).concat([[.45,196,.7,0,.05],[.5,294,.9,0,.05],[.56,392,1.1,0,.05]]),t=>[...house.localToWorld(vec(0,mix(1.1,1.9,soft(.2,1,t)),3)).toArray(),pi/4+mix(.1,-.35,soft(0,1,t)),mix(.12,.2,t),mix(3.4,9,soft(.15,1,t)),44])
    if(id==='bells')return runs(4800,[...each(8,i=>[.05+.05*i,[523,587,659,784][i%4]*(i>3?2:1),.6,0,.03]),[.62,392,.8,0,.05],[.68,494,.8,0,.05],[.74,587,1.2,0,.05]],t=>[0,mix(.5,1,soft(.1,.8,t)),-.45,mix(-.75,.25,soft(0,1,t)),mix(.55,.16,soft(.1,.9,t)),mix(4.6,3.9,t),46])
@@ -616,11 +616,13 @@ base=vec4(c*(.85+.3*wet),mix(.96,.16+.5*f,smoothstep(.02,.4,up)));extra+=above*(
    if(id==='short')return runs(3800,[...slide(6,.06,.4),[.5,140,.2,0,.05],...slide(5,.62,.9)],t=>chase(toTable,stopping(t),.15,.32,9))
   },
   paint(ease,now,s){
-   const {pieces,D,still}=s,a=pieces.boards||boards.start(),past=id=>scene[id]??+(!!D[id]&&s.view!==id);quiet=still
+   // A puzzle is solved a moment before its film begins. Until that has been seen, everything stays where the last move left it.
+   const {pieces,D,still}=s,a=pieces.boards||boards.start(),past=id=>scene[id]??+(!!D[id]&&!!(s.was[id]||aired[id]));quiet=still
+   for(const id in aired)if(!D[id])delete aired[id]
    // A wheel goes on in the direction it was turned, also past the last picture.
    const roll=(i,n,m)=>{let d=n-common.reel[i]%m;d-=m*Math.round(d/m);if(d<-m/2+.1)d+=m;common.reel[i]=ease(common.reel[i],common.reel[i]+d)}
    if(s.room===3)return glasshouse(ease,now,s,past,roll)
-   a.slice(0,5).forEach((n,i)=>roll(i,n,9));common.still[0]=ease(common.still[0],a[5]?1:0)
+   a.slice(0,5).forEach((n,i)=>roll(i,n,9));common.pondice[0]=ease(common.pondice[0],a[5]?1:0)
    common.cosy[0]=ease(common.cosy[0],past('boards')*(D.bells?1:.6))
    // The choir.
    {

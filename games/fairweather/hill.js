@@ -177,12 +177,13 @@ float leg=1.-pow(abs(f*4.-1.),2.),h=leg*sqrt(max(0.,1.-turn*turn));base.rgb=c*mi
 
  // ── Snow that keeps what has been trodden into it ──
  // `map` holds the heights: grey is level, darker lies deeper. `heights` says how to read it. The light comes in low, so every dent has a bright side and a dark one.
- const trodden=(name,map,w,l,turn,{lib='',bend='',heights='return texture(m,q).r;',skin=''})=>{
+ // The rows of a drawing run down and those of a texture up, so it is read upside down. Otherwise the goat sets out where it should arrive.
+ const trodden=(name,map,w,l,turn,{lib='',bend='',heights='return texture(m,vec2(q.x,1.-q.y)).r;',skin=''})=>{
   const m=new T.MeshLambertMaterial({map});m.look={name,bare:true,lib:lib+`\nfloat H(sampler2D m,vec2 q){${heights}}`,bend,skin:`
 {vec2 px=vec2(${(.018/w).toFixed(6)},${(.018/l).toFixed(6)});vec3 ax=vec3(${cos(turn).toFixed(4)},0.,${(-sin(turn)).toFixed(4)}),az=vec3(${sin(turn).toFixed(4)},0.,${cos(turn).toFixed(4)});float flat_=smoothstep(.6,.9,n.y),h=H(map,st),gx=H(map,st+vec2(px.x,0.))-H(map,st-vec2(px.x,0.)),gz=H(map,st+vec2(0.,px.y))-H(map,st-vec2(0.,px.y)),o=0.;
 vec2 s=vec2(dot(sunWay,ax)/${w.toFixed(2)},dot(sunWay,az)/${l.toFixed(2)});for(int i=1;i<6;i++)o=max(o,(H(map,st+s*float(i)*.03)-h)*2.6-float(i)*.13);
 n=normalize(n-flat_*2.1*(gx*ax+gz*az)+vec3(texture(wool,at.xz*.31).r-.5,0.,texture(wool,at.zx*.27).r-.5)*.16);gleam*=1.-flat_*.8*clamp(o,0.,1.);
-base.rgb=vec3(.86,.89,.94)*mix(vec3(1.),vec3(.52,.64,.90),flat_*clamp((.47-h)*2.6,0.,1.));extra+=above*dim*vec3(-.12,-.05,.03);
+base.rgb=vec3(.95,.97,1.)*mix(vec3(1.),vec3(.44,.57,.88),flat_*clamp((.47-h)*2.6,0.,1.));extra+=above*dim*vec3(.08,.06,.015);
 ${skin}
 #ifdef WIDE
 base.rgb=mix(base.rgb,vec3(.42,.56,.26),W4.w*.85);base.rgb*=1.-.25*W4.x;
@@ -233,7 +234,7 @@ base.rgb=mix(base.rgb,vec3(.42,.56,.26),W4.w*.85);base.rgb*=1.-.25*W4.x;
 float blown(vec2 q){float s=dot(q-.5,vec2(.86,.42))+(textureLod(wool,q*.9,0.).r-.5)*.5;return smoothstep(s-.04,s+.04,nights.z*2.-1.);}
 float rim(vec2 q){q=q*2.-1.;q.y=min(q.y,0.);q=q*q*q*q;return 1.-smoothstep(.5,1.,q.x+q.y);}`,
    bend:`{float l=mix(nights.x,nights.y,blown(st));at.y+=p.y<-.5?-.2:(rim(st)*((3.-l)*${INCH}+.05)+.04*rim(st)*(textureLod(wool,st*.7,0.).g-.5)*2.)-.05;}`,
-   heights:'float l=blown(q)>.5?nights.y:nights.x;vec3 c=texture(m,q).rgb;return l<-.5||l>2.5?.5:l<.5?c.r:l<1.5?c.g:c.b;',
+   heights:'float l=blown(q)>.5?nights.y:nights.x;vec3 c=texture(m,vec2(q.x,1.-q.y)).rgb;return l<-.5||l>2.5?.5:l<.5?c.r:l<1.5?c.g:c.b;',
    skin:`float lvl=blown(st)>.5?nights.y:nights.x;const vec3 dye[5]=vec3[5](vec3(1.),vec3(.95,.98,1.03),vec3(.98,.93,1.05),vec3(.93,1.,.95),vec3(1.));
 if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[0],S.clearing[1])).toFixed(2)})/${INCH};int i=int(clamp(3.-floor(d),0.,4.));base.rgb*=dye[i]*(.82+.18*smoothstep(0.,.16,fract(d))*smoothstep(1.,.9,fract(d)));}`})
   m.material.color.set(0xffffff)
@@ -293,7 +294,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  const stick=can(group(glade,.1,0,LONG/2+MID-.42),'wood',.02,'An inch a night. It has a hat for the depth it has got to.');cyl(stick,C.oak,0,.8,0,.13,1.7,.15,12)
  for(const [i,c] of [8,9,10,11,11,11].entries())wool.wrap(stick,(i<3?2-i:i)*INCH+.015,INCH-.02,.13,i<3?[10,9,8][2-i]:c,0,0,12);wool.cap(stick,1.5,.34,.17,5)
  // Three pegs with a number each.
- const flags3=[0,1,2].map(i=>{const g=own(parts(glade,'tracks',9+i,0,0,0)),w=notices(g);g.userData.home=[-3.95+i*.62,3.75+i*.42];rod(g,C.oak,[0,-.3,0],[0,1.12,0],.045);cyl(g,C.wood,0,1.14,0,.06,.08,.045,8);box(g,[0xc8402c,0x2c7276,0x7a5a96][i],.27,.87,0,.52,.5,.03);w.at(g,i+1,.27,.87,.02,.46);w.at(group(g,0,0,0,pi),i+1,-.27,.87,.02,.46);w.done(written);ghost(g,.16,.6,0,.7,1.3,.5);return g})
+ const flags3=[0,1,2].map(i=>{const g=own(parts(glade,'tracks',9+i,0,0,0)),w=notices(g);g.userData.home=[-4.42+i*.56,3.5+i*.46];rod(g,C.oak,[0,-.3,0],[0,1.12,0],.045);cyl(g,C.wood,0,1.14,0,.06,.08,.045,8);box(g,[0xc8402c,0x2c7276,0x7a5a96][i],.27,.87,0,.52,.5,.03);w.at(g,i+1,.27,.87,.02,.46);w.at(group(g,0,0,0,pi),i+1,-.27,.87,.02,.46);w.done(written);ghost(g,.16,.6,0,.7,1.3,.5);return g})
 
  // ── The hut from outside ──
  // The door looks east and the window south. It leans, but it has leaned for a long time.
@@ -392,7 +393,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
    for(let i=0;i<170;i++){c.save();c.translate(at((rnd()-.5)*row),at((rnd()-.5)*row));c.rotate(rnd()*6);c.fillStyle=i%3?'#767676':'#878787';for(const y of [-.12,.1]){c.beginPath();c.ellipse(0,y*u,.08*u,(y<0?.13:.07)*u,0,0,tau);c.fill()}c.restore()}
    c.lineCap='round';for(const [s,d] of [['#9a9a9a',.13],['#3c3c3c',.05]])for(let i=0;i<=5;i++)for(const q of [0,1]){c.strokeStyle=s;c.lineWidth=d*u;c.beginPath();for(let j=0;j<=16;j++){const a=at((j/16-.5)*row),b=at((i-2.5)*SQUARE+.05*sin(j*1.3+i*2+q));q?c.lineTo(a,b):c.lineTo(b,a)}c.stroke()}
   })[0],map=new T.CanvasTexture(scratched);map.anisotropy=8
-  const m=mesh(yard,sheet(44,44,(u,v)=>{const x=(u-.5)*w,z=(v-.5)*w,d=max(abs(x),abs(z))-row/2,k=abs(d-.62)<.55?cos((d-.62)/.55*pi/2)**2:0;return [x,mix(.05+k*(.26+.07*sin(x*3+z)+.05*sin(z*5))*(.12+.88*soft((x+row/2+.1)*2)),slope3(yard,x,z)-.12,soft((d-.8)/.7)),z]}),0xffffff,0,0,0);m.material=trodden('trodden',map,w,w,0,{});m.layers.enable(1);m.raycast=()=>{}
+  const m=mesh(yard,sheet(44,44,(u,v)=>{let x=(u-.5)*w,z=(v-.5)*w;const d=max(abs(x),abs(z))-row/2,ex=max(0,abs(x)-row/2),ez=max(0,abs(z)-row/2),f=ex&&ez?max(ex,ez)/hypot(ex,ez):1,wavy=1-.16*soft(d)*(1+sin(x*1.9+z*2.3));if(d>0){x+=Math.sign(x)*ex*(f*wavy-1);z+=Math.sign(z)*ez*(f*wavy-1)}const k=abs(d-.62)<.55?cos((d-.62)/.55*pi/2)**2:0;return [x,mix(.05+k*(.26+.07*sin(x*3+z)+.05*sin(z*5))*(.12+.88*soft((x+row/2+.1)*2)),slope3(yard,x,z)-.12,soft((d-.8)/.7)),z]}),0xffffff,0,0,0);m.material=trodden('trodden',map,w,w,0,{});m.layers.enable(1);m.raycast=()=>{}
   firs.forEach((on,i)=>{if(!on)return;const g=group(squares[i],0,.05,0,i*1.7);cyl(g,C.wood,0,.1,0,.07,.24,.09,8);mesh(g,plants.boughs([[.2,.46,.3],[.45,.33,.26],[.68,.2,.24]],9,[0x10383a,0x235e4c,0x5c9a68].map(c=>{const q=new T.Color(c);return [q.r,q.g,q.b]})),0xffffff,0,0,0);wool.cap(g,.78,.2,.12,i)})
  }
  // Good snow: deep, loose, and it sparkles.
@@ -553,7 +554,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  // It shines for whoever looks up from the valley, and it lies on the snow in front of the window.
  const beam=k.paint(c=>{const g=c.createRadialGradient(50,50,0,50,50,50);g.addColorStop(0,'#fff2c8');g.addColorStop(.12,'#ffc766');g.addColorStop(.4,'#7a4a1c');g.addColorStop(1,'#000');c.fillStyle=g;c.fillRect(0,0,100,100)}),shine=map=>new T.MeshBasicMaterial({map,transparent:true,blending:T.AdditiveBlending,depthWrite:false})
  const flare=own(group(pane,.0,0,.3));{const m=mesh(flare,new T.PlaneGeometry(1,1),beam,0,0,0);m.material=shine(beam);const r=mesh(flare,new T.PlaneGeometry(1,1),beam,0,0,.01);r.material=shine(k.paint(c=>{c.fillStyle='#000';c.fillRect(0,0,100,100);c.translate(50,50);for(let i=0;i<8;i++){c.rotate(pi/4);const g=c.createLinearGradient(0,0,0,-50);g.addColorStop(0,'#ffd98a');g.addColorStop(1,'#000');c.fillStyle=g;c.beginPath();c.moveTo(-2.4,0);c.lineTo(0,i%2?-32:-50);c.lineTo(2.4,0);c.fill()}}));for(const o of [m,r]){o.raycast=()=>{};o.layers.enable(1)}}
- const spill=own(mesh(out,sheet(36,36,(u,v)=>{const x=S.hut[0]+.1+(u-.5)*(3.4+6*v),z=S.hut[1]+2.5+v*8.5;return [x-out.position.x,ground(x,z)-out.position.y+.16,z-out.position.z]}),beam,0,0,0));spill.material=new T.MeshBasicMaterial({map:k.paint(c=>{c.clearRect(0,0,100,100);c.translate(50,50);c.shadowColor='#ffb45a';c.shadowBlur=14;unfolded(c,42,frost,16,'#ffc983')}),transparent:true,opacity:.62,depthWrite:false});spill.raycast=()=>{};spill.layers.enable(1)
+ const spill=own(mesh(out,sheet(36,36,(u,v)=>{const x=S.hut[0]+.1+(u-.5)*(3.4+6*v),z=S.hut[1]+2.5+v*8.5;return [x-out.position.x,ground(x,z)-out.position.y+.16,z-out.position.z]}),beam,0,0,0));spill.material=new T.MeshBasicMaterial({map:k.paint(c=>{c.clearRect(0,0,100,100);c.translate(50,50);c.shadowColor='#ffb45a';c.shadowBlur=20;unfolded(c,42,frost,16,'#ffdc9c')}),transparent:true,opacity:.42,depthWrite:false});spill.raycast=()=>{};spill.layers.enable(1)
  const lantern=new T.PointLight(0xffc06a,0,9);pane.add(lantern);lantern.position.set(0,.1,1.2)
 
  // ── Down the hill ──
@@ -563,7 +564,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  const seatAt=(x,y,z,turn,tip=0,roll=0)=>{seat5.position.set(x-out.position.x,y-out.position.y,z-out.position.z);seat5.rotation.order='YXZ';seat5.rotation.set(tip,turn,roll)}
  // How far it has come at `t`: away with a shove, over the line where the snow ends in a leap, and slower and slower over the grass.
  const pace=t=>{const s=span(t,.1,.94);return s<.72?.80*(s/.72)**1.55:.80+.2*(1-(1-(s-.72)/.28)**2.2)},leap=u=>{const h=span(u,.55,.64);return 1.1*4*h*(1-h)}
- const sparks=count(10,i=>{const m=own(mesh(out,new T.SphereGeometry(.05,6,4),0xffffff,0,-50,0));m.material=new T.MeshBasicMaterial({color:i%2?0xffd05c:0xff8a3c});m.castShadow=false;return m})
+ const sparks=count(10,i=>{const m=own(mesh(out,new T.SphereGeometry(.026,6,4),0xffffff,0,-50,0));m.material=new T.MeshBasicMaterial({color:i%2?0xffd05c:0xff8a3c});m.castShadow=false;return m})
 
  // ── Films ──
  // A camera that goes from place to place: when it is there, where it is, what it looks at and how far it opens.
@@ -589,7 +590,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
   if(id==='arm'){
    // From the window backwards over the whole valley, as far as the garden.
    const o=spotOf(pane,0,0,.1),{tilda}=k.who,t=tilda?.host?tilda.host.getWorldPosition(new V).toArray():[S.tilda[0],S.tilda[2],S.tilda[1]]
-   return end({time:6200,fly:flight([0,[o[0]+1.5,o[1]+.2,o[2]+4.5],o,40],[.2,[o[0]+2.6,o[1]+1.6,o[2]+11],[o[0],o[1]-.4,o[2]],42],[.78,[t[0]+1.6,t[1]+3.4,t[2]+7.4],[o[0]+1.2,o[1]-3.5,o[2]],46],[1,[t[0]+1.5,t[1]+2.7,t[2]+6.2],[t[0]-.2,t[1]+3.1,t[2]],46]),draw:score([[.02,()=>beep(784,.8,0,.03)],[.2,()=>beep(659,.9,0,.03)],[.42,()=>beep(523,1,0,.03)],[.72,()=>tilda?.lift?.()],[.78,()=>{beep(392,.5,0,.05);beep(587,.7,.1,.04)}]])})
+   return end({time:6200,fly:flight([0,[o[0]+1.5,o[1]+.2,o[2]+4.5],o,40],[.2,[o[0]+2.6,o[1]+1.6,o[2]+11],[o[0],o[1]-.4,o[2]],42],[.78,[t[0]+1.6,t[1]+3.4,t[2]+7.4],[o[0]+1.2,o[1]-3.5,o[2]],46],[1,[t[0]+1.5,t[1]+2.7,t[2]+6.2],[t[0]-.2,t[1]+2.1,t[2]],46]),draw:score([[.02,()=>beep(784,.8,0,.03)],[.2,()=>beep(659,.9,0,.03)],[.42,()=>beep(523,1,0,.03)],[.72,()=>tilda?.lift?.()],[.78,()=>{beep(392,.5,0,.05);beep(587,.7,.1,.04)}]])})
   }
   if(id==='bench'){
    const hear=score([[.02,()=>beep(180,.5,0,.05)],[.09,()=>beep(120,.3,0,.07)],...count(9,i=>[.16+i*.045,()=>beep(480+i*46,.06,0,.025)]),[.53,()=>{beep(440,.3,0,.05);beep(660,.4,.04,.04)}],[.6,()=>beep(98,.25,0,.1)],...count(10,i=>[.61+i*.028,()=>beep(900+(i*37)%5*160,.05,0,.022)]),[.94,()=>[392,523,659].forEach((f,i)=>beep(f,.4,i*.09,.05))]])
@@ -606,10 +607,10 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  // Where each of the three balls is by now, how large it is and what it lies on, and which patches of snow are left.
  const rolled=a=>{const list=balls.map(({home})=>({p:home,on:[],n:1})),snow=new Set([13,15,22]);for(const m of a){const f=m/25|0,t=m%25,b=list.filter(q=>q.p===f).sort((u,v)=>v.on.length-u.on.length)[0];if(!b)continue;b.on=list.filter(q=>q.p===t).sort((u,v)=>u.on.length-v.on.length);b.p=t;if(!b.on.length&&snow.delete(t))b.n=min(3,b.n+1)}return {list,snow}}
  // What some weather has done to something, for as long as it lasts: from 0 up to 1 and back again.
- const felt={},touchy={trough:spots8[6],well:spots8[5],cup,friend,seat,stove,samovar:urn,goat,hare,post:spots8[0]}
+ const felt={},touchy={trough:spots8[6],well:spots8[2],cup,friend,seat,stove,samovar:urn,goat,hare,post:spots8[0]}
  let clock=0,open='',nights3=[0,0,1],stop4=[0],seenStar='',seenBoard='',tossed=-9e3,trodden5=[0,1,false,-9e3]
  const felled=(n,jar,long=7000)=>{const f=felt[n];if(!f||f[0]!==jar)return 0;const t=(clock-f[1])/long;return t>1?0:min(1,t*9)*min(1,(1-t)*4)}
- const well=spots8[5],hostAt=[bruno,0,1.15,0,.9,.08,2],told5=[told,0,1.15,0,.9,.08,2]
+ const well=spots8[2],hostAt=[bruno,0,1.15,0,.9,.08,2],told5=[told,0,1.15,0,.9,.08,2]
  const BENCH='part/bench/tile0'
  const outside=(ease,now,s)=>{
   const {D,still,pieces,pick,view,focus,az,far}=s,dt=min(.1,(now-clock)/1000)||0,live=!still&&far<30,sway=(v,a)=>still?0:a*sin(now*.001*v);clock=now;open=view;hostAt[0]=bruno
@@ -653,7 +654,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
   })
   const held=view==='guest'&&!D.guest&&pick>=0&&pick<25&&now5[pick]%10000?pick:-1
   ways4.forEach(({x,z,o})=>{const i=held+x+z*5,ok=held>=0&&abs(i%5-held%5)<2&&i>=0&&i<25&&!!roll(now5,held,i),[X,Z]=onLawn(max(0,held));o.visible=ok;o.position.set(X+x*SQUARE,now5[i]%10000?1:.14,Z+z*SQUARE)})
-  {const [a,b,no,t]=trodden5,u=(now-t)/1700,[x,z]=onLawn(a),d=[b%5-a%5,floor(b/5)-floor(a/5)];feet2.visible=view==='guest'&&u<1;if(u<1)s.again();feet2.position.set(x-d[0]*(no?SQUARE:.2),.14,z-d[1]*(no?SQUARE:.2));feet2.rotation.y=atan2(-d[0],-d[1]);feet2.material.color.set(no?0xff5a3c:0x3f5a9a);feet2.material.opacity=still?1:1-u**3}
+  {const [a,b,no,t]=trodden5,u=(now-t)/1700,[x,z]=onLawn(a),d=[b%5-a%5,floor(b/5)-floor(a/5)];feet2.visible=view==='guest'&&u<1;if(u<1&&!still)s.again();feet2.position.set(x-d[0]*(no?SQUARE:.2),.14,z-d[1]*(no?SQUARE:.2));feet2.rotation.y=atan2(-d[0],-d[1]);feet2.material.color.set(no?0xff5a3c:0x3f5a9a);feet2.material.opacity=still?1:1-u**3}
   friend.visible=standing;if(standing){const [x,z]=onLawn(company()),t=shown.guest??1;friend.position.set(x,.04,z);friend.children.forEach(o=>{if(o.userData.late)o.visible=t>o.userData.late});nose4.rotation.x=pi/2+.9*felled('friend',SUN,14000);friend.rotation.z=sway(9,.04)*felled('friend',WIND)}
   tea.forEach((w,i)=>{const t=still?.5:(now/2600+i*.5)%1;w.visible=standing&&far<30&&w.parent.visible&&(shown.guest??1)>.7;w.position.y=.66+t*.4;w.scale.setScalar(.05+.07*t);w.material.opacity=.4})
   undo.visible=view==='guest'&&!D.guest
@@ -711,7 +712,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
 
  // ── All together ──
  for(const p of [...spots8,...squares,...heapsAt])p.userData.kind??='snow'
- well.userData.as=()=>open==='tracks'?'part/tracks/tile5':'well'
+ {const dip=ghost(well,0,1.2,0,1.7,1.7,1.5);dip.name='well';dip.userData.as=well.userData.as=()=>open==='tracks'?'part/tracks/tile2':'well'}
  for(const [i,g] of heapsAt.entries())g.userData.poke={sound:'snow',turn:0,words:D=>D.bench?under[i]||'This is where it was.':'A heap of snow. It has something in it. Everything up here has something in it.'}
  k.batch(T,[out,room,north,south,east],[])
  for(const f of knits)f();words.done(written)
@@ -722,7 +723,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
   targets:{tracks:[glade,0,.4,0,LEAN,.8,11],guest:[yard,0,.4,0,0,.75,8.6],star:[desk,0,1.5,.1,pi,.12,2.8],inch:told5,host:hostAt,frost:[glass,0,0,0,pi,0,1.7],view:[picture,0,0,0,0,0,1.8],brunoDiary:[book,0,.1,0,.35,.85,1],bruno:[form,0,0,0,pi,0,.9]},
   machines:{tracks:[glade,0,.4,.1,LEAN,.92,10.4,11],guest:[yard,-.1,.3,.3,0,.98,7.2,6.9],star:[desk,0,1.66,.1,pi,.2,2.15,2.45]},
   looks:{lit:[sash,.1,-.12,0,pi+.12,.02,2.3],yard:[hut,1.2,1.6,.6,1.02,.1,8.4],boot:[boot,0,.3,0,LEAN+.2,.35,2.4],company:[friend,.1,1.1,0,.35,.08,3.2],arm:[out,S.tilda[0]-out.position.x,S.tilda[2]+1.6-out.position.y,S.tilda[1]-out.position.z,.3,.16,6],stove:[room,-2.5,1.05,1.75,2.1,.04,2.5],arrived:[out,TABLE[0]-out.position.x,ground(...TABLE)+.7-out.position.y,TABLE[1]-out.position.z,.5,.16,5]},
-  drags:{tracks:{carry:i=>i>8&&flags3[i-9]},guest:{trace:(a,p)=>p,only:(i,a,p)=>p<0||p>24?pushed(a)[i]%10000>0:beside5(p,i)},star:{trace:()=>-1,only:i=>i<8}},
+  drags:{tracks:{carry:i=>i>8&&flags3[i-9]},guest:{trace:(a,p)=>p,only:(i,a,p)=>p<0||p>24?pushed(a)[i]%10000>0:beside5(p,i)},star:{trace:()=>-1,only:(i,a)=>i<8&&!a[i]}},
   gates:[],film,rain(id,jar,at){let n=touchy[id]?id:'',least=1.7;if(!n)for(const key in touchy){const d=touchy[key].getWorldPosition(v5).distanceTo(at);if(d<least){least=d;n=key}}if(n)felt[n]=[jar,performance.now()]},
   busy:(view,D,still)=>!still,
   operate(id,i,a,api){
