@@ -150,7 +150,7 @@ What came of it, in `glide.js`, which wraps the walking of the first game:
 - Things that stand out of doors are solid in the air too. What is higher than a step and has no way down is landed on like a rock, so roofs are fine. In a hollow that nobody could leave Pip does not come to rest, they are pushed on to the nearest place that has a way out.
 - Six units before the edge of the world the wind turns everybody round.
 - Pages about arriving and things to read wait until Pip has landed. Nothing is saved in the air.
-- `warmth.js` draws the warm air. `k.world.lifts.push({x,z,r,low,top,on})` is all an area has to do.
+- `pour.js` draws the warm air. `k.world.lifts.push({x,z,r,low,top,on})` is all an area has to do.
 - From `both` on the yellow umbrella is in the beam of the house, and Pip glides with Una's, which is blue like her door (`J.gifts.lent`).
 
 ## People and animals
