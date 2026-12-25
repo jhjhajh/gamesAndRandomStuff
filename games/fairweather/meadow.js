@@ -1,7 +1,7 @@
 // The meadow: a table that has been laid for seven years, and the mound with its hedge and the gate. Whatever the neighbours send comes to a stop here.
 import {tone} from '../common/joinery.js'
 import {spots} from './valley.js'
-const {sin,cos,abs,PI:pi}=Math,each=(n,f)=>{for(let i=0;i<n;i++)f(i)},both=f=>{f(-1);f(1)}
+const {sin,cos,abs,min,PI:pi}=Math,each=(n,f)=>{for(let i=0;i<n;i++)f(i)},both=f=>{f(-1);f(1)}
 export const BLUE=0x2c62a6,YELLOW=0xf0b32c
 // Who sits where. The table lies along x, and its east end is the head. Name, where along the table, which side, how high the seat is, and what a look at the card says.
 export const seats=[
@@ -17,19 +17,22 @@ export function meadow(k,zone){
  let seed=11;const rnd=(a=0,b=1)=>a+(b-a)*(seed=seed*16807%2147483647)/2147483647
  // Something that answers a poke and stays where it is.
  const says=(g,sound,words,name)=>{g.userData.poke={sound,turn:0,words,...name&&{name}};return g}
- const lit=f=>k.lit(paint(f)),flat=(p,x,y,z,w,h,f,shape=w/h)=>{const m=mesh(p,new T.PlaneGeometry(w,h),0,x,y,z);m.material=k.lit(paint(f,shape));return m}
+ const lit=f=>k.lit(paint(f)),
+ // A long sign is painted in pieces, one below the other, or its letters would run together.
+ flat=(p,x,y,z,w,h,f)=>{const n=Math.max(1,Math.round(Math.sqrt(w/h))),at=[],uv=[],index=[];each(n,i=>{const a=(i/n-.5)*w,b=a+w/n,v=1-i/n;at.push(a,-h/2,0,b,-h/2,0,b,h/2,0,a,h/2,0);uv.push(0,v-1/n,1,v-1/n,1,v,0,v);index.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)})
+  const m=mesh(p,new T.BufferGeometry(at,uv,index),0,x,y,z);m.material=k.lit(paint(c=>each(n,i=>{c.save();c.beginPath();c.rect(0,i*100/n,100,100/n);c.clip();c.translate(-i*100,i*100/n);c.scale(n,1/n);f(c);c.restore()}),w/h));return m}
  // Several pictures out of one, `cols` in a row. Each is laid between four corners: bottom left, bottom right, top right, top left.
- const patches=(p,texture,cols,rows,list)=>{const at=[],uv=[],index=[];list.forEach(([n,...q],i)=>{const u=n%cols/cols,v=1-(n/cols|0)/rows;at.push(...q.flat());uv.push(u,v-1/rows,u+1/cols,v-1/rows,u+1/cols,v,u,v);index.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)});const m=mesh(p,new T.BufferGeometry(at,uv,index),0,0,0,0);m.material=k.lit(texture);return m}
+ const patches=(p,texture,cols,rows,list,light)=>{const at=[],uv=[],index=[];list.forEach(([n,...q],i)=>{const u=n%cols/cols,v=1-(n/cols|0)/rows;at.push(...q.flat());uv.push(u,v-1/rows,u+1/cols,v-1/rows,u+1/cols,v,u,v);index.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3)});const m=mesh(p,new T.BufferGeometry(at,uv,index),0,0,0,0);m.material=k.lit(texture,light);return m}
 
  // ── The table ──
- const top=.8,L=4.2,D=.66,stage={},table=world.put(zone,TX,TZ);table.name='table'
- for(const x of [-3.2,0,3.2])both(s=>{rod(table,oak,[x,0,s*.42],[x,top-.06,-s*.42],.045);rod(table,oak,[x-.02,top-.1,s*.5],[x+.02,top-.1,-s*.5],.04)});rod(table,oak,[-3.2,.38,0],[3.2,.38,0],.035);each(3,i=>box(table,tone(oak,.9+i*.07),0,top-.03,(i-1)*.42,L*2-.1,.05,.4))
+ const top=.8,L=4.2,D=.66,stage={},table=world.put(zone,TX,TZ,0,'table')
+ for(const x of [-3.2,0,3.2])both(s=>{rod(table,oak,[x,0,s*.42],[x,top-.06,-s*.42],.045);rod(table,oak,[x-.02,top-.1,s*.5],[x+.02,top-.1,-s*.5],.04)});rod(table,oak,[-3.2,.38,0],[3.2,.38,0],.035);each(3,i=>box(table,tone(oak,.9+i*.07),0,top-.035,(i-1)*.41,L*2-.1,.05,.4))
  // The cloth lies in the folds it had in the cupboard, and its edges hang down in waves. One half has a blue hem, the other a yellow one.
  const white=0xf4f1e6,sheet=(p,n,m,f,c=white)=>{const at=[],index=[];each(m+1,j=>each(n+1,i=>{at.push(...f(i/n,j/m));if(i<n&&j<m){const o=j*(n+1)+i,l=o+n+1;index.push(o,l,o+1,o+1,l,l+1)}}));const g=mesh(p,new T.BufferGeometry(at,null,index),c,0,0,0);g.userData.soft=true;return g}
  sheet(table,48,6,(u,v)=>{const x=(u*2-1)*L,z=(v*2-1)*D;return [x,top+.006-.004*abs(sin(x*2.2))**.3+.002*sin(z*9),z]})
  const hems=[],hem=(w,far,angle)=>{
-  const g=group(table,0,top,0,angle),h=group(g,0,0,far),fold=(x,t)=>.02+t*(.05+.055*sin(x*6.3+far)+.03*sin(x*14.7)),drop=x=>.36+.03*sin(x*3.1)+.012*sin(x*12.4);h.userData.own=true
-  sheet(h,w*14|0,5,(u,t)=>{const x=(u*2-1)*w;return [x,.004-drop(x)*t,fold(x,t)]});for(const [y,c] of [[.05,0],[.1,1]])each(2,s=>sheet(h,w*7|0,1,(u,t)=>{const x=(s?u:u-1)*w,d=1-(y+t*(c?.012:.03))/drop(x);return [x,.004-drop(x)*d,fold(x,d)+.004]},(s^(cos(angle)<0)^(abs(sin(angle))>.5&&sin(angle)>0))?YELLOW:BLUE));hems.push([h,far])
+  const g=group(table,0,top,0,angle),h=group(g,0,0,far),fold=(x,t)=>.02*min(1,t*4)+t*(.05+.055*sin(x*6.3+far)+.03*sin(x*14.7)),drop=x=>.36+.03*sin(x*3.1)+.012*sin(x*12.4);h.userData.own=true
+  sheet(h,w*14|0,5,(u,t)=>{const x=(u*2-1)*w;return [x,.006-drop(x)*t,fold(x,t)]});for(const [y,c] of [[.05,0],[.1,1]])each(2,s=>sheet(h,w*7|0,1,(u,t)=>{const x=(s?u:u-1)*w,d=1-(y+(1-t)*(c?.012:.03))/drop(x);return [x,.006-drop(x)*d,fold(x,d)+.004]},(s^(cos(angle)<0)^(abs(sin(angle))>.5&&sin(angle)>0))?YELLOW:BLUE));hems.push([h,far])
  }
  hem(L,D,0);hem(L,D,pi);hem(D,L,pi/2);hem(D,L,-pi/2)
 
@@ -83,5 +86,34 @@ export function meadow(k,zone){
   {const at=[],index=[],N=64;each(N+1,j=>{const t=j/N,a=t*pi*7,r=.0765-.02*t;for(const h of [0,.13])at.push(r*sin(a),.28+t*3.12+h,r*cos(a));if(j<N)index.push(j*2,j*2+2,j*2+1,j*2+1,j*2+2,j*2+3)});mesh(g,new T.BufferGeometry(at,null,index),c,0,0,0)}ball(g,gold,0,3.68,0,.1);cyl(g,gold,0,3.58,0,.075,.03,.075,14);hoop(g,gold,(i?-1:1)*.09,3.42,0,.045,.012,pi*2,12);return g
  })
  k.who.poles=poles.map((g,i)=>[...'xyz'].map(a=>g.position[a]+zone.position[a]).map((v,n)=>v+[i?-.12:.12,3.4,0][n]))
- return {table,stage,down,up,hems,place,poles,says,flat,patches,lit,rnd,sheet}
+ // ── What else was going on that Thursday ──
+ // A game of croquet. Blue is ahead by one hoop.
+ {const g=says(world.put(zone,2.5,-5.6,0,'croquet'),'wood','Blue is one hoop ahead. It has been for seven years, and does not make a fuss about it.','Croquet'),down=(x,z)=>world.ground(2.5+x,-5.6+z)-world.ground(2.5,-5.6)
+  for(const [x,z,a] of [[-1.5,.9,.3],[.1,-.5,-.5],[1.6,.8,.9]]){const h=group(g,x,down(x,z),z,a);hoop(h,white,0,.2,0,.13,.014,pi,14);for(const u of [-.13,.13])cyl(h,white,u,.08,0,.014,.28,.014,8)}
+  const p=group(g,1.5,down(1.5,-1.1),-1.1);cyl(p,0xe6cf9f,0,.24,0,.028,.56,.03,10);each(4,i=>cyl(p,[BLUE,YELLOW,C.red,0x4f8a4a][i],0,.47-i*.055,0,.031,.045,.031,10))
+  ball(g,BLUE,.32,down(.3,-.9)+.07,-.86,.07);ball(g,YELLOW,-.95,down(-1,.4)+.07,.42,.07);const m=group(g,-1.2,down(-1.2,.2),.2,.9);rod(m,0xd9b77a,[0,.07,0],[.34,.8,.06],.014);const q=cyl(m,YELLOW,0,.065,0,.05,.24,.05,12);q.rotation.x=pi/2;const w=group(g,.9,down(.9,-1),-1,-.6);rod(w,0xd9b77a,[0,.06,0],[.75,.06,.2],.014);cyl(w,BLUE,0,.05,0,.05,.24,.05,12).rotation.x=pi/2}
+ // A gramophone. Somebody has lifted the needle over the first groove, and there it still is.
+ const horn=says(world.put(zone,-12.3,-1.7,.55,'gramophone'),'wood',D=>D.both?'It is playing.':'The needle is a finger over the record. It must be a long bar’s rest.','Gramophone'),disc=group(horn,0,.93,.02),arm=group(horn,.16,.97,-.1)
+ cyl(horn,dark,0,.02,0,.2,.04,.24,18);cyl(horn,wood,0,.32,0,.045,.58,.06,12);cyl(horn,wood,0,.62,0,.36,.04,.34,22);box(horn,oak,0,.76,0,.5,.22,.5);box(horn,tone(oak,.8),0,.65,0,.55,.04,.55);box(horn,tone(oak,1.15),0,.88,0,.53,.03,.53);rod(horn,gold,[.25,.76,.08],[.36,.76,.08],.012);rod(horn,gold,[.36,.76,.08],[.36,.66,.08],.012);ball(horn,wood,.38,.65,.08,.022)
+ disc.userData.own=arm.userData.own=true;cyl(disc,0x1f1d24,0,0,0,.2,.012,.2,30);cyl(disc,C.red,0,.004,0,.07,.012,.07,20);cyl(disc,gold,0,.012,0,.01,.02,.01,8);box(disc,0x4a4754,.13,.0065,0,.09,.002,.006)
+ cyl(arm,gold,0,-.02,0,.018,.08,.022,10);rod(arm,gold,[0,.03,0],[-.02,.05,.2],.009);ball(arm,gold,-.02,.045,.21,.022)
+ {const l=[[.02,0],[.03,.12],[.055,.24],[.11,.36],[.2,.46],[.31,.52],[.33,.525]].map(([a,b])=>new T.Vector2(a,b)),q=group(horn,.12,1.0,-.16);rod(q,gold,[0,-.1,0],[0,.02,0],.02);const b=group(q,0,.0,0);b.rotation.set(1.02,-.35,0);for(const [list,c] of [[l,0xd8922e],[l.map(v=>new T.Vector2(v.x*.97,v.y+.006)).reverse(),0x8a2f22]])mesh(b,new T.LatheGeometry(list,16),c,0,0,0)}
+ // A basket with a list in it.
+ {const g=says(world.put(zone,-10.7,-2.3,.5,'basket'),'wood','There is a list in the basket. CUPS. PLATES. FORKS. KNIVES. S. That is as far as it goes.','Basket');each(3,i=>box(g,tone(0xc49a58,.88+i*.1),0,.05+i*.085,0,.62+i*.03,.08,.4+i*.025));for(const s of [-1,1])box(g,tone(0xc49a58,.8),0,.27,s*.215,.7,.035,.03);hoop(g,0xa87f45,0,.24,0,.3,.018,pi,20).scale.y=1.05;const c=box(g,0xf3f0e4,.05,.285,.0,.56,.03,.4);c.userData.soft=true;c.rotation.z=.04;for(let i=0;i<4;i++)box(g,C.red,-.15+i*.13,.304+i*.005,0,.035,.012,.41).userData.soft=true;const n=box(g,0xfffbea,-.24,.32,.16,.13,.006,.17);n.rotation.set(.2,.4,0)}
+ // The twins on grass. Somebody did what Ivo said, and must have gone home in socks.
+ {const g=says(world.put(zone,-9.1,.35,.16,'shoes'),'wood','Somebody took them off. Somebody must have walked home in socks.','Sign');for(const s of [-1,1])box(g,dark,s*.5,.45,0,.07,.95,.07);box(g,C.navy,0,.86,.02,1.36,.27,.045);box(g,0xf6ecd2,.05,.55,.02,1.26,.22,.045)
+  flat(g,0,.86,.0445,1.32,.24,c=>{c.fillStyle='#24476f';c.fillRect(0,0,100,100);notice(c,'KEEP OFF THE GRASS.',58,'#fff6e0')});flat(g,.05,.55,.0445,1.22,.19,c=>{c.fillStyle='#f8efd6';c.fillRect(0,0,100,100);notice(c,'Take your shoes off first.',60,'#a8541e','italic 600')})
+  for(const s of [-1,1]){const f=group(g,.92+s*.1,0,.24+s*.03,.35+s*.12);ball(f,0x6b3f28,0,.045,.05,.052,.045,.11);ball(f,0x6b3f28,0,.075,-.07,.055,.075,.075);cyl(f,0x2c1d16,0,.135,-.075,.038,.02,.04,12);box(f,0x3c2418,0,.008,0,.1,.018,.27)}}
+ // Soap bubbles. Nobody has breathed on them since.
+ const bubbles=group(table,0,0,0);{const at=[],nor=[],index=[];for(const [x,y,z,r] of [[-1.2,1.75,.3,.1],[-.75,2.05,.05,.07],[-1.65,2.2,-.2,.055],[-.35,1.62,-.35,.05],[-2.1,1.86,.15,.075],[.2,2.3,.1,.06]]){const n=at.length/3,U=14,V=9;for(let j=0;j<=V;j++)for(let i=0;i<=U;i++){const a=i/U*2*pi,b=j/V*pi,d=[sin(b)*sin(a),cos(b),sin(b)*cos(a)];at.push(x+d[0]*r,y+d[1]*r,z+d[2]*r);nor.push(...d);if(i<U&&j<V){const o=n+j*(U+1)+i,l=o+U+1;index.push(o,l,o+1,o+1,l,l+1)}}}
+  const g=new T.BufferGeometry(at,null,index);g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));const m=mesh(bubbles,g,white,0,0,0);m.castShadow=false;m.material=new T.MeshLambertMaterial({transparent:true,depthWrite:false});m.material.look={name:'soap',skin:'{float v=1.-max(-dot(normalize(near),n),0.);base=vec4(mix(vec3(.72,.95,1.),vec3(1.,.72,.92),.5+.5*sin(v*11.+n.y*5.)),.07+.8*v*v*v+.9*smoothstep(.93,.97,dot(n,normalize(vec3(.4,.8,.4)))));}'}
+  bubbles.userData.own=true;bubbles.userData.poke={sound:'glass',turn:0,words:'They have been hanging there since Thursday. You breathe in very carefully.'};bubbles.name='bubbles'}
+ // A bench for two observers, high up in front of the hedge. All of the valley can be seen from it.
+ const [bx,bz]=[-7.1,-12.45],bench=world.put(zone,bx,bz,.12,'outlook'),seat=()=>[bx+.42*cos(.12),bench.position.y+zone.position.y+.49,bz-.42*sin(.12),.12,0,1]
+ for(const s of [-1,1]){const c=s<0?BLUE:YELLOW,g=group(bench,s*.5,0,0);each(4,i=>box(g,tone(c,.9+i*.05),0,.46,i*.12-.17,.92,.04,.105));each(3,i=>{box(g,tone(c,.92+i*.05),0,.66+i*.14,-.29-i*.032,.92,.11,.035).rotation.x=-.2});for(const u of [-.4,.4]){rod(g,dark,[u,0,.2],[u,.44,.16],.026);rod(g,dark,[u,0,-.34],[u,1.02,-.37],.026);rod(g,dark,[u,.44,.2],[u,.44,-.28],.02)}}
+ rod(bench,gold,[0,0,-.36],[0,1.32,-.36],.02);cyl(bench,0xbfe0e0,0,1.4,-.36,.05,.24,.045,14);cyl(bench,gold,0,1.53,-.36,.08,.03,.05,14);flat(bench,0,.86,-.312,.3,.09,c=>{c.fillStyle='#d9a044';c.fillRect(0,0,100,100);notice(c,'For observers.',58,'#3a2413','italic 600')}).rotation.x=-.2
+ bench.userData.poke={sound:'wood',turn:0,sit:seat,front:pi,name:'Bench',words:D=>D.both?'You can see all of it from here. Somebody waves. It is not meant for you, but you wave back.':'You can see all four of them from here. It is like sitting in the middle of an argument.'}
+ return {table,stage,down,up,hems,place,poles,horn,disc,arm,bubbles,bench,says,flat,patches,lit,rnd,sheet}
 }
+// One line of a sign, as large as it says, never squeezed.
+export const notice=(c,s,n,color,style='600',x=50,y=54)=>{c.save();c.translate(x,y);c.scale(Math.min(1,1/c.shape),Math.min(1,c.shape));c.fillStyle=color;c.font=style+' '+n+'px Fraunces,Georgia,serif';c.fillText(s,0,0);c.restore()}

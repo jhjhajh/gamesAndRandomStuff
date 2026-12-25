@@ -2,7 +2,9 @@
 // Its front is the corner with the two doors. While it stands as it did for seven years that looks south.
 import {joinery,tone} from '../common/joinery.js'
 import {weatherSign,ground,pen} from './signs.js'
-const {sin,cos,atan2,hypot,min,PI:pi,SQRT2:q}=Math,each=(n,f)=>{for(let i=0;i<n;i++)f(i)},both=f=>{f(-1);f(1)}
+import {spots} from './valley.js'
+import {forecast} from './house-rules.js'
+const {sin,cos,abs,atan2,hypot,min,max,PI:pi,SQRT2:q}=Math,each=(n,f)=>{for(let i=0;i<n;i++)f(i)},both=f=>{f(-1);f(1)}
 // Eight sides, an eighth of a turn from one to the next, beginning at the front, and how far each stands from the middle. The odd ones are the
 // four weathers, the even ones the front and three narrow corners.
 const far=[1.62,2.06,2.62,2.06,2.62,2.06,2.62,2.06]
@@ -61,7 +63,7 @@ export function abode(k){
   box(g,timber,0,3.62,.06,w+.06,.24,.26);box(g,gold,0,3.76,.1,w+.06,.035,.26);box(g,timber,0,5.12,.03,w,.12,.2)
   if(w>3)both(j=>{pane(i,j*.84,2.3,.74,1.15,s);if(j>0||i===SNOWY)pane(i,j*.86,4.4,.58,.8,s)});else{pane(i,0,2.3,.8,1.2,s);pane(i,0,4.4,.66,.84,s)}
   // The sign of the weather in a small gable of its own, like the dials of a church tower.
-  const d=on(i,0,5.6,.24),r=.47;box(d,timber,0,-.14,-.2,1.12,1,.3);disk(d,gold,0,0,-.03,r+.06,.08);mesh(d,new T.CircleGeometry(r,48),0,0,0,.016).material=signs[(7-i)/2]
+  const d=on(i,0,5.8,.31),r=.47;box(d,timber,0,-.2,-.22,1.12,1.12,.34);disk(d,gold,0,0,-.03,r+.06,.08);mesh(d,new T.CircleGeometry(r,48),0,0,0,.016).material=signs[(7-i)/2]
   facets(d,timber,[[[-.56,.36,-.05],[.56,.36,-.05],[0,.84,-.05]]]);both(j=>{const b=box(d,slate,j*.36,.66,-.35,.98,.07,.86);b.rotation.z=-j*.71;b.userData.laid=1;box(d,trim,j*.35,.64,.08,.95,.1,.04).rotation.z=-j*.71});ball(d,gold,0,1.02,.08,.07)
  }
  // Rain: a gutter that has been talking for seven years, weeds in it, a pipe, and a barrel that was full on the first day.
@@ -106,13 +108,14 @@ export function abode(k){
  })
  rod(f,timber,[0,peak+.12,-.3],[0,peak+.12,.76],.055)
  // The weathercock. It has pointed the same way for seven years.
- const cock=can(group(f,0,peak+.1,.5),'metal',0,'The weathercock looks round at you. Then it looks away, as if it had not.')
+ let looked=-9e9;const cock=can(group(f,0,peak+.1,.5),'metal',0,()=>{looked=performance.now();return 'The weathercock looks round at you. Then it looks away, as if it had not.'})
  {cyl(f,gold,0,peak+.24,.5,.045,.3,.09,10);rod(cock,dark,[0,0,0],[0,1.2,0],.025);const g=group(cock,0,1.44,0);const o=new T.Shape;[.58,.42,.45,.5,.47,.63,.4,.57,.36,.7,.3,.58,.25,.66,.22,.5,.13,.28,0,.13,-.14,.12,-.25,.32,-.2,.56,-.38,.64,-.58,.52,-.68,.24,-.57,.28,-.52,.04,-.43,.1,-.34,-.12,-.16,-.27,.06,-.3,.25,-.2,.37,.02,.41,.2,.48,.17,.48,.3,.44,.35].forEach((v,i,a)=>{if(i%2)i>1?o.lineTo(a[i-1],v):o.moveTo(a[0],v)})
  mesh(g,new T.ExtrudeGeometry(o,{depth:.05}),copper,0,0,-.025);box(g,C.red,.36,.62,0,.2,.07,.06).rotation.z=.2;ball(g,dark,.4,.42,.03,.03,.03,.02);ball(g,dark,.4,.42,-.03,.03,.03,.02);rod(cock,gold,[-.62,.88,0],[.62,.88,0],.024);facets(cock,gold,[...k.quad([.6,.8,0],[.6,.96,0],[.82,.88,0],[.6,.8,0]),...k.quad([.6,.96,0],[.6,.8,0],[.82,.88,0],[.6,.96,0])]);box(cock,gold,-.62,.88,0,.2,.14,.02);ball(cock,gold,0,.88,0,.06)}
  // The balcony and its window. The two small ones beside it have curtains, a blue one and a yellow one.
  pane(0,0,4.5,.7,1.24,BLUE,1.75)
  both(s=>{
   const g=pane(0,s*.9,4.52,.4,.78);box(g,0x3b5268,0,0,.075,.38,.76,.01)
+  ball(g,0xb27a52,s*.03,-.02,.083,.082,.1,.004);ball(g,0xd9dee3,s*.03,.075,.082,.096,.062,.004);both(u=>ball(g,0x22252c,s*.03+u*.03,-.015,.087,.011,.014,.003))
   const c=group(g,s*-.19,.36,.095);c.userData.own=true;each(4,j=>{box(c,tone(s<0?0x5f8fc4:0xf3cf6a,j%2?.86:1.08),s*(.05+j*.095),-.35,j%2?.006:0,.095,.72,.02).userData.soft=true});curtains.push([c,s])
  })
  const deck=group(f,0,3.83,.44);box(deck,brown,0,0,0,2.44,.09,.88);each(5,j=>box(deck,timber,(j-2)*.54,-.1,.02,.1,.12,.94));both(s=>box(deck,timber,s*1.18,.4,.4,.1,.84,.1))
@@ -140,5 +143,19 @@ export function abode(k){
   const x=s*1.19;for(const [z,h] of [[1.02,.92],[.12,.8]])box(stoop,timber,x,STOOP+h/2,z,.11,h,.11);box(stoop,timber,x,STOOP+.74,.55,.08,.07,.86);box(stoop,timber,x,STOOP+.12,.57,.05,.05,.8);each(4,j=>box(stoop,trim,x,STOOP+.42,.26+j*.2,.03,.58,.12))
   box(stoop,dark,x,1.82,1.02,.2,.04,.2);cyl(stoop,s<0?0x8fc4ee:0xffd884,x,1.96,1.02,.075,.24,.075,10);each(4,j=>box(stoop,dark,x+.08*(j%2?1:-1),1.96,1.02+.08*(j>1?1:-1),.018,.26,.018));cyl(stoop,dark,x,2.14,1.02,.03,.12,.15,4).rotation.y=pi/4
  })
- return {home,on,edge,leaves,shut,open,curtains,doors,beam,deck,front:f,cock,cups,bang}
+ // Nobody walks through it, whichever way it stands. The steps can be climbed, up to the two doors.
+ const [hx,hz]=spots.house,{y:foot}=home.position,ways=new Set([0,...forecast])
+ for(const h of ways){
+  const a=h*pi/4,here=()=>Math.round(home.rotation.y/pi*4+80)%8===h,solid=(list,hi,thin)=>world.floor.solid(list.map(([x,z])=>[hx+x*cos(a)+z*sin(a),hz-x*sin(a)+z*cos(a)]),foot-1,foot+hi,here,thin),slab=(x,z,w,d,hi,thin)=>solid([[x-w,z-d],[x+w,z-d],[x+w,z+d],[x-w,z+d]],hi,thin)
+  solid(far.map((_,i)=>{const [x,,z]=edge(i);return [x,z]}),7);const z=far[0];slab(0,z+.6,1.28,.55,STOOP);each(3,j=>slab(0,z+1.26+j*.25,.8,.16,.695-j*.215));both(q=>slab(q*1.19,z+.6,.05,.5,STOOP+.8,true))
+ }
+ world.town.plots.push([hx,hz,3.1,3.1,0,true,9])
+ // What moves by itself: a shutter that bangs, little cups that go round, and now and then a curtain. `rung` is when somebody last rang the bell at the gate, `peep` how far a film has drawn each curtain.
+ const swell=(t,a,b)=>max(0,min(1,(t-a)*3,(b-t)*3)),stir=(now,{still,rung=-9e9,peep,awake})=>{
+  const t=now/1000,r=(now-rung)/1000,l=(now-looked)/1000,p=t%3.4/3.4;cups.rotation.y=still?.4:t*2.6
+  const a=still?.4:p<.6?.95*sin(p/.6*pi/2)**2:p<.7?.95*(.7-p)/.1:.1*abs(sin((p-.7)*21))*(1-p);bang.forEach(([l,s],i)=>l.rotation.y=s*(i?a:a*.6))
+  curtains.forEach(([c,s],i)=>{const k=awake?.9:peep?peep[i]:still?0:max(swell(r,.9+i*.8,4+i*.5),swell(t%26,i?15:4,i?17.4:6.6));c.scale.x=1-.66*k*k*(3-2*k)})
+  cock.rotation.y=still?0:awake?.6*sin(t*.4)+.2*sin(t*1.1):swell(l,0,1.5)*-1.9
+ }
+ return {home,on,edge,leaves,shut,open,curtains,doors,beam,deck,front:f,cock,cups,bang,stir}
 }
