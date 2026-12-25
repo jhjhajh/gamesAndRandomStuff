@@ -47,6 +47,7 @@ jobs:
       fail-fast: false
       matrix:
         run:
+          # The first game.
           - {name: laptop, size: laptop}
           - {name: phone, size: phone}
           - {name: laptop in first person, size: laptop, eyes: 1}
@@ -61,9 +62,19 @@ jobs:
           - {name: full motion in the town in first person, size: laptop, motion: 1, eyes: 1, tests: friday saturday}
           - {name: full motion on foot in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: town hands feedback keyboard eyes}
           - {name: full motion looking about in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: explore beside}
+          # The second one. Indoors it is always seen through Pip's own eyes.
+          - {name: second game on a laptop, game: fairweather, size: laptop}
+          - {name: second game on a phone, game: fairweather, size: phone}
+          - {name: second game on a laptop in first person, game: fairweather, size: laptop, eyes: 1}
+          - {name: second game on a phone in first person, game: fairweather, size: phone, eyes: 1}
+          - {name: second game on a phone in Safari, game: fairweather, size: phone, browser: webkit}
+          - {name: second game on a laptop in Firefox, game: fairweather, size: laptop, browser: firefox}
+          - {name: second game with full motion, game: fairweather, size: laptop, motion: 1}
+          - {name: second game with full motion on a phone, game: fairweather, size: phone, motion: 1}
         part: [1, 2, 3, 4]
     name: ${{ matrix.run.name }}, part ${{ matrix.part }}
     env:
+      GAME: ${{ matrix.run.game || 'bellweather' }}
       MOTION: ${{ matrix.run.motion }}
       EYES: ${{ matrix.run.eyes }}
       BROWSER: ${{ matrix.run.browser }}
