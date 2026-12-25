@@ -250,6 +250,10 @@ export function build(k){
   for(let i=0;i<4;i++)box(lock,0xc8913c,(i-1.5)*.4,0,.05,.055,.7,.16)
  }
 
+ k.doors.push({leaf,to:3,turn:-1.75,when:D=>D.boards,locked:'It is locked. It wants a word of five letters.'})
+ // The pond belongs to the lock: what is poured on it in the close look falls in front of the boards.
+ feel(parts(house,'boards',5,0,SURFACE-house.position.y-garden.position.y,6.9),0,0,0,3.4,.06,2.3)
+
  // ── Half a word ──
  const sign=group(garden,FACE[0]-garden.position.x,SURFACE-garden.position.y,FACE[1]-garden.position.z,pi/4)
  {
@@ -483,7 +487,7 @@ vec2 o=at.xz*11.,k=floor(o);vec4 one=pick(k*5.+.5);vec2 d=o-k-.3-.4*one.rg;float
   }
   rod(g,IRON,[-X,5.2,0],[X,5.2,0],.05)
   // The way out.
-  const l=group(south,1.03,0,N+.02,pi);l.userData.own=true;door_(l);k.doors.push({leaf:l,to:2,turn:1.5})
+  const l=group(south,1.03,0,N+.02,pi);l.userData.own=true;door_(l);k.doors.push({leaf:l,to:2,turn:-1.5})
   // The bench at the back: pots, a lamp, and a chest of small drawers.
   box(g,PLANK,0,.86,-3.55,6.7,.06,.76);box(g,tint(PLANK,.8),0,.3,-3.55,6.5,.04,.7);for(const x of [-3.2,-1.6,0,1.6,3.2])for(const z of [-3.24,-3.86])box(g,BARK,x,.42,z,.08,.86,.08)
   const chest=can(group(g,1.3,.89,-3.62),'wood',.02,['It says NOT PEAS. It is peas.','It says MORE PEAS. It is a button.','It says GERALD. It is a very small blanket.'],'drawers');box(chest,0x8a6a48,0,.42,0,1.5,.84,.36);notice(chest,0,.42,.185,1.42,.78,c=>{fill(c,'#5b4128');['PEAS','MORE PEAS','NOT PEAS','BEANS','LEEKS','SOUP','KALE','GERALD','STRING','SUN','DILL','CHARD','OTHER','BEETS','?','PEAS'].forEach((t,i)=>{const x=1.5+i%4*24.7,y=2+floor(i/4)*24.5;c.fillStyle=['#a27a4a','#96703f','#ab8352'][i*5%3];c.fillRect(x,y,23,22.6);c.fillStyle='#f3e8c8';c.fillRect(x+3,y+3.4,17,8);label(c,t,x+11.5,y+7.6,t.length>5?3.2:4.4,'#38291e')})});each(16,i=>ball(chest,C.gold,-.535+i%4*.352,.655-floor(i/4)*.19,.2,.022))
@@ -503,7 +507,7 @@ vec2 o=at.xz*11.,k=floor(o);vec4 one=pick(k*5.+.5);vec2 d=o-k-.3-.4*one.rg;float
  // ── Heads in the sun ──
  // A raised bed. Sixteen bells of glass stand in it, and all sixteen are the same size.
  const bed=group(room,0,0,-.45,0,'bells')
- const TALL_=.5,STAKES=[[-1.5*COL,-2.75,0],[-.5*COL,-2.75,0],[1.95,.05,-pi/2],[1.5*COL,1.72,pi],[-1.95,-1.95,pi/2]],stems=each(16,i=>{const [x,z]=spotOf(i),g=group(room,x,.3,z),up=group(g),head=group(up);g.userData.own=up.userData.own=head.userData.own=true;g.visible=false;return {g,up,head}})
+ const TALL_=.5,STAKES=[[-1.5*COL,-2.75,0],[-.5*COL,-2.75,0],[1.76,.05,-pi/2],[1.5*COL,2,pi,-.42],[-1.76,-1.95,pi/2]],stems=each(16,i=>{const [x,z]=spotOf(i),g=group(room,x,.3,z),up=group(g),head=group(up);g.userData.own=up.userData.own=head.userData.own=true;g.visible=false;return {g,up,head}})
  {
   const g=bed;box(g,0x3d2d20,0,.15,0,2.9,.28,4.1).userData.soft=true;for(const s of [-1,1]){box(g,PLANK,s*1.5,.18,0,.08,.36,4.28);box(g,tint(PLANK,.92),0,.18,s*2.1,3.08,.36,.08);for(const z of [-1,1])box(g,BARK,s*1.5,.2,z*2.1,.14,.44,.14)}
   // A bell, and the string that goes up from it to a pole under the roof.
@@ -530,8 +534,8 @@ base=vec4(c*(.85+.3*wet),mix(.96,.16+.5*f,smoothstep(.02,.4,up)));extra+=above*(
  const slip=(id,x,lines,tilt=-.8)=>{const g=group(room,x,.44,1.74,0,id);g.rotation.x=tilt;box(g,BARK,0,0,-.02,.62,.4,.02);notice(g,0,0,.002,.58,.36,c=>{fill(c,'#f6efd8');lines.forEach(([t,size,color='#38291e'],i)=>label(c,t,50,14+i*(84/lines.length),size,color))});return g}
  const card=slip('planting',-.82,[['FOUR SIZES, 1 TO 4',9.5],['one of each in every row',8],['one of each in every column',7.4],['They’re like that. T.',7.4,'#7a5a3a']]),form=slip('tilda',.1,[['OBSERVATIONS',7,'#b9b09a'],['WISHES',13,'#24476f'],['No wind on Monday.',7.4],['Snow on one day, just the one.',6.6]]);form.userData.own=true
  // A stake with a slate at each row that can be reached. What has been seen from there stays on it in chalk.
- const slates=STAKES.map(([x,z],i)=>{
-  const g=parts(room,'bells',16+i,x,0,z),t=group(g,0,.86,0);feel(g,0,.72,0,.5,.62,.4);rod(g,BARK,[0,0,0],[0,1.02,0],.03);k.hoop(g,C.gold,0,1.1,0,.075,.012,tau,16);t.rotation.x=-.75;box(t,BARK,0,0,.03,.44,.34,.03);box(t,0x2d3a36,0,0,.05,.38,.28,.01)
+ const slates=STAKES.map(([x,z,,low=0],i)=>{
+  const g=parts(room,'bells',16+i,x,low,z),t=group(g,0,.86,0);feel(g,0,.84,.02,.5,.42,.36);rod(g,BARK,[0,-low,0],[0,1.02,0],.03);k.hoop(g,C.gold,0,1.1,0,.075,.012,tau,16);t.rotation.x=-.75;box(t,BARK,0,0,.03,.44,.34,.03);box(t,0x2d3a36,0,0,.05,.38,.28,.01)
   const n=art(t,0,0,.058,.36,.26,c=>{c.clearRect(0,0,100,100);label(c,String(lit(i).length),50,55,84,'#eef2e6')});n.material.transparent=true;n.userData.own=true;alone(n);return n
  })
  // The sun that is held there, and how far its light gets.
@@ -576,7 +580,7 @@ base=vec4(c*(.85+.3*wet),mix(.96,.16+.5*f,smoothstep(.02,.4,up)));extra+=above*(
  return {
   spots:[[lock,'boards',0,.6,.1],[desk,'choir',0,1.5,0],[gourd,'pumpkin',0,2.7,0],[her,'gardener',0,1.75,0],[bed,'bells',0,1.1,1.6],[card,'planting',0,.2,0]],
   targets:{boards:[lock,0,0,0,pi/4,.12,3],word:[sign,0,.1,0,pi/4,.2,3.4],choir:[desk,0,.6,0,-pi/2,.7,3.6],sheet:[desk,0,.31,0,-pi/2,LEAN,3.2],gardener:[her,-.2,.75,0,pi/2+.1,.12,2.4],tildaDiary:[diary,0,.05,0,1.2,.9,.8],bells:[bed,0,.4,0,0,.8,4.6],planting:[card,0,0,0,0,.6,.8],tilda:[form,0,0,0,0,1,.8]},
-  machines:{boards:[house,0,.12,4.4,pi/4,.28,3.5,2.8],choir:[stage,0,.3,-.02,-pi/2,.98,4.75,3.85],bells:[bed,0,.12,-.02,0,.92,4.3,4.4]},
+  machines:{boards:[house,0,.12,4.4,pi/4,.28,3.5,2.8],choir:[stage,0,.3,-.02,-pi/2,.98,4.75,3.85],bells:[bed,0,.12,.12,0,.92,4.9,4.9]},
   looks:{pond:[stage,0,0,1.3,-pi/2-.5,.32,5.4],heads:[bed,0,.8,0,.25,.2,3.6],potted:[guest,.1,.8,0,.9,.1,1.9]},
   drags:{boards:{roll:9},bells:{roll:5},choir:{carry:i=>i<8&&choirs[i].hat,places:choirs.flatMap(({seat})=>[[seat,.55,.03,.4],[seat,0,.5,-.3]]),at:(a,i)=>2*i+a[i]}},
   gates:[],
