@@ -476,8 +476,8 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  const axe=poke(group(room,-2.98,0,-.62,.9),'wood',.05,'“It gets cold,” says Bruno. “It’s metal.”','The axe');rod(axe,C.oak,[.1,0,0],[-.12,1.05,0],.026);box(axe,C.steel,-.08,.98,.03,.05,.2,.24);yarns.knit(axe,10,4,20,5,1,(u,v)=>{const a=u*tau;return [-.08+.06*sin(a),.85+.26*v,.05+.17*cos(a)]},1)
  // Socks on a line over the stove.
  const line2=[[-3.05,2.45,-.5],[-1.6,2.5,2.65]];rod(room,0xe9d9c0,...line2,.008);count(6,i=>{const t=.2+i*.115,p=line2[0].map((v,j)=>mix(v,line2[1][j],t)),o=poke(group(room,...p,.44+pi/2),'cloth',.16,['Dry.','Nearly dry.','Its other half is on Bruno.','Dry.','A small one. Something is coming along nicely.','Dry since Tuesday.'][i]),w=skein(o),l=.34-.12*(i===4);w.knit(o,8,8,12,round(l/.045),i,(u,v)=>{const a=u*tau,f=clamp((.38-v)/.38);return [.055*sin(a),-l*(1-v)*(1-.12*f),.035*cos(a)+.14*f*f*(cos(a)>0?1:.35)]},1);ghost(o,0,-l/2,.04,.16,l,.2);return o})
- // A lamp over the table.
- rod(room,0x54404f,[-.3,3,-1.4],[-.3,2.3,-1.4],.012);const shade2=mesh(room,new T.CylinderGeometry(.09,.3,.22,18,1,true),0x7a5a96,-.3,2.2,-1.4);shade2.material=new T.MeshLambertMaterial({color:0xb98ad0,side:T.DoubleSide});ball(room,0xffe3a0,-.3,2.12,-1.4,.07);const lamp2=new T.PointLight(0xffcf8a,5,4.4);room.add(lamp2);lamp2.position.set(-.3,1.95,-1.4)
+ // A lamp over the table. A tall screen looks at the desk from behind it, so it steps aside for that.
+ const above=[own(rod(room,0x54404f,[-.3,3,-1.4],[-.3,2.3,-1.4],.012))],shade2=own(mesh(room,new T.CylinderGeometry(.09,.3,.22,18,1,true),0x7a5a96,-.3,2.2,-1.4));shade2.material=new T.MeshLambertMaterial({color:0xb98ad0,side:T.DoubleSide});above.push(shade2,own(ball(room,0xffe3a0,-.3,2.12,-1.4,.07)));const lamp2=new T.PointLight(0xffcf8a,5,4.4);room.add(lamp2);lamp2.position.set(-.3,1.95,-1.4)
 
  // ── The window ──
  // Three panes, and frost on all of them. The one in the middle has kept the star that used to hang there.
@@ -697,6 +697,7 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
   const fly2=t===undefined?0:soft(span(t,.06,.5));opened.visible=spread>0&&(!done||t<.5);opened.position.set(0,.5,.12)
   if(fly2){const p=easel.worldToLocal(sash.localToWorld(new V(0,0,.14)));opened.position.lerp(p,fly2)}opened.rotation.x=.62*fly2
   hangs.visible=done&&(t===undefined||t>=.5);const lights=done?t===undefined?1:span(t,.62,.92):0;halo.material.opacity=.7*lights;panes.material.color.setRGB(mix(1,.5,lights),mix(1,.46,lights),mix(1,.62,lights));paper2.material.color.setRGB(mix(.72,1,lights),mix(.72,.84,lights),mix(.8,.5,lights));hangs.rotation.y=sway(.7,.06);glow3.intensity=hangs.visible?7*lights:0
+  for(const o of above)o.visible=s.view!=='star'
   lamp3.visible=!done||t<.6;form.visible=done
   // He sits until he has something to do.
   if(wool5===done){wool5=!done;knitting2(wool5)}
