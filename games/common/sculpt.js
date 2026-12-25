@@ -1,6 +1,7 @@
 // What the people of Bellweather are modelled with. Every part is a smooth surface, a function that turns two numbers from
 // 0 to 1 into a point. Clothes, belts and seams are cut out of the surface they lie on and lifted a little, so they always fit.
-const {sin,cos,max,min,abs,hypot,ceil,PI:pi}=Math,tau=pi*2
+// These numbers and small helpers go from here to everybody who models with it.
+export const {sin,cos,sqrt,max,min,abs,hypot,ceil,acos,atan2,PI:pi}=Math,tau=pi*2,bell=x=>Math.exp(-x*x),sides=[-1,1],each=(n,f)=>Array.from({length:n},(_,i)=>f(i))
 export const mix=(a,b,t)=>a+(b-a)*t
 export const ramp=(a,b,x)=>{const t=max(0,min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
 // A soft line through rows of numbers, all of them the same distance apart.
