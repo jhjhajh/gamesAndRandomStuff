@@ -394,8 +394,9 @@ tint=mix(mix(vec3(1.,.86,.36),vec3(.98,.42,.05),smoothstep(.15,.75,y)),mix(vec3(
   for(const [i,l] of ['WHATEVER STANDS IN THE WIND','KEEPS TWO SQUARES','BEHIND IT CALM.','A FLAME WANTS CALM','FROM ALL FOUR SIDES.'].entries())label(c,l,50,61+i*8.300+(i>2?1.500:0),7.200,ink)
  })
  // Out over the edge goes a gangway of planks, with a rope on each side, to a rock with nothing behind it.
- const quay=ridge;each(12,i=>{const g=group(quay,...floor(38.7+i*.36,-54).map((v,n)=>n===1?-.03:v));box(g,i%3?WOOD:DEEP,0,0,0,.33,.08,1.24)})
- both(s=>{box(quay,DEEP,11.7,-.14,2+s*.5,4.4,.14,.12);const top=[];each(4,i=>{const x=9.75+i*1.35,z=2+s*.62;cyl(quay,DEEP,x,.36,z,.045,1.1,.05,8);top.push([x,.84,z])});each(3,i=>{rope(quay,top[i],top[i+1],.05);rope(quay,...[top[i],top[i+1]].map(([a,b,c])=>[a,b-.4,c]),.05)})})
+ // It points a little to the south, so that whoever walks out on it has the Needle in the picture, and the two stones on the way there.
+ const quay=group(ridge,9.7,0,2,-.11);each(12,i=>box(quay,i%3?WOOD:DEEP,i*.36,-.03,0,.33,.08,1.24))
+ both(s=>{box(quay,DEEP,2,-.14,s*.5,4.4,.14,.12);const top=[];each(4,i=>{const x=.05+i*1.35,z=s*.62;cyl(quay,DEEP,x,.36,z,.045,1.1,.05,8);top.push([x,.84,z])});each(3,i=>{rope(quay,top[i],top[i+1],.05);rope(quay,...[top[i],top[i+1]].map(([a,b,c])=>[a,b-.4,c]),.05)})})
 
  // ── For over the table ──
  // A long line of small flags. It hangs to and fro between two posts, three times, as stiff as boards. Later it goes through the air and hangs in the meadow.
@@ -412,7 +413,7 @@ tint=mix(mix(vec3(1.,.86,.36),vec3(.98,.42,.05),smoothstep(.15,.75,y)),mix(vec3(
 
  // ── Thursday's kite ──
  // Red, with a dark square in the middle: that means storm. It has been hanging on a rock in the sea, and later it stands over the ridge.
- const SNAG=near3(59.35,18.4,-47),SKY=near3(19.4,30.5,-51.2),kited=[[],[],[]],tailed=[[],[],[]],kite=own(group(alive,...SNAG)),tail=own(group(alive));kite.rotation.order='YXZ'
+ const SNAG=near3(59.35,18.4,-47),SKY=near3(17.2,21.8,-49.8),kited=[[],[],[]],tailed=[[],[],[]],kite=group(alive,...SNAG),tail=group(alive);kite.rotation.order='YXZ'
  fly(ridge,8,9,(u,v)=>{const y=.95-2.4*v,w=v<.3?v/.3:(1-v)/.7,x=(u-.5)*2*w;return [x*.95,y,-.14*(1-x*x)*sin(pi*v)]},(i,j)=>j>1&&j<5&&i>2&&i<5?0x26303c:i<4?CRIMSON:shade(CRIMSON,.82),.12,kited)
  for(const [a,b] of [[[0,.98],[0,-1.48]],[[-.98,.23],[.98,.23]]])fly(ridge,1,4,(u,v)=>[mix(a[0],b[0],u)+(a[0]?0:.017*cos(v*2*pi)),mix(a[1],b[1],u)+(a[0]?.017*cos(v*2*pi):0),-.03+.017*sin(v*2*pi)],()=>DEEP,0,kited)
  // Its tail has a frame of its own, because it goes where the wind goes.
@@ -463,7 +464,8 @@ tint=mix(mix(vec3(1.,.86,.36),vec3(.98,.42,.05),smoothstep(.15,.75,y)),mix(vec3(
    const rim=j=>{const a=j/SIDES*2*pi+i*1.3+n*.8,k=r*(1+.16*sin(j%SIDES*2.6+i*2+n));return [u+sin(a)*k,v+cos(a)*k]},c=new T.Color(shade(0x343c46,.86+.16*n)),add=(e,a,b,hot)=>{slab1[0].push(x-29+a,y-13+e,z+56+b);slab1[1].push(hot,i);slab1[2].push(c.r,c.g,c.b)}
    each(SIDES,j=>{const [a,b]=rim(j),[d,e]=rim(j+1);add(low+h,u,v,1);add(low+h,a,b,.45);add(low+h,d,e,.45);for(const [p,q,t,o] of [[a,b,low+h,.4],[a,b,low,.1],[d,e,low+h,.4],[d,e,low+h,.4],[a,b,low,.1],[d,e,low,.1]])add(t,p,q,o)})
   })
-  const m=box(g,PALE,0,.35,0,3.1,1.1,3.1);m.layers.set(1);const lift={x,z,r:i===1?1.9:2.1,low:y,top:y+LIFT,on:false};world.lifts.push(lift);return {m,lift,heat:0}
+  const m=box(g,PALE,0,.35,0,3.1,1.1,3.1);m.layers.set(1);// The air over the far one begins a little higher, or one would do and nobody would need the other.
+  const lift={x,z,r:i===1?1.8:2.1,low:i===1?y+.6:y,top:y+LIFT,on:false};world.lifts.push(lift);return {m,lift,heat:0}
  })
  for(const [i,[name,n]] of [['position',3],['uv',2],['color',3]].entries())glowing.setAttribute(name,new T.Float32BufferAttribute(slab1[i],n))
  const ember=new T.MeshLambertMaterial({vertexColors:true}),still1=slab1[1].slice();ember.look={name:'ember',skin:'{float q=st.x*(.86+.14*sin(time*1.9+at.x*2.));base.rgb=mix(base.rgb,vec3(.62,.17,.05),q*.8);extra+=vec3(1.,.34,.08)*q*q*.55;}'}
@@ -481,7 +483,7 @@ tint=mix(mix(vec3(1.,.86,.36),vec3(.98,.42,.05),smoothstep(.15,.75,y)),mix(vec3(
  // They hang over the edge, where the wind goes up. As soon as a slate is warm one of them goes there, and circles up in the warm air for as long as it lasts.
  const feather=new T.MeshLambertMaterial({vertexColors:true});feather.look={name:'glider',bend:`{float f=abs(position.x),b=grow.w;vec3 q=position*grow.x;q.y+=f*(.10+(.05+.5*b)*sin(time*(1.3+6.*b)+spot.y*3.))*grow.x;
 float r=grow.z;q=vec3(q.x*cos(r)-q.y*sin(r),q.x*sin(r)+q.y*cos(r),q.z);float s=sin(spot.w),c=cos(spot.w);vec3 o=(model*vec4(spot.xyz,1.)).xyz;at=o+vec3(q.x*c+q.z*s,q.y,q.z*c-q.x*s);lean=vec3(normal.x*c+normal.z*s,normal.y,normal.z*c-normal.x*s);}`}
- const flock1=crowd(cast(T,'flyer'),feather,6,f=>[.62,0,f.roll,f.beat]);const birds=count(5,i=>{const b={o:own(group(alive)),size:1,yaw:0,roll:0,beat:0,at:null};flock1.push(b);return b}),PERCH=[[44.6,15.4,-57],[42.8,16.8,-48.8],[46.5,18.4,-60.5],[36,17.4,-69.4],[62.4,20.4,-41]].map(p=>near3(...p))
+ const flock1=crowd(cast(T,'flyer'),feather,6,f=>[.62,0,f.roll,f.beat]);const birds=count(5,i=>{const b={o:group(alive),size:1,yaw:0,roll:0,beat:0,at:null};flock1.push(b);return b}),PERCH=[[44.6,15.4,-57],[42.8,16.8,-48.8],[46.5,18.4,-60.5],[36,17.4,-69.4],[62.4,20.4,-41]].map(p=>near3(...p))
  function gulls(t,dt,a,still){
   birds.forEach((b,i)=>{
    const lift=i<2&&a[i]>=0&&beds[a[i]].lift,q=t*.55+i*pi,p=PERCH[i].map((v,n)=>v+(still?0:[.9*sin(t*.31+i*2),.6*sin(t*.47+i),.8*sin(t*.23+i*3)][n]))
