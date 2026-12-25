@@ -50,7 +50,8 @@ export const scenes={
  boards:[[,,,3],['The greenhouse','In here it is dry. You had forgotten how loud the rain was.<br><br>Sixteen glass bells stand in four rows. Under each of them somebody is standing with their head down.','Look around']],
  bells:[['A flower','Sixteen sunflowers lift their heads and look at you.<br><br><i>“That’s a flower,” says Tilda after a while. “I’d forgotten how nosy they are.”</i>','',{look:'heads'}],
   ['The tag','She sees the tag on the yellow umbrella. She counts something on her fingers and stops at the thumb.<br><br><i>“The small one,” she says. “You had a hat with ears.”</i> She sits down on an upturned pot. <i>“And the others?”</i><br><br>You tell her. All of them.','',{look:'potted'}],
-  ['Four o’clock','<i>“The frogs stopped at four that day. They do that before a storm. I was meant to send it in. I thought, it’s only frogs.”</i><br><br>She takes a form out of her hat. It has said OBSERVATIONS at the top for seven years. She crosses that out and writes WISHES.','Read her form',{to:'tilda',look:'potted',stay:'Not now'}]]
+  ['Four o’clock','<i>“The frogs stopped at four that day. They do that before a storm. I was meant to send it in. I thought, it’s only frogs.”</i><br><br>She takes a form out of her hat. It has said OBSERVATIONS at the top for seven years. She crosses that out and writes WISHES.','Read her form',{to:'tilda',look:'potted',stay:'Not now'}]],
+ pumpkin:[['The head of the table','It goes down to the meadow like a train, stops at the table and looks as if it had been invited.<br><br><i>“Seven years late,” says Mica. “For a pumpkin that is early.”</i>','',{look:'seat'}]]
 }
 export const fresh=Object.fromEntries(ids.map(id=>[id,was=>rules[id].start(was)]))
 export const afield=['pumpkin'],takes={choir:[SNOW,WIND],boards:[SNOW,SUN],bells:[SUN],pumpkin:[RAIN,SNOW,WIND,SUN]}
@@ -588,7 +589,7 @@ base=vec4(c*(.85+.3*wet),mix(.96,.16+.5*f,smoothstep(.02,.4,up)));extra+=above*(
   spots:[[lock,'boards',0,.6,.1],[desk,'choir',0,1.5,0],[gourd,'pumpkin',0,2.7,0],[her,'gardener',0,1.75,0],[bed,'bells',0,1.1,1.6],[card,'planting',0,.2,0]],
   targets:{boards:[lock,0,0,0,pi/4,.12,3],word:[sign,0,.1,0,pi/4,.2,3.4],choir:[desk,0,.6,0,-pi/2,.7,3.6],sheet:[desk,0,.31,0,-pi/2,LEAN,3.2],gardener:[her,-.2,.75,0,pi/2+.1,.12,2.4],tildaDiary:[diary,0,.05,0,1.2,.9,.8],bells:[bed,0,.4,0,0,.8,4.6],planting:[card,0,0,0,0,.6,.8],tilda:[form,0,0,0,0,1,.8]},
   machines:{boards:[house,0,.12,4.4,pi/4,.28,3.5,3.3],choir:[stage,0,.3,-.02,-pi/2,.98,4.75,3.85],bells:[bed,0,.12,.12,0,.92,4.9,4.9]},
-  looks:{pond:[stage,0,0,1.3,-pi/2-.5,.32,5.4],heads:[bed,0,.8,0,.25,.2,3.6],potted:[guest,.1,.8,0,.9,.1,1.9]},
+  looks:{pond:[stage,0,0,1.3,-pi/2-.5,.32,5.4],heads:[bed,0,.8,0,.25,.2,3.6],potted:[guest,.1,.8,0,.9,.1,1.9],get seat(){const [x,y,z,yaw]=chase(toTable,toTable.l,-.95);return [garden,...local(x,z,y),yaw,.24,7,10.5]}},
   drags:{boards:{roll:9,above:i=>[wheelsOf[i],0,.19,.05]},bells:{roll:5},choir:{carry:i=>i<8&&choirs[i].hat,places:choirs.flatMap(({seat})=>[[seat,.55,.03,.4],[seat,0,.5,-.3]]),at:(a,i)=>2*i+a[i]}},
   gates:[],
   operate(id,i,a,api){

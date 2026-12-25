@@ -561,7 +561,7 @@ float r=grow.z;q=vec3(q.x*cos(r)-q.y*sin(r),q.x*sin(r)+q.y*cos(r),q.z);float s=s
  let notes=0
  return {
   spots:[[mast,'signal',-1.4,3.6,0],[mast,'reply',-1.4,3.6,0],[glass,'telescope',0,1.7,0],plate,[yard,'lee',0,1.4,0],[wall,'gusts',0,2.1,0],[prey,'needle',0,1.4,0],[wash,'bunting',0,1.1,0]],
-  targets,machines:{signal:[mast,-.68,2.02,0,LEE,.03,3.95,2.95],reply:[mast,-.68,2.02,0,LEE,.03,3.95,2.95],lee:[yard,0,0,-.78,0,.95,8,7.1]},
+  targets,machines:{signal:[mast,-.68,2.02,0,LEE,.03,3.95,2.95],reply:[mast,-.68,2.02,0,LEE,.03,3.95,2.95],lee:[yard,0,0,-.5,0,.95,8,7.1]},
   drags:{...Object.fromEntries(['signal','reply'].map(id=>[id,{carry:(i,a)=>i<6?a[i]?strung[i].o:null:i<14?nest[i-6].o:null}])),lee:{carry:(i,a)=>i<49?a[i]?screens1.find(q=>q.on===i)?.b.o:null:screens1.filter(q=>q.on<0).at(-1)?.r.o}},gates:[],looks,
   tales:{glass:[['Through the telescope',({D})=>talks.glass(...D.reply?['On the hill somebody folds a flag, and then folds it again.','The hill. He has seen you looking. He waves with a sock on two needles.']:['The hill. Somebody large is sitting very still in front of a small house.','The hill again. He has moved one hand. It was the wool.']),'Let go',{look:'hill'}]]},
   touch(id){if(id==='telescope')targets.telescope.splice(0,7,...spyglass.there)},

@@ -272,7 +272,8 @@ float far=length(p-beam.xy);extra+=base.rgb*vec3(1.,.76,.36)*beam.w*(1.-k)*(.3+.
  const lamp=new T.PointLight(0xffc06a,0,6);lorry.add(lamp);lamp.position.set(.5,1.95,.5)
  // The sand it stands in, up to the axles. It thins out towards the grass in tongues, and the wind has left ripples in it.
  const dune=at(S.van[0],S.van[1]),sand=parts(dune,'van',0,0,0,0),heap=(()=>{
-  const g0=W.ground(S.van[0],S.van[1]),p=[],index=[],N=44,M=16;each(M+1,j=>each(N+1,i=>{const a=i*tau/N,d=j*.3,x=d*sin(a),z=-d*cos(a);p.push(x,W.ground(S.van[0]+x,S.van[1]+z)-g0+.03+.36*soft((3.2-d)/2.2)*(1+min(1,d/1.8)*(.2*sin(a*3+j*.6)+.12*sin(a*5+1))),z);if(i<N&&j<M){const q=j*(N+1)+i;index.push(q,q+1,q+N+2,q,q+N+2,q+N+1)}}))
+  // The middle is one single corner. With one for every slice the sand would be creased like a paper star there.
+  const g0=W.ground(S.van[0],S.van[1]),p=[],index=[],N=44,M=16,at=(i,j)=>j?1+(j-1)*N+i%N:0;each(M+1,j=>each(j?N:1,i=>{const a=i*tau/N,d=j*.3,x=d*sin(a),z=-d*cos(a);p.push(x,W.ground(S.van[0]+x,S.van[1]+z)-g0+.03+.36*soft((3.2-d)/2.2)*(1+soft(d/1.8)*(.2*sin(a*3+j*.6)+.12*sin(a*5+1))),z)}));each(M,j=>each(N,i=>{const c=at(i+1,j+1);if(j)index.push(at(i,j),at(i+1,j),c);index.push(at(i,j),c,at(i,j+1))}))
   const g=new T.BufferGeometry(p,null,index);g.setAttribute('normal',new T.Float32BufferAttribute(g.computeVertexNormals(),3));const m=own(mesh(sand,g,0xffffff,0,0,0));m.castShadow=false;return m
  })()
  heap.material=surface('sand',{color:0xf0d8a0},{skin:`
