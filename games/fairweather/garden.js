@@ -445,7 +445,7 @@ vec2 o=at.xz*11.,k=floor(o);vec4 one=pick(k*5.+.5);vec2 d=o-k-.3-.4*one.rg;float
   rod(swing,BARK,[.3,.62,0],[-1.75,.86,0],.05);cyl(swing,ZINC,0,.66,0,.13,.14);const g=group(swing,-1.75,.86,0);g.rotation.z=-.12;box(g,RED,-.1,0,0,.34,.16,.07);const tip=mesh(g,new T.ConeGeometry(.21,.36,4),RED,-.42,0,0);tip.rotation.set(0,0,pi/2);tip.scale.z=.4
   feel(swing,1.1,.1,0,2.4,1,.7);feel(swing,-1.1,.8,0,1.9,.7,.7)
   // What lies which way.
-  for(const [x,z,a,text] of [[-29.9,-9.35,.5,'POND'],[-27.05,-10.1,-.35,'MEADOW']]){const g=put(x,z,a);rod(g,BARK,[0,-.3,0],[0,.95,0],.04);box(g,GLAD,0,.86,.05,.78,.27,.04);notice(g,0,.86,.073,.76,.25,c=>{fill(c,'#3fa05c');label(c,text,50,52,62,'#fff6e0')});moss(g,[.2,1,.04,.12,.03])}
+  for(const [x,z,a,text] of [[-29.9,-9.35,.5,'POND'],[-27.05,-10.1,-.35,'MEADOW']]){const g=put(x,z,a);rod(g,BARK,[0,-.3,0],[0,.95,0],.04);box(g,GLAD,0,.86,.05,.78,.27,.04);notice(g,0,.86,.073,.76,.25,c=>{fill(c,'#3fa05c');label(c,text,50,52,57,'#fff6e0')});moss(g,[.2,1,.04,.12,.03])}
  }
  // Unseen boxes along the water, so that it can be hit anywhere.
  const wetland=(n,list)=>{const g=parts(garden,'pumpkin',n);list.forEach(([x,z,h],i)=>{if(!i)return;const [a,b,c]=list[i-1],l=hypot(x-a,z-b),s=group(g,...local((x+a)/2,(z+b)/2,(h+c)/2+.12),atan2(x-a,z-b));s.rotation.x=-Math.asin((h-c)/l);s.rotation.order='YXZ';feel(s,0,0,0,2.3,.3,l)})},LINE=ditch[3].map((v,i)=>mix(v,ditch[4][i],.52))

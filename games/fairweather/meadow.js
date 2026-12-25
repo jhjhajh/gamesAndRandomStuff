@@ -115,5 +115,5 @@ export function meadow(k,zone){
  bench.userData.poke={sound:'wood',turn:0,sit:seat,front:pi,name:'Bench',words:D=>D.both?'You can see all of it from here. Somebody waves. It is not meant for you, but you wave back.':'You can see all four of them from here. It is like sitting in the middle of an argument.'}
  return {table,stage,down,up,hems,place,poles,horn,disc,arm,bubbles,bench,says,flat,patches,lit,rnd,sheet}
 }
-// One line of a sign, as large as it says, never squeezed.
-export const notice=(c,s,n,color,style='600',x=50,y=54)=>{c.save();c.translate(x,y);c.scale(Math.min(1,1/c.shape),Math.min(1,c.shape));c.fillStyle=color;c.font=style+' '+n+'px Fraunces,Georgia,serif';c.fillText(s,0,0);c.restore()}
+// One line of a sign, as large as it says if there is room for that, and never squeezed.
+export const notice=(c,s,n,color,style='600',x=50,y=54)=>{c.save();c.translate(x,y);c.scale(Math.min(1,1/c.shape),Math.min(1,c.shape));c.fillStyle=color;c.font=style+' '+n+'px Fraunces,Georgia,serif';const k=Math.min(1,94*Math.max(1,c.shape)/c.measureText(s).width);c.scale(k,k);c.fillText(s,0,0);c.restore()}
