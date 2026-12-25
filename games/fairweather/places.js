@@ -15,7 +15,7 @@ const own={strays:{bridge:['The footbridge',0,'It thinks the river is back.'],ba
 const all=k=>modules.flatMap(m=>m[k]||[]),owner=id=>modules.findIndex(m=>m.ids.includes(id))
 export const J={
  ...Object.fromEntries(words.map(k=>[k,Object.assign({},...modules.map(m=>m[k]),own[k])])),
- motifs,ids:all('ids'),said:all('said'),roads:all('roads'),afield:new Set(all('afield')),
+ motifs,ids:all('ids'),said:all('said'),roads:all('roads'),afield:new Set(all('afield')),distant:new Set(all('distant')),
  // Rooms are numbered in the order in which the areas list them.
  rooms:modules.flatMap((m,module)=>m.rooms.map(r=>({...r,module}))),
  // Which puzzles give Pip the jars and the umbrella, and from which one on the umbrella is somebody else's, because Pip's own is needed in the house.

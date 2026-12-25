@@ -13,7 +13,7 @@ const count=(n,f)=>Array.from({length:n},(_,i)=>f(i)),clamp=v=>min(1,max(0,v)),m
 
 export const ids=['signal','reply','lee','needle','bunting']
 export const after={signal:['fine'],reply:['signal'],lee:['reply'],needle:['lee'],bunting:['needle']}
-export const afield=['needle','bunting']
+export const afield=['needle','bunting'],distant=['needle']
 export const takes={needle:[RAIN,SNOW,WIND,SUN],bunting:[RAIN,SNOW,WIND,SUN]}
 export const rooms=[
  {name:'The windy ridge',needs:'fine',locked:'“Not without an umbrella,” says the sign. Somebody has underlined it.',arrive:[
@@ -511,7 +511,7 @@ float r=grow.z;q=vec3(q.x*cos(r)-q.y*sin(r),q.x*sin(r)+q.y*cos(r),q.z);float s=s
  // ── The Needle ──
  // Room for three, and a sign. Whoever put it up had a hammer with them, and time.
  const board=(p,y,w,h,words,ink1,paper,edge)=>{box(p,edge,0,y,.05,w+.06,h+.06,.045);art(p,0,y,.075,w,h,c=>{fill(c,paper);label(c,words,50,54,64,ink1)})}
- const sign=can(group(rock,-2.75,0,-.9,1.25),'wood',.012,'“DANGER.” Below it: “Nice view.”<br>Somebody has carried it up here, and a hammer as well.');sign.userData.poke.name='Two signs';both(s=>{box(sign,DEEP,s*.5,.78,0,.08,1.76,.08);ball(sign,SLATE,s*.52,.02,.03,.17,.12,.15)});board(sign,1.4,1.14,.32,'DANGER.','#fff4d8','#24508a',0x17355f);{const low=group(sign,.02,0,0);low.rotation.z=-.035;board(low,1,1.04,.28,'Nice view.','#5b3a12','#f7d98a',0xc98a2c)}
+ const sign=can(group(rock,-2.75,0,-.9,1.25),'wood',.012,'“DANGER.” Below it: “Nice view.”<br>Somebody has carried it up here, and a hammer as well.');Object.assign(sign.userData.poke,{name:'Two signs',far:true});both(s=>{box(sign,DEEP,s*.5,.78,0,.08,1.76,.08);ball(sign,SLATE,s*.52,.02,.03,.17,.12,.15)});board(sign,1.4,1.14,.32,'DANGER.','#fff4d8','#24508a',0x17355f);{const low=group(sign,.02,0,0);low.rotation.z=-.035;board(low,1,1.04,.28,'Nice view.','#5b3a12','#f7d98a',0xc98a2c)}
  // Three pairs of soles in white paint. Two of them stand very close together.
  const soles=can(group(rock),'stone',0,'Three pairs of soles in white paint. Two of them have to like each other.');for(const [x,z,a] of [[-.95,-.25,.12],[-.95,.2,-.1],[.5,1.35,.5]])both(s=>{const g=group(soles,x,.012,z,a-pi/2);for(const [u,w,h] of [[.06,.052,.085],[-.09,.042,.05]]){const d=disk(g,0xf2efe4,s*.075,0,u,1,.012);d.rotation.set(0,0,0);d.scale.set(w,1,h)}})
  const rack=can(group(rock,1.55,0,1.75),'metal',.05,'An umbrella stand, screwed to the rock. Somebody was expecting visitors.');cyl(rack,SEA,0,.28,0,.15,.5,.13,18);hoop(rack,k.c.gold,0,.53,0,.15,.014).rotation.x=pi/2;hoop(rack,k.c.gold,0,.12,0,.137,.012).rotation.x=pi/2;cyl(rack,0x18263a,0,.525,0,.135,.02,.135,18);cyl(rack,IRON,0,.015,0,.19,.03,.2,18)

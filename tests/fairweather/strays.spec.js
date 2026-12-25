@@ -23,3 +23,21 @@ test('the last one is in Mica’s bag, and then there is a page and somebody who
   await expect(page.locator('dialog .stack')).toHaveAttribute('aria-label',new RegExp(ids.length+' small clouds'));await g.press('Close');await g.idle()
   expect(Object.keys((await g.save()).strays).sort()).toEqual([...ids].sort())
 })
+
+test('whatever one of them sits in answers to an empty hand, before and after it has gone home',async({page},info)=>{
+  test.slow();const inJars=ids.filter(id=>J.strays[id][1]!=='tap');expect(inJars.length).toBeGreaterThan(4)
+  for(const strays of [{},home()]){
+    await seed(page,{room:0,done:before('week'),seen,strays});await page.goto('');const g=driver(page,info);await g.idle()
+    for(const id of inJars){
+      // From all round, until there is a clear view of it. Only the one in the stove pipe is indoors.
+      await g.game('visit',id==='flue'?1:9);await g.idle();const [x,y,z,,shown]=await g.game('lost',id);if(!shown)continue
+      let at;for(let n=0;n<40&&!at;n++){
+        const a=n*Math.PI/4,r=2.6+(n>>3)*1.5;await g.game('stand',x+r*Math.sin(a),z+r*Math.cos(a),a+Math.PI);await g.idle()
+        at=await page.evaluate(([x,y,z,id,touch])=>{const {spot,means}=window.fairweather,at=spot(x,y,z);return at&&document.elementFromPoint(at[0],at[1])?.tagName==='CANVAS'&&[id,id==='well'?'tracks':id].includes(means(at[0],at[1],touch))&&at},[x,y,z,id,g.mobile])
+      }
+      expect(at,id+' can be seen from somewhere').toBeTruthy()
+      const said=await g.told(()=>g.at(at[0],at[1])),{view,focus}=await g.where();expect(said||view||focus,id+' answers').toBeTruthy()
+      if(view||focus){await page.keyboard.press('Escape');await g.idle()}
+    }
+  }
+})

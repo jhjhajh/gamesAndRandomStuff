@@ -116,3 +116,19 @@ test('a rock in the sea that is tapped from the edge of the ridge is answered fr
   }
   expect(tried).toBeGreaterThan(0)
 })
+test('ground close by leads there, whatever warm air rises behind the hill',async({page},info)=>{
+  await seed(page,{room:6,done:before('bunting')});await page.goto('');const g=driver(page,info);await g.idle()
+  // From where Pip comes in the ridge goes up, and the warm air over the sea is hidden behind it.
+  const [x,z]=[20.4,-48.6],warm=await page.evaluate(()=>window.fairweather.world.lifts.filter(l=>l.on).map(l=>[l.x,l.z]));expect(warm.length).toBeGreaterThan(1);let tried=0
+  for(const [a,b] of warm)for(const far of [3,4,5,6]){
+    const yaw=Math.atan2(a-x,b-z),to=[x+far*Math.sin(yaw),z+far*Math.cos(yaw)];if(Math.hypot(a-x,b-z)<15)continue
+    await stand(page,g,x,z,yaw)
+    const at=await page.evaluate(([[x,z],touch])=>{
+      const {spot,means,world,pip,camera}=window.fairweather,y=world.ground(x,z),at=spot(x,y,z);if(!at||document.elementFromPoint(at[0],at[1])?.tagName!=='CANVAS'||means(at[0],at[1],touch))return
+      // On the very edge of the hill one could mean either.
+      const from=pip.at.clone().fromArray(camera().at),way=pip.at.clone().set(x,y,z).sub(from),l=way.length();return world.clear(from,way.normalize(),60)<l+1.5&&at
+    },[to,g.mobile]);if(!at)continue
+    tried++;await g.at(at[0],at[1]);await g.idle();const p=await place(page);expect(near(p,to),'to '+to+' and not into the air over '+[a,b]).toBeLessThan(3)
+  }
+  expect(tried).toBeGreaterThan(1)
+})

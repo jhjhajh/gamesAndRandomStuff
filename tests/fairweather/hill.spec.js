@@ -47,7 +47,8 @@ test('the other heaps, two small clouds, and the hill afterwards',async({page},i
   const g=await hill(page,info,4,before('bench'))
   expect(await g.told(()=>g.pour(SUN,'bench/tile1'))).toContain('It was asleep')
   // The two that hide here can be given what they want. When they are home is up to the engine.
-  await g.pour(SUN,'well');await g.pour(SNOW,'goat')
+  // The well only goes by its own name for the jars it minds.
+  await g.jar(SUN);await g.pour(SUN,'well');expect((await g.save()).strays.well).toBe(true);await g.pour(SNOW,'goat')
   // Nothing that was merged into the scenery has moved, vanished or changed its colour since, outside or in.
   expect(await g.game('stale')).toEqual([])
   await g.go(5);await finds(g,page,J.names.bruno,'It is the sledge race');expect(await g.game('stale')).toEqual([])

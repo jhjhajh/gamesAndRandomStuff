@@ -32,6 +32,15 @@ test('what stands against the sky leads to its place',async({page},info)=>{
   }
 })
 
+test('the boards in front of the station are there to walk on, close to its door as well',async({page},info)=>{
+  await seed(page,{room:0,done:before('choir')});await page.goto('');const g=driver(page,info);await g.idle()
+  for(const [from,to] of [[[0,25],[3.4,25.6]],[[0,25],[-3,24.5]],[[0,26],[1.5,23.6]],[[2,24],[-1.6,25.4]]]){
+    await page.evaluate(([[x,z],[a,b]])=>window.fairweather.stand(x,z,Math.atan2(a-x,b-z),7),[from,to]);await g.idle()
+    const p=await page.evaluate(([x,z])=>window.fairweather.spot(x,7.04,z),to);expect(p).toBeTruthy();await g.at(...p);await g.idle()
+    const at=await page.evaluate(()=>{const {x,z}=window.fairweather.pip.at;return [x,z]});expect(Math.hypot(at[0]-to[0],at[1]-to[1]),'from '+from+' to '+to).toBeLessThan(1.2)
+  }
+})
+
 // Some clues are in the close look of their puzzle, some are handed over by somebody, and some show only later. All others lie or hang about,
 // and are read here as soon as they are of use.
 const later={pane:'only with steam on it',sheet:'on the music stand',word:'beside the lock',stood:'on the gate',signeDiary:'from Signe',signe:'from Signe',otisDiary:'from Otis',otis:'from Otis',blue:'after the bell',yellow:'after the bell',gardener:'Tilda is somewhere else by then'}

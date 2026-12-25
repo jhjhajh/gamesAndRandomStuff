@@ -52,6 +52,7 @@ Rooms: 0 the station, 1 the waiting room (`station.js`). 2 the rain garden, 3 th
 | --- | --- |
 | `after` | see above |
 | `afield` | list of puzzles without a close look. Their parts answer where they are, from where Pip stands: a tap on `part/van/tile1` or some weather on it goes straight to `operate`. |
+| `distant` | list of those among them that are worked from up on a cliff. Pip does not climb down to their parts, but goes to them where warm air leads. |
 | `takes` | `{bells:[3]}`: which jars mean something in a puzzle's close look, or on the parts of a puzzle that is `afield`. Any other weather only gets the usual answer. |
 | `pours` | `{kettle:[rain,snow,wind,sun]}`: what a thing says when it gets weather. Each is a text, a list that is gone through one by one, a function `(D,state)=>text`, or `null` for what everything of that kind says. |
 | `names` | as in `chapters.md`. Single parts of a puzzle can have one of their own: `{'fine/tile2':'Hatch'}`. A name that depends on how things stand is a function `(D,pieces)=>text`. |
@@ -128,6 +129,8 @@ Out of doors every pour also leaves its mark on the ground for a few seconds. Ra
 
 `build(k)` may return `rain(id,jar,point)`, called for whatever got weather in this area's rooms, after the above. It is for what is neither a puzzle nor a line.
 
+What answers with words is walked up to first. With `poke.far` it is heard from where Pip stands, for what hangs where nobody can go, and `poke.close` says from how near.
+
 ## `k.world`, the open air
 
 All of what `outdoors.js` gives the first game (`floor ground spot room pull clear landmark tick …`), and:
@@ -135,6 +138,7 @@ All of what `outdoors.js` gives the first game (`floor ground spot room pull cle
 | | |
 | --- | --- |
 | `climate(x,z)` | `[rain,snow,wind,sun]` at that point, each 0 to 1. Outside all of them it is `[0,0,0,0]`. |
+| `landmark(from,way,far,crest)` | Which place a line of sight means that meets a house, a hill or a rock far off (`sights`). With `crest` it is what stands against the sky or the sea there (`crests`), for a line that meets nothing. Something tall and new needs a row in one of the two, or a tap on it from afar does nothing. |
 | `shower(jar,point,size=1)` | The cloud and what falls out of it. Works indoors as well. |
 | `mark(jar,x,z,r,hold)` | What weather leaves on the ground: wet, white, blown flat, dry. It fades, or with `hold` stays until it is taken away again (the function it returns). |
 | `lifts` | Columns of warm air: `{x,z,r,low,top,on}`. Whoever glides into one between `low` and `top` is carried up to `top`. Push one, set `on`. It draws its own swirl. |

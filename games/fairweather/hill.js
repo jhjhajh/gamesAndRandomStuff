@@ -607,12 +607,12 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  const rolled=a=>{const list=balls.map(({home})=>({p:home,on:[],n:1})),snow=new Set([13,15,22]);for(const m of a){const f=m/25|0,t=m%25,b=list.filter(q=>q.p===f).sort((u,v)=>v.on.length-u.on.length)[0];if(!b)continue;b.on=list.filter(q=>q.p===t).sort((u,v)=>u.on.length-v.on.length);b.p=t;if(!b.on.length&&snow.delete(t))b.n=min(3,b.n+1)}return {list,snow}}
  // What some weather has done to something, for as long as it lasts: from 0 up to 1 and back again.
  const felt={},touchy={trough:spots8[6],well:spots8[2],cup,friend,seat,stove,samovar:urn,goat,hare,post:spots8[0]}
- let clock=0,open='',nights3=[0,0,1],stop4=[0],seenStar='',seenBoard='',tossed=-9e3,trodden5=[0,1,false,-9e3]
+ let clock=0,open='',jar3=-1,nights3=[0,0,1],stop4=[0],seenStar='',seenBoard='',tossed=-9e3,trodden5=[0,1,false,-9e3]
  const felled=(n,jar,long=7000)=>{const f=felt[n];if(!f||f[0]!==jar)return 0;const t=(clock-f[1])/long;return t>1?0:min(1,t*9)*min(1,(1-t)*4)}
  const well=spots8[2],hostAt=[bruno,0,1.15,0,.9,.08,2],told5=[told,0,1.15,0,.9,.08,2]
  const BENCH='part/bench/tile0'
  const outside=(ease,now,s)=>{
-  const {D,still,pieces,pick,view,focus,az,far}=s,dt=min(.1,(now-clock)/1000)||0,live=!still&&far<30,sway=(v,a)=>still?0:a*sin(now*.001*v);clock=now;open=view;hostAt[0]=bruno
+  const {D,still,pieces,pick,view,focus,az,far}=s,dt=min(.1,(now-clock)/1000)||0,live=!still&&far<30,sway=(v,a)=>still?0:a*sin(now*.001*v);clock=now;open=view;jar3=s.jar;hostAt[0]=bruno
   // ── The clearing ──
   const a=pieces.tracks||tracks.start(),at=k.pip.at,near=hypot(at.x-S.clearing[0],at.z-S.clearing[1])<8.5,here=view==='tracks'||focus==='tracks'
   if(a[3]!==nights3[1])nights3=[nights3[1],a[3],still||!here?1:0]
@@ -711,7 +711,8 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
 
  // ── All together ──
  for(const p of [...spots8,...squares,...heapsAt])p.userData.kind??='snow'
- {const dip=ghost(well,0,1.2,0,1.7,1.7,1.5);dip.name='well';dip.userData.as=well.userData.as=()=>open==='tracks'?'part/tracks/tile2':'well'}
+ // To rain and sun the well is a well. To anything else it is one of the eight places round the clearing.
+ {const dip=ghost(well,0,1.2,0,1.7,1.7,1.5);dip.name='well';dip.userData.as=well.userData.as=()=>open!=='tracks'&&(jar3===RAIN||jar3===SUN)?'well':'part/tracks/tile2'}
  for(const [i,g] of heapsAt.entries())g.userData.poke={sound:'snow',turn:0,words:D=>D.bench?under[i]||'This is where it was.':'A heap of snow. It has something in it. Everything up here has something in it.'}
  k.batch(T,[out,room,north,south,east],[])
  for(const f of knits)f();words.done(written)
