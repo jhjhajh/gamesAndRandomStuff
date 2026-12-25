@@ -76,7 +76,7 @@ export function stander(f){
   wave+=((f.waves?1:0)-wave)*soon(6);add('arm'+q,-.1*wave,0,-s*2.1*wave);add('fore'+q,.4*wave,0,-s*(.35+(still?0:.4*sin(t*8)))*wave)
   if(busy)held=rest;up+=((busy?1:0)-up)*soon(5)
   for(const b in held)'xyz'.split('').forEach((a,i)=>{const r=B[b].rotation;r[a]+=(held[b][i]-r[a])*up})
-  moody(f,now)
+  moody(f,now);f.also?.(dt,now)
  }
 }
 
