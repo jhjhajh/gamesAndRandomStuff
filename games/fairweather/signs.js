@@ -23,3 +23,19 @@ const draw=list=>(c,i,x,y,s,color)=>{
 }
 export const weatherSign=draw(weather),placeSign=draw(place)
 export const glyphs=[weather,place].map(list=>(i,color)=>'<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke-linecap:round;stroke-linejoin:round">'+list[i].map(([w,d])=>'<path d="'+d+'" '+(w?'stroke="'+color+'" stroke-width="'+w+'"':'fill="'+color+'"')+'/>').join('')+'</svg>')
+// The house from above, as it is drawn on every disc: its roof, the two doors in front, and a tip towards each corner with the weather on it that comes out there.
+// Drops fall away from the house, whichever way it stands.
+export const star=(c,x,y,r)=>{
+ c.save();c.translate(x,y);c.scale(r/50*min(1,1/c.shape),r/50*min(1,c.shape));const dot=(x,y,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,2*pi);c.fill()},here=Object.create(null,{shape:{value:1}});dot(0,0,50,'#b57a2c');dot(0,0,47,'#fbf1d8')
+ for(let i=0;i<4;i++){
+  c.save();c.rotate(pi/4+i*pi/2);c.beginPath();for(const [u,v] of [[0,2],[24,25],[0,49],[-24,25]])c.lineTo(u,v);c.closePath();c.fillStyle=ground[i];c.fill();c.lineWidth=1.6;c.strokeStyle='#7a5a34';c.lineJoin='round';c.stroke()
+  c.translate(0,30);c.scale(.88,.88);c.translate(-12,-12);c.lineCap='round';c.fillStyle=c.strokeStyle=pen[i];for(const [w,d] of weather[i]){const p=new Path2D(d);if(w){c.lineWidth=w;c.stroke(p)}else c.fill(p)}c.restore()
+ }
+ // The roof, with a ridge down to each of its eight corners.
+ const ring=(r,f)=>{c.beginPath();for(let i=0;i<8;i++)c.lineTo(r*sin((i+.5)*pi/4),r*cos((i+.5)*pi/4));c.closePath();f()};ring(16,()=>{c.fillStyle='#4a5d6c';c.fill();c.strokeStyle='#fbf1d8';c.lineWidth=1.4;c.stroke()});c.strokeStyle='#8fa3b0';c.lineWidth=1;for(let i=0;i<8;i++){c.beginPath();c.moveTo(0,0);c.lineTo(15*sin((i+.5)*pi/4),15*cos((i+.5)*pi/4));c.stroke()}
+ dot(0,0,3.4,'#b0603c');for(const s of [-1,1]){dot(s*4.4,14.6,4.2,'#fbf1d8');dot(s*4.4,14.6,3.2,s<0?'#2c62a6':'#f0b32c')}
+ c.restore();return here
+}
+// What a disc lies on: the four places, each in its own corner with its own colour.
+const field=['#dbe6bd','#c9dcd8','#f4d2c2','#c8e4ea']
+export const plate=(c,s=20)=>{for(let i=0;i<4;i++){const x=i>1?50:0,y=i===1||i===2?0:50;c.fillStyle=field[i];c.fillRect(x,y,50,50);placeSign(c,i,x?100-s*.62:s*.62,y?100-s*.62:s*.62,s,ink[i])}c.strokeStyle='#b57a2c';c.lineWidth=2.4;c.strokeRect(1.2,1.2,97.6,97.6)}
