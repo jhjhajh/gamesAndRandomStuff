@@ -1,9 +1,10 @@
 // The windy ridge and the Needle. This file holds words, scenery and how things move. The answers live in ridge-rules.js.
-import {props,titled,talker} from '../common/props.js'
+import {talker} from '../common/props.js'
 import {tone as shade} from '../common/joinery.js'
 import {habits} from './folk.js'
 import {stander} from '../common/acting.js'
-import {RAIN,SNOW,WIND,SUN,spots as S,slates,LIFT} from './valley.js'
+import {cast} from '../common/figures.js'
+import {RAIN,SNOW,WIND,SUN,spots as S,places,slates,LIFT} from './valley.js'
 import {flags,kind,turned,up,log,asked,sense,sent,seen,terrace,flames,calm,signal,reply,lee,needle,bunting} from './ridge-rules.js'
 
 const RIDGE=6,NEEDLE=7,rules={signal,reply,lee,needle,bunting}
@@ -13,7 +14,7 @@ const count=(n,f)=>Array.from({length:n},(_,i)=>f(i)),clamp=v=>min(1,max(0,v)),m
 export const ids=['signal','reply','lee','needle','bunting']
 export const after={signal:['fine'],reply:['signal'],lee:['reply'],needle:['lee'],bunting:['needle']}
 export const afield=['needle','bunting']
-export const takes={needle:[RAIN,SNOW,SUN],bunting:[RAIN,SNOW,WIND,SUN]}
+export const takes={needle:[RAIN,SNOW,WIND,SUN],bunting:[RAIN,SNOW,WIND,SUN]}
 export const rooms=[
  {name:'The windy ridge',needs:'fine',locked:'“Not without an umbrella,” says the sign. Somebody has underlined it.',arrive:[
   ['The windy ridge','<p>Everything up here is tied to something. The hut is tied to the hill, and the woman is tied to the hut.</p><p><i>“You’ll have to shou!” she says.</i> The wind takes the ends off things.</p>','Look around',{look:'her'}]
@@ -94,8 +95,10 @@ export const scenes={
  reply:[['Good evening','<p>Bruno takes his flags down, one after the other, and folds them.</p><p>In the garden a pair of trousers goes up a pole. It is not in the book. Signe says it means good evening.</p>','Say good evening',{look:'trousers'}],
   ['The observer','<p>She unties a book from her belt and gives it to you.</p><p><i>“I was the observ!”</i></p><p>A corner has blown away.</p>','Open the diary',{to:'signeDiary',look:'her',stay:'Not now'}]],
  lee:[['The third floor','<p>The wind goes round the table and finds no way in.</p><p>Signe puts the third floor on, which she has never seen. She does not breathe until the roof is up.</p><p><i>“There,” she says.</i> It is the first word you have heard her finish.</p>','Breathe',{look:'floors'}]],
- needle:[['Three o’clock','<p><i>“It went up at three,” says Signe, quite clearly. “Red means stop the train. Then the string broke. I thought, somebody will have seen it.”</i></p><p>She reads the tag on the yellow umbrella. Then she unties the rope from round her middle. She does not fly away.</p>','Read her form',{to:'signe',look:'her',stay:'Not now'}]]
+ needle:[[,,,{to:RIDGE,film:'home'}],['Three o’clock','<p><i>“It went up at three,” says Signe, quite clearly. “Red means stop the train. Then the string broke. I thought, somebody will have seen it.”</i></p><p>She reads the tag on the yellow umbrella. Then she unties the rope from round her middle. She does not fly away.</p>','Read her form',{to:'signe',look:'her',stay:'Not now'}]]
 }
+// What the kite says to weather, for as long as it hangs on its rock.
+const onKite=['It gets redder.','A little snow stays on it. It looks like a cake now.','It pulls at the rock. It would like to go home.','It throws a red light on the stone.']
 export const waits={needle:'It has caught on the very top. Nobody has said yet whose it is.',bunting:'It rattles like cutlery.',lee:'Two floors of a house of cards, and one card that never stops shaking.',reply:'Six flags and nobody to send them to.'}
 export const early={}
 export const remarks={
@@ -124,7 +127,7 @@ const LEE=-2.615
 const both=f=>{f(-1);f(1)}
 
 export function build(k){
- const {T,group,mesh,box,cyl,disk,ball,rod,art,fill,dot,line,label,caption,tube,hoop,facets,parts,can,world}=k,[ridge,rock]=k.zones,V=T.Vector3
+ const {T,group,mesh,box,cyl,disk,ball,rod,art,fill,line,label,caption,tube,hoop,facets,parts,can,world}=k,[ridge,rock]=k.zones,V=T.Vector3
  const put=(x,z,a=0,id='')=>world.put(ridge,x,z,a,id),own=o=>{o.userData.own=true;return o},each=(n,f)=>{for(let i=0;i<n;i++)f(i)}
  // A point of a thing, and a point on the ground, as the zone sees them.
  const from=(o,...p)=>{o.updateWorldMatrix(true,false);return ridge.worldToLocal(o.localToWorld(new V(...p))).toArray()},floor=(x,z,y=0)=>[x-29,world.ground(x,z)-13+y,z+56]
@@ -175,6 +178,7 @@ at.xz+=s*h*b*(.12*sin(time*9.-h*6.+q)+.04*sin(time*17.-h*11.+q*2.))-gale.xy*h*.7
  both(s=>{const r=box(H,DARK,s*.55,4.38,-.14,1.52,.09,2.06);r.rotation.z=-s*.78;r.userData.laid=1
   for(const [z,l] of [[-.95,.5],[-.35,.34],[.3,.55],[.7,.38]]){rod(H,ROPE,[0,4.99,z],[s*1.12,3.89,z],.017);rod(H,ROPE,[s*1.12,3.89,z],[s*1.13,3.89-l,z],.014);ball(H,SLATE,s*1.13,3.8-l,z,.1,.13,.1)}})
  box(H,DARK,0,4.94,-.14,.14,.09,2.12)
+ cyl(H,IRON,0,5.2,.62,.018,.55,.022,8);const cups=own(group(H,0,5.48,.62));ball(cups,IRON,0,0,0,.035);each(3,i=>{const a=i*2.094;rod(cups,IRON,[0,0,0],[sin(a)*.24,0,cos(a)*.24],.01);ball(cups,CRIMSON,sin(a)*.26,0,cos(a)*.26,.06)})
  cyl(H,IRON,.5,4.86,-.55,.075,.9,.075,10);rod(H,IRON,[.5,5.28,-.55],[.5,5.42,-.2],.085)
  // The last letter has gone with the wind.
  {const s=group(front,.05,1.86,.8);s.rotation.z=-.05;box(s,DEEP,0,0,0,1.24,.26,.04);art(s,0,0,.025,1.2,.23,c=>{fill(c,'#e9e6d8');label(c,'LOOKOU',44,53,76,'#3b4450')})}
@@ -184,14 +188,16 @@ at.xz+=s*h*b*(.12*sin(time*9.-h*6.+q)+.04*sin(time*17.-h*11.+q*2.))-gale.xy*h*.7
  const ladder=can(group(H,-.42,0,1.5),'wood',.02,'It is tied at the top, at the bottom and in the middle.');both(s=>rod(ladder,WOOD,[s*.24,-.2,.62],[s*.22,2.3,-.02],.035));each(7,i=>rod(ladder,WOOD,[-.24,.1+i*.3,.55-i*.077],[.24,.1+i*.3,.55-i*.077],.022))
 
  // Ropes in every direction. The wind only ever comes from one of them.
- const corner=(a,b,y=3.92)=>from(H,a*.88,y,b*.75-.14),guys=group(ridge)
+ const corner=(a,b,y=3.92)=>from(H,a*.88,y,b*.75-.14)
  for(const [a,b,x,z] of [[1,-1,34.9,-56.3],[1,-1,35.2,-59],[-1,-1,33.4,-61.8],[-1,-1,31,-62.4],[-1,1,26.6,-60.6],[-1,1,25.4,-58.2]])guy(corner(a,b),x,z,.05)
  // What hangs on it: chimes that never stop, one sock out of a whole wash, and hooks for what has gone.
  const chimes=can(group(H,.86,2.98,1.12),'glass',.12,'They have not stopped since the Thursday. One no longer hears them. One hears it when they stop, says Signe.');rod(H,DEEP,[.86,3.02,.6],[.86,3.02,1.3],.02);disk(chimes,WOOD,0,-.1,0,.13,.02).rotation.x=0
- const tubes=count(6,i=>{const a=i*pi/3,g=own(group(chimes,sin(a)*.1,-.12,cos(a)*.1));cyl(g,k.c.steel,0,-.2-.03*i,0,.013,.36+.05*i,.013,8);return g});void tubes
+ const tubes=count(2,j=>own(group(chimes,0,-.1,0)));each(6,i=>{const a=i*pi/3;rod(tubes[i%2],ROPE,[sin(a)*.1,0,cos(a)*.1],[sin(a)*.1,-.06,cos(a)*.1],.004);cyl(tubes[i%2],k.c.steel,sin(a)*.1,-.24-.03*i,cos(a)*.1,.013,.36+.05*i,.013,8)})
  const post=put(27.5,-60.6,LEE);cyl(post,DEEP,0,1,0,.045,2.3,.06,8);rod(post,DEEP,[0,1.98,-.35],[0,1.98,.35],.03)
  const washed=[from(H,-1.05,2.6,1.4),from(post,0,1.98,0)];rope(ridge,...washed,.1,.012)
  const alone=can(group(ridge,...washed[0].map((v,i)=>mix(v,washed[1][i],.42)),LEE),'cloth',.05,'One sock. The other thirty things are in the next valley, says Signe.')
+ fly(alone,10,7,(u,v)=>{const a=v*2*pi,h=min(u,.62)/.62,f=max(0,u-.62)/.38,e=soft(f*2),r=u>.93?.02:.05;return [h*.3+.05*f+cos(a)*r*e*.9,-.05-.04*h-.17*f+cos(a)*r*(1-e),sin(a)*r*.8]},i=>i===6||i>8?CRIMSON:i%2?PALE:SEA,.35)
+ box(alone,PALE,.16,-.12,0,.5,.36,.3).layers.set(1)
  each(7,i=>{const t=.12+i*.12,[x,y,z]=washed[0].map((v,n)=>mix(v,washed[1][n],t));box(ridge,WOOD,x,y-.4*t*(1-t)-.03,z,.03,.11,.03)})
  for(const [i,w] of [[0,'HAT'],[1,'OTHER HAT'],[2,'CHAIR']]){const g=group(right,(i-1)*.36,.44,.9);rod(g,IRON,[0,.1,0],[0,.06,.09],.012);rod(g,IRON,[0,.06,.09],[0,.11,.11],.012);art(g,0,-.03,.012,.31,.1,c=>{fill(c,'#f6f1e4');caption(c,w,'#3b4450',30)})}
 
@@ -239,7 +245,7 @@ at=o+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9));at.y+=
  for(const [x,z] of [[40,-63.4],[39.6,-58.4],[34.4,-58.2]])guy(from(mast,-.3,7.1,0),x,z,.03)
  fly(mast,14,1,(u,v)=>[-.3+u*2.6,8.02-(v-.5)*(.34-.3*u)-.03*u,0],i=>i%4<2?CRIMSON:PALE,1.1)
  // The locker: eight sorts of flags in eight holes, and the rule inside the lid.
- const locker=group(mast,-1.42,0,-.05),HOLE=.6,ROW=.56
+ const locker=group(mast,-1.42,0,-.05),ROW=.56
  both(a=>both(b=>box(locker,DEEP,a*.6,.16,b*.16,.09,.34,.09)))
  box(locker,DEEP,0,.36,0,1.34,.06,.46);box(locker,DEEP,0,.4+ROW*4,0,1.34,.06,.46);for(const s of [-1,0,1])box(locker,WOOD,s*.64,.38+ROW*2,0,.05,ROW*4,.44)
  each(3,i=>box(locker,WOOD,0,.38+ROW*(i+1),0,1.26,.04,.42));each(5,i=>box(locker,i%2?MOSS:shade(MOSS,.9),0,.4+ROW*(i+.5)*.8,-.225,1.34,ROW*.78,.03))
@@ -379,7 +385,7 @@ tint=mix(mix(vec3(1.,.86,.36),vec3(.98,.42,.05),smoothstep(.15,.75,y)),mix(vec3(
  const wall=put(17.2,-56.7,.1,'gusts');for(const [i,w] of [.5,.42,.55,.47,.5,.44,.38].entries())box(wall,i%2?WOOD:DEEP,-1.42+[0,.47,.96,1.48,1.98,2.46,2.88][i],1.02+.12*sin(i*5),0,w-.02,2.1+.24*sin(i*5),.06)
  for(const y of [.5,1.66])box(wall,DEEP,-.02,y,-.07,3.3,.13,.07);both(s=>{rod(wall,DEEP,[s*1.2,1.7,-.1],[s*1.35,-.1,-1.2],.055);rod(wall,ROPE,[s*1.55,1.9,.05],[s*2.1,0,.7],.014)})
  art(wall,-.05,1.13,.045,2.6,1.62,c=>{
-  fill(c,'#e9e6d8');const ink='#3b4450',X=i=>10+i*20
+  fill(c,'#e9e6d8');const ink='#3b4450'
   // The wind comes from the left, goes over a windbreak, and only comes down behind the second square.
   c.lineCap='round';for(let n=0;n<3;n++){const y=22+n*9,h=7+n*2.500;c.strokeStyle='#5f8a9e';c.lineWidth=1.700;c.beginPath();c.moveTo(4,y);c.lineTo(20,y);c.bezierCurveTo(27,y,27,h,35,h);c.lineTo(68,h);c.bezierCurveTo(78,h,79,y,87,y);c.lineTo(95,y);c.lineTo(92,y-2.500);c.moveTo(95,y);c.lineTo(92,y+2.500);c.stroke()}
   for(let i=0;i<5;i++){c.fillStyle=i%2?'#f6f1e4':'#c8402c';c.fillRect(31+i*2.600,24,2.600,25)}
@@ -392,8 +398,124 @@ tint=mix(mix(vec3(1.,.86,.36),vec3(.98,.42,.05),smoothstep(.15,.75,y)),mix(vec3(
  both(s=>{box(quay,DEEP,11.7,-.14,2+s*.5,4.4,.14,.12);const top=[];each(4,i=>{const x=9.75+i*1.35,z=2+s*.62;cyl(quay,DEEP,x,.36,z,.045,1.1,.05,8);top.push([x,.84,z])});each(3,i=>{rope(quay,top[i],top[i+1],.05);rope(quay,...[top[i],top[i+1]].map(([a,b,c])=>[a,b-.4,c]),.05)})})
 
  // ── For over the table ──
- // The two posts between which it has been hanging.
- const ends=[[31.7,-53.2],[34.1,-50.9]].map(([x,z])=>{const g=put(x,z,LEE);cyl(g,DEEP,0,.95,0,.05,2.3,.07,8);return from(g,0,2,0)})
+ // A long line of small flags. It hangs to and fro between two posts, three times, as stiff as boards. Later it goes through the air and hangs in the meadow.
+ const [A,B]=[[31.7,-53.2],[34.1,-50.9]].map(([x,z])=>{const g=put(x,z,LEE);cyl(g,DEEP,0,.95,0,.05,2.4,.07,8);ball(g,k.c.gold,0,2.18,0,.07);return from(g,0,2.02,0)})
+ const between=(a,b,f,sag)=>a.map((v,n)=>mix(v,b[n],f)-(n===1?4*sag*f*(1-f):0)),near3=(x,y,z)=>ridge.worldToLocal(new V(x,y,z)).toArray()
+ let hooks;const hook=()=>hooks??=(k.who.poles||[S.poleWest,S.poleEast].map(([x,z,y])=>[x,y+3.4,z])).map(p=>near3(...p))
+ // `gone` is how far it is on its way. Every point of it sets off a little after the one in front.
+ let gone=0
+ const along=s=>{
+  const u=min(2.999,s*3),r=u|0,q=between(A,B,r%2?1-u+r:u-r,.1);q[1]-=r*.56;if(!gone)return q
+  const p=between(...hook(),s,.6);if(gone>=1)return p
+  const t=clamp(gone*1.12-s*.12),w=sin(pi*t),e=soft(t);return [mix(q[0],p[0],e)+w*(5+.8*sin(gone*26-s*7)),mix(q[1],p[1],e)+w*(6+.7*sin(gone*31-s*9)),mix(q[2],p[2],e)+w*(4+.6*sin(gone*22-s*6))]
+ }
+
+ // ── Thursday's kite ──
+ // Red, with a dark square in the middle: that means storm. It has been hanging on a rock in the sea, and later it stands over the ridge.
+ const SNAG=near3(59.35,18.4,-47),SKY=near3(19.4,30.5,-51.2),kited=[[],[],[]],tailed=[[],[],[]],kite=own(group(alive,...SNAG)),tail=own(group(alive));kite.rotation.order='YXZ'
+ fly(ridge,8,9,(u,v)=>{const y=.95-2.4*v,w=v<.3?v/.3:(1-v)/.7,x=(u-.5)*2*w;return [x*.95,y,-.14*(1-x*x)*sin(pi*v)]},(i,j)=>j>1&&j<5&&i>2&&i<5?0x26303c:i<4?CRIMSON:shade(CRIMSON,.82),.12,kited)
+ for(const [a,b] of [[[0,.98],[0,-1.48]],[[-.98,.23],[.98,.23]]])fly(ridge,1,4,(u,v)=>[mix(a[0],b[0],u)+(a[0]?0:.017*cos(v*2*pi)),mix(a[1],b[1],u)+(a[0]?.017*cos(v*2*pi):0),-.03+.017*sin(v*2*pi)],()=>DEEP,0,kited)
+ // Its tail has a frame of its own, because it goes where the wind goes.
+ fly(ridge,22,1,(u,v)=>[u*3.6,-.5*u-.22*sin(u*7)+(v-.5)*.045,.16*sin(u*9)],()=>PALE,1.5,tailed);each(7,i=>{const u=(i+1.3)/7.6;both(s=>fly(ridge,1,1,(a,b)=>[u*3.6+.03+.05*a,-.5*u-.22*sin(u*7)+s*a*.19,.16*sin(u*9)+(b-.5)*(.05+.22*a)],()=>[CRIMSON,AMBER,PALE][i%3],1.5*u,tailed))})
+
+ // ── What is made of string ──
+ // The line with its 21 flags, and the string of the kite. One shape, worked out anew for as long as something in it moves.
+ const MANY=21,KNOTS=64,CORD=20,cords=new T.BufferGeometry,POINTS=(KNOTS+CORD)*2+MANY*5,HUES=[CRIMSON,AMBER,0x2f8f9a,SEA,0x5f9a5a].map(c=>new T.Color(c)),SALT=new T.Color(0xf3f1e8),twine=new T.Color(ROPE),ink=new T.Color
+ for(const n of ['position','color'])cords.setAttribute(n,new T.Float32BufferAttribute(new Float32Array(POINTS*3),3))
+ cords.setIndex([...count(KNOTS+CORD-1,i=>i===KNOTS-1?[]:[i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2]),...count(MANY,i=>{const n=(KNOTS+CORD)*2+i*5;return [n,n+2,n+1,n+1,n+2,n+3,n+2,n+4,n+3]})].flat())
+ {const m=new T.Mesh(cords,new T.MeshLambertMaterial({vertexColors:true,side:2}));alive.add(m);m.frustumCulled=false;m.castShadow=true;m.raycast=()=>{}}
+ const dot3=(n,q,c)=>{cords.attributes.position.array.set(q,n*3);cords.attributes.color.array.set([c.r,c.g,c.b],n*3)}
+ let salt,wet
+ function washing(t,moves){
+  for(let i=0;i<KNOTS;i++){const [x,y,z]=along(i/(KNOTS-1));dot3(i*2,[x,y+.012,z],twine);dot3(i*2+1,[x,y-.012,z],twine)}
+  // As long as there is salt in them each stands off the way it dried. Wet ones hang, and dry ones fly.
+  const air=gone&&gone<1?1.2:gone?.2:(1-salt)*(1-wet)*1.15
+  for(let i=0;i<MANY;i++){
+   const m=(i+.5)/MANY,[l,r]=[-.0145,.0145].map(d=>along(m+d)),u=r[0]-l[0],v=r[2]-l[2],d=hypot(u,v)||1,w=u*.5-v*.86<0?-1:1
+   const lean=gone?air*(1+.35*sin(t*9+i*1.7)):salt*1.15*sin(i*2.4+1)+air*(1+moves*.3*sin(t*9+i*1.7)),n=[v/d*w*sin(lean),-cos(lean),-u/d*w*sin(lean)],down=(q,h)=>q.map((e,j)=>e+n[j]*h*.42),to=(p,q,f)=>p.map((e,j)=>mix(e,q[j],f)),mid=to(l,r,.5),o=(KNOTS+CORD)*2+i*5
+   ink.copy(HUES[i%5]).lerp(SALT,.88*salt).multiplyScalar(1-.45*wet);for(const [j,q] of [l,r,down(to(l,mid,.5),.5),down(to(r,mid,.5),.5),down(mid,1)].entries())dot3(o+j,q,ink)
+  }
+ }
+ // From the kettle up to the kite. What is thin gets a little thicker from afar, or nobody would see it.
+ const cord=(a,b,far)=>{const w=.007+.0009*far;for(let i=0;i<CORD;i++){const q=b?between(a,b,i/(CORD-1),1.1):SNAG,n=(KNOTS+i)*2;dot3(n,q.map((v,j)=>v+(j===0?w:0)),twine);dot3(n+1,q.map((v,j)=>v-(j===0?w:0)),twine)}}
+
+ // ── Mica at one end ──
+ // In a film Mica carries things. Whoever sits on Pip's bag meanwhile is made so small that nobody counts two.
+ const courier=group(alive),bird=k.mica(courier);courier.scale.setScalar(.7);courier.visible=false;if(bird)bird.flies=true
+ const carries=(p,q)=>{const pal=ridge.parent.getObjectByName('pal');courier.visible=!!p;pal?.scale.setScalar(p?.001:.64);if(!p)return;courier.position.set(...p);if(q)courier.rotation.y=atan2(q[0]-p[0],q[2]-p[2])}
+ // `loose` is how far the kite has come: at 1 it is over the hut, at 2 high up on its string.
+ let loose=k.D.needle?2:0
+ const HUT=near3(28.75,18.6,-55),kiteAt=v=>v<=1?between(SNAG,HUT,soft(v),0).map((q,n)=>q+(n===1?3.4*sin(pi*v):0)):between(HUT,SKY,soft(v-1),0)
+ function kites(t,moves,far){
+  const up1=clamp(loose-1),free=clamp(loose*8),p=kiteAt(loose),s=1+up1*.55
+  if(moves&&loose)for(const n of [0,1,2])p[n]+=up1*[.7*sin(t*.41),.55*sin(t*.63+1),.6*sin(t*.37+2)][n]+(1-up1)*free*.12*sin(t*5+n)
+  kite.position.set(...p);kite.scale.setScalar(s)
+  // On the rock it lies against the stone and trembles. On the string it stands with its face to whoever holds it.
+  kite.rotation.set(mix(-.32,mix(-.9,-.62,up1),free)+moves*(.05+.03*up1)*sin(t*(loose?1.7:13)),mix(-1.15,2.15,free)+moves*up1*.16*sin(t*.53),mix(.42,0,free)+moves*up1*.12*sin(t*.71))
+  tail.position.copy(kite.localToWorld(new V(0,-1.45,0)));ridge.worldToLocal(tail.position);tail.rotation.set(0,LEE,mix(-.5,-.3,free));tail.scale.setScalar(s)
+  cord(near3(28.75,14.25,-56.2),loose>1?kite.position.toArray():null,far)
+ }
+
+ // ── Five dark slates ──
+ // Three flat ones on each of the rocks. Sun makes them glow, and then warm air goes up from there.
+ const glowing=new T.BufferGeometry,slab1=[[],[],[]],SIDES=8,beds=slates.map(([x,z,y],i)=>{
+  const g=parts(ridge,'needle',i,x-29,y-13,z+56);[[0,0,1.42,0,.13],[.12,-.1,1.08,.13,.13],[-.16,.12,.62,.26,.11]].forEach(([u,v,r,low,h],n)=>{
+   const rim=j=>{const a=j/SIDES*2*pi+i*1.3+n*.8,k=r*(1+.16*sin(j%SIDES*2.6+i*2+n));return [u+sin(a)*k,v+cos(a)*k]},c=new T.Color(shade(0x343c46,.86+.16*n)),add=(e,a,b,hot)=>{slab1[0].push(x-29+a,y-13+e,z+56+b);slab1[1].push(hot,i);slab1[2].push(c.r,c.g,c.b)}
+   each(SIDES,j=>{const [a,b]=rim(j),[d,e]=rim(j+1);add(low+h,u,v,1);add(low+h,a,b,.45);add(low+h,d,e,.45);for(const [p,q,t,o] of [[a,b,low+h,.4],[a,b,low,.1],[d,e,low+h,.4],[d,e,low+h,.4],[a,b,low,.1],[d,e,low,.1]])add(t,p,q,o)})
+  })
+  const m=box(g,PALE,0,.35,0,3.1,1.1,3.1);m.layers.set(1);const lift={x,z,r:i===1?1.9:2.1,low:y,top:y+LIFT,on:false};world.lifts.push(lift);return {m,lift,heat:0}
+ })
+ for(const [i,[name,n]] of [['position',3],['uv',2],['color',3]].entries())glowing.setAttribute(name,new T.Float32BufferAttribute(slab1[i],n))
+ const ember=new T.MeshLambertMaterial({vertexColors:true}),still1=slab1[1].slice();ember.look={name:'ember',skin:'{float q=st.x*(.86+.14*sin(time*1.9+at.x*2.));base.rgb=mix(base.rgb,vec3(.62,.17,.05),q*.8);extra+=vec3(1.,.34,.08)*q*q*.55;}'}
+ {const m=new T.Mesh(glowing,ember);alive.add(m);m.raycast=()=>{};m.castShadow=false}
+ // Two stay warm. Whoever stands on one of them, or hangs over it, hears it hum.
+ let hum=0
+ function warmth(ease,now,a,s){
+  let moved=false
+  beds.forEach((b,i)=>{const on=b.lift.on=a.includes(i),was=b.heat;b.heat=ease(was,on?1:0);if(b.heat!==was)moved=true;b.m.visible=!on||s.jar>=0})
+  if(moved||!warmth.done){warmth.done=true;const uv=glowing.attributes.uv;for(let n=0;n<uv.count;n++)uv.array[n*2]=still1[n*2]*beds[still1[n*2+1]].heat;uv.needsUpdate=true}
+  if(now>hum&&!s.still){const {at}=k.pip,near=min(...beds.map(({lift:l})=>l.on&&at.y>l.low-3&&at.y<l.top+3?hypot(at.x-l.x,at.z-l.z):99));hum=now+900;if(near<9){const v=.028*(1-near/11);s.tone(147,1.1,0,v);s.tone(220+30*sin(now*.0007),.9,.2,v*.5)}}
+ }
+
+ // ── Gulls ──
+ // They hang over the edge, where the wind goes up. As soon as a slate is warm one of them goes there, and circles up in the warm air for as long as it lasts.
+ const feather=new T.MeshLambertMaterial({vertexColors:true});feather.look={name:'glider',bend:`{float f=abs(position.x),b=grow.w;vec3 q=position*grow.x;q.y+=f*(.10+(.05+.5*b)*sin(time*(1.3+6.*b)+spot.y*3.))*grow.x;
+float r=grow.z;q=vec3(q.x*cos(r)-q.y*sin(r),q.x*sin(r)+q.y*cos(r),q.z);float s=sin(spot.w),c=cos(spot.w);vec3 o=(model*vec4(spot.xyz,1.)).xyz;at=o+vec3(q.x*c+q.z*s,q.y,q.z*c-q.x*s);lean=vec3(normal.x*c+normal.z*s,normal.y,normal.z*c-normal.x*s);}`}
+ const flock1=crowd(cast(T,'flyer'),feather,6,f=>[.62,0,f.roll,f.beat]);const birds=count(5,i=>{const b={o:own(group(alive)),size:1,yaw:0,roll:0,beat:0,at:null};flock1.push(b);return b}),PERCH=[[44.6,15.4,-57],[42.8,16.8,-48.8],[46.5,18.4,-60.5],[36,17.4,-69.4],[62.4,20.4,-41]].map(p=>near3(...p))
+ function gulls(t,dt,a,still){
+  birds.forEach((b,i)=>{
+   const lift=i<2&&a[i]>=0&&beds[a[i]].lift,q=t*.55+i*pi,p=PERCH[i].map((v,n)=>v+(still?0:[.9*sin(t*.31+i*2),.6*sin(t*.47+i),.8*sin(t*.23+i*3)][n]))
+   const to=lift?[lift.x-29+cos(q)*1.5,lift.top-13-.8+.4*sin(t*.4+i),lift.z+56-sin(q)*1.5]:p;b.at??=to
+   const way=to.map((v,n)=>v-b.at[n]),d=hypot(...way),step=still?1:min(1,dt*(d>4?1.1:2.6));for(const n of [0,1,2])b.at[n]+=way[n]*step
+   // Somebody on the way flies there, somebody in the warm air goes round, and everybody else has their face in the wind.
+   const yaw=d>3.5?atan2(way[0],way[2]):lift?q+pi:LEE+pi+.2*sin(t*.4+i),by=atan2(sin(yaw-b.yaw),cos(yaw-b.yaw));b.yaw+=by*(still?1:min(1,dt*3));b.roll=still?0:mix(b.roll,d>3.5?by*.4:lift?-.42:.12*sin(t*.7+i*2),min(1,dt*3));b.beat=mix(b.beat,d>3.5?1:0,min(1,dt*2))
+   b.o.position.set(...b.at)
+  })
+ }
+
+ // ── Steps down to the sea ──
+ // They went all the way to the beach once. The lower half was not tied.
+ const jetty=can(group(ridge),'wood',0,'They went down to the beach once. The lower half was not tied.');jetty.userData.poke.name='Steps';{const Z=-5.9,X=i=>11.2+i*.4,Y=i=>-.34-i*.235
+  each(8,i=>box(jetty,i%3?WOOD:DEEP,X(i)+.2,Y(i)-.04,Z,.36,.08,1.24));each(4,i=>box(jetty,i%2?WOOD:DEEP,X(8)+.17+i*.34,Y(8)-.04,Z,.31,.08,1.5))
+  both(s=>{const z=Z+s*.56;rod(jetty,DEEP,[X(0)-.1,Y(0)-.02,z],[X(8)+.1,Y(8)-.16,z],.06);rod(jetty,DEEP,[X(8)-.1,Y(8)-.13,z],[X(8)+1.6,Y(8)-.13,z],.05);rod(jetty,DEEP,[X(8)+1.2,Y(8)-.1,z],[X(5)+.3,Y(8)-2.1,z*.99],.05)
+   // Where the rest has broken off, the beams end in splinters.
+   rod(jetty,DEEP,[X(8)+1.4,Y(8)-.12,z],[X(8)+1.9,Y(8)-.42-.1*s,z],.04);const top=[[X(0)-.05,Y(0)+.9,z],[X(4),Y(4)+.9,z],[X(8)+.1,Y(8)+.9,z],[X(8)+1.35,Y(8)+.86,z+s*.14]];for(const [x,y,q] of top)rod(jetty,DEEP,[x,y-1,q],[x,y+.06,q],.036);for(const i of [0,1,2])rope(jetty,top[i],top[i+1],.05,.016)
+   rope(jetty,top[3],[X(8)+1.7,Y(8)-.3,z+s*.1],.02,.014)})}
+
+ // ── The Needle ──
+ // Room for three, and a sign. Whoever put it up had a hammer with them, and time.
+ const board=(p,y,w,h,words,ink1,paper,edge)=>{box(p,edge,0,y,.05,w+.06,h+.06,.045);art(p,0,y,.075,w,h,c=>{fill(c,paper);label(c,words,50,54,64,ink1)})}
+ const sign=can(group(rock,-2.75,0,-.9,1.25),'wood',.012,'“DANGER.” Below it: “Nice view.”<br>Somebody has carried it up here, and a hammer as well.');sign.userData.poke.name='Two signs';both(s=>{box(sign,DEEP,s*.5,.78,0,.08,1.76,.08);ball(sign,SLATE,s*.52,.02,.03,.17,.12,.15)});board(sign,1.4,1.14,.32,'DANGER.','#fff4d8','#24508a',0x17355f);{const low=group(sign,.02,0,0);low.rotation.z=-.035;board(low,1,1.04,.28,'Nice view.','#5b3a12','#f7d98a',0xc98a2c)}
+ // Three pairs of soles in white paint. Two of them stand very close together.
+ const soles=can(group(rock),'stone',0,'Three pairs of soles in white paint. Two of them have to like each other.');for(const [x,z,a] of [[-.95,-.25,.12],[-.95,.2,-.1],[.5,1.35,.5]])both(s=>{const g=group(soles,x,.012,z,a-pi/2);for(const [u,w,h] of [[.06,.052,.085],[-.09,.042,.05]]){const d=disk(g,0xf2efe4,s*.075,0,u,1,.012);d.rotation.set(0,0,0);d.scale.set(w,1,h)}})
+ const rack=can(group(rock,1.55,0,1.75),'metal',.05,'An umbrella stand, screwed to the rock. Somebody was expecting visitors.');cyl(rack,SEA,0,.28,0,.15,.5,.13,18);hoop(rack,k.c.gold,0,.53,0,.15,.014).rotation.x=pi/2;hoop(rack,k.c.gold,0,.12,0,.137,.012).rotation.x=pi/2;cyl(rack,0x18263a,0,.525,0,.135,.02,.135,18);cyl(rack,IRON,0,.015,0,.19,.03,.2,18)
+ // The kite answers with a box of its own, as long as it is up here.
+ const prey=parts(rock,'needle',5,1.35,4.4,-1,-1.15);box(prey,PALE,0,-.2,0,2.3,2.9,1).layers.set(1)
+
+ // ── Small clouds ──
+ // One has gone into the wrong end of a windsock, and one sits on the very top of the Needle and looks about.
+ const stray=(p,x,y,z,size,id)=>{const g=own(group(p,x,y,z,0,id));world.puff(g,0,0,0,size);const m=ball(g,PALE,0,0,0,size*.8);m.layers.set(1);return g}
+ stray(poles[2][0],-1.02,poles[2][1]-.1,0,.5,'sock');stray(rock,3.8,14.75,-2.5,1.5,'top')
 
  // ── Signe ──
  // She stands the other way round from how she was drawn, so that the wind comes from her other side and she can see who comes up the path.
@@ -405,23 +527,40 @@ tint=mix(mix(vec3(1.,.86,.36),vec3(.98,.42,.05),smoothstep(.15,.75,y)),mix(vec3(
  const placed=n=>{if(n===stage)return;const g=hosts[n];hosts[stage].visible=false;stage=n;g.visible=true;g.add(signe.group);g.userData.figure=signe;signe.host=k.who.signe=targets.her[0]=g;if(n<2)end1.splice(0,3,...ends1[n]);leans(n<2);signe.change(n<2?'signe':n<3?'calm':'free')}
  k.who.signe=hosts[0]
 
+ // Both hands in front of her, over the table, holding something that weighs nothing.
+ const holding=h=>({armR:[-.95-.25*h,.1,.1],foreR:[-.55-.25*h,-.3,0],armL:[-.95-.25*h,-.1,-.1],foreL:[-.55-.25*h,.3,0]})
+
  // ── Put together ──
  const sew=(all,p)=>{const g=new T.BufferGeometry;for(const [i,[name,n]] of [['position',3],['uv',2],['color',3]].entries())g.setAttribute(name,new T.Float32BufferAttribute(all[i],n));const m=new T.Mesh(g,gale);p.add(m);m.castShadow=true;m.raycast=()=>{};return m}
  sew(flown,alive);sew(trousers,slacks)
  k.batch(T,[ridge,rock],[alive])
- const over=(o,x,y,z,...rest)=>[...o.localToWorld(new V(x,y,z)).toArray(),...rest]
+
+ // ── What can be done, and what comes of it ──
+ const over=(o,x,y,z,...rest)=>[...o.localToWorld(new V(x,y,z)).toArray(),...rest],out3=p=>ridge.localToWorld(new V(...p)).toArray()
  const spyglass={here:[glass,0,1.2,0,1.75,.2,1.7],there:[onHill.g,.4,3.6,0,1.75,.05,7.4]},targets={
   signal:[mast,-.5,1.7,.2,LEE,.1,3.4],her:[hosts[0],0,1.1,0,.3,.05,1.8],telescope:spyglass.here.slice(),glass:spyglass.here.slice(),log:[log1,0,0,.1,LEE,.1,1],rule:[rule,0,0,.1,LEE,.1,1.2]
  };targets.reply=targets.signal;targets.lee=[yard,0,.4,0,0,.6,6.5];targets.gusts=[wall,-.05,1.13,0,.1,.05,2.9]
- const looks={hill:spyglass.there,house:[rock,0,1,0,0,.1,6],trousers:[inGarden.g,.3,4,0,.6,.06,6],floors:[table,0,.9,0,0,.2,1.6]}
- let last=0;const bare=Array(49).fill(0),solved=bare.map((_,i)=>lee.steps.includes(i)?1:0)
+ const looks={hill:spyglass.there,house:[world.house,0,9,0,1.99,.04,13],trousers:[inGarden.g,.3,4,0,.6,.06,6],floors:[table,0,.86,0,.12,.16,1.9]}
+ let last=0,hushed=false,third=k.D.lee?1:0;const bare=Array(49).fill(0),solved=bare.map((_,i)=>lee.steps.includes(i)?1:0)
+ // On the page about the third floor there is no wind to be heard at all.
+ const {climate}=world;world.climate=(x,z)=>{const c=climate(x,z);return hushed?[c[0],c[1],0,c[3]]:c}
+ // The rack with the line on it answers by the posts, and later over the table. Only then does it belong to the meadow, or nobody could reach it there.
+ const wash=parts(ridge,'bunting',0,...between(A,B,.5,0)),cover=box(wash,PALE,0,0,0,1,1,1);cover.layers.set(1)
+ const meadow=ridge.parent.children.find(o=>o.position.x===places[9][0]&&o.position.z===places[9][2]);let hangs=-1
+ const hang=()=>{
+  const there=gone>=1?1:0;if(there===hangs)return;hangs=there
+  const [p,q]=there?hook():[A,B],m=between(p,q,.5,there?.45:0);if(there&&meadow){meadow.add(wash);wash.position.copy(meadow.worldToLocal(new V(...out3(m))))}else wash.position.set(m[0],m[1]-.74,m[2])
+  wash.rotation.y=atan2(p[2]-q[2],q[0]-p[0]);cover.scale.set(there?9.6:3.5,there?1.3:1.8,.7)
+ }
+ let notes=0
  return {
-  spots:[],targets,machines:{signal:[mast,-.68,2.02,0,LEE,.03,3.95,2.95],reply:[mast,-.68,2.02,0,LEE,.03,3.95,2.95],lee:[yard,0,0,-.78,0,.95,8,7.1]},
+  spots:[[mast,'signal',-1.4,3.6,0],[mast,'reply',-1.4,3.6,0],[glass,'telescope',0,1.7,0],[hosts[0],'her',0,1.9,0],[yard,'lee',0,1.4,0],[wall,'gusts',0,2.1,0],[prey,'needle',0,1.4,0],[wash,'bunting',0,1.1,0]],
+  targets,machines:{signal:[mast,-.68,2.02,0,LEE,.03,3.95,2.95],reply:[mast,-.68,2.02,0,LEE,.03,3.95,2.95],lee:[yard,0,0,-.78,0,.95,8,7.1]},
   drags:{...Object.fromEntries(['signal','reply'].map(id=>[id,{carry:(i,a)=>i<6?a[i]?strung[i].o:null:i<14?nest[i-6].o:null}])),lee:{carry:(i,a)=>i<49?a[i]?screens1.find(q=>q.on===i)?.b.o:null:screens1.filter(q=>q.on<0).at(-1)?.r.o}},gates:[],looks,
   tales:{glass:[['Through the telescope',({D})=>talks.glass(...D.reply?['On the hill somebody folds a flag, and then folds it again.','The hill. He has seen you looking. He waves with a sock on two needles.']:['The hill. Somebody large is sitting very still in front of a small house.','The hill again. He has moved one hand. It was the wool.']),'Let go',{look:'hill'}]]},
   touch(id){if(id==='telescope')targets.telescope.splice(0,7,...spyglass.there)},
   operate(id,i,a,api){
-   const {drag,pick,film,say,tone}=api
+   const {drag,pick,film,say,tone,jar}=api
    if(id==='signal'||id==='reply'){
     if(i<14){
      tone(150,.07,.03,.05);if(!drag)return rules[id].tap(a,i,api)
@@ -441,6 +580,18 @@ tint=mix(mix(vec3(1.,.86,.36),vec3(.98,.42,.05),smoothstep(.15,.75,y)),mix(vec3(
     pick(-1);if(i>48){if(was<49)a[was]=0;return ring()}
     if(!free(i)||a[i])return;if(was<49)a[was]=0;return ring(rules.lee.tap(a,i,api))
    }
+   if(id==='needle'){
+    if(i===5){
+     if(jar>=0)return onKite[jar]
+     // From far off one can only see that it is there.
+     const {at}=k.pip;return hypot(at.x-59.3,at.z+47)<7&&at.y>13?rules.needle.tap(a,i,api):'It hangs on the very top of a rock in the sea. There is no bridge and no boat.'
+    }
+    if(jar<0)return 'Dark, flat and cold. The gulls sit down on it and get up again.'
+    if(jar===WIND)return 'It dries. It was dry.'
+    const old=a[0],r=rules.needle.tap(a,i,api);if(jar!==SUN)return tone(196,.5,0,.05),tone(131,.7,.2,.05),r||'It was cold already.'
+    each(4,n=>tone(196*2**([0,4,7,12][n]/12),.7,n*.13,.045));return old>=0&&!a.includes(old)?'It gets warm, and the air climbs up from it. Another one has gone cold.':'It gets warm, and the air climbs up from it.'
+   }
+   if(id==='bunting'){const r=rules.bunting.tap(a,i,api);if(jar<0&&!hangs&&a[2]&&r!==true)return film('bunting',()=>say(r,7000));return r}
    return rules[id].tap(a,i,api)
   },
   film(name,{tone}){
@@ -454,13 +605,39 @@ tint=mix(mix(vec3(1.,.86,.36),vec3(.98,.42,.05),smoothstep(.15,.75,y)),mix(vec3(
    if(name==='signal')return {time:5200,still:true,draw(t){const n=t<1?round(clamp((t-.16)/.66)*6):6;if(n!==answered){answered=n;tone(262+n*33,.12,0,.05)}},fly:t=>over(...hill,1.75,.06,9.4-2*soft(t),30)}
    if(name==='reply')return {time:6200,still:true,draw(t){const n=t<1?6-round(clamp((t-.06)/.4)*6):6;if(n!==answered){answered=n;if(t<1)tone(392-n*22,.1,0,.04)}evening=t<1?clamp((t-.58)/.3):1;if(evening>0&&evening<1)pull(evening)},
     fly:t=>t<.52?over(...hill,1.75,.06,7.4+1.4*t,30):over(inGarden.g,.3,3.4,0,.6,.06,8.4-2*t,30)}
+   // The third floor comes down from her two hands, and nothing moves.
+   if(name==='lee')return {time:4600,still:true,draw(t){third=max(.001,clamp((t-.1)/.62));signe.rest=t<.9?holding(1-soft((t-.1)/.62)):{};if(t>.72&&!floors[2].set){floors[2].set=true;tone(1568,.05,0,.03);tone(1976,.05,.05,.025)}},fly:t=>over(table,0,.92,0,.12,.14,2.5-.5*soft(t),30)}
+   // Mica pulls it off the rock and takes it along.
+   if(name==='needle')return {time:5200,still:true,draw(t){loose=t<.3?.0001:.0001+.62*((t-.3)/.7)**1.5;const p=kiteAt(loose),u=soft(t/.24),q=[p[0]-.1,p[1]+.55,p[2]+.1],from1=near3(57.2,15.4,-45.6);if(t===1)return carries();carries(q.map((v,n)=>mix(from1[n],v,u)),t<.24?q:kiteAt(loose+.02));if(t>.26&&t<.3)pull(t*9)},
+    fly:t=>{const p=out3(kiteAt(.62*clamp((t-.34)/.66)**1.5));return [p[0],p[1]-.4,p[2],1.05-.35*soft(t),-.02,5.6+5*soft((t-.2)/.8),36]}}
+   // Then it goes up on its string, and stays there.
+   if(name==='home')return {time:6000,still:true,draw(t){loose=t<.36?mix(.62,1,soft(t/.36)):1+soft((t-.36)/.6);const p=kiteAt(loose);if(t<.44)carries([p[0]-.1,p[1]+.55,p[2]+.1],kiteAt(loose+.02));else carries();if(t>.4&&t<.95)pull((t-.4)*2.4)},
+    fly:t=>{const u=soft((t-.3)/.6),p=out3(kiteAt(1+u));return [mix(28.8,(p[0]+28.75)/2,u),mix(16.6,(p[1]+14)/2+1,u),mix(-55.6,(p[2]-56)/2,u),.5,mix(.02,-.06,u),mix(8,20,u),40]}}
+   // Over the valley, with Mica at the front. If it hangs there already, it only has to get dry.
+   if(name==='bunting'){
+    if(gone>=1)return {time:2800,still:true,draw(t){if(t<1)pull(t)},fly:t=>[...out3(between(...hook(),.5,.5)),.12,.06,14-1.5*soft(t),36]}
+    const way=t=>clamp((t-.08)/.84),mid=v=>{const e=soft(v*1.12-.05),w=sin(pi*clamp(v*1.12-.05)),[p,q]=hook(),m=between(p,q,.5,.6),r=between(A,B,.5,0);return out3([mix(r[0],m[0],e)+w*5,mix(r[1]-.5,m[1],e)+w*5.6,mix(r[2],m[2],e)+w*4])}
+    return {time:7000,still:true,draw(t){const v=way(t);if(t===1){gone=1;return carries()}gone=max(.0001,v*.9999);const p=along(0);gone=min(.9999,gone+.01);const q=along(0);gone=max(.0001,v*.9999);const e=soft(t/.08);carries([p[0],p[1]+.12+(1-e)*1.4,p[2]],q);if(v>0&&v<1)pull(v*1.5)},
+     fly:t=>{const v=way(t),u=soft((v-.05)/.75);return [...mid(v),mix(1.25,.12,soft(v)),.07+.1*sin(pi*v),v<.5?mix(6,17,soft(v*2.4)):mix(17,13.5,soft(v*2-1)),mix(34,38,u)]}}
+   }
   },
   paint(ease,now,s){
-   const {D,pieces,far}=s,dt=min(.2,(now-last)/1000);last=now;if(!s.still)s.stir()
-   placed(D.needle?3:D.lee?2:D.reply?1:0);lines(ease,D,pieces,far,s.still?9:dt);replies(ease,D)
-   const a=D.lee?solved:pieces.lee||bare;shelter(ease,a);wind(ease,now,s,a,D.lee);floors.forEach((g,i)=>{g.visible=i<2||i===2&&!!D.lee||i===3&&!!D.bunting})
+   const {D,pieces,far}=s,dt=min(.2,(now-last)/1000),t=s.still?0:now/1000,moves=s.still?0:1;last=now;if(!s.still)s.stir()
+   // Whatever a film has begun is finished, whether anybody has seen the end of it or not.
+   if(!s.show){if(third)third=1;if(loose)loose=2;if(gone)gone=1}
+   hushed=s.look==='floors'||!!third&&third<1
+   placed(D.needle?3:D.lee&&third?2:D.reply?1:0);lines(ease,D,pieces,far,s.still?9:dt);replies(ease,D)
+   const a=D.lee?solved:pieces.lee||bare;shelter(ease,a);wind(ease,now,s,a,D.lee);floors.forEach((g,i)=>{g.visible=i<2||i===2&&third>0||i===3&&!!D.bunting});floors[2].position.y=.4+.34*(1-soft(third||1))
    const spying=s.focus==='telescope'||s.look==='hill';eye.visible=spying;wide=7.4;if(!spying)targets.telescope.splice(0,7,...spyglass.here)
    glass.name=D.signal&&!D.reply?'telescope':'glass'
+   // What hangs in the wind up here.
+   if(moves){cups.rotation.y=t*7;tubes.forEach((g,i)=>{g.rotation.x=.16*sin(t*2.3+i*2)+.05*sin(t*6.1);g.rotation.z=.13*sin(t*2.9+i)});flap.rotation.x=-.25-.25*sin(t*5)*sin(t*1.3)
+    if(far<17&&now>notes&&!hushed){notes=now+420+900*((now*.0137)%1);const n=(now*.0071|0)%5;s.tone([1047,1175,1319,1568,1760][n],1.3,0,.011*(1-far/20))}}
+   // The kite, the line of flags, and what comes up from the sea.
+   const w=D.needle?[-1,-1]:pieces.needle||[-1,-1],b=D.bunting?[0,0,1]:pieces.bunting||[1,0,0],was=salt+wet+gone;if(last&&salt===undefined&&b[2])gone=1
+   salt=ease(salt??b[0],b[0]);wet=ease(wet??b[1],b[1]);warmth(ease,now,D.needle?[0,1]:w,s);gulls(t,dt,D.needle?[0,1]:w,s.still);kites(t,moves,far);hang();prey.visible=!D.needle
+   if(was!==salt+wet+gone||moves&&(gone||!b[0]&&far<50))washing(t,moves)
+   cords.attributes.position.needsUpdate=cords.attributes.color.needsUpdate=true
   }
  }
 }
