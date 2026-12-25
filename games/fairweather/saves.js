@@ -15,7 +15,8 @@ export function rescue(){
   if(!s||sessionStorage.getItem('rescued-'+KEY))return stuck()
   sessionStorage.setItem('rescued-'+KEY,'1')
   const {room,done,started,seen,strays,hints}=s
-  try{localStorage.setItem(KEY+'-before',text)}catch{}
+  // A game that has only just begun does not push out an older one.
+  try{if(Object.keys(done||{}).length||!localStorage.getItem(KEY+'-before'))localStorage.setItem(KEY+'-before',text)}catch{}
   localStorage.setItem(KEY,JSON.stringify({room,done,started,seen,strays,hints,pieces:{},notes:Object.fromEntries(Object.keys(s.notes||{}).map(id=>[id,['','']]))}))
   location.reload()
  }catch{stuck()}

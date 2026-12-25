@@ -8,7 +8,7 @@ const stored=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('fairweathe
 const start=async(page,info,state)=>{await seed(page,state);await page.goto('');const g=driver(page,info);await g.idle();return g}
 // Two taps in one place, as fast as a finger makes them, once the page is ready for the first.
 const twice=async(g,page,name)=>{
-  const {x,y,width,height}=await page.locator('dialog').getByRole('button',{name}).boundingBox(),at=[x+width/2,y+height/2]
+  const {x,y,width,height}=await page.locator('dialog').getByRole('button',{name}).first().boundingBox(),at=[x+width/2,y+height/2]
   await page.waitForFunction(()=>!document.querySelector('[data-new]'))
   if(g.mobile){await page.touchscreen.tap(...at);await page.touchscreen.tap(...at)}else await page.mouse.dblclick(...at)
   await g.idle()
@@ -23,10 +23,10 @@ test('a double tap does not start the game again',async({page},info)=>{
 
 test('a double tap turns one page of a story only',async({page},info)=>{
   const g=await start(page,info,{room:1,done:{},seen:been(1)}),dlg=page.locator('dialog');await g.look('Brass machine');await g.play('late',late.steps);await g.skip();await expect(dlg).toBeVisible()
-  const first=await dlg.locator('h2').innerText();await twice(g,page,/./);const second=await dlg.locator('h2').innerText();expect(second).not.toBe(first)
+  const first=await dlg.innerText();await twice(g,page,/./);const second=await dlg.innerText();expect(second).not.toBe(first)
   // A key that is held down turns none.
   await page.evaluate(()=>{for(let i=0;i<9;i++)document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',repeat:true,bubbles:true,cancelable:true}))})
-  if(await dlg.isVisible())await expect(dlg.locator('h2')).toHaveText(second)
+  expect(await dlg.innerText()).toBe(second)
 })
 
 once('a story cut short by a reload is told again, and once read it stays read',async({page},info)=>{
@@ -41,7 +41,7 @@ once('a story cut short by a reload is told again, and once read it stays read',
 once('the older of two tabs never writes over the newer game',async({page,context},info)=>{
   await start(page,info,{room:1,done:{},seen:been(1)});const newer=await context.newPage(),url=page.url()
   await serve(newer,url);await newer.addInitScript(()=>{window.__FW_TEST__=true;window.__BW_TEST__=true;window.__FW_DOTS__=90000});await newer.goto(url)
-  const n=driver(newer,info);await n.idle();await n.play('late',late.steps);await n.out();expect((await stored(newer)).done.late).toBe(true)
+  const n=driver(newer,info);await n.idle();await n.look('Brass machine');await n.tiles(...late.steps);await n.out();expect((await stored(newer)).done.late).toBe(true)
   // The first tab turns its head, which it would like to save. A touch brings it up to date.
   await page.bringToFront();await page.keyboard.press('e');await driver(page,info).idle();expect((await stored(page)).done.late).toBe(true)
   await page.mouse.click(20,300);await expect.poll(()=>page.evaluate(()=>window.fairweather?.save().done.late).catch(()=>false)).toBe(true)
@@ -51,7 +51,9 @@ once('the older of two tabs never writes over the newer game',async({page,contex
 once('the game goes on when the browser has no room to save, and says so',async({page},info)=>{
   const g=await start(page,info,{room:1,done:before('stand')})
   await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')}})
-  await g.look('Umbrella stand');expect(await g.told(()=>g.play('stand',stand.steps))).toContain('not letting the game save');expect((await g.save()).done.stand).toBe(true)
+  await g.look('Umbrella stand');await g.play('stand',stand.steps);expect((await g.save()).done.stand).toBe(true)
+  // It waits until the story has been told.
+  expect(await g.told(async()=>{for(let n=0;n<9&&!await page.locator('#message').isVisible();n++){if(await page.locator('dialog[open]').isVisible())await page.keyboard.press('Escape');await page.waitForTimeout(400)}})).toContain('not letting the game save')
   await g.out();await g.press('Menu');await expect(page.locator('dialog')).toContainText('Keep this tab open')
 })
 
@@ -63,11 +65,11 @@ once('words in a save are never run as part of the page',async({page},info)=>{
 
 test('a finger let go behind a page does nothing',async({page},info)=>{
   const g=await start(page,info,{room:1,done:before('stand'),seen:been(1)})
-  await g.game('face','Umbrella stand');await g.idle()
-  await page.evaluate(type=>{
-    const canvas=document.querySelector('canvas'),{x,y}=window.fairweather.find('Umbrella stand'),fire=name=>canvas.dispatchEvent(new PointerEvent(name,{pointerId:1,pointerType:type,isPrimary:true,bubbles:true,clientX:x,clientY:y,buttons:name==='pointerup'?0:1}))
+  const {x,y}=await g.seek('Umbrella stand')
+  await page.evaluate(([type,x,y])=>{
+    const canvas=document.querySelector('canvas'),fire=name=>canvas.dispatchEvent(new PointerEvent(name,{pointerId:1,pointerType:type,isPrimary:true,bubbles:true,clientX:x,clientY:y,buttons:name==='pointerup'?0:1}))
     canvas.setPointerCapture=()=>{};fire('pointerdown');window.dispatchEvent(new KeyboardEvent('keydown',{key:'j',bubbles:true}));fire('pointerup')
-  },g.mobile?'touch':'mouse')
+  },[g.mobile?'touch':'mouse',x,y])
   await expect(page.locator('dialog')).toBeVisible();await g.idle();expect(await g.where()).toMatchObject({view:'',focus:''})
 })
 
@@ -89,7 +91,7 @@ failing('a graphics card that refuses is told apart from a damaged save',async({
 once('a drawing that is lost comes back, or the page opens again',async({page},info)=>{
   const lose=back=>page.evaluate(back=>{const kill=window.kill=document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context');window.old=true;kill.loseContext();if(back)setTimeout(()=>kill.restoreContext(),200)},back)
   const g=await start(page,info,{room:1,done:{},seen:been(1)});await lose(true);await page.waitForTimeout(600);await g.idle()
-  await g.play('late',late.steps);await g.out();expect(await page.evaluate(()=>window.old)).toBe(true);await lose(false)
+  await g.look('Brass machine');await g.tiles(...late.steps);await g.out();expect(await page.evaluate(()=>window.old)).toBe(true);await lose(false)
   await expect.poll(()=>page.evaluate(()=>window.old||window.fairweather?.idle()!==true).catch(()=>true),{message:'opens again',timeout:60000}).toBe(false)
   expect((await g.save()).done.late).toBe(true)
 })

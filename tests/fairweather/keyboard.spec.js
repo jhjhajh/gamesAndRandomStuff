@@ -1,5 +1,6 @@
-import {test,expect,seed,driver,before,been,RAIN} from './helpers.js'
-import {stand,fine} from '../../games/fairweather/station-rules.js'
+import {test,expect,seed,driver,before,been,RAIN,WIND,SUN} from './helpers.js'
+import {J} from '../../games/fairweather/places.js'
+import {stand} from '../../games/fairweather/station-rules.js'
 
 // The whole game can be played without a mouse: arrows move a ring from part to part and Enter presses what is in it. Outside a puzzle
 // the same keys walk, the numbers take a jar, and Space uses whatever Pip stands in front of.
@@ -17,15 +18,17 @@ const typist=(page,info)=>{
     }
     throw new Error('the ring never gets to '+target)
   }
-  return {g,key,ring}
+  // Everything in sight has a button for the Tab key. What is out of the picture needs a turn of the head first.
+  const sign=async(name,kind='.spot')=>{
+    const b=page.locator(kind+':not([hidden])').and(page.getByRole('button',{name}));for(let n=0;n<8&&!await b.first().isVisible();n++)await key('e')
+    await b.first().focus();await key('Enter')
+  }
+  return {g,key,ring,sign}
 }
 
-keys('the umbrella stand with nothing but the keyboard, from the platform to the prize',async({page},info)=>{
-  await seed(page,{room:0,done:before('stand')});await page.goto('');const {g,key,ring}=typist(page,info);await g.idle()
-  // In by the sign over the door, and to the stand by its own.
-  await page.locator('.destination:not([hidden])').filter({hasText:'The waiting room'}).focus();await key('Enter')
-  expect((await g.where()).room).toBe(1);while(await page.locator('dialog[open]').isVisible())await key('Enter')
-  await page.locator('.spot[title^="Umbrella stand"]').focus();await key('Enter');expect((await g.where()).view).toBe('stand')
+keys('the umbrella stand with nothing but the keyboard',async({page},info)=>{
+  await seed(page,{room:1,done:before('stand')});await page.goto('');const {g,key,ring,sign}=typist(page,info);await g.idle()
+  await sign('Umbrella stand');expect((await g.where()).view).toBe('stand')
   await expect(page.locator('#cursor')).toBeHidden();await key('ArrowRight');await expect(page.locator('#cursor')).toBeVisible()
   for(const k of ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'])await key(k)
   expect((await g.where()).view,'arrows do not leave a puzzle').toBe('stand')
@@ -33,18 +36,28 @@ keys('the umbrella stand with nothing but the keyboard, from the platform to the
   expect((await g.save()).done.stand).toBe(true)
 })
 
-keys('weather by the keys: up to the kettle, rain in the hand, and Space',async({page},info)=>{
-  await seed(page,{room:1,done:before('fine')});await page.goto('');const {g,key}=typist(page,info),hint=page.locator('#use');await g.idle()
-  await g.game('face','Kettle');await g.idle()
-  for(let n=0;n<14&&!/Kettle/.test(await hint.isVisible()?await hint.innerText():'');n++){await page.keyboard.down('w');await page.waitForTimeout(140);await page.keyboard.up('w');await g.idle()}
-  await expect(hint).toContainText('Kettle');await key(String(RAIN+1));await expect(hint).toContainText('Rain: Kettle');await key(' ')
-  const start=fine.start();expect((await g.save()).pieces.fine).not.toEqual(start)
-  // The same key puts the jar away again, and Escape does so too.
-  await key('1');expect((await g.where()).hand).toBe(-1);await key('3');expect((await g.where()).hand).toBe(2);await key('Escape');expect((await g.where()).hand).toBe(-1)
+keys('the little weather house with nothing but the keyboard: numbers for the jars, Tab or Space for what gets the weather',async({page},info)=>{
+  await seed(page,{room:1,done:before('fine')});await page.goto('');const {g,key,sign}=typist(page,info),chip=page.locator('#use');await g.idle()
+  const hold=async jar=>{const {hand}=await g.where();if(hand!==jar)await key(String((jar<0?hand:jar)+1));expect((await g.where()).hand).toBe(jar)}
+  const part=async(name,jar=-1)=>{await hold(jar);await sign(name)}
+  await part('Kettle',RAIN)
+  // Up to the stove on foot. Space uses whatever Pip stands in front of, or pours on it.
+  await g.game('face','Stove');await g.idle()
+  for(let n=0;n<14&&!(await chip.isVisible()&&/Stove/.test(await chip.innerText()));n++){await page.keyboard.down('w');await page.waitForTimeout(140);await page.keyboard.up('w');await g.idle()}
+  await hold(SUN);await expect(chip).toContainText('Sun: Stove');await key(' ');expect((await g.save()).pieces.fine,'steam').toEqual([1,1,1,0,1,0,0])
+  await part('Kettle');await part('Hatch',SUN);await part('Hatch');await part('Hatch',WIND);expect((await g.save()).done.fine).toBe(true)
+  // The story ends outside. Doors have a button as well.
+  await g.skip();while(await page.locator('dialog[open]').isVisible())await key('Enter')
+  expect((await g.where()).room).toBe(0);await sign(J.rooms[1].name,'.destination');expect((await g.where()).room).toBe(1)
+})
+
+keys('the same number puts a jar away again, and so does Escape',async({page},info)=>{
+  await seed(page,{room:1,done:before('fine')});await page.goto('');const {g,key}=typist(page,info),hand=async()=>(await g.where()).hand;await g.idle()
+  await key('2');expect(await hand()).toBe(1);await key('2');expect(await hand()).toBe(-1);await key('3');expect(await hand()).toBe(2);await key('Escape');expect(await hand()).toBe(-1)
 })
 
 keys('every button of the game has a key, and Escape comes back from all of them',async({page},info)=>{
-  await seed(page,{room:0,done:before('choir'),notes:{ledger:['','']},seen:been(0,1)});await page.goto('');const {g,key}=typist(page,info),dlg=page.locator('dialog');await g.idle()
+  await seed(page,{room:0,done:before('fine'),notes:{ledger:['','']},seen:been(0,1)});await page.goto('');const {g,key}=typist(page,info),dlg=page.locator('dialog');await g.idle()
   for(const [k,words] of [['j','Notebook'],['m','Map']]){await key(k);await expect(dlg.locator('h2')).toHaveText(words);await key('Escape');await expect(dlg).toBeHidden()}
   await key('h');await expect(g.note).toBeVisible();await key('Escape');await expect(g.note).toBeHidden()
   await key('v');expect((await g.where()).eyes).toBe(true);await key('v');expect((await g.where()).eyes).toBe(false)
