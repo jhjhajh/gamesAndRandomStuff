@@ -350,13 +350,15 @@ function play(time,draw,done,still,fly){
 const aloft=([x,y,z,yaw,tilt,width,lens=44])=>({flown:true,at:new V(x,y,z),yaw,tilt,width,lens})
 // The name of the game over the picture, for as long as a film wants it there.
 const entitled=on=>{$('#title').classList.toggle('on',!!on)}
-// An area can have a short scene for a puzzle that was solved, or for a page of its story.
+// An area can have a short scene for a puzzle that was solved, for a page of its story, or for a move in the middle of a puzzle.
 // It can be seen the way one of the area's `looks` is, or fly the camera itself.
-function filmed(id,next){
- const f=here()?.film?.(id,{tone,title:entitled}),look=f&&here().looks?.[f.look];if(!f)return next()
- if(look){const [o,x,y,z,yaw,tilt,width]=look;shot=witness({at:o.localToWorld(new V(x,y,z)),yaw,tilt,width},o)}
+const reel=(id,area)=>id&&area?.film?.(id,{tone,title:entitled,jars:deal})
+function roll(f,next,area){
+ if(!f)return next()
+ const look=area.looks?.[f.look];if(look){const [o,x,y,z,yaw,tilt,width]=look;shot=witness({at:o.localToWorld(new V(x,y,z)),yaw,tilt,width},o)}
  play(f.time,f.draw,next,f.still,f.fly)
 }
+const filmed=(id,next,area=here())=>roll(reel(id,area),next,area)
 function chime(){[392,493.88,587.33,784].forEach((n,i)=>tone(n,.85,i*.11))}
 // A sheet of paper: words, then a contents list, then what to do next.
 // A button is [name, action]. A list row is [name, action, note on the right].
@@ -559,8 +561,8 @@ function grab(x,y,touch){
 }
 function press(key,[x,y]=grip?.at||[]){clickFeedback();if(x!==undefined)ripple(x,y,true);operate(view,key,-1,true)}
 // Move a part on by n taps, as if only the last one happened.
-const hush={tone(){},tell(){},remember(){},say(){},solve(){},pick:()=>-1,jar:-1,drag:true}
-function step(i,n){for(let k=1;k<n;k++)here().operate(view,i,pieces[view],hush);press('tile'+i)}
+const hush={tone(){},tell(){},remember(){},say(){},solve(){},film(){},pick:()=>-1,jar:-1,drag:true}
+function step(i,n){for(let k=1;k<n;k++)home(view).operate(view,i,pieces[view],hush);press('tile'+i)}
 function pull(x,y){
  const g=grip,{how,i}=g,a=pieces[view],count=n=>typeof n==='function'?n(i):n
  if(!g.kind){
@@ -610,7 +612,7 @@ function drop(){
  const {how,i,at:[x,y]}=g
  if(how.places){
   const a=pieces[view],near=how.places.map(p=>{const [X,Y]=onScreen(p);return Math.hypot(X-x,Y-y)}),to=near.indexOf(Math.min(...near)),copy=a.slice()
-  let n=0;while(how.at(copy,i)!==to&&n<9){here().operate(view,i,copy,hush);n++}
+  let n=0;while(how.at(copy,i)!==to&&n<9){home(view).operate(view,i,copy,hush);n++}
   if(n&&n<9)step(i,n)
  }else if(g.stops){
   // Along a line it settles at the nearest stop. Some pieces move on the first tap, so only finish what is still picked.
@@ -741,7 +743,7 @@ const picture=id=>'<svg aria-hidden="true" viewBox="0 0 48 48"><path d="'+(motif
 // ── The paper beside a thing ───────────────────────────────────────
 // Links are quiet buttons under the words.
 function sheet(title,body='',ways=[]){
- aside.hidden=!title;delete aside.dataset.hint
+ aside.hidden=!title;delete aside.dataset.hint;delete aside.dataset.about
  if(title){
   // A blank line is a lot of paper beside a puzzle.
   aside.innerHTML='<h2>'+title+'</h2><div class="words">'+body.replaceAll('<br><br>','<span class="gap"></span>')+'</div>'
@@ -765,7 +767,7 @@ const kept=()=>$('#notes').animate?.([{scale:'1',boxShadow:'0 0 0 0 #ffd98a'},{s
 const speaks=id=>id in clues&&!games[id]&&(J.said.includes(id)||!solves[id]&&!stories.includes(id))
 function speak(id){
  const text=solves[id]?learn(id):wordsOf(id)
- if(text)say(text,Math.max(3600,1500+text.length*58),targets[id][0])
+ if(text)say(text,Math.max(3600,1500+text.length*58),targets[id]?.[0])
 }
 const wordsOf=id=>{const line=clues[id][1];return typeof line==='function'?line(D):line}
 // Keep a clue. If its puzzle is open, it is written on the card there and then.
@@ -824,7 +826,7 @@ function showHelp(id){
 const hint=id=>{const n=helped(id);!n||(id===view||aside.dataset.hint===id)&&!aside.hidden&&n<2?ask(id):showHelp(id)}
 // It is about what Pip looks at, or else about what is open where Pip is. With several of those the player picks one.
 function lamp(){
- const at=[view,focus?.id].find(id=>id in games&&isOpen(id));if(at)return hint(at)
+ const at=[view,focus?.id,aside.dataset.about].find(id=>id in games&&isOpen(id));if(at)return hint(at)
  const all=openNow(),near=[k=>locations[k]===state.room,k=>info(locations[k]).module===info().module].map(f=>all.filter(f)).find(l=>l.length)||all
  if(!all.length)return sheet('Nothing left to solve',pages()<stories.length?'There is still something to read somewhere.':'You have seen all of it.',[['Close',()=>sheet('')]])
  if(near.length===1)return hint(near[0])
@@ -836,7 +838,15 @@ const quest=id=>quests[id]||games[id][0]
 const guided=()=>state.hinted&&isOpen(state.hinted),wanted=id=>guided()&&(id===state.hinted||!!links[state.hinted]?.includes(id)&&!N[id]&&!D[id])
 
 // ── Looking at something ───────────────────────────────────────────
-const targets={},activeMachine={},points=[]
+// `maker` is the area that a thing comes from, wherever it stands by now. `tales` are pages that a thing tells when it is tapped.
+const targets={},activeMachine={},points=[],maker={},tales={}
+// Where a thing is and how it is seen best. A puzzle that is worked where it stands has no close look, so for that it is the thing its sign hangs on.
+function placeOf(id){
+ if(targets[id]||!J.afield.has(id))return targets[id]
+ const o=points.find(p=>p.id===id)?.o||bodyOf(id+'/tile0');if(!o)return
+ const {x0,x1,z0,z1,top,size}=hull(o),e=o.matrixWorld.elements
+ return [o,...o.worldToLocal(new V((x0+x1)/2,(top+e[13])/2,(z0+z1)/2)).toArray(),Math.atan2(e[8],e[10]),0,Math.max(.8,Math.min(3,size))]
+}
 function reward(id){
  const [title,where='']=J.prizes[id]||[];return title?'<div class="prize">'+picture(id)+'<div><strong>'+title+'</strong><small>'+where+'</small></div></div>':''
 }
@@ -858,12 +868,19 @@ function approach(id,seen){
  // Out of doors a thing belongs to the place it stands in, also for somebody who reaches it from outside.
  const at=wild(state.room)?site(id):undefined
  if(at!==undefined&&at!==state.room){if(barred(at)){const why=refusal(at);return why&&say(why)}nowIn(at);if(dlg.open)return}
- here()?.touch?.(id)
+ maker[id]?.touch?.(id)
  if(id!=='pal'&&targets[id])glance={at:targets[id][0].getWorldPosition(new V),until:performance.now()+2400}
+ if(tales[id])return tell(tales[id])
+ if(!targets[id])return brief(id)
  if(speaks(id))return speak(id)
  focusOn(id,seen)
  if(ready(id))return start(id)
  read(id)
+}
+// What a puzzle without a close look is about, on paper, for whoever comes by its sign or from a story. Its parts answer where they are.
+function brief(id){
+ if(!isOpen(id))return read(id)
+ sheet(games[id][0],'<div class="instruction">'+games[id][1]+'</div>'+helpList(id)+(links[id]||[]).filter(k=>N[k]||D[k]).map(evidence).join(''),[...state.help?.[id]?helpMore(id):[],['Close',()=>sheet('')]]);aside.dataset.about=id
 }
 function focusOn(id){
  view=''
@@ -993,13 +1010,15 @@ function tell([[title,body,button,way],...rest],done=lead,ways){
  const {to,stay,look,film}=Object(way)===way?way:{to:way}
  const on=()=>{if(to!=null)go(to,true);filmed(film,()=>tell(rest,done,ways))}
  if(dlg.open)dlg.close()
+ // One without a title shows nothing and only leads on. Whoever reads the story again stays where they are.
+ if(title===undefined){if(rest.length)return done?on():tell(rest,done,ways);told();return done?.(to)}
  const last=(ways||[[button||'Continue',()=>done?.(to)],...(stay&&done?[[stay,()=>done()]]:[])]).map(([name,fn])=>[name,()=>{told();fn?.()}]),write=words=>typeof words==='function'?words({D,state,known:known(storage),pages:pages(),total:stories.length}):words
  panel(write(title),write(body),rest.length?[[button||'Continue',on]]:last,[],'tale')
  watch(look)
 }
 // Only what is in this room, or anywhere in the open air, can be looked at. A story can also be read again from somewhere else.
 function watch(id){
- const looks=here()?.looks||{},at=id&&(eyes&&looks[id+' eyes']||looks[id]||targets[id]);let o=at?.[0]
+ const looks=here()?.looks||{},at=id&&(eyes&&looks[id+' eyes']||looks[id]||placeOf(id));let o=at?.[0]
  while(o&&o!==zones[state.room]&&o!==walled[state.room]?.g&&!(wild(state.room)&&(o===world.wilds||wild(zones.indexOf(o)))))o=o.parent
  if(!o){gaze=null;return}
  // A puzzle that was opened in the meantime is put away first.
@@ -1039,7 +1058,7 @@ function operate(id,key,jar=-1,drag=false){
  if(!isOpen(id)||!partKey.test(key))return
  const i=+key.slice(4),a=pieces[id]??=fresh(id)
  if(jar<0&&!J.afield.has(id))tone(310+i*19,.1)
- const result=home(id).operate(id,i,a,{D,pieces,tone,tell,jar,drag,solve,say,remember:k=>{state[k]=true},pick:v=>v===undefined?pick:(pick=v)})
+ const result=home(id).operate(id,i,a,{D,pieces,tone,tell,jar,drag,solve,say,film:(name,then)=>interlude(name,then,home(id)),remember:k=>{state[k]=true},pick:v=>v===undefined?pick:(pick=v)})
  dirty=true;save()
  if(result===true)return solved(id)
  if(result?.no)return reject(result.no)
@@ -1051,17 +1070,23 @@ let warned=false,closing=0
 function solved(id){
  if(D[id])return
  D[id]=true;progressed();markDoors();feel(true);calm=performance.now()+1500;N[id]=[games[id][0],games[id][5]]
- // A scene speaks for itself. Anything else says at once what it gave, while the thing is still in front of you.
- const story=!!J.scenes[id];if(view===id)updateMode()
+ // A scene speaks for itself. Anything else says at once what it gave, while the thing is still in front of you, or after its film.
+ const story=J.scenes[id],area=home(id),film=!story&&reel(id,area);if(view===id)updateMode()
  if(story)state.telling=id
- save();chime();if(id===J.gifts.jars)showJars(true);if(!story)read(id,true)
- clearTimeout(closing);closing=setTimeout(()=>{
+ save();chime();if(!story&&!film)read(id,true)
+ const end=()=>{
+  // A film in the middle of the last move is seen to its end.
+  if(show){closing=setTimeout(end,150);return}
   closing=0;dirty=true
-  if(view===id){closeBoard(!story);feel(true);if(eyes&&!story)regard(id)}
+  if(view===id){closeBoard(!story&&!film);feel(true);if(eyes&&!story&&!film)regard(id)}
   if(!story&&unsaved&&!warned){warned=true;say('Your browser is not letting the game save. Keep this tab open, or you will lose your place.',7000)}
-  if(story){if(dlg.open)dlg.close();filmed(id,()=>tell(J.scenes[id]))}
- },reduce?480:1300)
+  if(story&&dlg.open)dlg.close()
+  roll(story?reel(id,area):film,()=>{if(id===J.gifts.jars)showJars(cabinet.hidden);if(story)tell(story);else if(film)read(id,true)},area)
+ }
+ clearTimeout(closing);closing=setTimeout(end,reduce?480:1300)
 }
+// A film for a move in the middle of a puzzle. The close look steps aside for it and is back afterwards.
+function interlude(name,then,area){const was=view;view='';filmed(name,()=>{view=was;dirty=true;then?.()},area)}
 // What a repair has changed can be somewhere else than the thing that was mended: a door that is open now, say.
 // Pip goes where it can be seen and looks at it. On a tall screen it is above the paper then.
 function regard(id){
@@ -1257,7 +1282,7 @@ function offside(at){
 }
 function marks(placed,right){
  for(const {o,id,b,p} of points){
-  const visible=!view&&!drag&&!show&&!(N[id]&&stories.includes(id))&&shows(o)&&(!wild(state.room)||within(o,zones[state.room])&&o.getWorldPosition(new V).distanceTo(pip.at)<16)
+  const visible=!view&&!drag&&!show&&!(N[id]&&stories.includes(id))&&shows(o)&&(!wild(state.room)||!sealed(o)&&o.getWorldPosition(new V).distanceTo(pip.at)<16)
   if(!visible){b.hidden=true;continue}
   const done=D[id]||N[id],asks=wanted(id),at=onto(o.localToWorld(p.clone())),out=offside(at)
   if(!eyes&&at[2]){b.hidden=true;continue}
@@ -1495,7 +1520,7 @@ const peek=new T.Raycaster;peek.layers.enable(1)
 function remember(){const {x,y,z}=pip.at;state.at=[x,z,pip.yaw,y].map(v=>+v.toFixed(2))}
 // Pip goes up to a thing before using it.
 function beside(id){
- const [o,x,y,z,yaw,,width]=targets[id],c=o.localToWorld(new V(x,y,z)),r=Math.min(2.2,.75+width*.26)
+ const [o,x,y,z,yaw,,width]=placeOf(id),c=o.localToWorld(new V(x,y,z)),r=Math.min(2.2,.75+width*.26)
  return [c.x+sin(yaw)*r,c.z+cos(yaw)*r,c]
 }
 const cheapest=(list,cost)=>list.map(v=>[cost(v),v]).sort((a,b)=>a[0]-b[0])[0][1]
@@ -1545,7 +1570,7 @@ function reach(id,then,tapped){
  const c=beside(id)[2],far=Math.hypot(pip.at.x-c.x,pip.at.z-c.z)
  // What somebody tapped they could see. So Pip only leans in to it, and stepping back leads to the same place and the same view as before. Out of doors that goes for what is close by.
  if(eyes&&tapped&&(far<5||!wild(state.room))){pip.halt();return then()}
- const look=()=>pip.face(c.x,c.z,c.y,.2),turn=Object.assign(()=>{look();then()},{at:c}),[o,,,,yaw,,size]=targets[id],spot=eyes&&outlook(c,yaw,size,o);let [x,z]=spot||beside(id)
+ const look=()=>pip.face(c.x,c.z,c.y,.2),turn=Object.assign(()=>{look();then()},{at:c}),[o,,,,yaw,,size]=placeOf(id),spot=eyes&&outlook(c,yaw,size,o);let [x,z]=spot||beside(id)
  if(spot){
   if(Math.hypot(x-pip.at.x,z-pip.at.z)<.2){pip.halt();return turn()}
   // Whoever is looking at something already has no way to watch.
@@ -1590,8 +1615,13 @@ function district(x,z){
 function nowIn(i){barredAt=-1;state.room=i;beenTo(i);entitle(i);was={...D};markDoors();save();welcome(i)}
 // Without a walk to watch, Pip is there at once and looks round then.
 pip.landed=()=>roam(performance.now(),true);pip.waits=()=>dlg.open||!!show
-// Which of the open-air places a thing stands in.
-const site=id=>{const i=zones.findIndex((z,i)=>wild(i)&&targets[id]&&within(targets[id][0],z));return i<0?undefined:i}
+// The place whose group a thing is built in, and whether Pip cannot get there yet.
+const zoneOf=o=>{while(o&&o.parent!==scene)o=o.parent;return zones.indexOf(o)},sealed=o=>{const i=zoneOf(o);return i>=0&&barred(i)}
+// Which of the open-air places a thing stands in. What has gone to the table is there, and no longer where it was built.
+function site(id){
+ const o=placeOf(id)?.[0],i=o?zoneOf(o):-1;if(!wild(i)&&!(o&&within(o,world.house)))return
+ const {x,z}=o.getWorldPosition(new V);return world.room(x,z)??(i<0?undefined:i)
+}
 // Whoever taps the wall or the roof of a house wants to go there, and one goes to a house by its door. `near` of a door says how far its house reaches. False when it has none.
 function callAt({x,z}){
  const all=doors.filter(d=>inSight(d)).map(d=>{const t=threshold(d);return [Math.hypot(t.x-x,t.z-z)-(d.near??4.5),d]}).sort((a,b)=>a[0]-b[0]);return all[0]?.[0]<0&&visit(all[0][1])
@@ -1618,7 +1648,7 @@ function offer(){
   const weigh=(id,c,far,o)=>{const l=Math.hypot(c.x-x,c.z-z)||1,ahead=((c.x-x)*sx+(c.z-z)*sz)/l,cost=far+.55*(1-ahead);if(eyes&&l>.6){const [X,,behind]=onto(new V(c.x,y+.9,c.z));if(behind||X<0||X>w)return}if(far<1.55&&cost<least){least=cost;best={id,o}}}
   const off=o=>{const b=hull(o);return [{x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2},Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.z0-z,0,z-b.z1))]}
   for(const id in targets){
-   const [o,a,b,c,yaw]=targets[id];if(!shows(o)||air&&o!==pal&&!within(o,zones[state.room])||!within(o,scene))continue
+   const [o,a,b,c,yaw]=targets[id];if(!shows(o)||air&&o!==pal&&sealed(o)||!within(o,scene))continue
    const p=o.localToWorld(new V(a,b,c));if(Math.abs(p.y-y-.8)>2.6)continue
    if(hull(o).size>3){if((x-p.x)*sin(yaw)+(z-p.z)*cos(yaw)<0)continue;weigh(id,p,Math.hypot(p.x-x,p.z-z)-.5,o)}
    else weigh(id,...off(o),o)
@@ -1733,16 +1763,19 @@ function paintPal(ease,now){
 
 // ── Weather ────────────────────────────────────────────────────────
 // Four jars, from the moment Pip has them. With one in hand a tap does not touch, it pours, until the jar is put away.
-let hand=-1
+let hand=-1,dealt=0
 const bottled=()=>!!D[J.gifts.jars],winged=()=>!!D[J.gifts.glider]
 const cabinet=$('#jars'),corks=jars.map(({name,does},i)=>{
  const b=document.createElement('button');b.className='jar';b.title=name;b.setAttribute('aria-label',name+'. '+does);b.setAttribute('aria-pressed','false')
  b.innerHTML=jarIcon(i)+'<kbd>'+(i+1)+'</kbd>';b.onclick=()=>take(i);cabinet.append(b);return b
 })
+const hop=(b,delay)=>reduce||b.animate([{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'translateY(-7px)',offset:.7},{opacity:1,transform:'none'}],{duration:520,delay,fill:'backwards',easing:'ease-out'})
 // They come one after the other when Pip gets them.
-function showJars(fresh){cabinet.hidden=!bottled();if(fresh&&!reduce)corks.forEach((b,i)=>b.animate([{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'translateY(-7px)',offset:.7},{opacity:1,transform:'none'}],{duration:520,delay:500+i*170,fill:'backwards',easing:'ease-out'}));lay()}
+function showJars(fresh){cabinet.hidden=!bottled();cabinet.classList.remove('dealt');corks.forEach((b,i)=>{b.hidden=false;if(fresh)hop(b,300+i*170)});lay()}
+// The film in which Pip gets them can hand them over one by one: the first `n` are in their corner then.
+function deal(n){cabinet.hidden=false;cabinet.classList.add('dealt');corks.forEach((b,i)=>{const was=b.hidden||i>=dealt;b.hidden=i>=n;if(was&&!b.hidden)hop(b,0)});dealt=n}
 function take(i){
- if(!bottled()||show)return
+ if(cabinet.hidden||show)return
  hand=i===hand?-1:i;corks.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===hand)));document.body.dataset.jar=hand<0?'':jars[hand].name.toLowerCase()
  near=null;dirty=true;aimed(null);if(hand<0){say('');return tone(262,.08,0,.04)}
  sounds.jar(hand,.4);if(!(state.poured>5))say(jars[hand].does,2600)
@@ -1759,7 +1792,7 @@ function pour(x,y,touch){
  if(point.distanceTo(from)>SIGHT+pip.far)return say('That is too far away. It would be rained out on the way.',2400)
  rainOn(self?pip.figure:thing||(ground?null:hit.object),point,key)
 }
-const onPip=(from,way,far)=>{const p=pip.at.clone().add(new V(0,.75,0)).sub(from),t=p.dot(way);return t>0&&t<far&&p.addScaledVector(way,-t).multiply(new V(1,.45,1)).length()<.36}
+const onPip=(from,way,far)=>{const p=pip.at.clone().add(new V(0,.75,0)).sub(from),t=p.dot(way);p.addScaledVector(way,-t);return t>0&&t<far&&Math.hypot(p.x,p.y*.45,p.z)<.36}
 // `o` is the thing, or nothing for the ground, and `key` its name if it has one. The cloud takes a moment to let go.
 let pouring=0
 function rainOn(o,at,key=''){
@@ -1769,10 +1802,12 @@ function rainOn(o,at,key=''){
 }
 // Three kinds of answer, from the most particular to the most general: a puzzle that takes this jar, what the thing itself says to it, and what everything of its kind says.
 const heard=new Map,through=new Map
+// What can only be knocked on goes by the name of its group, for `pours`.
+const groupOf=o=>{while(o&&!J.pours[o.name])o=o.parent;return o?.name}
 // What hits nothing else in a room can mean the room itself: `air` of a room is a puzzle and its part, or a function that finds them for a point.
 const besides=at=>{let {air}=info();if(typeof air==='function')air=air(at);return air&&[air[0],'tile'+air[1]]}
 function answer(jar,o,at,key){
- const [id,part]=partKey.test(key)?[view,key]:key?key.split('/'):besides(at)||[''],air=wild(state.room)
+ let [id,part]=partKey.test(key)?[view,key]:key?key.split('/'):besides(at)||[''];const air=wild(state.room);if(!part&&!J.pours[id])id=groupOf(o)||id
  if(part&&isOpen(id)&&J.takes[id]?.includes(jar))operate(id,part,jar)
  else{
   let words=J.pours[id]?.[jar];if(typeof words==='function')words=words(D,state)
@@ -1811,7 +1846,7 @@ setInterval(()=>{
  if(++ticks%4===0&&!dlg.open&&!show&&performance.now()-lastInput<60000&&openNow().length&&++stuckFor>200)document.body.classList.add('stuck')
 },250)
 // Everything an area builds with. docs/chapters.md and docs/fairweather-build.md say how.
-const tools={...make,embody,mica,plants,reshade(){sun.shades[0].stale=true},ashore(){pip.put(world.floor,...landingAt(state.room));pip.behind()},world,pip,can,rooms,ways,posts,people,lantern,doors:[],
+const tools={...make,embody,mica,plants,reshade(){sun.shades[0].stale=true},ashore(){pip.put(world.floor,...landingAt(state.room));pip.behind()},world,pip,can,rooms,ways,posts,people,lantern,doors:[],D,pieces,
  door(...at){const d=door(...at);tools.doors.push(d);return d},parts:(parent,id,n,x,y,z)=>group(parent,x,y,z,0,'part/'+id+'/tile'+n),batch,walls:zone=>hung[zones.indexOf(zone)],who:{}}
 // The scenery of an area is built the first time somebody walks into it. Out in the valley every part of it can be seen.
 const built=[],here=()=>built[info().module],raiseAll=()=>modules.forEach((_,n)=>raise(n))
@@ -1826,7 +1861,8 @@ function raise(n){
   hung[i]=(r.round?[[-1,0,pi/2],[0,-1,0],[0,1,pi],[1,0,-pi/2]].map(([x,z,a])=>group(s.g,x*s.half[0],0,z*s.half[1],a)):s.walls).map(o=>r.round?o:group(o))
  })
  const m=built[n]=modules[n].build({...tools,zones:mine})
- Object.assign(targets,m.targets);Object.assign(activeMachine,m.machines);Object.assign(holds,m.drags)
+ Object.assign(targets,m.targets);Object.assign(activeMachine,m.machines);Object.assign(holds,m.drags);Object.assign(tales,m.tales)
+ for(const id in m.targets)maker[id]=m
  for(const spot of m.spots||[])points.push(mark(...spot))
  // What matters later has a word to say before that, to a tap and to the key that uses the nearest thing.
  for(const id in m.targets){
@@ -1843,8 +1879,12 @@ function raise(n){
 function warm(){cold=false;for(const o of scene.children){const i=zones.indexOf(o);for(const wide of i<0&&o!==world.wilds?[true,false]:[i<0||wild(i)])renderer.prepare(o,cam,wide)}}
 function paintAreas(ease,now){
  const all={D,was,still:reduce,show:!!show,pieces,pick,az,eye:eyes&&cam.position,jar:hand,again:()=>{dirty=true},stir:()=>stir(now),beep:([a,b])=>tone(640,(b-a)*.28,0,.03)}
- // Out in the valley every place goes on with what it does. Only the one Pip is in can have something open.
- for(const i of wild(state.room)?Object.keys(places).map(Number):[state.room])built[info(i).module]?.paint(ease,now,{...all,room:i,shut:barred(i),far:wild(i)?world.far(i,pip.at.x,pip.at.z):0,...i===state.room?{view,focus:nearby(),look:gaze?.id||''}:{view:'',look:''}})
+ // Out in the valley every area goes on with what it does, wherever Pip is. What is open or looked at concerns the one it belongs to.
+ const air=wild(state.room),{module}=info();built.forEach((area,n)=>{
+  if(!area||!air&&n!==module)return
+  const mine=Object.keys(places).filter(i=>info(i).module===n),room=n===module?state.room:+mine[0],own=id=>id&&(maker[id]?maker[id]===area:n===module)?id:''
+  area.paint(ease,now,{...all,room,shut:barred(room),far:air?Math.min(...mine.map(i=>world.far(i,pip.at.x,pip.at.z))):0,view:own(view),focus:own(nearby()),look:own(gaze?.id)})
+ })
  paintBow(now)
 }
 // Small clouds that got lost. What they are about comes with the strays themselves.
