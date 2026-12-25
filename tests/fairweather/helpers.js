@@ -21,7 +21,7 @@ export const test=base.extend({
       }
     }
     const errors=[],lost=[]
-    page.on('pageerror',e=>errors.push(e.message))
+    page.on('pageerror',e=>errors.push(e.message+(process.env.GAME_HTML?' '+e.stack.split('\n').slice(1,7).join(' '):'')))
     await page.exposeFunction('__lost',text=>lost.push(text))
     await page.addInitScript(()=>{
       window.__FW_TEST__=true
