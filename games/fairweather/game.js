@@ -165,7 +165,7 @@ function redraw(now){
  if(leaving&&now-leaving.at>stride){const {to,cut}=leaving;leaving=null;enter(to,cut)}
  let air=wild(state.room)
  // Ambient motion runs at a low frame rate and rests after 45 s without input, to spare batteries. Out of doors there is always some wind.
- if(!dirty&&!restless&&!show&&!(here()?.busy?.(view,D,reduce||now-lastInput>45000)&&now-ambientTime>45)&&(reduce||focus&&!air||dlg.open||now-ambientTime<(air?31:48)||now-lastInput>45000))return
+ if(!dirty&&!restless&&!show&&!pip.busy()&&!(here()?.busy?.(view,D,reduce||now-lastInput>45000)&&now-ambientTime>45)&&(reduce||focus&&!air||dlg.open||now-ambientTime<(air?31:48)||now-lastInput>45000))return
  ambientTime=now
  // What moves after a rest begins with one picture's worth, however long the rest was. Else the camera would jump most of the way at once.
  const went=dirty,dt=went?Math.min(gap,now-lastFrame):now-lastFrame;lastFrame=now
@@ -260,7 +260,7 @@ function redraw(now){
  }
  if(went&&dirty&&dt<250&&sharp.judge(dt,now,w*h*Math.min(devicePixelRatio,2)**2))resolution()
  paintAim(now);const still=emote(now)
- if(folk.dress(cam,canvas.height,reduce?1e9:4))dirty=true
+ if(folk.dress(cam,canvas.height,reduce?1e9:Math.max(4,beat*.2)))dirty=true
  liven(dt/1000,now)
  renderer.render(scene,cam);const few=cold?99:1+Math.floor(dt/40);if(cold)warm();if(renderer.sharpen(few))dirty=true;still();settle();pins();offer();if(speaker)placeSpeech();stumbles=0
  if(cursorKey)placeCursor()

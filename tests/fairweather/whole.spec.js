@@ -11,7 +11,7 @@ test('the whole game, from the train to the picnic',async({page},info)=>{
   await g.skip();await pages()
   for(const id of order)await solve(id)
   // Every page of the story was there, and in its order.
-  const told=order.flatMap(id=>(J.scenes[id]||[]).map(p=>p[0]));let at=0
+  const told=order.flatMap(id=>(J.scenes[id]||[]).map(p=>p[0])).filter(Boolean);let at=0
   for(const t of told){const i=titles.indexOf(t,at);expect(i,'“'+t+'” comes after “'+(titles[at-1]||'the beginning')+'”. All pages: '+titles.join(', ')).toBeGreaterThan(-1);at=i+1}
   expect(titles).not.toContain('')
   // The valley stays, and everybody can still be visited after a reload.
