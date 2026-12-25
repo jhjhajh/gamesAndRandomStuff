@@ -53,9 +53,17 @@ export function slug({put,strip,badge,B},way,up,G,[tint,pale,dark]=[0xe08a3c,0xf
  for(const q of sides){const k=B(q<0?'eyeR':'eyeL'),x=hx+q*.012,y=hy+.004,z=hz+.004;put(drawn([[x,y,z-.008,.0065],[x+q*.007,y+.028,z-.002,.0048],[x+q*.01,y+.045,z+.004,.0045]]),8,6,tint,(_,Y)=>[H,k,ramp(y+.002,y+.02,Y)],SKIN);put(round(x+q*.0105,y+.05,z+.005,.0105),10,8,0xfffaf0,k);put(round(x+q*.011,y+.051,z+.0125,.0055),8,6,0x2a1a14,k)
   put(drawn([[hx+q*.007,y-.004,z+.012,.003],[hx+q*.012,y-.012,z+.022,.0025],[hx+q*.013,y-.014,z+.025,.001]]),5,3,tint,H,SKIN)}
 }
-plan.slug0=plan.slug1=plan.slug2=thing({tail:['hip',0,.02,-.05],front:['hip',0,.02,.04],...two([['eye','front',.012,.032,.08]])})
 const crawl=(w,tints)=>{const [t,f]=[w.B('tail'),w.B('front')];slug(w,[[0,.004,-.165],[0,.017,-.12],[0,.027,-.06],[0,.029,0],[0,.026,.045],[0,.028,.076],[0,.024,.098]],[0,1,0],(x,y,z)=>z<0?[0,t,ramp(-.01,-.09,z)]:[0,f,ramp(0,.06,z)],tints,f)}
-wear.slug0=function*(w){crawl(w)};wear.slug1=function*(w){crawl(w,[0x8d6a9c,0xe6cfe0,0x553a66])};wear.slug2=function*(w){crawl(w,[0x7f9152,0xe9e5b4,0x46552c])}
+// Three with a house on their back and a number on both sides of it, for a race.
+const DIGITS=[[[-.65,-.5],[-.1,-.8],[.13,-1],[.15,-.7],[.15,1]],[[-.8,-.7],[-.1,-1.05],[.75,-.6],[.1,.2],[-.8,.88],[-.7,1],[.95,.98]],[[-.8,-.8],[0,-1.05],[.7,-.55],[.05,-.13],[.05,-.02],[.85,.45],[0,1.05],[-.9,.75]]]
+;[[0xe08a3c,0xf6d49a,0x8a4420],[0x8d6a9c,0xe6cfe0,0x553a66],[0x7f9152,0xe9e5b4,0x46552c]].forEach((tints,i)=>{
+ const shell=[[0xf7dca0,0xd9604a,0x9c3440],[0xf3e3b8,0x4aa39a,0x23646c],[0xf6e2b2,0xe0a23a,0xa85a28]][i]
+ plan['slug'+i]=plan['snail'+i]=thing({tail:['hip',0,.02,-.05],front:['hip',0,.02,.04],...two([['eye','front',.012,.032,.08]])});wear['slug'+i]=function*(w){crawl(w,tints)}
+ wear['snail'+i]=function*(w){
+  const {put,strip}=w,S=drawn([...each(36,n=>{const k=n/35,a=2.05-15.5*(1-k),r=.056*k**1.25,p=.004+.022*k**1.15;return [0,.088+cos(a)*r,-.05+sin(a)*r,p,p*1.25]}),[0,.05,.006,.02,.024],[0,.05,.006,.002,.002]],[1,0,0]);crawl(w,tints);put(S,16,90,(u,t)=>blend(...shell)(u,min(1,t*1.05)).map(v=>v*(.86+.2*sin(t*150)**2)),0,LEATHER)
+  for(const q of sides){const x=q*.032,T=drawn([[x,.118,-.05,.022,.002],[x,.112,-.05,.029,.003],[x,.062,-.05,.029,.003],[x,.056,-.05,.022,.002]],[q,0,0]);put(T,16,6,CREAM,0);strip(T,DIGITS[i].map(([a,b])=>[a*.075,.5+b*.115]),.0085,.0015,0x2c3350,0,0,40)}
+ }
+})
 
 // ── On the snow hill ───────────────────────────────────────────────
 // Bruno has knitted something for each of them.
@@ -248,12 +256,12 @@ export function digger(f){
  }
 }
 // A bee on a plate of wax. `dances` is [degrees, shakes]: a run in that direction, counted from straight ahead and to the right as somebody sees it who looks down on its back,
-// with so many shakes from side to side, and then back in a bow, once on this side and once on that. Without it the bee only stands about.
+// with so many shakes from side to side, and then back in a bow, once on this side and once on that. Without it the bee only stands about, and with reduced motion it stands and points that way.
 export function waggler(f){
  const {bones:B,n}=f,{hip}=B;let p=0,way=0
  return (dt,now)=>{
   now+=n*1100;const t=f.still?0:now*.001,[turn,count]=f.dances||[0,0],long=.09+.045*count,ran=count*.5,all=ran+1.5;let x=0,z=0,aim=0,run=0,side=1;p=f.still?0:(p+dt)%(all*2)
-  if(count){side=p<all?1:-1;const q=p%all;if(q<ran){run=1;const a=q/ran*count*tau;x=.018*sin(a);z=long*(q/ran-.5);aim=.42*cos(a)}else{const a=ramp(ran,all,q)*pi;x=side*(.1+.02*count)*sin(a);z=long/2*cos(a);aim=atan2(side*(.1+.02*count)*cos(a),-long/2*sin(a))}}
+  if(count&&!f.still){side=p<all?1:-1;const q=p%all;if(q<ran){run=1;const a=q/ran*count*tau;x=.018*sin(a);z=long*(q/ran-.5);aim=.42*cos(a)}else{const a=ramp(ran,all,q)*pi;x=side*(.1+.02*count)*sin(a);z=long/2*cos(a);aim=atan2(side*(.1+.02*count)*cos(a),-long/2*sin(a))}}
   const o=-turn*pi/180,c=cos(o),s=sin(o);way+=atan2(sin(aim-way),cos(aim-way))*(f.still?1:min(1,dt*(run?26:9)));hip.position.x=x*c+z*s;hip.position.z=z*c-x*s;hip.rotation.y=way+o;B.tail.rotation.y=run&&.35*cos(p%all/ran*count*tau+.8)
   sides.forEach((q,i)=>{const b='RL'[i];B['wing'+b].rotation.set(0,q*(.1+.25*run)+(run?.1*sin(now*.19):0),q*(run?.12+.12*sin(now*.23):.02));B['horn'+b].rotation.set(.18*sin(t*(2.1+i*.4)+i),q*.2*sin(t*1.3+i*2),0)});B.head.rotation.y=.12*sin(t*1.1)*(1-run)
  }
