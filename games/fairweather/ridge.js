@@ -38,11 +38,11 @@ const cloths=[
  [YELLOW,RED,'M15 3L24 17.500H6Z'],[NAVY,YELLOW,'M0 6.500H30V13.500H0Z'],[WHITE,RED,'M0 20V14L21 0H30V6L9 20Z'],[WHITE,RED,'M30 20V14L9 0H0V6L21 20Z']
 ]
 const said1=v=>flags[kind(v)]+(turned(v)?', upside down':'')
-const pennant=v=>{const [a,b,d]=cloths[kind(v)];return '<svg style="width:33px;flex:none" viewBox="-1.500 -1.500 33 23" role="img" aria-label="'+said1(v)+'"><g'+(turned(v)?' transform="rotate(180 15 10)"':'')+'><path fill="'+a+'" d="M0 0H30V20H0Z"/><path fill="'+b+'" d="'+d+'"/><path stroke="'+STICK+'" stroke-width="2.600" d="M-1.500 0H31.500"/></g></svg>'}
+const pennant=v=>{const [a,b,d]=cloths[kind(v)];return '<svg style="width:33px;height:auto;flex:none;stroke:none" viewBox="-1.500 -1.500 33 23" role="img" aria-label="'+said1(v)+'"><g'+(turned(v)?' transform="rotate(180 15 10)"':'')+'><path fill="'+a+'" d="M0 0H30V20H0Z"/><path fill="'+b+'" d="'+d+'"/><path stroke="'+STICK+'" stroke-width="2.600" d="M-1.500 0H31.500"/></g></svg>'}
 const hoisted=line=>'<span style="display:flex;gap:4px;flex:none">'+line.map(pennant).join('')+'</span>'
 const logbook='<div class="table"><div class="row"><small>Hoisted, from the top</small><small>What came of it</small></div>'+log.map(([line,words])=>'<div class="row" style="align-items:center;justify-content:flex-start">'+hoisted(line)+'<span>'+words+'</span></div>').join('')+'</div>'
 // What one sees through the telescope: six flags on the hill, and the rope on their right.
-const lens='<svg viewBox="0 0 120 120" style="display:block;margin:auto;width:min(100%,190px)" role="img" aria-label="Six flags on the snow hill. From the top: '+seen.map(said1).join(', ')+'. The rope is on the right."><clipPath id="lens6"><circle cx="60" cy="60" r="56"/></clipPath><circle cx="60" cy="60" r="59" fill="#4a3a2c"/><g clip-path="url(#lens6)"><path fill="#b9cfdb" d="M0 0H120V120H0Z"/><path fill="#fbfcfd" d="M0 100Q38 84 74 92T120 88V120H0Z"/><path stroke="#6d5a49" stroke-width="2.400" d="M79 0V96"/><path stroke="#c9b28c" stroke-width="1.200" d="M74 0V92"/>'
+const lens='<svg viewBox="0 0 120 120" style="display:block;margin:auto;width:min(100%,190px);height:auto;stroke:none" role="img" aria-label="Six flags on the snow hill. From the top: '+seen.map(said1).join(', ')+'. The rope is on the right."><clipPath id="lens6"><circle cx="60" cy="60" r="56"/></clipPath><circle cx="60" cy="60" r="59" fill="#4a3a2c"/><g clip-path="url(#lens6)"><path fill="#b9cfdb" d="M0 0H120V120H0Z"/><path fill="#fbfcfd" d="M0 100Q38 84 74 92T120 88V120H0Z"/><path stroke="#6d5a49" stroke-width="2.400" d="M79 0V96"/><path stroke="#c9b28c" stroke-width="1.200" d="M74 0V92"/>'
  +seen.map((v,i)=>{const [a,b,d]=cloths[kind(v)];return '<g transform="translate(50 '+(8.500+i*13.400)+') scale(.78 .56)"><g'+(turned(v)?' transform="rotate(180 15 10)"':'')+'><path fill="'+a+'" d="M0 0H30V20H0Z"/><path fill="'+b+'" d="'+d+'"/><path stroke="'+STICK+'" stroke-width="2.600" d="M-1 0H31"/></g></g>'}).join('')+'</g></svg>'
 
 // ── Words ──────────────────────────────────────────────────────────
@@ -164,7 +164,7 @@ at.xz+=s*h*b*(.12*sin(time*9.-h*6.+q)+.04*sin(time*17.-h*11.+q*2.))-gale.xy*h*.7
  box(H,DARK,0,4.94,-.14,.14,.09,2.12)
  cyl(H,IRON,.5,4.86,-.55,.075,.9,.075,10);rod(H,IRON,[.5,5.28,-.55],[.5,5.42,-.2],.085)
  // The last letter has gone with the wind.
- {const s=group(front,.05,1.86,.8);s.rotation.z=-.05;box(s,DEEP,0,0,0,1.24,.26,.04);art(s,0,0,.025,1.2,.23,c=>{fill(c,'#e9e6d8');label(c,'LOOKOU',44,54,17,'#3b4450')})}
+ {const s=group(front,.05,1.86,.8);s.rotation.z=-.05;box(s,DEEP,0,0,0,1.24,.26,.04);art(s,0,0,.025,1.2,.23,c=>{fill(c,'#e9e6d8');label(c,'LOOKOU',44,53,76,'#3b4450')})}
  // The balcony, and the ladder up to it.
  both(s=>{rod(H,DEEP,[s*1.05,1.8,1.4],[s*1.05,2.66,1.4],.04);rod(H,ROPE,[s*1.05,2.58,1.4],[s*.9,2.58,.6],.018);rod(H,ROPE,[s*1.05,2.22,1.4],[s*.9,2.22,.6],.018)});rod(H,DEEP,[.22,1.8,1.4],[.22,2.66,1.4],.035)
  for(const y of [2.22,2.58])rod(H,ROPE,[.22,y,1.4],[1.05,y,1.4],.018)
@@ -247,7 +247,7 @@ at=spot.xyz+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9))
 
  // What one can take hold of: six places on the line, the eight holes, and the rope.
  const TOP=3.4,GAP=.56,UP=4,place=i=>[.03,TOP-GAP*i,0],den=f=>[-1.42+(f%2?.32:-.32),.4+ROW*(3.5-(f>>1)),.1],NONE=Array(6).fill(0)
- const grips=count(15,i=>{const [x,y,z]=i<6?place(i):i<14?den(i-6):[.035,.24,.05],g=parts(mast,'signal',i,x,y,z),[w,h,d,u]=i<6?[.92,.55,.12,.36]:i<14?[.62,.54,.34,0]:[.6,.36,.3,0];box(g,PALE,u,0,0,w,h,d).layers.set(1);return g})
+ const grips=count(15,i=>{const [x,y,z]=i<6?place(i):i<14?den(i-6):[.035,.24,.05],g=parts(mast,'signal',i,i<6?x+.38:x,y,z);box(g,PALE,0,0,0,...i<6?[.92,.55,.12]:i<14?[.62,.54,.34]:[.6,.36,.3]).layers.set(1);return g})
  for(let i=0;i<6;i++)both(s=>ball(mast,k.c.gold,0,place(i)[1]+s*.2,.012,.024))
  const handle=own(group(grips[14]));rod(handle,CRIMSON,[-.21,0,0],[.21,0,0],.05);both(s=>{ball(handle,k.c.gold,s*.22,0,0,.056);rod(handle,ROPE,[s*.16,0,0],[0,.2,0],.014)})
  const nest=count(8,f=>flag(mast,den(f)[0]-.265,den(f)[1],den(f)[2],{kind:f,size:.7,calm:true})),strung=count(6,()=>flag(mast,0,0,0,{size:0})),aloft=count(6,()=>flag(mast,0,0,0,{size:0})),shown=NONE.slice(),there=NONE.slice()
@@ -288,8 +288,8 @@ at=spot.xyz+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9))
  cyl(barrel1,k.c.dark,0,.06,-.45,.05,.06,.065,16).rotation.x=pi/2;disk(barrel1,0x9fd0de,0,.06,.652,.08,.01)
 
  // Whoever looks through it sees the hill in a round picture. The camera is over there then, and has a black sheet with a hole in front of it.
- const eye=mesh(ridge,new T.RingGeometry(1,40,64),0,0,0,0);eye.material=new T.MeshBasicMaterial({color:0x0c1218,depthTest:false});eye.material.look={name:'eye',clear:true,firm:true};eye.frustumCulled=eye.castShadow=false;eye.renderOrder=99;eye.raycast=()=>{};eye.layers.enable(0)
- let wide=1;const spy=new V;eye.onBeforeRender=(r,scene,cam)=>{const d=onHill.g.localToWorld(spy.set(.4,3.6,0)).distanceTo(cam.position),s=wide*.47/d;eye.matrixWorld.multiplyMatrices(cam.matrixWorld,new T.Matrix4().makeScale(s,s,1).setPosition(0,0,-1))}
+ const eye=mesh(ridge,new T.RingGeometry(1,40,64),0,0,0,0);eye.material=new T.MeshBasicMaterial({color:0x0c1218,depthTest:false,transparent:true});eye.material.look={name:'eye',clear:true,firm:true};eye.frustumCulled=eye.castShadow=false;eye.renderOrder=99;eye.raycast=()=>{};eye.layers.enable(0)
+ let wide=1;const spy=new V,near1=new T.Matrix4;eye.onBeforeRender=(r,scene,cam)=>{const s=wide*.47/onHill.g.localToWorld(spy.set(.4,3.6,0)).distanceTo(cam.position);Object.assign(near1.elements,{0:s,5:s,14:-1});eye.matrixWorld.multiplyMatrices(cam.matrixWorld,near1)}
 
  // ── The terrace ──
  // Seven squares by seven. Row by row from the back, as in the rules.
