@@ -180,8 +180,15 @@ base.rgb=c;dim*=k.b;`}
    const g=new T.BufferGeometry(v,null,lists[0]),norm=new T.Float32BufferAttribute(q,3);g.setAttribute('normal',norm)
    const far=lists.slice(1).map(l=>{const f=new T.BufferGeometry;Object.assign(f.attributes,g.attributes);f.setIndex(l);f.boundingSphere=g.boundingSphere;return f})
    // Level ground throws no shadow. Only what is steep does, and it is seen from both sides, because the ground behind an edge is left out.
-   const up=norm.array,steep=lists[0].slice(0,n*n*6).filter((_,i,l)=>{const t=i-i%3;return min(up[l[t]*3+1],up[l[t+1]*3+1],up[l[t+2]*3+1])<.93}),low=new T.BufferGeometry;Object.assign(low.attributes,g.attributes);low.setIndex(steep);low.boundingSphere=g.boundingSphere;low.open=true
-   const m=new T.Mesh(g,soil),mid=new T.Vector3(x(n/2),6,z(n/2));m.low=low;m.castShadow=steep.length>0;m.renderOrder=1;m.raycast=()=>{};shape.add(m)
+   // Sixteen parts of it have a shadow of their own, and for the wide one every second point will do.
+   const m=new T.Mesh(g,soil),mid=new T.Vector3(x(n/2),6,z(n/2)),up=norm.array,steep=(l,i)=>min(up[l[i]*3+1],up[l[i+1]*3+1],up[l[i+2]*3+1])<.93,F=[],starts=[0],balls=[],S=n/4
+   for(let c=0;c<16;c++){
+    let low=1e9,high=-1e9;for(let j=(c>>2)*S;j<((c>>2)+1)*S;j++)for(let i=(j*n+c%4*S)*6;i<(j*n+(c%4+1)*S)*6;i+=3)if(steep(lists[0],i))for(let k=0;k<3;k++){const o=lists[0][i+k];F.push(o);low=min(low,v[o*3+1]);high=max(high,v[o*3+1])}
+    if(F.length>starts.at(-1)){starts.push(F.length);balls.push(x((c%4+.5)*S),(low+high)/2,z(((c>>2)+.5)*S),hypot(S*cell*.71,(high-low)/2))}
+   }
+   m.castShadow=F.length>0;k.merged.shadow(m,F,starts,balls)
+   {const l=lists[1].slice(0,n*n*1.5),w=m.wide=new T.BufferGeometry;w.attributes.position=g.attributes.position;w.setIndex(l.filter((_,i)=>steep(l,i-i%3)));w.boundingSphere=g.boundingSphere;w.open=true;if(!w.index.count)w.many=0}
+   m.renderOrder=1;m.raycast=()=>{};shape.add(m)
    m.onBeforeRender=(r,_,cam)=>{const d=mid.distanceTo(cam.position);m.geometry=d<42?g:far[d<78?0:1]}
   }
  }
@@ -200,7 +207,7 @@ at=vec3(o.x+lift.x,y+h-.02,o.y+lift.y);
 vec3 c=turf(o,k.a,w);
 tint=mix(c*.6,mix(c*1.24,vec3(.95,.86,.42),grow.w*k.a*.4+.25*w.w),color.r)*(1.+.35*w.z*g*color.r);tint=mix(tint,vec3(.86,.88,.92),step(.5,raw.y)*color.r*.6);tint=mix(tint,vec3(.80,.92,.82),none*color.r*(.25+.35*fract(grow.w*3.)));
 if(color.g>.5)tint=mix(vec3(.62,.36,.08),mix(vec3(.96,.92,.86),mix(vec3(.95,.66,.14),vec3(.86,.26,.34),step(.5,fract(grow.w*7.))),step(.35,fract(grow.w*13.))),color.r);
-lean=vec3(0.,1.,0.);}`,skin:'dim*=texture(cover,sheet(at.xz)).b;',bare:true},{size:PATCH,tufts:900,far:FAR,petals:corner=>{for(let i=0;i<5;i++){const a=i*1.2566,put=(b,r,y,c)=>corner(cos(b)*r,y,sin(b)*r,c,1);put(a,.012,.455,0);put(a+.42,.062,.475,1);put(a,.105,.49,1);put(a,.012,.455,0);put(a,.105,.49,1);put(a-.42,.062,.475,1)}}})
+lean=vec3(0.,1.,0.);}`,skin:'dim*=texture(cover,sheet(at.xz)).b;',bare:true},{size:PATCH,tufts:900,far:FAR,blooms:2.3,petals:corner=>{for(let i=0;i<5;i++){const a=i*1.2566,put=(b,r,y,c)=>corner(cos(b)*r,y,sin(b)*r,c,1);put(a,.012,.455,0);put(a+.42,.062,.475,1);put(a,.105,.49,1);put(a,.012,.455,0);put(a,.105,.49,1);put(a-.42,.062,.475,1)}}})
 
  // ── The sea ──
  const surface=sea(k,{name:'sea',firm:true,bare:true,lib:lib+'uniform vec3 deep,shallow,skyLow;',skin:`

@@ -29,10 +29,12 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);st.x=1.;\n#ifdef MANY\ntint*=mod(abs(gro
  const {form}=scatter(k,leafy),{strew}=herd(k,()=>k.scene.visible)
  // Each kind has a simple shape as well, for far away and for its shadow: the same lumps with few large leaves, and sticks with four sides. `plain` is true while that one is made.
  let plain=false
- const made=f=>{const a=form(f);plain=true;a.simple=form(f);plain=false;return a}
+ // At the ends of balls and cones there are triangles without any surface.
+ const tidy=g=>{const p=g.attributes.position.array,l=g.index.array,same=(a,b)=>abs(p[a*3]-p[b*3])+abs(p[a*3+1]-p[b*3+1])+abs(p[a*3+2]-p[b*3+2])<1e-6;g.setIndex([...l].filter((_,i)=>{const t=i-i%3;return !same(l[t],l[t+1])&&!same(l[t+1],l[t+2])&&!same(l[t],l[t+2])}));return g}
+ const made=f=>{const a=tidy(form(f));plain=true;a.simple=tidy(form(f));plain=false;return a}
  // Nobody counts the sides of a twig, or of a berry.
  const knobs={},knob=n=>knobs[n]??=new T.SphereGeometry(1,n,ceil(n*.6)),ball=(g,c,x,y,z,a,b=a,d=a)=>{const m=mesh(g,knob(a<.07?plain?4:5:plain?5:8),c,x,y,z);m.scale.set(a,b,d);return m}
- const cyl=(g,c,x,y,z,r,h,b=r,n=12)=>k.cyl(g,c,x,y,z,r,h,b,plain?min(n,5):n),rod=(g,c,a,b,r)=>{const m=k.rod(g,c,a,b,r);m.geometry=new T.CylinderGeometry(r,r,hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),plain?4:7);return m}
+ const cyl=(g,c,x,y,z,r,h,b=r,n=12)=>k.cyl(g,c,x,y,z,r,h,b,plain?min(n,5):n),rod=(g,c,a,b,r)=>{const m=k.rod(g,c,a,b,r);m.geometry=new T.CylinderGeometry(r,r,hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),plain?4:7,1,plain);return m}
 
  // ── Rocks ──
  // A stone is what is left of a ball after some flat cuts. `cuts` is how many, and w, h and d how large it is.
@@ -70,7 +72,7 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);st.x=1.;\n#ifdef MANY\ntint*=mod(abs(gro
 
  // Trees. Each is one shape for the whole valley.
  const leaves={rain:inks(0x0f4a34,0x2f7f45,0x86bb4a),pale:inks(0x7f9a8a,0xb7cbb0,0xeef3dc),wind:inks(0x1f5040,0x47845a,0xa2bf6a),gold:inks(0x3d5a26,0x7f9a34,0xe0cf58),fir:inks(0x10383a,0x235e4c,0x5c9a68)}
- const crown=(g,l,o)=>mesh(g,plants.crown(l,plain?{...o,gap:o.gap*2,long:o.long*1.75,round:[5,3]}:o),0xffffff,0,0,0),trunk=(g,c,l,n=9)=>mesh(g,new T.LatheGeometry(l.map(([r,y])=>new T.Vector2(r,y)),plain?5:n),c,0,0,0)
+ const crown=(g,l,o)=>mesh(g,plants.crown(l,plain?{...o,gap:o.gap*2.2,long:o.long*1.9,round:[5,3]}:o),0xffffff,0,0,0),trunk=(g,c,l,n=9)=>mesh(g,new T.LatheGeometry(l.map(([r,y])=>new T.Vector2(r,y)),plain?5:n),c,0,0,0)
  const bark=0x6b4a38,grey=0x8a7f74
  const trees={
   // A willow: long strands hang from a round head down to where one can walk between them.
@@ -87,7 +89,7 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);st.x=1.;\n#ifdef MANY\ntint*=mod(abs(gro
   palm:made(g=>{let x=0,y=-.2;for(let i=0;i<8;i++){const u=x+.02+.035*i,v=y+.6;rod(g,i%2?0x9a7350:0x8a6545,[x,y,0],[u,v,0],.17-.008*i);x=u;y=v}
    const f=plants.fern(g,x,y-.1,0,2.1,plain?9:17);f.rotation.x=.08;for(let i=0;i<4;i++)ball(g,0x8a5a2c,x+.16*sin(i*1.6),y-.1,.16*cos(i*1.6),.11)}),
   // The trees in between have had neither rain nor wind for seven years. They are thin, and hold their leaves quite still.
-  thin:made(g=>{trunk(g,0xcfc6b4,[[.26,-.2],[.15,.3],[.1,1.6],[.07,3]],8);for(const [y,r] of [[.7,.13],[1.3,.115],[1.95,.1],[2.4,.09]])cyl(g,0x5a5048,.01,y,0,r,.07,r,8);for(let i=0;i<4;i++){const a=i*1.7+.4;rod(g,0xcfc6b4,[0,1.7+i*.25,0],[.6*sin(a),2.6+i*.3,.6*cos(a)],.035)}
+  thin:made(g=>{trunk(g,0xcfc6b4,[[.26,-.2],[.15,.3],[.1,1.6],[.07,3]],8);for(const [y,r] of plain?[]:[[.7,.13],[1.3,.115],[1.95,.1],[2.4,.09]])cyl(g,0x5a5048,.01,y,0,r,.07,r,8);for(let i=0;i<4;i++){const a=i*1.7+.4;rod(g,0xcfc6b4,[0,1.7+i*.25,0],[.6*sin(a),2.6+i*.3,.6*cos(a)],.035)}
    crown(g,[[.35,3,.2,.62,.5],[-.45,3.25,-.1,.58,.5],[.05,3.75,-.3,.6,.55],[.1,4.3,.15,.42,.45]],{inks:leaves.pale,gap:.19,long:.27,hang:.35})}),
   // An old round one with thick boughs, for climbing.
   old:made(g=>{trunk(g,grey,[[.75,-.3],[.46,.2],[.36,.9],[.38,1.7],[.3,2.3]],10);for(let i=0;i<5;i++){const a=i*1.26+.2;rod(g,grey,[.1*sin(a),1.7,.1*cos(a)],[1.35*sin(a),3+.25*(i%2),1.35*cos(a)],.13)}for(let i=0;i<5;i++){const a=i*1.26+.7;rod(g,grey,[.2*sin(a),.12,.2*cos(a)],[.95*sin(a),-.12,.95*cos(a)],.11)}

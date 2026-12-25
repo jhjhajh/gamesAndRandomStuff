@@ -8,7 +8,7 @@ export const SHOWN='float shown(float w,float way){float a=abs(w),l=(a-mod(a,2.)
 // So much further than needed everything is looked for, and only after such a step, or a turn of a few degrees, it is done again.
 const STEP=1,TURN=.997,WIDER=.09
 
-export function herd({T,scene,whole,renderer,sun},seen){
+export function herd({T,scene,whole,sun,merged},seen){
  const kinds=[]
  const copy=(shape,n)=>{const g=new T.BufferGeometry;Object.assign(g.attributes,shape.attributes);g.index=shape.index;for(const s of ['spot','grow'])g.setAttribute(s,new T.Float32BufferAttribute(new Float32Array(n*4),4));g.many=0;g.boundingSphere={center:new T.Vector3,radius:999};return g}
  // `list` holds [x, y, z, turn, size, height, brightness]. `far` is where the simple shape begins, in metres. What is `big` throws a shadow that is seen from everywhere.
@@ -33,33 +33,32 @@ export function herd({T,scene,whole,renderer,sun},seen){
   for(let i=0,j=0;i<m;i++)for(let k=0;k<4;k++,j++){spot.array[j]=at[pick[i]+k];grow.array[j]=size[pick[i]+k]*(k>2?sign:1)}
   spot.needsUpdate=grow.needsUpdate=true
  }
- let eye=null,spot=null
+ let eye=null,spot=null,out=null,on=null,turn=0,gone=0
+ const inside=(x,y,z,r,way)=>{r=-r-STEP-WIDER*way;for(const q of out)if(q[0]*x+q[1]*y+q[2]*z+q[3]<r)return false;return true}
+ // What the sun sees round `at`: a square that stands across its rays.
+ // Out of doors it also ends towards the sun and away from it. Something tall counts from further off.
+ const lit=(x,y,z,r)=>{const [X,Y,Z,wx,wy,wz,reach,u,v,A,B,C]=spot;x-=X;y-=Y;z-=Z;const way=x*wx+y*wy+z*wz,q=r+reach+1.6;return abs(x*u+z*v)<q&&abs(x*A+y*B+z*C)<q&&(!on||way>-q&&way<q+3*r+3)}
  const lens=new T.Matrix4,was=whole.onBeforeRender
  whole.onBeforeRender=(...all)=>{
-  was.apply(whole,all);if(!seen())return
+  was.apply(whole,all);if(!eye&&on===null)merged.rest(whole);if(on!==seen()){on=seen();eye=spot=null}
   const cam=all[2],e=cam.matrixWorld.elements,p=cam.projectionMatrix.elements,[X,Y,Z]=[e[12],e[13],e[14]]
   if(!eye||hypot(X-eye[0],Y-eye[1],Z-eye[2])>STEP||e[8]*eye[3]+e[9]*eye[4]+e[10]*eye[5]<TURN||p[0]!==eye[6]||p[5]!==eye[7]){
-   eye=[X,Y,Z,e[8],e[9],e[10],p[0],p[5]]
-   const l=lens.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).elements,sides=[]
-   for(let i=0;i<5;i++){const k=i>>1,s=i&1?-1:1,q=[0,1,2,3].map(j=>l[j*4+3]+s*l[j*4+k]),d=hypot(q[0],q[1],q[2]);sides.push(q.map(v=>v/d))}
-   const [a,b,c,d,f]=sides,out=(q,x,y,z)=>q[0]*x+q[1]*y+q[2]*z+q[3]
-   for(const o of kinds){
+   eye=[X,Y,Z,e[8],e[9],e[10],p[0],p[5]];turn++
+   const l=lens.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).elements
+   out=[0,1,2,3,4].map(i=>{const k=i>>1,s=i&1?-1:1,q=[0,1,2,3].map(j=>l[j*4+3]+s*l[j*4+k]),d=hypot(q[0],q[1],q[2]);return q.map(v=>v/d)})
+   if(on)for(const o of kinds){
     let low=-9,high=1e9
-    const test=(x,y,z,r,j,at)=>{
-     const way=hypot(at[j]-X,at[j+1]-Y,at[j+2]-Z);if(way<low||way>high)return false
-     r=-r-STEP-WIDER*way;return out(a,x,y,z)>r&&out(b,x,y,z)>r&&out(c,x,y,z)>r&&out(d,x,y,z)>r&&out(f,x,y,z)>r
-    }
+    const test=(x,y,z,r,j,at)=>{const way=hypot(at[j]-X,at[j+1]-Y,at[j+2]-Z);return way>low&&way<high&&inside(x,y,z,r,way)}
     if(o.far)high=o.far+STEP;fill(o.full.geometry,o,1,test);o.full.visible=!!o.shade||o.full.geometry.many>0
     if(o.simple){low=o.far-6-STEP;high=1e9;fill(o.simple.geometry,o,-1,test);o.simple.visible=o.simple.geometry.many>0}
    }
   }
-  // What the sun sees round `at`: a square that stands across its rays.
   const {at,reach}=sun.shades[0],w=sun.way
-  if(!spot||hypot(at.x-spot[0],at.y-spot[1],at.z-spot[2])>1.5||w.x*spot[3]+w.y*spot[4]+w.z*spot[5]<.9995){
-   spot=[at.x,at.y,at.z,w.x,w.y,w.z];const s=1/(hypot(w.x,w.z)||1),u=w.z*s,v=-w.x*s,A=w.y*v,B=w.z*u-w.x*v,C=-w.y*u
-   for(const o of kinds)if(o.shade)fill(o.shade,o,1,(x,y,z,r)=>{x-=at.x;y-=at.y;z-=at.z;r+=reach+1.6;return abs(x*u+z*v)<r&&abs(x*A+y*B+z*C)<r})
+  if(!spot||reach!==spot[6]||hypot(at.x-spot[0],at.y-spot[1],at.z-spot[2])>1.5||w.x*spot[3]+w.y*spot[4]+w.z*spot[5]<.9995){
+   const s=1/(hypot(w.x,w.z)||1),u=w.z*s,v=-w.x*s;spot=[at.x,at.y,at.z,w.x,w.y,w.z,reach,u,v,w.y*v,w.z*u-w.x*v,-w.y*u];gone++
+   if(on)for(const o of kinds)if(o.shade)fill(o.shade,o,1,lit)
   }
+  merged.look(turn,gone,eye,inside,lit)
  }
- // From where the camera is not known yet, everything is looked for again.
- return {strew,kinds,again(){eye=spot=null}}
+ return {strew,kinds}
 }

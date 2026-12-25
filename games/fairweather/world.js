@@ -5,6 +5,7 @@ import {places,stops,spots,pools,stairs,X0,Z0,SIZE} from './valley.js'
 import {dice} from '../common/land.js'
 import {Floor} from '../common/walk.js'
 import {wild as nature} from './wild.js'
+import {pieces,unseen} from './coarse.js'
 import {vault} from './clouds.js'
 import {odd} from './climate.js'
 import {air as flying} from './air.js'
@@ -37,7 +38,7 @@ const moods={
 }
 
 export function outdoors(k){
- const {T,scene,group,hemi,sun,renderer}=k,wilds=group(scene),kit={...k,scene:wilds,whole:scene},{common}=renderer
+ const {T,scene,group,hemi,sun,renderer}=k,wilds=group(scene),merged=pieces(k),kit={...k,scene:wilds,whole:scene,merged},{common}=renderer;k.batch.done=merged.add;renderer.fine=unseen
  const tone=c=>{const q=new T.Color(c);return [q.r,q.g,q.b]}
  Object.assign(common,{grassA:tone(0x7d9a62),grassB:tone(0xb4bf80),deep:[0,0,0],shallow:[0,0,0],skyTop:[0,0,0],skyLow:[0,0,0],sunDisc:[0,0,0],cloudInk:[1,1,1],stars:[0],cloudy:[.4],gale:[-.86,.5,1,0],bow:[0],dusk:[0],woke:[0],lights:[0],tide:[0,0],feet:[999,999,0,0],mist:[0,0,0,0],hole:[0,0,0,0],aim:[0,0,1,0],veil:[0],own:[0],home:Array(16).fill(0),yard:Array(16).fill(-9)})
  vault(k,()=>wilds.visible);const l=land(kit),{ground,sky}=l,plots=[],trunks=[],decks=[],walls=[],n0=nature(kit,l,{trunks}),specks=flying(kit,l,n0);l.seal()
@@ -167,8 +168,8 @@ export function outdoors(k){
   // Out of the door, or back in.
   show(on){
    if(seen===on)return;seen=wilds.visible=on;this.beside=[];const [a,b]=sun.shades
-   if(on){a.reach=17;a.least=.2;b.reach=70;b.least=1.3;b.at.set(2,0,-22);b.stale=true;have=null}
-   else{a.reach=8;a.least=0;a.at.set(0,0,0);b.reach=0;sun.way.copy(indoors.way);sun.color.set(indoors.sun[0]);sun.intensity=indoors.sun[1];hemi.color.set(indoors.air[0]);hemi.groundColor.set(indoors.air[1]);hemi.intensity=indoors.air[2];common.mist=[0,0,0,0];common.hole=[0,0,0,0];common.stars=[0];common.lights=[0]}
+   if(on){a.reach=17;a.deep=80/17;a.least=.2;b.reach=70;b.least=1.3;b.at.set(2,0,-22);b.stale=true;have=null}
+   else{a.reach=8;a.least=a.deep=0;a.at.set(0,0,0);b.reach=0;sun.way.copy(indoors.way);sun.color.set(indoors.sun[0]);sun.intensity=indoors.sun[1];hemi.color.set(indoors.air[0]);hemi.groundColor.set(indoors.air[1]);hemi.intensity=indoors.air[2];common.mist=[0,0,0,0];common.hole=[0,0,0,0];common.stars=[0];common.lights=[0]}
    a.stale=true
   },
   // One frame out of doors. `at` is Pip, `eye` the camera. Returns whether the weather is still changing.

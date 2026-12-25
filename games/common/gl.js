@@ -550,7 +550,7 @@ gl_PointSize=size/gl_Position.w;
 }`
 const surface=({lib='',skin='',sun='',far='',air='base.rgb=mix(base.rgb,mist.rgb,f);'})=>`
 in vec3 near,tint,lean;in vec2 st;out vec4 result;
-uniform vec3 eye,ink,glow,above,below,sunWay,sunInk;uniform float opacity,time,ease;uniform mat4 toShade,toWide;
+uniform vec3 eye,ink,glow,above,below,sunWay,sunInk;uniform float opacity,time,ease,thick;uniform mat4 toShade,toWide;
 uniform vec3 lampInk[8];uniform vec4 lampAt[8],mist,hole,aim,home[4],yard[4];uniform float veil;uniform int lamps;
 uniform sampler2D map;uniform highp sampler2DShadow shade,wide;
 #ifdef BONES
@@ -570,7 +570,7 @@ s=s>grain?1.:0.;
 if(s<=0.)discard;whole=min(whole,s);}
 ${lib+far}
 float sunny(vec3 at,vec3 n){
-vec3 q=(toShade*vec4(at+n*ease,1.)).xyz;vec2 e=abs(q.xy-.5);float edge=smoothstep(.44,.49,max(e.x,e.y)),s=0.;
+vec3 q=(toShade*vec4(at+n*ease,1.)).xyz;vec3 e=abs(q-.5);float edge=smoothstep(.44,.49,max(max(e.x,e.y),e.z*thick)),s=0.;
 if(edge<1.&&q.z<1.){vec2 px=1./vec2(textureSize(shade,0));
 #define TAP s+=texture(shade,q+vec3(vec2(i%3-1,i/3-1)*px,0.));
 // The four corners first. Where they agree, so does all that lies between them, and that is nearly everywhere.
@@ -764,11 +764,12 @@ export class WebGLRenderer{
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,a.array,gl.STATIC_DRAW);gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,a.itemSize,kind>2?gl.FLOAT:kind>1?gl.UNSIGNED_SHORT:a.array instanceof Int8Array?gl.BYTE:gl.UNSIGNED_BYTE,kind<2,0,0)
     if(slot===3||slot===4)gl.vertexAttribDivisor(slot,1);d.sent.push([a,buffer,a.version])
    }
-   if(g.index){d.index=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,g.index.array,gl.STATIC_DRAW)}
+   if(g.index){d.index=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,g.index.array,gl.STATIC_DRAW);d.version=g.index.version}
    g.free=()=>{for(const [,b] of d.sent)gl.deleteBuffer(b);gl.deleteBuffer(d.index||null);gl.deleteVertexArray(d.vao);g.gpu=null}
    return
   }
   gl.bindVertexArray(d.vao)
+  if(d.index&&d.version!==g.index.version){d.version=g.index.version;gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,g.index.array,gl.DYNAMIC_DRAW,0,g.part)}
   for(const s of d.sent)if(s[2]!==s[0].version){gl.bindBuffer(gl.ARRAY_BUFFER,s[1]);gl.bufferData(gl.ARRAY_BUFFER,s[0].array,gl.DYNAMIC_DRAW);s[2]=s[0].version}
  }
  bind(t,unit=0){
@@ -795,7 +796,7 @@ export class WebGLRenderer{
   return small.length>0
  }
  // What the sun can see is drawn first, as distances only. The picture moves in whole dots, so edges do not crawl.
- dim(way,{at,reach,size,least},i,things){
+ dim(way,{at,reach,size,least,deep},i,things){
   const {gl}=this;let s=this.shades[i]
   if(!s){
    s=this.shades[i]={map:gl.createTexture(),frame:gl.createFramebuffer(),to:new Matrix4,cam:new OrthographicCamera(-1,1,1,-1,1,161)};gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,s.map);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,size,size)
@@ -807,7 +808,8 @@ export class WebGLRenderer{
   cam.left=cam.bottom=-reach;cam.right=cam.top=reach;cam.updateProjectionMatrix();cam.updateMatrixWorld()
   const lens=new Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),half=new Matrix4;half.elements=[.5,0,0,0,0,.5,0,0,0,0,.5,0,.5,.5,.5,1];s.to.multiplyMatrices(half,lens)
   gl.bindFramebuffer(gl.FRAMEBUFFER,s.frame);gl.viewport(0,0,size,size);this.put('write',true,write);gl.clear(gl.DEPTH_BUFFER_BIT);this.put('mix',0,mix);this.put('test',true,test);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,3)
-  let last;const see=frustum(lens,least)
+  // With `deep` only what stands within reach counts, and towards the sun whatever is tall enough to throw its shadow that far.
+  let last;const {x,y,z}=way,far=at.x*x+at.y*y+at.z*z,see=frustum(lens,least,null,null,deep?[[x,y,z,reach-far],[-x/4,-y/4,-z/4,(reach+3+far)/4]]:[])
   for(const o of things){
    if(!o.castShadow||i&&o.userData.near||o.frustumCulled&&!see(o))continue
    const g=i&&o.wide||o.low||o.geometry,m=o.material,p=this.program(m,g,true)
@@ -829,7 +831,7 @@ export class WebGLRenderer{
   const {gl}=this;if(gl.isContextLost())return
   if(!cam.parent)cam.updateMatrixWorld()
   scene.onBeforeRender(this,scene,cam);this.drawn=this.triangles=0
-  const {width,height}=this.domElement,lens=new Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),see=frustum(lens),eye=new Vector3().setFromMatrixPosition(cam.matrixWorld),solid=[],clear=[],all=[],lamps=[];let sun,sky
+  const {width,height}=this.domElement,lens=new Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),eye=new Vector3().setFromMatrixPosition(cam.matrixWorld),see=frustum(lens,0,eye,this.fine),solid=[],clear=[],all=[],lamps=[];let sun,sky
   // Everything is put in its place on the way. What is hidden, or `asleep` because it is drawn as part of something bigger, is passed over.
   const visit=o=>{
    if(!o.visible||o.asleep)return
@@ -868,7 +870,7 @@ export class WebGLRenderer{
     if(u.above){
      const {way}=sun;gl.uniform3fv(u.above,amount(sky.color,sky.intensity));gl.uniform3fv(u.below,amount(sky.groundColor,sky.intensity));gl.uniform3f(u.sunWay,way.x,way.y,way.z);gl.uniform3fv(u.sunInk,amount(sun.color,sun.intensity))
      gl.uniform1i(u.lamps,lamps.length);if(lamps.length){gl.uniform4fv(u['lampAt[0]'],spots);gl.uniform3fv(u['lampInk[0]'],inks)}
-     gl.uniform1f(u.ease,2.2*sun.shades[0].reach/sun.shades[0].size);gl.uniformMatrix4fv(u.toShade,false,this.shades[0].to.elements);if(u.toWide)gl.uniformMatrix4fv(u.toWide,false,this.shades[1].to.elements)
+     gl.uniform1f(u.ease,2.2*sun.shades[0].reach/sun.shades[0].size);gl.uniform1f(u.thick,sun.shades[0].deep||0);gl.uniformMatrix4fv(u.toShade,false,this.shades[0].to.elements);if(u.toWide)gl.uniformMatrix4fv(u.toWide,false,this.shades[1].to.elements)
     }
    }
    this.stand(u,o)
@@ -900,7 +902,8 @@ const flag=name=>(gl,on)=>gl[on?'enable':'disable'](gl[name]),cull=flag('CULL_FA
 const mix=(gl,how)=>{if(!how)return gl.disable(gl.BLEND);gl.enable(gl.BLEND);if(how<2)gl.blendFunc(gl.SRC_ALPHA,gl.ONE);else gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
 const spin=({elements:e})=>e[0]*(e[5]*e[10]-e[6]*e[9])-e[4]*(e[1]*e[10]-e[2]*e[9])+e[8]*(e[1]*e[6]-e[2]*e[5])
 // Tells whether a thing can be in the picture at all.
-function frustum({elements:e},least=0){
- const sides=[];for(let i=0;i<6;i++){const k=i>>1,s=i&1?-1:1,p=[0,1,2,3].map(j=>e[j*4+3]+s*e[j*4+k]),l=hypot(p[0],p[1],p[2]);sides.push(p.map(v=>v/l))}
- return o=>{const {center:c,radius}=ballOf(o.geometry),r=radius*reach(o.matrixWorld);tmpV.copy(c).applyMatrix4(o.matrixWorld);const {x,y,z}=tmpV;return r>=least&&sides.every(p=>p[0]*x+p[1]*y+p[2]*z+p[3]>=-r)}
+// `least` is the size below which it does not count. `fine(size, how far, it, eye)` may say that nobody would see it.
+function frustum({elements:e},least=0,eye,fine,sides=[]){
+ for(let i=0;i<6;i++){const k=i>>1,s=i&1?-1:1,p=[0,1,2,3].map(j=>e[j*4+3]+s*e[j*4+k]),l=hypot(p[0],p[1],p[2]);sides.push(p.map(v=>v/l))}
+ return o=>{const {center:c,radius}=ballOf(o.geometry),r=radius*reach(o.matrixWorld);tmpV.copy(c).applyMatrix4(o.matrixWorld);const {x,y,z}=tmpV;return r>=least&&!fine?.(r,tmpV.distanceTo(eye),o,eye)&&sides.every(p=>p[0]*x+p[1]*y+p[2]*z+p[3]>=-r)}
 }
