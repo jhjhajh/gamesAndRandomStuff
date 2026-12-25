@@ -4,6 +4,8 @@ const browserName=process.env.BROWSER||'chromium',launch=arg=>browserName==='chr
 // With full motion the scenes play at their own pace, the tests hold every longer pause for four times as long,
 // and a machine without a graphics card takes about a second to draw the square at night, once for every step.
 export const patience=process.env.MOTION?3:1
+// Both games, or the one that GAME names. The second one has a folder of its own.
+const second='**/fairweather/*.spec.js',tests={bellweather:{testIgnore:['**/visual.spec.js',second]},fairweather:{testMatch:second}}[process.env.GAME]||{testIgnore:'**/visual.spec.js'}
 export default defineConfig({
   testDir:'tests',testMatch:'**/*.spec.js',timeout:process.env.MOTION?1800000:900000,expect:{timeout:15000*patience},workers:2,
   // Online a job is cut off after an hour. Stopping a little earlier leaves time to write the report.
@@ -20,8 +22,8 @@ export default defineConfig({
     proxy:process.env.TEST_PROXY?{server:process.env.TEST_PROXY}:undefined
   },
   projects:[
-    {name:'laptop',testIgnore:'**/visual.spec.js',use:{viewport:{width:1440,height:900}}},
-    {name:'phone',testIgnore:'**/visual.spec.js',use:{viewport:{width:390,height:844},isMobile:browserName!=='firefox',hasTouch:true,deviceScaleFactor:2}},
+    {name:'laptop',...tests,use:{viewport:{width:1440,height:900}}},
+    {name:'phone',...tests,use:{viewport:{width:390,height:844},isMobile:browserName!=='firefox',hasTouch:true,deviceScaleFactor:2}},
     // Baselines come from this repo's Linux container; on CI (another Chromium build)
     // they only run when asked with VISUAL=1, in a step that may not fail the build.
     ...(process.env.CI&&!process.env.VISUAL?[]:[{name:'visual',testMatch:'**/visual.spec.js',use:{viewport:{width:960,height:600}}}])

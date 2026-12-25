@@ -52,6 +52,8 @@ Rooms: 0 the station, 1 the waiting room (`station.js`). 2 the rain garden, 3 th
 | `strays` | `{id:[room, wants, text]}`: the small clouds. `wants` is `'tap'` or the number of a jar. |
 | `opening` | only `station.js`: the pages a new game begins with, in the form of a scene. Its texts get `{D,state,known}`, and `known` says that the first game has been finished in this browser. `film('opening')` plays before them. |
 
+`k.who` is one object for all areas. Whoever builds a person or a thing that others may need puts it there under its name (`k.who.tilda`, `k.who.train`), with whatever can be asked of it. It may still be empty when an area is built, so look into it only when it is needed.
+
 There is no bag of tools. Whatever Pip carries is a jar, the umbrella, or something for the table that travels by itself.
 
 ## Weather
@@ -82,6 +84,7 @@ All of what `outdoors.js` gives the first game (`floor ground spot room pull cle
 | `river` | `false` until the end. `true` lets the water come down. |
 | `evening` | `true` makes it evening in the cove, whatever the weather is. |
 | `put(zone,x,z,angle,id)` | A group in an area's own zone, standing on the ground at that point of the valley. |
+| `house` | An empty group on `spots.house` that `turn` turns, `h` times 45 degrees. The Weather House stands in it. |
 
 **The sheet.** What the weather does to surfaces is kept in one small picture that lies over the whole valley, one channel for each weather. The shader of everything that is lit reads it by where a dot lies in the world: snow lies on what looks up, wet things are darker and shine, leaves and grass lean. So any jar works on anything, a region has its own look without a second set of colours, and turning the house is only painting the sheet anew. Indoors it is off.
 
