@@ -50,10 +50,11 @@ vec4 clouds(){vec2 q=gl_FragCoord.xy/full,h=.6/vec2(textureSize(vault,0));vec4 k
 `
 // Paints them whenever a picture is made in which `seen()` is true.
 export function vault({renderer,scene,hemi,sun},seen){
- const sheet={data:true,version:0},data=heads(),{common}=renderer;let pass,block,frame,size=''
+ const sheet={data:true,version:0},data=heads(),{common}=renderer;let pass,block,frame,size='',made
  common.full=[1,1];renderer.sheets.vault=sheet
  const set=(gl,kind,how)=>{for(const [n,v] of [['MIN_FILTER',gl.LINEAR],['MAG_FILTER',gl.LINEAR],['WRAP_S',how],['WRAP_T',how],['WRAP_R',how]])if(n!=='WRAP_R'||kind===gl.TEXTURE_3D)gl.texParameteri(kind,gl['TEXTURE_'+n],v)}
- // Everything is made anew when a phone has taken the drawing away in the meantime.
+ // Everything is made anew when a phone has taken the drawing away in the meantime. In a room nothing is painted, but the renderer lays out this sheet with all the others,
+ // so whether the sheet is there says nothing about the rest.
  function begin(gl){
   const id=gl.createProgram();pass={id,at:null,halves:[[gl.VERTEX_SHADER,EDGE],[gl.FRAGMENT_SHADER,FILL]].map(([type,text])=>{const s=gl.createShader(type);gl.shaderSource(s,text);gl.compileShader(s);gl.attachShader(id,s);return s})};gl.linkProgram(id)
   gl.activeTexture(gl.TEXTURE15);gl.bindTexture(gl.TEXTURE_3D,block=gl.createTexture());gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage3D(gl.TEXTURE_3D,0,gl.RG8,32,32,32,0,gl.RG,gl.UNSIGNED_BYTE,data);set(gl,gl.TEXTURE_3D,gl.REPEAT)
@@ -63,7 +64,7 @@ export function vault({renderer,scene,hemi,sun},seen){
  scene.onBeforeRender=(...all)=>{
   was.apply(scene,all);if(!seen())return
   const {gl}=renderer,cam=all[2],{width:w,height:h}=renderer.domElement,k=max(3,sqrt(w*h/110000)),W=ceil(w/k),H=ceil(h/k),e=cam.matrixWorld.elements,p=cam.projectionMatrix.elements
-  if(sheet.gpu?.life!==renderer.life)begin(gl)
+  if(made!==renderer.life){made=renderer.life;begin(gl)}
   common.full=[w,h];Object.values(renderer.sheets).forEach((t,i)=>renderer.bind(t,3+i))
   gl.activeTexture(gl.TEXTURE15)
   if(size!==W+'x'+H){size=W+'x'+H;gl.bindTexture(gl.TEXTURE_2D,sheet.gpu.id);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,frame);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sheet.gpu.id,0)}
