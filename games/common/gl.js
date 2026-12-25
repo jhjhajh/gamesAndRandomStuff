@@ -508,6 +508,8 @@ for(const C of [BoxGeometry,CylinderGeometry,SphereGeometry,PolyhedronGeometry])
 // ── Drawing ────────────────────────────────────────────────────────
 // One pair of shaders does everything. A material switches parts of them on, and may bring a few lines of its
 // own: `bend` moves a corner in the world, `skin` changes a colour before the light falls on it, and `lib` holds what they share.
+// `sun` is multiplied with how much sun gets there, `air` says what the air in between does to a colour (`f` is how much of it there is), and `far` holds what only that needs.
+// A game can add lines of its own to all of them at once: `renderer.weave` is given a material's lines and returns the ones to use.
 const corner=({lib='',bend=''})=>`
 layout(location=0)in vec3 position;layout(location=1)in vec2 uv;layout(location=2)in vec4 color;layout(location=3)in vec4 spot;layout(location=4)in vec4 grow;layout(location=5)in vec3 normal;
 uniform mat4 lens,model;uniform vec3 eye;uniform vec2 slide,tile;uniform float time,size;
@@ -546,7 +548,7 @@ near=at-eye;gl_Position=lens*vec4(at,1.);
 gl_PointSize=size/gl_Position.w;
 #endif
 }`
-const surface=({lib='',skin=''})=>`
+const surface=({lib='',skin='',sun='',far='',air='base.rgb=mix(base.rgb,mist.rgb,f);'})=>`
 in vec3 near,tint,lean;in vec2 st;out vec4 result;
 uniform vec3 eye,ink,glow,above,below,sunWay,sunInk;uniform float opacity,time,ease;uniform mat4 toShade,toWide;
 uniform vec3 lampInk[8];uniform vec4 lampAt[8],mist,hole,aim,home[4],yard[4];uniform float veil;uniform int lamps;
@@ -566,7 +568,7 @@ s=s*1.25-grain*.25;
 s=s>grain?1.:0.;
 #endif
 if(s<=0.)discard;whole=min(whole,s);}
-${lib}
+${lib+far}
 float sunny(vec3 at,vec3 n){
 vec3 q=(toShade*vec4(at+n*ease,1.)).xyz;vec2 e=abs(q.xy-.5);float edge=smoothstep(.44,.49,max(e.x,e.y)),s=0.;
 if(edge<1.&&q.z<1.){vec2 px=1./vec2(textureSize(shade,0));
@@ -577,7 +579,7 @@ if(s>0.&&s<4.){for(int i=1;i<8;i++)if(i%4!=2)TAP s/=9.;}else s/=4.;}else s=1.;
 #ifdef WIDE
 if(edge>0.){q=(toWide*vec4(at+n*ease*3.,1.)).xyz;vec3 e=abs(q-.5);float rim=max(e.x,e.y);s=mix(s,max(rim,e.z)<.5?max(texture(wide,q),smoothstep(.43,.5,rim)):1.,edge);}
 #endif
-return s;}
+return s${sun};}
 // How much of a lamp's light gets this far. It fades with the distance and ends where the lamp's reach does.
 float fall(int i,float l){float k=l*lampAt[i].w;k*=k;k=max(0.,1.-k*k);return k*k/max(l*sqrt(l),.6);}
 #ifdef CEL
@@ -692,7 +694,7 @@ if(mist.a>0.){float f=length(near)*mist.a;f=1.-exp(-f*f);
 #ifdef ADD
 base.a*=1.-f;
 #else
-base.rgb=mix(base.rgb,mist.rgb,f);
+${air}
 #endif
 }
 #endif
@@ -724,7 +726,7 @@ export class WebGLRenderer{
   const bits=(spot?1:0)|(joint&&2048),on=depth?bits|1024:line?bits|8194|(color&&8)|(this.wide&&64):bits|(m.cel&&4096)|(m.lit&&2)|(m.map&&4)|(m.vertexColors&&color&&8)|(m.isDots&&16)|(normal&&32)|(this.wide&&64)|(add&&128)|(look?.clear&&256)|(look?.firm&&512)|(face&&16384)
   const made=this.programs[look?.name||'']??=[]
   if(!made[on]){
-   const head='#version 300 es\nprecision highp float;\n'+(this.soft?'#define SOFT\n':'')+parts.map((d,i)=>d&&on>>i&1?'#define '+d+'\n':'').join(''),id=gl.createProgram(),own=look||{}
+   const head='#version 300 es\nprecision highp float;\n'+(this.soft?'#define SOFT\n':'')+parts.map((d,i)=>d&&on>>i&1?'#define '+d+'\n':'').join(''),id=gl.createProgram(),own=(this.weave||(l=>l))(look||{})
    const halves=[[gl.VERTEX_SHADER,corner(own)],[gl.FRAGMENT_SHADER,depth?'void main(){}':surface(own)]].map(([type,text])=>{const s=gl.createShader(type);gl.shaderSource(s,head+text);gl.compileShader(s);gl.attachShader(id,s);return s})
    gl.linkProgram(id);made[on]={id,halves,at:null}
   }
