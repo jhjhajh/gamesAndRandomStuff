@@ -120,10 +120,6 @@ body:not(.wild) #eyes{display:none}
 .rays{animation:turn 14s linear infinite;transform-origin:22px 32px}
 @keyframes turn{to{transform:rotate(360deg)}}
 
-/* What a jar in the hand would pour on. */
-#aim{position:fixed;left:-32px;top:-32px;z-index:1;width:64px;height:64px;border-radius:50%;pointer-events:none;border:2px solid #fff;box-shadow:0 0 0 1px rgba(20,38,60,.25),0 0 16px 3px var(--jar),inset 0 0 14px 2px var(--jar);opacity:.85}
-@media(pointer:coarse){#aim{display:none}}
-
 /* ── The paper beside whatever is being looked at ────── */
 #note{
  position:fixed;z-index:1;right:var(--side-r);top:calc(var(--edge) + 60px);width:clamp(250px,27vw,350px);
