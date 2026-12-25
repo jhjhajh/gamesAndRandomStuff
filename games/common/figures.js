@@ -2,7 +2,8 @@
 // Each figure is one skin over a small skeleton, facing +z, with the feet at 0. Sizes are in the units of the town, about a metre.
 // Who there is stands in people.js and beasts.js, and in the folder of each game. They all put themselves into the three tables below.
 import {sin,cos,sqrt,max,min,abs,hypot,pi,tau,bell,sides,each,skin,through,turned,drawn,round,piece,edged,facing,off,plus,mix,ramp,ink,blend} from './sculpt.js'
-// `plan` holds bones and sizes, `wear` what covers them, and `looks` what is painted on the face.
+// `plan` holds bones and sizes, `wear` what covers them, and `looks` what is painted on the face. A plan may have `also(f)`, for somebody who
+// has more that moves than arms and legs: what it gives back is called after every step of the usual movement.
 export const plan={},wear={},looks={}
 // What a part is made of, for the light: cloth, hair, metal, skin, leather, something that glows.
 export const HAIR=1,METAL=2,SKIN=3,LEATHER=4,GLOW=5
@@ -64,11 +65,11 @@ function tailor(who,rough){
   const S=(more=0,out=0)=>(u,t)=>{const a=turn(u,t),k=1+fold(a,t),e=t**late;return [sin(a)*(mix(wx,WX,e)+out)*k,y-t*(y-Y+tail(a)+more*(.7+.3*abs(sin(a*17)))),cos(a)*(mix(wz,WZ,e)+out)*k-.13*tail(a)*t]}
   return [S,(u,t)=>1+1.8*fold(turn(u,t),t)-.3*ramp(.14,0,t)]
  }
- // Sleeves down to `end` (1 is the wrist), and what is at the end of them. The last number tells how much they bag.
+ // Sleeves down to `end` (1 is the wrist), and what is at the end of them. `bag` tells how much they bag, and `ts` where they are divided.
  w.along=(n,k)=>{const [a,c]=[at('fore'+n),at('hand'+n)];return a.map((v,i)=>mix(v,c[i],k))}
- w.sleeves=(tint,r=.05,end=.86,bag=1)=>sided((q,n)=>{
+ w.sleeves=(tint,r=.05,end=.86,bag=1,ts)=>sided((q,n)=>{
   const arm=B('arm'+n),fore=B('fore'+n),[x,y,z]=at('arm'+n),e=at('fore'+n),half=[x,y,z].map((v,i)=>mix(v,e[i],.4)),fold=(a,t)=>bag*(.05*sin(t*34+a)*bell((t-.5)/.12)+.02*sin(a*5+t*9))
-  put(drawn([[x-q*.034,y-.004,z,r*.52,r*.72],[...half,r,r*1.06],[...e,r*.9,r*.96],[...w.along(n,end*.58),r*.96,r],[...w.along(n,end),r*1.04,r*1.06]],[0,0,1],fold),20,26,tint,(x,y,z,u,t)=>t<.25?[CHEST,arm,.35+t*2.6]:[arm,fore,ramp(.42,.6,t)],0,{shade:(u,t)=>1+2*fold(u*tau,t)})
+  put(drawn([[x-q*.034,y-.004,z,r*.52,r*.72],[...half,r,r*1.06],[...e,r*.9,r*.96],[...w.along(n,end*.58),r*.96,r],[...w.along(n,end),r*1.04,r*1.06]],[0,0,1],fold),20,26,tint,(x,y,z,u,t)=>t<.25?[CHEST,arm,.35+t*2.6]:[arm,fore,ramp(.42,.6,t)],0,{ts,shade:(u,t)=>1+2*fold(u*tau,t)})
  })
  // Turned back cuffs, wider than the sleeve.
  w.cuffs=(tint,k=1,trim=GOLD,button=1)=>sided((q,n)=>{
@@ -262,7 +263,7 @@ export function figures({T,paint}){
   f.pose=(p={})=>{f.rest=p;for(const n of of.names)B[n].rotation.set(...p[n]||[0,0,0]);return f}
   // The same person in other clothes.
   f.change=to=>{if(f.of.who!==to){f.of=kind(to);body.geometry=none}}
-  all.push(f);return f
+  f.also=plan[who].also?.(f);all.push(f);return f
  }
  // Nobody is modelled before they are needed. Whoever comes into the picture gets the rough version at once. Those who are seen large get the fine one,
  // `most` of them at a time, and what is left of `ms` milliseconds goes into the rough versions of all the others. Tells whether there is more to do.
