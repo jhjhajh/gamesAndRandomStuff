@@ -16,10 +16,13 @@ const twice=async(g,page,name)=>{
 // Four moves are left until the door to the valley opens, and a story comes with that.
 const almost={room:1,done:before('fine'),pieces:{fine:[1,1,1,0,1,0,0]},seen:been(0,1)}
 
-test('a double tap does not start the game again, and turns one page of a story only',async({page},info)=>{
+test('a double tap does not start the game again',async({page},info)=>{
   const g=await start(page,info,almost),dlg=page.locator('dialog')
   await g.press('Menu');await twice(g,page,/^Start again/);await expect(dlg).toContainText('Keep my progress');expect(Object.keys((await stored(page)).done)).toEqual(['late','stand'])
-  await g.press('Keep my progress');await g.play('fine',fine.steps.slice(2));await g.skip();await expect(dlg).toBeVisible()
+})
+
+test('a double tap turns one page of a story only',async({page},info)=>{
+  const g=await start(page,info,{room:1,done:{},seen:been(1)}),dlg=page.locator('dialog');await g.look('Brass machine');await g.play('late',late.steps);await g.skip();await expect(dlg).toBeVisible()
   const first=await dlg.locator('h2').innerText();await twice(g,page,/./);const second=await dlg.locator('h2').innerText();expect(second).not.toBe(first)
   // A key that is held down turns none.
   await page.evaluate(()=>{for(let i=0;i<9;i++)document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',repeat:true,bubbles:true,cancelable:true}))})
@@ -60,6 +63,7 @@ once('words in a save are never run as part of the page',async({page},info)=>{
 
 test('a finger let go behind a page does nothing',async({page},info)=>{
   const g=await start(page,info,{room:1,done:before('stand'),seen:been(1)})
+  await g.game('face','Umbrella stand');await g.idle()
   await page.evaluate(type=>{
     const canvas=document.querySelector('canvas'),{x,y}=window.fairweather.find('Umbrella stand'),fire=name=>canvas.dispatchEvent(new PointerEvent(name,{pointerId:1,pointerType:type,isPrimary:true,bubbles:true,clientX:x,clientY:y,buttons:name==='pointerup'?0:1}))
     canvas.setPointerCapture=()=>{};fire('pointerdown');window.dispatchEvent(new KeyboardEvent('keydown',{key:'j',bubbles:true}));fire('pointerup')

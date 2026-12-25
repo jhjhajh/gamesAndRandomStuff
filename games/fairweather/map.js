@@ -65,12 +65,14 @@ export function drawMap({here,name,known,busy,spot,goal}){
  // On the map a place goes by its name alone, without the article.
  const title=i=>i===10?'Weather House':name(i).replace(/^The ([a-z])/,(_,c)=>c.toUpperCase())
  // The room each name takes up. One that Pip stands on moves the shortest way to where there is nothing else.
- const boxes=new Map(open.map(([i,x,y,w,h])=>{const l=title(i).length*3.6+(busy(i)?11:5),u=x+w/2;return [i,[u-l,y+h-19,u+l,y+h]]})),hits=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3]
+ const boxes=new Map(open.map(([i,x,y,w,h])=>{const l=title(i).length*4.2+(busy(i)?12:4),u=x+w/2;return [i,[u-l,y+h-19,u+l,y+h]]})),hits=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3]
+ const move=(u,v)=>u||v?` style="translate:${n(u/W*100)}cqw ${n(v/W*100)}cqw"`:''
  const aside=i=>{
-  const [a,b,c,d]=boxes.get(i);if(!hits([a,b,c,d],[px-10,py-23,px+10,py-1]))return ''
+  // Whatever hangs over the edge of the map moves in first.
+  const [l,b,r,d]=boxes.get(i),inward=Math.max(0,5-l)-Math.max(0,r-W+5),a=l+inward,c=r+inward;boxes.set(i,[a,b,c,d]);if(!hits([a,b,c,d],[px-10,py-23,px+10,py-1]))return move(inward,0)
   const ways=[[0,py+20-d],[0,py-25-d],[px+11-a,0],[px-11-c,0]].map(([u,v])=>[Math.abs(u)+Math.abs(v),u,v]).sort((a,b)=>a[0]-b[0])
-  for(const [,u,v] of ways){const to=[a+u,b+v,c+u,d+v];if(to[0]>0&&to[1]>0&&to[2]<W&&to[3]<H&&![...boxes].some(([j,o])=>j!==i&&hits(to,o))){boxes.set(i,to);return ` style="translate:${n(u/W*100)}cqw ${n(v/W*100)}cqw"`}}
-  return ''
+  for(const [,u,v] of ways){const to=[a+u,b+v,c+u,d+v];if(to[0]>0&&to[1]>0&&to[2]<W&&to[3]<H&&![...boxes].some(([j,o])=>j!==i&&hits(to,o))){boxes.set(i,to);return move(u+inward,v)}}
+  return move(inward,0)
  }
  return `<div class="map"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${land}${sites.map(([i])=>`<g${known(i)?'':' class="far"'}>${art[i]}</g>`).join('')}</svg>${
   open.map(([i,x,y,w,h])=>`<button data-room="${i}"${i===here?' aria-current="location"':''}${i===goal?' class="goal"':''} aria-label="${title(i)}${busy(i)?', something to do':''}${i===goal?', the hint leads there':''}" style="left:${pct(x,W)};top:${pct(y,H)};width:${pct(w,W)};height:${pct(h,H)}"><span${aside(i)}>${busy(i)?flame:''}${title(i)}</span></button>`).join('')}${

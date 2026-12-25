@@ -1303,7 +1303,8 @@ function marks(placed,right){
   if(!eyes&&at[2]){b.hidden=true;continue}
   const away=!!out&&!asks;let x=Math.max(50,Math.min((asks?right:w)-50,at[0])),y=at[1]
   b.dataset.side=out||(asks&&x<at[0]-20?'right':'');b.toggleAttribute('data-away',away)
-  const low=h-(h<560?66:142),high=w<721&&h>560?100:67
+  // What lies under a paper is marked at the paper's upper edge.
+  const low=Math.min(h-(h<560?66:142),aside.hidden?h:clear.b),high=w<721&&h>560?100:67
   y=Math.max(high,Math.min(low,y))
   // A thing that is done gives up its pin when there is no room close by. What was asked for always gets a place.
   const pos=away?y:Array.from({length:asks?21:done?3:5},(_,k)=>y+(k+1>>1)*(k%2?-44:44)).find(k=>k>=high&&k<=low&&!placed.some(([X,Y,W])=>Math.abs(X-x)<W+25&&Math.abs(Y-k)<42))??(asks?y:undefined)

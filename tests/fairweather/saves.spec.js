@@ -38,7 +38,7 @@ test('a puzzle left half way, a clue and a small cloud are still there when the 
   const {pieces,notes}=await g.save();expect(pieces.stand.slice(0,6)).toEqual([3,1,2,0,4,1]);await g.press('Back')
   await page.reload();await g.idle();const now=await g.save()
   expect(now.pieces.stand).toEqual(pieces.stand);expect(Object.keys(now.notes).sort()).toEqual(Object.keys(notes).sort())
-  await g.press('Notebook');await expect(page.locator('dialog')).toContainText('Ledger');await g.press(/^Small clouds/)
+  await g.press('Notebook');await expect(page.locator('dialog')).toContainText('The ledger');await g.press(/^Small clouds/)
   await expect(page.locator('dialog')).toContainText('One has gone home. It sits on the chimney of the Weather House.')
 })
 
