@@ -43,11 +43,12 @@ jobs:
   # Every test on both screens, in both views, on a phone in Safari's engine and in Firefox.
   # Each run is in parts, so nobody waits for one long job. They all ask for reduced motion, where a tapped
   # walk is a jump. So the stories, and everything about getting around, run once more in both views with everything moving.
-  # There is no graphics card here. The four plain runs of each game paint every picture all the same, the others leave that out (`quick`).
+  # There is no graphics card here. The four plain runs of each game paint all the same, the others leave that out (`quick`).
+  # The second game is larger and only has every fourth picture painted in Chromium, which is by far the slowest at it.
   play:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -68,8 +69,8 @@ jobs:
           - {name: full motion on foot in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: town hands feedback keyboard eyes, quick: 1}
           - {name: full motion looking about in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: explore beside, quick: 1}
           # The second one. Indoors it is always seen through Pip's own eyes.
-          - {name: second game on a laptop, game: fairweather, size: laptop}
-          - {name: second game on a phone, game: fairweather, size: phone}
+          - {name: second game on a laptop, game: fairweather, size: laptop, quick: 4}
+          - {name: second game on a phone, game: fairweather, size: phone, quick: 4}
           - {name: second game on a laptop in first person, game: fairweather, size: laptop, eyes: 1, quick: 1}
           - {name: second game on a phone in first person, game: fairweather, size: phone, eyes: 1, quick: 1}
           - {name: second game on a phone in Safari, game: fairweather, size: phone, browser: webkit}
