@@ -137,6 +137,27 @@ All of what `outdoors.js` gives the first game (`floor ground spot room pull cle
 
 **Seen from afar** each weather hangs over its own place: the rain as a dark mass with a curtain under it, clouds that race over the ridge, a white hill, gold light over the cove. The edge between weather and none is a line.
 
+**Light enough for a phone.** An area has to do nothing for this, but it helps to know how it works.
+
+- What stands about many times goes through `strew(shape,list,{look,cast,far,big})` in `herd.js`. Whenever the camera has moved by a metre or turned by four degrees, the list is filled anew with those in view. Beyond `far` metres they are drawn as `shape.simple`, which has about a third of the leaves. The change is spread over a few metres, so nothing pops.
+- `coarse.js` keeps the parts of everything that `k.batch` has merged (`k.batch.done` is taken by it). Only parts in view are drawn, round ones with fewer sides from afar. What is lost in the haze and signs seen from behind are left out. A shape whose corners change later is left alone from then on.
+- The sharp shadows reach 17 metres to every side of Pip and hold nothing smaller than 20 cm. The long ones hold only what is larger than a person and never moves. They are drawn again when the sun has turned by half a degree, when the light has come to rest and when the house has turned. So something that moves throws its shadow only near Pip.
+- Counted with all areas at 1440x900 and full motion while Pip walks, shadows included:
+
+| place | triangles before | calls before | triangles now | calls now |
+| --- | --- | --- | --- | --- |
+| station | 1,600,000 | 650 | 524,000 | 322 |
+| rain garden | 1,650,000 | 618 | 538,000 | 235 |
+| snow hill | 1,600,000 | 650 | 433,000 | 209 |
+| windy ridge | 843,000 | 310 | 349,000 | 155 |
+| sunny cove | not counted | not counted | 404,000 | 221 |
+| meadow | 1,600,000 | 650 | 496,000 | 288 |
+
+- Standing still costs up to 582,000 triangles. What is left is mostly people, and small things that areas draw one by one.
+- Making the valley takes about 0.62 seconds of processor time when the page opens. It was 0.95. None of it waits, as every area asks for the ground at once and a later start would stall at a door.
+- The sun stands in the east, except on the evening in the cove, and the wind comes from the sea.
+- A look may read `bow` (there is a rainbow), `woke` (the land in between has woken) and `dusk` (evening in the cove), each from 0 to 1.
+
 ## Gliding
 
 - Whoever walks off an edge that is too high for a step stops there, as before, until Pip has the umbrella. From then on they step off and it opens.
