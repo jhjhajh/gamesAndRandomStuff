@@ -23,15 +23,18 @@ function rubber(points){
 const bend=d=>d?(d/64)**2*log(d/64):0
 // Small shape for the ground: soft lumps of no regular kind, `size` across, from -1 to 1. Two layers, and the finer one is turned.
 const lump=(x,z)=>{const n=sin(x*127.1+z*311.7)*43758.5453;return n-floor(n)}
-const lumps=(x,z)=>{const i=floor(x),j=floor(z),a=smooth(0,1,x-i),b=smooth(0,1,z-j);return mix(mix(lump(i,j),lump(i+1,j),a),mix(lump(i,j+1),lump(i+1,j+1),a),b)*2-1}
+// The same ones are asked for again and again while the page opens, so each is worked out once.
+const known=new Float32Array(512*512).fill(9),held=(i,j)=>{if(i<-256||j<-256||i>255||j>255)return lump(i,j);const n=(i+256)*512+j+256,v=known[n];return v<9?v:known[n]=lump(i,j)}
+const lumps=(x,z)=>{const i=floor(x),j=floor(z);let a=x-i,b=z-j;a*=a*(3-2*a);b*=b*(3-2*b);const p=held(i,j),q=held(i,j+1);return (p+(held(i+1,j)-p)*a)*(2-2*b)+(q+(held(i+1,j+1)-q)*a)*2*b-1}
 const rough=(x,z,size)=>.68*lumps(x/size,z/size)+.32*lumps((x*.8-z*.6)*2.3/size+9,(x*.6+z*.8)*2.3/size)
 // How far a point lies inside the coast, and how steeply the land comes down there.
-const shore=[...shores[0],...coast,...shores[1]]
+// This is asked for every dot of the land and of the mountains, so the line lies ready as plain numbers.
+const shore=Float64Array.from([...shores[0],...coast,...shores[1]].flat())
 export function inland(x,z){
  let best=1e9,side=1,steep=0
- for(let i=1;i<shore.length;i++){
-  const [a,b,s]=shore[i-1],[c,d,e]=shore[i],u=c-a,v=d-b,t=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v)),X=x-a-u*t,Z=z-b-v*t,l=X*X+Z*Z
-  if(l<best){best=l;side=u*Z-v*X<0?1:-1;steep=mix(s,e,t)}
+ for(let i=3;i<shore.length;i+=3){
+  const a=shore[i-3],b=shore[i-2],s=shore[i-1],u=shore[i]-a,v=shore[i+1]-b,k=((x-a)*u+(z-b)*v)/(u*u+v*v),t=k<0?0:k>1?1:k,X=x-a-u*t,Z=z-b-v*t,l=X*X+Z*Z
+  if(l<best){best=l;side=u*Z-v*X<0?1:-1;steep=s+(shore[i+2]-s)*t}
  }
  return [side*sqrt(best),steep]
 }
@@ -49,12 +52,12 @@ function billow({data}){
 }
 // How near a point lies to a line of points, and what the line is like there: [distance, x, z, and the rest mixed].
 function along(line,x,z){
- let best=1e9,out
+ let best=1e9,at=1,far=0
  for(let i=1;i<line.length;i++){
-  const p=line[i-1],q=line[i],u=q[0]-p[0],v=q[1]-p[1],t=clamp(((x-p[0])*u+(z-p[1])*v)/(u*u+v*v)),d=hypot(x-p[0]-u*t,z-p[1]-v*t)
-  if(d<best){best=d;out=p.map((n,k)=>mix(n,q[k],t))}
+  const p=line[i-1],q=line[i],u=q[0]-p[0],v=q[1]-p[1],t=clamp(((x-p[0])*u+(z-p[1])*v)/(u*u+v*v)),X=x-p[0]-u*t,Z=z-p[1]-v*t,d=X*X+Z*Z
+  if(d<best){best=d;at=i;far=t}
  }
- return [best,...out]
+ return [sqrt(best),...line[at-1].map((n,k)=>mix(n,line[at][k],far))]
 }
 
 export function land(k){
@@ -66,8 +69,9 @@ export function land(k){
  p.raise((x,z)=>{const u=(x-X0+1)/2,v=(z-Z0+1)/2,i=floor(u),j=floor(v),a=u-i,b=v-j,n=j*C+i;return mix(mix(broad[n],broad[n+1],a),mix(broad[n+C],broad[n+C+1],a),b)})
  p.blur(tall,N,2)
  const tables=mesas.map(([h,r,...o])=>[h,p.inside(o,r)])
- // Along what slides, rolls or falls the ground is smooth. How far a point lies from all of that:
- const tracks=[runs.bench,runs.van,runs.ditch,runs.spill,stairs],calm=(x,z)=>min(...tracks.map(l=>along(l,x,z)[0]))
+ // Along what slides, rolls or falls the ground is smooth. How far a point lies from all of that, if it is less than five metres:
+ const tracks=[runs.bench,runs.van,runs.ditch,runs.spill,stairs].map(l=>[l,...[0,1].flatMap(k=>[min(...l.map(p=>p[k]))-5,max(...l.map(p=>p[k]))+5])])
+ const calm=(x,z)=>{let d=5;for(const [l,a,b,c,e] of tracks)if(x>a&&x<b&&z>c&&z<e)d=min(d,along(l,x,z)[0]);return d}
  p.raise((x,z,n)=>{
   let h=tall[n]
   // Small rises and hollows, more of them the higher one gets.
@@ -169,8 +173,8 @@ base.rgb=c;dim*=k.b;`}
   const lists=[1,2,4].map(s=>{const o=[],at=(i,j)=>j*(n+1)+i;for(let j=0;j<n;j+=s)for(let i=0;i<n;i+=s){const a=at(i,j),b=at(i+s,j),c=at(i,j+s),d=at(i+s,j+s);(i/s+j/s)%2?o.push(a,c,b,b,c,d):o.push(a,c,d,a,d,b)}
    const rim=(n+1)**2;for(let e=0;e<4;e++)for(let i=0;i<n;i+=s){const p=j=>e<2?at(j,e?n:0):at(e>2?n:0,j),q=j=>rim+e*(n+1)+j,[a,b]=e===0||e===3?[i+s,i]:[i,i+s];o.push(p(a),q(a),p(b),p(b),q(a),q(b))}return o})
   for(let a=0;a<Q;a++)for(let b=0;b<Q;b++){
-   const v=[],q=[],x=i=>X0+a*SIZE/Q+(i+.5)*cell,z=j=>Z0+b*SIZE/Q+(j+.5)*cell
-   const put=(i,j,down)=>{const u=x(i),w=z(j),e=.6;v.push(u,rocks.some(([a,b,,r])=>hypot(a-u,b-w)<r+2)?-3:ground(u,w)-down,w);const M=new T.Vector3(ground(u-e,w)-ground(u+e,w),2*e,ground(u,w-e)-ground(u,w+e)).normalize();q.push(M.x,M.y,M.z)}
+   const v=[],q=[],x=i=>X0+a*SIZE/Q+(i+.5)*cell,z=j=>Z0+b*SIZE/Q+(j+.5)*cell,near=rocks.filter(([u,w,,r])=>u>x(0)-r-2&&u<x(n)+r+2&&w>z(0)-r-2&&w<z(n)+r+2)
+   const put=(i,j,down)=>{const u=x(i),w=z(j),e=.6,X=ground(u-e,w)-ground(u+e,w),Z=ground(u,w-e)-ground(u,w+e),l=sqrt(X*X+4*e*e+Z*Z);v.push(u,near.some(([a,b,,r])=>hypot(a-u,b-w)<r+2)?-3:ground(u,w)-down,w);q.push(X/l,2*e/l,Z/l)}
    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)put(i,j,0)
    for(let e=0;e<4;e++)for(let i=0;i<=n;i++)e<2?put(i,e?n:0,.8):put(e>2?n:0,i,.8)
    const g=new T.BufferGeometry(v,null,lists[0]),norm=new T.Float32BufferAttribute(q,3);g.setAttribute('normal',norm)
