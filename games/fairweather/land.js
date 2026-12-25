@@ -1,6 +1,7 @@
 // The land of Fairweather: its shape, and how ground, grass and water look in every weather.
 import {plot,noise,field,sea,heaven,dice,clamp,mix,smooth,lib as reading} from '../common/land.js'
-import {CLOUDS,weave,crag} from './weave.js'
+import {weave,crag} from './weave.js'
+import {VAULT} from './clouds.js'
 import {X0,Z0,SIZE,lie,mesas,coast,rocks,pads,paths,river,spots,heaps,runs,stairs,shores} from './valley.js'
 import {climate} from './climate.js'
 import {mountains} from './far.js'
@@ -176,7 +177,7 @@ base=vec4(c,mix(.55,1.,smoothstep(.0,1.5,depth)));base.a=max(base.a,band*.8);
 extra+=skyLow*f*.5+sunInk*pow(max(dot(reflect(-sunWay,n),look),0.),160.)*2.2;`})
 
  // ── The sky ──
- heaven(k,{name:'sky',clear:true,firm:true,bare:true,lib:lib+`uniform vec3 skyTop,skyLow,sunDisc,cloudInk;uniform float stars,cloudy;`,far:CLOUDS,skin:`
+ heaven(k,{name:'sky',clear:true,firm:true,bare:true,lib:lib+`uniform vec3 skyTop,skyLow,sunDisc,cloudInk;uniform float stars,cloudy;`,far:VAULT,skin:`
 vec3 d=normalize(near);float h=max(d.y,0.),s=max(dot(d,sunWay),0.);
 vec3 c=mix(skyLow,skyTop,pow(smoothstep(-.02,.75,h),.6));
 c+=sunDisc*(pow(s,6.)*.14+pow(s,48.)*.2+pow(s,900.)*.5+smoothstep(.99945,.9998,s)*1.5);
@@ -184,10 +185,10 @@ c+=sunDisc*(pow(s,6.)*.14+pow(s,48.)*.2+pow(s,900.)*.5+smoothstep(.99945,.9998,s
 if(h>0.){vec2 p=d.xz/(h+.12)*.6;float m=textureLod(wool,p*.09+time*.0004,0.).r*.6+textureLod(wool,p*.33-time*.0006,0.).r*.3+textureLod(wool,p*1.1,0.).g*.1,k=smoothstep(.0,.13,m-.66+cloudy*.3)*smoothstep(.03,.16,h);
 if(k>0.)c=mix(c,mix(cloudInk*above*.95,cloudInk*(above*.8+sunInk*.4),smoothstep(-.03,.1,m-textureLod(wool,(p+sunWay.xz*.5)*.09+time*.0004,1.).r*.62-.24)),k*.85);}
 c=mix(mist.rgb,c,smoothstep(-.01,.13,h));
-vec4 k=clouds(d,900.);c=c*k.a+k.rgb;
+vec4 k=clouds();c=c*k.a+k.rgb;
 vec4 v=between(d,900.);c=c*v.a+v.rgb;
 base.rgb=c+(grain(gl_FragCoord.xy).r-.5)*.008;`})
 
- mountains(k,{ground,inland,rough,lib,green})
- return {...p,free,shade,seal,lanes,surface,rnd,grow,sky,lib,stone,green,along}
+ const round=mountains(k,{ground,inland,rough,lib,green,rnd})
+ return {...p,outer:round,free,shade,seal,lanes,surface,rnd,grow,sky,lib,stone,green,along}
 }

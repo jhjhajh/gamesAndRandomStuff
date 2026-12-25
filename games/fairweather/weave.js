@@ -4,7 +4,7 @@ import {X0,Z0,SIZE} from './valley.js'
 
 // The sheet, and two kinds of noise under names of their own: single specks, and soft lumps.
 // `gale` is which way the wind blows and how strong its gusts are just now, `bow` how much of a rainbow there is.
-const LIB=`
+export const LIB=`
 uniform sampler2D weather,grit,wool;uniform vec4 gale;uniform float bow;
 float gleam=1.;
 vec2 lay(vec2 p){return (p-vec2(${X0}.,${Z0}.))/${SIZE}.;}
@@ -86,28 +86,3 @@ r*=mix(1.,mix(.38,1.,smoothstep(0.,1.,gap)),close)*mix(.78,1.08,smoothstep(0.,.9
 r=mix(r,${moss}*(.75+.5*B.r),smoothstep(.42,.72,A.g*.5+t*.45+lean.y*.5)*smoothstep(.0,.45,lean.y+.25*(D.r-.35)));
 c=mix(c,r,rock);n=normalize(n+rock*close*(vec3(one-.5,two-.4,lot(id+3.)-.5)*vec3(.75,.4,.75)+vec3(0.,.5*lip-.3*smoothstep(.3,0.,t),0.)));}
 `}
-
-// ── The clouds ─────────────────────────────────────────────────────
-// Every weather has its own, right above it: rain dark and low, snow pale and soft, over the wind torn and quick, over the sun hardly any.
-// They fill the space over the valley, and a line of sight goes through them step by step. Returns the colour, and how much of what is behind gets through.
-export const CLOUDS=`
-vec4 heap(vec3 p){
-vec4 w=airs(p.xz,2.5);float r=w.x+w.y+w.z;if(r<.03)return vec4(0.);
-// Round heads, seen from the side and from below. The same a little nearer to the sun tells which side of them is lit.
-vec2 q=vec2(p.x*.9+p.z*.42,p.y*1.35+p.z*.3)*.0165+vec2(time*.0008,0.),u=p.xz*.015+p.y*.006;
-float a=textureLod(wool,q,0.).b,b=textureLod(wool,u,0.).b,fine=textureLod(wool,q*3.3+u,1.).b,n=a*.62+b*.46+fine*.14-.62,lit=clamp(.45+(a-textureLod(wool,q+vec2(.02,.016),0.).b)*2.2+n*.7,0.,1.);
-// Over the windy land nothing but shreds is left, and they fly.
-if(w.z>.02){vec2 o=p.xz-gale.xy*time*3.2,l=vec2(dot(o,gale.xy),dot(o,vec2(-gale.y,gale.x)));float shred=textureLod(wool,l*vec2(.0055,.019)+p.y*vec2(.004,.016),0.).g*.75+textureLod(wool,l*vec2(.02,.06)+p.y*.03,0.).r*.3-.52;n=mix(n,shred*2.1,w.z/r);lit=mix(lit,clamp(.55+shred*2.4,0.,1.),w.z/r);}
-// How far up in its own cloud a point is: from -1 at the bottom to 1 at the top.
-vec3 y=(vec3(p.y)-vec3(23.5,30.,36.))/vec3(6.5,5.5,4.),v=1.-y*y*mix(vec3(1.),vec3(1.7,1.4,1.),step(y,vec3(0.))),k=clamp((vec3(1.45,1.3,1.)*w.xyz+v*vec3(.75,.75,.7)-vec3(1.28,1.3,1.42)+n*vec3(2.6,2.4,2.2))*vec3(2.,1.5,1.1),0.,1.)*step(.02,w.xyz);
-float all=k.x+k.y+k.z;if(all<.004)return vec4(0.);
-y=.5+.5*clamp(y,-1.,1.);
-vec3 dark=mix(vec3(.085,.115,.15),mix(vec3(.19,.24,.285),vec3(.60,.62,.62),lit*(.35+.65*y.x)),smoothstep(.08,.95,y.x)),pale=mix(vec3(.50,.57,.67),vec3(1.02,1.,.97),clamp(lit*.8+y.y*.5-.15,0.,1.)),quick=mix(vec3(.48,.58,.70),vec3(1.2,1.14,1.05),clamp(lit*.9+y.z*.4-.1,0.,1.));
-return vec4((dark*k.x+pale*k.y+quick*k.z)/all,min(1.,all));}
-vec4 clouds(vec3 way,float far){
-vec3 lo=(vec3(${X0-4}.,17.,${Z0-4}.)-eye)/way,hi=(vec3(${X0+SIZE+4}.,41.,${Z0+SIZE+4}.)-eye)/way,m=min(lo,hi),M=max(lo,hi);
-float t0=max(max(m.x,m.y),max(m.z,0.)),t1=min(min(min(M.x,M.y),M.z),far);if(t1<=t0)return vec4(0.,0.,0.,1.);
-float n=clamp(floor((t1-t0)*.3),6.,20.),s=(t1-t0)/n,t=t0+s*(.2+.6*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))),keep=1.;vec3 c=vec3(0.);
-for(int i=0;i<20;i++){if(float(i)>=n||keep<.03)break;vec4 h=heap(eye+way*t);if(h.a>0.){float k=1.-exp(-h.a*s*.5);c+=keep*k*h.rgb;keep*=1.-k;}t+=s;}
-return vec4(c*(above*.85+sunInk*.42),keep);}
-`

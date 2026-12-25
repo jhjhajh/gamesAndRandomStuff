@@ -4,6 +4,7 @@ import {land} from './land.js'
 import {places,stops,spots,pools,stairs,X0,Z0,SIZE} from './valley.js'
 import {Floor} from '../common/walk.js'
 import {wild as nature} from './wild.js'
+import {vault} from './clouds.js'
 const {sin,cos,abs,min,max,hypot,floor,exp,PI:pi}=Math
 export {places}
 export const wild=i=>i in places
@@ -32,7 +33,7 @@ export function outdoors(k){
  const {T,scene,group,hemi,sun,renderer}=k,wilds=group(scene),kit={...k,scene:wilds},{common}=renderer
  const tone=c=>{const q=new T.Color(c);return [q.r,q.g,q.b]}
  Object.assign(common,{grassA:tone(0x7d9a62),grassB:tone(0xb4bf80),deep:[0,0,0],shallow:[0,0,0],skyTop:[0,0,0],skyLow:[0,0,0],sunDisc:[0,0,0],cloudInk:[1,1,1],stars:[0],cloudy:[.4],gale:[.86,-.5,1,0],bow:[0],lights:[0],tide:[0,0],feet:[999,999,0,0],mist:[0,0,0,0],hole:[0,0,0,0],aim:[0,0,1,0],veil:[0],own:[0],home:Array(16).fill(0),yard:Array(16).fill(-9)})
- const l=land(kit),{ground,sky}=l,plots=[],trunks=[],decks=[],walls=[],n0=nature(kit,l,{trunks});l.seal()
+ vault(k,()=>wilds.visible);const l=land(kit),{ground,sky}=l,plots=[],trunks=[],decks=[],walls=[],n0=nature(kit,l,{trunks});l.seal()
  // The Weather House turns on its mound. Whatever belongs to it goes in here.
  const house=group(wilds,...[0,2,1].map(i=>spots.house[i]));house.userData.own=true
 
