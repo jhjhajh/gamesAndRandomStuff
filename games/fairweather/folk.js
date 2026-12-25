@@ -1,7 +1,7 @@
 // The people of Fairweather: Tilda. Those who come over from Bellweather stand in ../common/people.js, and how
 // all of them are put together in ../common/figures.js.
-import {plan,wear,looks,grown,ring,star,oak,HAIR,METAL,SKIN,LEATHER,GLOW,GOLD,CREAM,HIDE,DARK} from '../common/figures.js'
-import {sin,cos,max,min,abs,hypot,pi,tau,bell,sides,each,through,turned,drawn,round,piece,facing,off,plus,mix,ramp,ink,blend} from '../common/sculpt.js'
+import {plan,wear,looks,grown,ring,star,oak,at3,HAIR,METAL,SKIN,LEATHER,GLOW,GOLD,CREAM,HIDE,DARK,RED,STITCH} from '../common/figures.js'
+import {sin,cos,sqrt,max,min,abs,hypot,pi,tau,bell,sides,each,through,turned,drawn,round,piece,edged,facing,off,plus,mix,ramp,ink,blend} from '../common/sculpt.js'
 import '../common/people.js'
 import '../common/beasts.js'
 export {figures,cast} from '../common/figures.js'
@@ -12,6 +12,9 @@ plan.tilda=grown({skirt:1,hip:.6,knee:.325,waist:.77,neck:1.05,wide:.142,legs:.0
 },also(f){
  // Gerald looks about with one eye at a time, and now and then he takes one in.
  const {gerald,eyeR,eyeL}=f.bones;return (_,now)=>{const t=f.still?0:now*.001;gerald.rotation.y=.12*sin(t*.31);[eyeR,eyeL].forEach((e,i)=>{e.rotation.set(.22*sin(t*(.7+.2*i)+i),0,(i?-1:1)*(.1+.28*sin(t*.53+i*2)));e.scale.y=1-.75*bell((t%(9+i*4)-3)/.35)})}
+}})
+plan.bruno=grown({skirt:1,hip:.67,knee:.36,ankle:.09,waist:.87,neck:1.19,wide:.176,reach:.46,legs:.088,head:[.16,.168,.16],skull:{nose:.03,big:2.2,cheek:.07},skin:0x96603f,blush:0x7a432c,hair:[0x3a2417,0x553624,0x7d5a3e],more:{
+ tail0:['chest',.13,1.17,-.13],tail1:['tail0',.156,.62,-.232],tail2:['tail1',.172,.33,-.255],tail3:['tail2',.18,.07,-.3]
 }})
 
 // ── What more than one of them wears ───────────────────────────────
@@ -140,18 +143,89 @@ Object.assign(wear,{
   yield
   // Gerald. He is good company and holds on well.
   slug(w,[[.138,1.045,-.125],[.16,1.053,-.08],[.186,1.063,-.03],[.21,1.073,.014],[.223,1.09,.045],[.229,1.108,.066],[.232,1.112,.082]],[.2,1,0],B('gerald'))
+ },
+ // A sheepskin coat with the wool inside, a hat with a bobble, two mittens that are no pair, frost in the beard, and the scarf.
+ *bruno(w){
+  const {b,B,put,strip,badge,CHEST,HIP,HEAD,HY,trunk,j,sided}=w,HONEY=0xbf7d43,DEEP=0x8a5228,FLEECE=0xfff3dc,SEA=0x2c7276,FROST=0xeef6fb,FELT=0x8d99a6,sway=w.sway(1),n=b.neck,m=b.waist
+  const YARN=[RED,0xf2bf4e,SEA,CREAM,0x7a5a96,0xe27f3c,0x6b9350,0x3f70a4].map(ink),fluff=(a,t)=>.045*sin(a*9+t*9)+.035*sin(a*5-t*14),woolly=(u,t)=>1+1.6*fluff(u*tau,t)
+  // Felt boots with a red seam, and trousers with room in them.
+  w.legs(blend(0x46536b,0x4f5d78,0x3a465c),.092,.064,.24);w.boots({top:.27,tint:FELT,low:0x66717e,dark:0x4a3a34,laces:0,fold:0,strap:0,cap:0,wide:1.36})
+  sided((q,s)=>{const x=q*b.legs*1.05,shin=B('shin'+s),K=turned([[.27,.07,.076,0,x],[.29,.088,.094,0,x],[.272,.099,.105,0,x],[.235,.099,.105,0,x],[.215,.08,.086,0,x]],fluff),R=turned([[.21,.082,.09,0,x],[.13,.074,.084,-.002,x]]);put(K,36,8,FLEECE,shin,0,{shade:woolly});w.line(R,.2,.008,.002,RED,shin,0,30)
+   for(let i=0;i<9;i++)strip(R,[[i/9,.42],[(i+.5)/9,.7],[(i+1)/9,.42]],.005,.002,i%2?0xf2bf4e:RED,shin,0,6)})
+  put(turned([[m-.06,.17,.13,.02],[.72,.18,.14,.01],[.62,.17,.13],[.54,.1,.09],[.5,.02,.02]]),28,9,0x46536b,HIP)
+  yield
+  // The jumper is his own work: a row of snow stars, and dots between them.
+  const S=turned([[n+.02,.066,.062],[n-.005,.12,.085],[n-.045,.166,.106],[n-.12,.187,.127,.004],[mix(n-.12,m,.5),.198,.138,.026],[m+.02,.204,.128,.04],[m-.045,.204,.126,.041]]),rib=(a,t)=>.012*sin(a*40);put(S,60,20,(u,t)=>ink(t>.8&&t<.84||t>.42&&t<.46?RED:0xf4e6c8),trunk,0,{shade:u=>1+3*rib(u*tau)})
+  put(turned([[m+.0,.195,.12,.04],[m-.03,.212,.142,.036],[m-.1,.214,.146,.026],[m-.15,.207,.142,.02],[m-.16,.185,.125,.02]],a=>.03*sin(a*30)),84,8,blend(0xf4e6c8,0xf4e6c8,0xe2cfa8),HIP,0,{shade:u=>1+4*.03*sin(u*tau*30)})
+  for(let i=-3;i<=3;i++){badge(S,i*.034,.55,star(.02,3,3,.2),24,.006,SEA,trunk);badge(S,(i+.5)*.034,.64,()=>.004,6,.006,RED,trunk)}
+  const coat=w.coat(S,{tint:[HONEY,DEEP],open:[.055,.07,.085],low:.42,out:[.29,.265],lining:FLEECE,trim:0,lift:.026,folds:.03,n:5}),o=off(S,.026)
+  put(piece(coat,.004,.996,.84,1.03,.016,0,.012),70,8,FLEECE,sway,0,{shade:woolly});w.line(coat,.815,.005,.004,STITCH,sway,0,60);w.line(coat,.79,.004,.004,STITCH,sway,0,60)
+  for(const u of [.004,.996]){strip(coat,each(5,i=>[u,i/4*.86]),.036,.014,FLEECE,sway,0,18);const q=u<.5?1:-1;strip(S,each(5,i=>[q*mix(.055,.07,i/4),mix(.06,.98,i/4)]),.036,.036,FLEECE,trunk,0,14)}
+  // Seams with double stitches: over the shoulders, down the back, and round a patch on the elbow.
+  for(const k of [0,.018])strip(o,each(17,i=>[.1+.8*i/16,.36+.05*sin(i/16*pi)+k]),.004,.004,STITCH,trunk,0,40);for(const x of [-.006,.006]){strip(o,[[.5+x,.44],[.5+x,.98]],.004,.004,STITCH,trunk,0,8);strip(coat,[[.5+x,.0],[.5+x,.78]],.004,.004,STITCH,sway,0,10)}
+  // A snow star on the back of it, sewn on in felt.
+  for(let i=0;i<6;i++){const a=i/6*tau,at=(r,k=0)=>[.5+sin(a+k)*r*.066,.4-cos(a+k)*r*.27];strip(coat,[at(0),at(.45),at(.9)],.011,.006,FLEECE,sway,0,8);for(const q of sides){strip(coat,[at(.52),at(.8,q*.42)],.009,.006,FLEECE,sway,0,4);strip(coat,[at(.24),at(.42,q*.62)],.008,.006,FLEECE,sway,0,4)}badge(coat,...at(1.02),()=>.0085,10,.007,RED,sway)}badge(coat,.5,.4,()=>.013,12,.009,RED,sway)
+  for(const u of [.15,.85])w.pocket(coat,u,.2,.058,.42,HONEY,DEEP,sway)
+  {const K=turned([[m+.1,.226,.122,.022],[m+.05,.238,.146,.022],[m+.01,.25,.18,.012],[m-.04,.262,.204,.002]]);put(piece(K,.16,.84,0,1,.004),36,6,blend(HONEY,HONEY,DEEP),HIP);put(piece(K,.2,.8,.5,.96,.01),40,6,DEEP,HIP,LEATHER,{us:edged(34),ts:edged(5)});for(const t of [.58,.88])strip(K,each(21,i=>[.21+.58*i/20,t]),.004,.0125,STITCH,HIP,0,50);for(const u of [.22,.78])w.button(off(K,.008),u,.73,.014,HIP,0xd9a566)}
+  yield
+  // Wooden toggles on loops of cord.
+  for(let i=0;i<3;i++){const t=.46+i*.2;for(const q of sides){const U=q*.082;strip(o,[[U,t],[U+q*.03,t+.012],[U+q*.05,t]],.007,.005,DARK,trunk,LEATHER,8);const [x,y,z]=off(S,.036)(U,t);if(q>0)put(drawn([[x-.02,y-.012,z,.005],[x-.015,y-.009,z,.0095],[x+.015,y+.009,z,.0095],[x+.02,y+.012,z,.005]],[0,0,1]),10,8,0xd9a566,trunk);else badge(off(S,.04),U,t,()=>.011,10,.004,DARK,trunk,LEATHER)}}
+  w.sleeves(blend(HONEY,HONEY,DEEP),.072,.84,.7);sided((q,s)=>{const f=(t,r)=>[...w.along(s,t),r],F=B('fore'+s),H=B('hand'+s),[x,y,z]=at3(w,s),c=q<0?RED:SEA,C=q<0?0x8f2a22:0x1d5054;put(drawn([f(.7,.062),f(.715,.084),f(.86,.088),f(.98,.083),f(1.0,.056)],[0,0,1],fluff),36,8,FLEECE,F,0,{shade:woolly})
+   // The mittens.
+   put(drawn([f(.94,.044),f(.97,.052),f(1.06,.05),f(1.1,.044)],[0,0,1],a=>.05*sin(a*12)),34,6,C,H);const M=round(x-q*.004,y-.056,z+.006,.036,.062,.05,.88);put(M,20,14,blend(c,c,C),H);put(drawn([[x-q*.006,y-.02,z+.036,.016],[x-q*.012,y-.045,z+.058,.019],[x-q*.016,y-.07,z+.064,.016],[x-q*.017,y-.082,z+.062,.004]]),10,8,c,H);badge(M,q*.25,.52,star(.026,3,3,.2),30,.003,CREAM,H);w.line(M,.24,.006,.002,CREAM,H,0,26)})
+  yield
+  // The collar: wool, turned out.
+  put(turned([[n+.03,.07,.068,-.012],[n+.03,.12,.12,-.02],[n+.0,.17,.16,-.026],[n-.05,.196,.176,-.026],[n-.092,.19,.158,-.02],[n-.1,.16,.13,-.01]],(a,t)=>fluff(a,t)-.2*bell(a>pi?(a-tau)/.7:a/.7)*ramp(.3,.8,t)),64,14,FLEECE,(x,y)=>[CHEST,B(x<0?'armR':'armL'),.3*ramp(.1,.2,abs(x))],0,{shade:woolly})
+  // The scarf goes round almost three times. One end is in front. The other goes over the shoulder and down behind until there is no more down.
+  const bands=(k,o=0)=>(u,t)=>YARN[(t*k+o|0)%8],knit=k=>(u,t)=>.9+.16*abs(cos(u*tau*3+t*k)),coil=each(34,i=>{const t=i/33,a=2.4+t*tau*2.65,r=.112+.04*t+.008*sin(t*9);return [sin(a)*r*1.08,n+.075-.1*t+.01*sin(a*1.5)-.045*max(0,cos(a)),cos(a)*r-.012,.026,.036]})
+  put(drawn(coil,[0,1,0]),12,96,bands(21),(x,y)=>[CHEST,HEAD,.25*ramp(n,n+.08,y)],0,{shade:knit(90)})
+  const fall=drawn([[-.075,n-.03,.135,.03,.016],[-.105,n-.09,.188,.046,.014],[-.108,m+.1,.205,.052,.013],[-.112,m-.06,.215,.054,.013],[-.118,.62,.245,.055,.012],[-.122,.44,.275,.056,.012]],[0,0,1]);put(fall,16,78,bands(15,3),(x,y,z)=>y>m?trunk(x,y):sway(x,y,z),0,{shade:knit(60)})
+  const down=[[.06,n+.03,-.12,.03,.018],[.12,n-.02,-.175,.046,.016],[.14,.95,-.2,.052,.014],[.15,.72,-.225,.055,.013],[.165,.48,-.245,.056,.013],[.175,.25,-.262,.057,.013],[.18,.08,-.3,.057,.012],[.18,.022,-.4,.057,.011],[.165,.02,-.52,.057,.011],[.13,.02,-.64,.057,.011]],list=['chest','tail0','tail1','tail2','tail3'].map(B),along=(x,y,z,u,t)=>{const k=[0,.13,.44,.66,.76],i=max(0,k.findLastIndex(v=>t>=v)),c=min(4,i+1);return [list[i],list[c],c===i?0:ramp(k[c]-.09,k[c],t)]}
+  put(drawn(down,[0,.35,-1]),16,130,bands(26,5),along,0,{shade:knit(100)})
+  for(let i=0;i<9;i++){const X=(i/8-.5)*.1;put(drawn([[-.122+X,.445,.275,.0055],[-.122+X+j(.004),.42,.279,.0065],[-.122+X+j(.012),.385,.28,.002]]),6,4,YARN.length?[RED,CREAM,SEA][i%3]:0,sway);put(drawn([[.13+X*.96,.02,-.638,.0055],[.128+X,.018,-.665,.0065],[.12+X+j(.014),.01,-.7,.002]],[0,1,0]),6,4,[RED,CREAM,SEA][i%3],list[4])}
+  yield
+  w.neck(.06);w.ears();w.scalp()
+  const hat={y:.062,r:.174,tall:.15,ax:-.13,az:.07};w.under(hat)
+  for(let i=0;i<9;i++)w.lock(180+(i-4)*24+j(8),24,180+(i-4)*26+j(12),-30+j(12),.036,{out:.14+j(.1),puff:.1});for(const q of sides){w.lock(q*68,28,q*76,-18,.028,{out:.14,puff:.08});w.lock(q*86,26,q*92,-30,.034,{out:.18,puff:.1})}
+  for(const [a,e,W,c] of [[-34,15,.03,-.3],[-12,18,.03,-.2],[12,16,.032,.3]])w.lock(a*.7+8,42,a,e,W,{out:.12,puff:.06,curl:c,top:1})
+  // The beard comes down over the scarf in three layers, white where his breath has frozen, and leaves room for a smile.
+  const [L,M,H]=b.hair,ice=blend(L,M,M,M,H,H,0xa89c92,FROST),[,h,d]=b.head
+  for(const [N,wide,e,rise,long,W] of [[11,84,-44,26,1.95,.033],[8,62,-43,12,1.7,.034],[6,42,-46,2,1.42,.031]])for(let i=0;i<N;i++){const k=(i/(N-1)-.5)*2,A=k*wide*pi/180,p=w.spot(k*wide,e+rise*k*k,1.03),R=d*(1.24-.12*k*k),q=[sin(A*.72)*R+j(.012),HY-h*long*(1-.36*k*k)+j(.02),cos(A*.72)*R]
+   put(drawn([[...p,W*.55,W*.3],[(p[0]*.6+q[0]*.4)*1.13,mix(p[1],q[1],.36),(p[2]*.6+q[2]*.4)*1.13,W,W*.6],[(p[0]*.2+q[0]*.8)*1.07,mix(p[1],q[1],.74),(p[2]*.2+q[2]*.8)*1.06,W*.8,W*.5],[...q,W*.08,W*.08]],[sin(A),.1,cos(A)]),10,11,N>7?ice:blend(L,M,M,H,0x9a8878),HEAD,HAIR,{lift:2})}
+  for(const q of sides)w.lock(q*78,4,q*74,-36,.027,{out:.12,puff:.06,thick:.5,tint:blend(L,M)});for(const q of sides)for(const i of [0,1,2])put(drawn([[q*.004,HY-h*(.37+.03*i),d*1.05,.007,.006],[q*(.03-.002*i),HY-h*(.36+.055*i),d*(1.1-.012*i),.0125,.011],[q*(.062-.008*i),HY-h*(.47+.055*i),d*(1.03-.01*i),.0125,.011],[q*(.084-.012*i),HY-h*(.7+.03*i),d*.95,.003,.003]],[q*.4,0,1]),9,10,ice,HEAD,HAIR,{lift:2});put(round(0,HY-h*.2,d*1.06,.022,.0185,.02,.95),14,10,blend(0xb57350,0xc4704e),HEAD,SKIN)
+  yield
+  const knots=(a,t)=>.018*sin(a*26)+.01*sin(t*70),lean=S=>w.tipped(S,hat.ax,hat.az),Y=HY+hat.y,crown=lean(turned([[Y+.205,.01,.01,-.03],[Y+.198,.07,.07,-.028],[Y+.16,.13,.13,-.02],[Y+.09,.17,.17,-.012],[Y+.03,.182,.182,-.006],[Y-.01,.176,.176]],knots)),brim=lean(turned([[Y+.05,.176,.176],[Y+.056,.196,.196],[Y+.03,.205,.205],[Y-.012,.202,.202],[Y-.03,.19,.19],[Y-.026,.17,.17]],a=>.03*sin(a*24)))
+  put(crown,72,30,(u,t)=>{const z=((u*24)%1+1)%1,v=t*30|0;return ink(t<.34?SEA:t<.4?CREAM:t<.62?abs(z-.5)*8>abs(v-15)?0xf2bf4e:RED:t<.68?CREAM:SEA)},HEAD,0,{shade:(u,t)=>1+5*knots(u*tau,t)});put(brim,72,10,RED,HEAD,0,{shade:u=>1+3*.03*sin(u*tau*24)})
+  {const [x,y,z]=crown(0,0);for(let i=0;i<34;i++){const a=i*2.4,e=1-i/17,o=sqrt(1-e*e),d=[sin(a)*o,e,cos(a)*o],l=.062+j(.014),c=[x-.008,y+.042,z-.004];put(drawn([[...plus(c,d,.02),.021],[...plus(c,d,l*.8),.018],[...plus(c,d,l*1.12),.002]],[d[1],-d[0],.1]),6,4,[FLEECE,0xf2bf4e,FLEECE,RED,FLEECE,SEA][i%6],HEAD)}}
+  // Snow has settled where he keeps still.
+  for(const [u,t,r] of [[.2,.13,.03],[.27,.2,.022],[.78,.12,.034],[.7,.18,.02]])badge(o,u,t,a=>r*(1+.2*sin(a*3)+.16*sin(a*5+1)),18,.006,0xffffff,trunk)
  }
 })
 
 // ── Faces ──────────────────────────────────────────────────────────
 looks.tilda={skin:'#f6c6a0',shade:'#b5573a',iris:['#1f3a1c','#5f9a3e','#d2f08a'],lash:'#4a2016',brow:'#a8431f',cheek:'#ee6a4c',lip:'#b0503c',w:19.5,h:19,gap:20,y:55,dots:1}
+looks.bruno={skin:'#96603f',shade:'#4f2918',iris:['#1c0f08','#8a5024','#f0b866'],lash:'#1a0e08',brow:'#2e1c13',cheek:'#c0603c',lip:'#7a3426',w:17,h:15,gap:19.5,y:54,bold:1.9}
 
 // ── What each of them is known for ─────────────────────────────────
 // `habits.tilda(k,figure)` puts somebody into the pose that is their own, with what belongs to it in their hands. What comes back is a function
 // that ends it, `(false)`, and takes it up again, `(true)`.
+// Two needles, what hangs on them, the pile it has come to, and the ball. The ground is at .28 of whoever sits and knits.
+plan.knitting={neck:0,head:[1,1,1],bones:{hip:['',0,0,0],pinR:['hip',-.08,.83,.39],pinL:['hip',.08,.83,.39]}}
+wear.knitting=function*({put,strip,B}){
+ const yarn=[RED,0xf2bf4e,0x2c7276,CREAM,0x7a5a96,0xe27f3c,0x6b9350,0x3f70a4].map(ink),band=(rows,front,n,o,many)=>put(drawn(rows.map(p=>[...p,.055,.0105]),front),14,n,(u,t)=>yarn[t*many+o&7],0,0,{shade:(u,t)=>.9+.16*abs(cos(u*tau*3+t*many*4))})
+ band([[0,.85,.42],[.02,.8,.43],[.07,.755,.455],[.12,.69,.485],[.15,.56,.5],[.17,.42,.495],[.18,.29,.5]],[0,.2,1],56,0,24);for(let i=0;i<7;i++){const x=.19+.016*sin(i*2.6),y=.294+.0215*i,z=.015*sin(i*1.9),q=i%2?-1:1;band([[x,y-.004,.635-q*.13+z],[x+.004,y+.003,.635+z],[x,y,.635+q*.13+z],[x,y+.011,.635+q*.142+z]],[0,1,0],16,i*3,9)}
+ for(const q of sides){const k=B(q<0?'pinR':'pinL');put(drawn([[q*.13,.785,.365,.003],[q*.128,.786,.366,.0058],[-q*.06,.875,.435,.0052],[-q*.1,.893,.45,.001]],[0,1,0]),8,8,0xe0b47a,k);put(round(q*.133,.783,.363,.0125),10,8,RED,k)}
+ const [x,y,z]=[-.27,.345,.42],ball=round(x,y,z,.066);put(ball,18,12,0xf2bf4e,0);for(let i=0;i<6;i++)strip(ball,each(17,k=>{const a=k/16*tau;return [i/6+.09*sin(a),.5+.42*cos(a+i)]}),.008,.004,i%2?0xf7d27c:0xdca53a,0,0,30);put(drawn([[x+.03,y+.05,z+.02,.0035],[-.2,.5,.53,.0035],[-.1,.71,.53,.0035],[-.05,.85,.44,.0035]]),6,16,0xf2bf4e,0)
+}
 const taken=(f,rest,things,flags={})=>{const was=Object.fromEntries(Object.keys(flags).map(n=>[n,f[n]])),set=on=>{f.rest=on?rest:{};Object.assign(f,on?flags:was);for(const o of things)o.visible=on};set(true);return set}
 const held=(k,f,bone,at,turn)=>{const g=new k.T.Group;f.on(bone).add(g);g.position.set(...at);g.rotation.set(...turn);return g}
 export const habits={
  // An umbrella over something small at her right, about .7 to the side of her. She has nothing over herself.
- tilda(k,f){const g=held(k,f,'chest',[-.42,.68,.17],[.12,0,.42]);umbrella(k,g,{colour:'clay',size:.84,open:true});return taken(f,{armR:[-.78,-.75,-.4],foreR:[-.29,-.34,-.05],handR:[-.28,0,.32]},[g])}
+ tilda(k,f){const g=held(k,f,'chest',[-.42,.68,.17],[.12,0,.42]);umbrella(k,g,{colour:'clay',size:.84,open:true});return taken(f,{armR:[-.78,-.75,-.4],foreR:[-.29,-.34,-.05],handR:[-.28,0,.32]},[g])},
+ // On the step of his hut, which is .3 high. Put him .28 lower than the ground his feet stand on. He knits, and it does not get any shorter.
+ bruno(k,f){
+  const g=new k.T.Group;f.group.add(g);const {bones:{pinR,pinL}}=k.embody(g,'knitting'),{also}=f
+  f.also=(dt,now)=>{also?.(dt,now);const t=f.still||!g.visible?0:now*.001;pinR.rotation.set(.05*sin(t*5.1),.09*sin(t*5.1+1),.1*sin(t*5.1));pinL.rotation.set(.05*sin(t*5.1+2),.09*sin(t*5.1+3),.1*sin(t*5.1+2.4))}
+  return taken(f,{chest:[.1,0,0],armR:[-.56,.47,.23],foreR:[-.61,-.31,.17],handR:[-.41,-.19,.34],armL:[-.61,.13,-.23],foreL:[-.28,.26,-.53],handL:[-.15,.08,-.43],tail0:[0,0,.06],tail1:[1.6,0,1.45],tail2:[0,0,1.45],tail3:[-3,0,0]},[g],{sits:.2,lap:1.46})
+ }
 }
