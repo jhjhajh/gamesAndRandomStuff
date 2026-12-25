@@ -1,6 +1,6 @@
 // The land the town stands on: hills, water, lanes, grass, sky and weather.
 // It is laid out like the map in the clue book. North is -z, the sea lies at height 0, and one unit is about a metre.
-import {plot,noise,field,sea,heaven,dice,bump,mix,smooth,lib as reading} from '../common/land.js'
+import {plot,noise,field,sea,heaven,dice,bump,mix,smooth,rock,lib as reading} from '../common/land.js'
 const {abs,max,hypot}=Math
 // The square of land that is worked out.
 export const X0=-64,Z0=-84,SIZE=128
@@ -69,16 +69,7 @@ c=mix(c,mix(vec3(.84,.68,.42),vec3(.93,.79,.53),mid.b)*(.94+.12*fine.r),beach);
 c=mix(c,c*vec3(.62,.6,.62),1.-smoothstep(tide.x+.02,tide.x+.3,at.y+edge*.4));
 float bare=lean.y+edge*.26,rock=(1.-smoothstep(.63,.67,bare))*step(.4,at.y);
 c*=1.-.3*smoothstep(.76,.68,bare)*step(.4,at.y);
-// Rock lies in beds, and each bed is broken into blocks. A block has a face of its own, a worn upper edge, and moss where it can hold on.
-if(rock>0.){vec4 big=pick(at.xz*.8);float s=at.y*1.45+(big.r-.5)*1.3+(mid.a-.5)*.14,l=floor(s),t=s-l,f=length(wide),near1=1.-smoothstep(.2,.9,f);
-vec2 p=at.xz*.6+vec2(l*3.7,l*1.9)+(mid.rg-.5)*.1,o=floor(p-.5),id=o;float d1=9.,d2=9.;
-for(int i=0;i<4;i++){vec2 q=o+vec2(i&1,i>>1);float d=length(q+.2+.6*pick(q*5.+.5).rg-p);if(d<d1){d2=d1;d1=d;id=q;}else d2=min(d2,d);}
-vec4 one=pick(id*7.+l*3.+.5),tiny=textureGrad(speck,u*.55,ux*.55,uy*.55);float crack=smoothstep(.02,.08+f,d2-d1),under=smoothstep(.0,.16+f,t);
-vec3 r=mix(vec3(.40,.35,.36),vec3(.69,.60,.51),one.r*.65+.35*pick(vec2(l*3.+.5,7.5)).g)*(.76+.18*fine.a+.14*mid.b+.18*tiny.r)*mix(.8,1.1,t);r*=1.-.3*step(.86,tiny.g)*near1;
-r*=mix(1.,.45+.55*min(crack,under),near1);r+=r*.3*smoothstep(.8,.93,t)*under*near1;
-r=mix(r,vec3(.33,.42,.17)*(.8+.4*fine.r),smoothstep(.45,.75,mid.g*.6+t*.5)*smoothstep(.12,.5,lean.y+.3*(big.g-.4))*.8);
-c=mix(c,r,rock);n=normalize(n+rock*((one.gba-.5)*vec3(.9,.5,.9)+vec3(0.,.45*smoothstep(.75,1.,t)-.35*smoothstep(.25,0.,t),0.)*near1));}
-if(k.g>.02){vec2 q=at.xz*vec2(1.5,1.85);float row=floor(q.y);q.x+=fract(row*.618)*3.;vec2 id=vec2(floor(q.x),row);vec4 one=pick(id*7.+3.5),tiny=textureGrad(speck,u*.62,ux*.62,uy*.62);
+${rock()}if(k.g>.02){vec2 q=at.xz*vec2(1.5,1.85);float row=floor(q.y);q.x+=fract(row*.618)*3.;vec2 id=vec2(floor(q.x),row);vec4 one=pick(id*7.+3.5),tiny=textureGrad(speck,u*.62,ux*.62,uy*.62);
 vec2 f=vec2(q.x-id.x,q.y-row),z=vec2(1./1.5,1./1.85);if(one.g>.62){id.x+=.5*floor(f.x*2.);f.x=fract(f.x*2.);z.x*=.5;one=pick(id*vec2(14.,7.)+9.5);}
 vec2 m=(abs(f-.5)-.5)*z+.05;float soft=max(max(wide.x,wide.z)*.7,.008),far=1.-smoothstep(.12,.5,soft),out1=length(max(m,0.))+min(max(m.x,m.y),0.),gap=smoothstep(-soft,soft,out1-.03);
 vec3 r=mix(mix(vec3(.62,.50,.43),vec3(.84,.71,.58),one.r),vec3(.70,.66,.64),step(.8,one.b)*.8)*(.9+.12*fine.r+.14*tiny.r*far);
