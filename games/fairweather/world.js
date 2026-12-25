@@ -4,6 +4,8 @@ import {land} from './land.js'
 import {places,stops,spots,pools,stairs,X0,Z0,SIZE} from './valley.js'
 import {Floor} from '../common/walk.js'
 import {wild as nature} from './wild.js'
+import {vault} from './clouds.js'
+import {air as flying} from './air.js'
 const {sin,cos,abs,min,max,hypot,floor,exp,PI:pi}=Math
 export {places}
 export const wild=i=>i in places
@@ -31,8 +33,8 @@ const moods={
 export function outdoors(k){
  const {T,scene,group,hemi,sun,renderer}=k,wilds=group(scene),kit={...k,scene:wilds},{common}=renderer
  const tone=c=>{const q=new T.Color(c);return [q.r,q.g,q.b]}
- Object.assign(common,{grassA:tone(0x7d9a62),grassB:tone(0xb4bf80),deep:[0,0,0],shallow:[0,0,0],skyTop:[0,0,0],skyLow:[0,0,0],sunDisc:[0,0,0],cloudInk:[1,1,1],stars:[0],cloudy:[.4],gale:[.86,-.5,1,0],bow:[0],lights:[0],tide:[0,0],feet:[999,999,0,0],mist:[0,0,0,0],hole:[0,0,0,0],aim:[0,0,1,0],veil:[0],own:[0],home:Array(16).fill(0),yard:Array(16).fill(-9)})
- const l=land(kit),{ground,sky}=l,plots=[],trunks=[],decks=[],walls=[],n0=nature(kit,l,{trunks});l.seal()
+ Object.assign(common,{grassA:tone(0x7d9a62),grassB:tone(0xb4bf80),deep:[0,0,0],shallow:[0,0,0],skyTop:[0,0,0],skyLow:[0,0,0],sunDisc:[0,0,0],cloudInk:[1,1,1],stars:[0],cloudy:[.4],gale:[-.86,.5,1,0],bow:[0],lights:[0],tide:[0,0],feet:[999,999,0,0],mist:[0,0,0,0],hole:[0,0,0,0],aim:[0,0,1,0],veil:[0],own:[0],home:Array(16).fill(0),yard:Array(16).fill(-9)})
+ vault(k,()=>wilds.visible);const l=land(kit),{ground,sky}=l,plots=[],trunks=[],decks=[],walls=[],n0=nature(kit,l,{trunks}),specks=flying(kit,l,n0);l.seal()
  // The Weather House turns on its mound. Whatever belongs to it goes in here.
  const house=group(wilds,...[0,2,1].map(i=>spots.house[i]));house.userData.own=true
 
@@ -44,6 +46,7 @@ export function outdoors(k){
   return g
  }
  flight(...stairs,2.2,0xb9ab95)
+ {const [[x,z,h]]=stairs;k.box(wilds,0xb9ab95,x,h-.6,z+.55,2.5,1.2,1.2);decks.push([[[x-1.25,z-.05],[x+1.25,z-.05],[x+1.25,z+1.15],[x-1.25,z+1.15]],h])}
  {
   const [x,z,h]=spots.bridge,a=-.19,g=group(wilds,x,h,z,a);for(let i=-11;i<=11;i++)k.box(g,k.c.oak,0,-.06-.012*i*i*.12,i*.34,1.7,.09,.3)
   for(const s of [-1,1]){k.box(g,k.c.wood,s*.7,-.24,0,.14,.26,7.8);for(let i=-2;i<=2;i++)k.box(g,k.c.wood,s*.84,.38,i*1.75,.1,1.1,.1);k.box(g,k.c.wood,s*.84,.9,0,.09,.09,7.4)}
@@ -57,7 +60,10 @@ export function outdoors(k){
   for(const [a,b,w,d,h] of pools)if(hypot((x-a)/w,(z-b)/d)<1.06)return h
   return ground(x,z)<0?0:null
  }
- const base=(x,z)=>{
+ let flow=false
+ // One can walk on the lake as long as it is frozen.
+ const [,lake]=pools,base=(x,z)=>{
+  if(!flow&&hypot((x-lake[0])/lake[2],(z-lake[1])/lake[3])<1.02)return lake[4]
   const i=floor((x-X0)/cell),j=floor((z-Z0)/cell);if(i<16||j<16||i>=n-16||j>=n-16)return NOWHERE
   if(!known[j*n+i]){const X=X0+(i+.5)*cell,Z=Z0+(j+.5)*cell;known[j*n+i]=ground(X,Z)<(water(X,Z)??-9)-.2||hypot(ground(X+.3,Z)-ground(X-.3,Z),ground(X,Z+.3)-ground(X,Z-.3))>.62?2:1}
   return known[j*n+i]>1?NOWHERE:ground(x,z)
@@ -101,15 +107,14 @@ export function outdoors(k){
  const lifts=[],swirl=k.vapour({color:0xfff2d0,opacity:.35})
  const draw=o=>{const m=k.mesh(wilds,new T.CylinderGeometry(1,.8,1,20,1,true),0xffffff,o.x,(o.low+o.top)/2,o.z);m.material=swirl;m.scale.set(o.r,o.top-o.low,o.r);m.castShadow=false;m.raycast=()=>{};return m}
 
- let flow=false
  const me={
   floor:feet,land:l,wild:n0,town:{plots,trunks,decks,walls},wilds,ground,water,stops,common,house,lifts,shower,
   climate:sky.at,mark:sky.mark,
   turn(h){sky.turn(h,k.reduce)},
   get river(){return flow},set river(on){if(on!==flow){flow=on;known.fill(0);feet.low=null}},
   get evening(){return evening},set evening(on){evening=on},
-  // A group in the zone of an area, on the ground at a point of the valley.
-  put(zone,x,z,angle=0,id=''){const {x:a,y:b,z:c}=zone.position;return group(zone,x-a,ground(x,z)-b,z-c,angle,id)},
+  // A group in the zone of an area, on the ground at a point of the valley, or on the water if there is any.
+  put(zone,x,z,angle=0,id=''){const {x:a,y:b,z:c}=zone.position;return group(zone,x-a,max(ground(x,z),water(x,z)??-9)-b,z-c,angle,id)},
   // Which of the open-air rooms this is, if any. The one Pip is in already reaches a little further, so nobody flickers between two.
   room(x,z,now){for(const i of [now,...Object.keys(places)])if(i in places){const [a,,b,r]=places[i],s=r+(i===now?1:0);if(abs(x-a)<s&&abs(z-b)<s)return +i}},
   // Where a line of sight meets the ground.
@@ -156,7 +161,7 @@ export function outdoors(k){
   // One frame out of doors. `at` is Pip, `eye` the camera. Returns whether the weather is still changing.
   // `look` is what the camera looks at, which is where the light has to be right.
   tick(t10,dt,at,eye,moved,look=at){
-   let still=!sky.tick(dt)
+   let still=!sky.tick(dt);if(l.water.tick(dt,flow,k.reduce))still=false
    want=moodAt(look.x,look.z);if(!have){have=want.slice();set(have)}
    if(have.some((v,i)=>abs(v-want[i])>.0015)){
     const q=k.reduce?1:1-exp(-dt*1.7);have=have.map((v,i)=>v+(want[i]-v)*q);still=false;set(have);if((since+=dt)>.25){since=0;sun.shades[1].stale=true}
@@ -165,7 +170,7 @@ export function outdoors(k){
    if(moved||!still){const u=look.x-eye.x,v=look.z-eye.z,s=5/(hypot(u,v)||1);sun.shades[0].at.set(look.x+u*s,look.y,look.z+v*s);sun.shades[0].stale=true}
    // From high up the air is clearer.
    common.mist[3]=haze/(1+max(0,eye.y-14)/16)
-   common.feet=[at.x,at.z,at.y,0];l.grow(eye);renderer.focus=look
+   common.feet=[at.x,at.z,at.y,0];l.grow(eye);specks.tick(eye,look);renderer.focus=look
    for(const o of lifts){o.mesh??=draw(o);o.mesh.visible=!!o.on}
    return !still
   },
