@@ -60,7 +60,7 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);\n#ifdef MANY\ntint*=grow.w;\n#endif\n'}
  const weather=(x,z)=>{const c=land.sky.at(x,z);return c.findIndex(v=>v>.5)}
 
  // Trees. Each is one shape for the whole valley.
- const leaves={rain:inks(0x0f4a34,0x2f7f45,0x86bb4a),pale:inks(0x5f7a6c,0x9db59b,0xdfe8cc),wind:inks(0x1f5040,0x47845a,0xa2bf6a),gold:inks(0x3d5a26,0x7f9a34,0xe0cf58),fir:inks(0x10383a,0x235e4c,0x5c9a68)}
+ const leaves={rain:inks(0x0f4a34,0x2f7f45,0x86bb4a),pale:inks(0x7f9a8a,0xb7cbb0,0xeef3dc),wind:inks(0x1f5040,0x47845a,0xa2bf6a),gold:inks(0x3d5a26,0x7f9a34,0xe0cf58),fir:inks(0x10383a,0x235e4c,0x5c9a68)}
  const crown=(g,l,o)=>mesh(g,plants.crown(l,o),0xffffff,0,0,0),trunk=(g,c,l,n=9)=>mesh(g,new T.LatheGeometry(l.map(([r,y])=>new T.Vector2(r,y)),n),c,0,0,0)
  const bark=0x6b4a38,grey=0x8a7f74
  const trees={

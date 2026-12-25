@@ -5,6 +5,7 @@ import {places,stops,spots,pools,stairs,X0,Z0,SIZE} from './valley.js'
 import {Floor} from '../common/walk.js'
 import {wild as nature} from './wild.js'
 import {vault} from './clouds.js'
+import {odd} from './climate.js'
 import {air as flying} from './air.js'
 import {pours} from './pour.js'
 const {sin,cos,abs,min,max,hypot,floor,exp,PI:pi}=Math
@@ -22,6 +23,8 @@ const sights=[
 // the edge, the haze, the sea, the clouds, how many lamps are lit and how many stars are out, and how much of the sky is clouded far away.
 // The first four belong to the weathers, in the usual order. `none` is what lies between.
 const EAST=[.84,.54,.1]
+// When the house stands in between, the sun has gone round and is low over the station. A rainbow stands opposite the sun, so then it stands over the house and the hill.
+const LOW=[.38,.35,.855]
 const moods={
  0:{way:EAST,sun:[0xffeed2,3.3],air:[0xc4d4e6,0x8f9a86,2.5],sky:[0x5b86ae,0xc3d2d8,0xffeccc],haze:[0xaebfc8,.0042],sea:[0x2b6484,0x6fa9aa],cloud:0xe6e9ea,over:.5},
  1:{way:EAST,sun:[0xfff1dc,2.7],air:[0xcfe0f8,0xc6cfdc,1.75],sky:[0x5c94c8,0xd9e6ee,0xfff0d8],haze:[0xcbdae6,.0040],sea:[0x2b6c8c,0x7fb6bd],cloud:0xffffff,over:.42},
@@ -34,7 +37,7 @@ const moods={
 export function outdoors(k){
  const {T,scene,group,hemi,sun,renderer}=k,wilds=group(scene),kit={...k,scene:wilds},{common}=renderer
  const tone=c=>{const q=new T.Color(c);return [q.r,q.g,q.b]}
- Object.assign(common,{grassA:tone(0x7d9a62),grassB:tone(0xb4bf80),deep:[0,0,0],shallow:[0,0,0],skyTop:[0,0,0],skyLow:[0,0,0],sunDisc:[0,0,0],cloudInk:[1,1,1],stars:[0],cloudy:[.4],gale:[-.86,.5,1,0],bow:[0],lights:[0],tide:[0,0],feet:[999,999,0,0],mist:[0,0,0,0],hole:[0,0,0,0],aim:[0,0,1,0],veil:[0],own:[0],home:Array(16).fill(0),yard:Array(16).fill(-9)})
+ Object.assign(common,{grassA:tone(0x7d9a62),grassB:tone(0xb4bf80),deep:[0,0,0],shallow:[0,0,0],skyTop:[0,0,0],skyLow:[0,0,0],sunDisc:[0,0,0],cloudInk:[1,1,1],stars:[0],cloudy:[.4],gale:[-.86,.5,1,0],bow:[0],dusk:[0],woke:[0],lights:[0],tide:[0,0],feet:[999,999,0,0],mist:[0,0,0,0],hole:[0,0,0,0],aim:[0,0,1,0],veil:[0],own:[0],home:Array(16).fill(0),yard:Array(16).fill(-9)})
  vault(k,()=>wilds.visible);const l=land(kit),{ground,sky}=l,plots=[],trunks=[],decks=[],walls=[],n0=nature(kit,l,{trunks}),specks=flying(kit,l,n0);l.seal()
  // The Weather House turns on its mound. Whatever belongs to it goes in here.
  const house=group(wilds,...[0,2,1].map(i=>spots.house[i]));house.userData.own=true
@@ -161,7 +164,9 @@ export function outdoors(k){
   // `look` is what the camera looks at, which is where the light has to be right.
   tick(t10,dt,at,eye,moved,look=at){
    let still=!sky.tick(dt);if(l.water.tick(dt,flow,k.reduce))still=false
-   want=moodAt(look.x,look.z);if(!have){have=want.slice();set(have)}
+   const both=odd(sky.h);want=moodAt(look.x,look.z);if(both&&!told){want=want.slice();LOW.forEach((v,i)=>want[i]+=(v-want[i])*both);want[6]*=1+.12*both}
+   // The rainbow, the land in between, and evening in the cove as it is seen from somewhere else.
+   const inside=hypot(look.x-places[8][0],look.z-places[8][2])<20;for(const [n,to,quick] of [['bow',both,1],['woke',flow?1:both,.4],['dusk',evening&&!inside?1:0,1.2]]){const v=common[n][0],d=to-v;if(abs(d)>.002){common[n]=[k.reduce?to:v+d*(1-exp(-dt*quick*2))];still=false}else if(d)common[n]=[to]}if(!have){have=want.slice();set(have)}
    if(have.some((v,i)=>abs(v-want[i])>.0015)){
     const q=k.reduce?1:1-exp(-dt*1.7);have=have.map((v,i)=>v+(want[i]-v)*q);still=false;set(have);if((since+=dt)>.25){since=0;sun.shades[1].stale=true}
    }
@@ -169,7 +174,7 @@ export function outdoors(k){
    if(moved||!still){const u=look.x-eye.x,v=look.z-eye.z,s=5/(hypot(u,v)||1);sun.shades[0].at.set(look.x+u*s,look.y,look.z+v*s);sun.shades[0].stale=true}
    // From high up the air is clearer.
    common.mist[3]=haze/(1+max(0,eye.y-14)/16)
-   common.feet=[at.x,at.z,at.y,0];l.grow(eye);specks.tick(eye,look);renderer.focus=look
+   common.feet=[at.x,at.z,at.y,0];l.grow(eye);specks.tick(eye,look,at,k.reduce?0:abs(at.y-ground(at.x,at.z))<.12&&water(at.x,at.z)===null&&hypot(at.x-spots.clearing[0],at.z-spots.clearing[1])>7.5&&(sky.at(at.x,at.z)[1]>.5||l.sandy(at.x,at.z)));renderer.focus=look
    if(jars.warm(dt))still=false
    return !still
   },

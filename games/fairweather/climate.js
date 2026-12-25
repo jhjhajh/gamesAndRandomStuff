@@ -5,6 +5,8 @@ import {clamp,smooth,bump} from '../common/land.js'
 const {abs,floor,hypot,min,max}=Math
 // What each place gets when the house stands at `h`, in half quarters: one weather, or both of its neighbours. In between they change over.
 export const share=(h,place,jar)=>1-smooth(.5,.85,abs(((place+h/2-jar)%4+6)%4-2))
+// How far it stands between two quarters: 1 is right in the middle.
+export const odd=h=>smooth(0,1,1-abs((h%2+2)%2-1))
 // How long the weather takes to change all over the valley, in seconds.
 const TURNING=5
 
@@ -15,7 +17,9 @@ export function climate(k,p){
  const marks=new Set;let from=0,to=0,t=1,stale=true
  function lay(){
   for(let n=0;n<N*N;n++)for(let w=0;w<4;w++){
-   let v=0;for(let i=0;i<4;i++){const m=masks[i][n];if(m>.004){const h=t<1?from+(to-from)*smooth(lag[n]*.6,lag[n]*.6+.4,t):to;v=max(v,m*share(h,i,w))}}
+   const h=t<1?from+(to-from)*smooth(lag[n]*.6,lag[n]*.6+.4,t):to,both=odd(h);let v=0,most=0;for(let i=0;i<4;i++){const m=masks[i][n];if(m>.004){most=max(most,m);v=max(v,m*share(h,i,w))}}
+   // When the house stands in between, there is no gap any more: rain comes over the meadow from the left, and sun from the right.
+   if(both>0&&w%3===0){const x=X0+(n%N+.5)*cell+14*(lag[n]-.5);v=max(v,min(1,2-2*most)*both*(w?smooth(-25,1,x):smooth(15,-9,x)))}
    base[n*4+w]=v*255
   }
  }
