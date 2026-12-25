@@ -118,17 +118,19 @@ test('keys that are not meant for the game leave a scene alone',async({page,base
   await page.goto(baseURL);await g.idle()
   const [name,,taps]=puzzles.dial
   await g.press(name);await g.hit(...taps.slice(0,-1))
-  const {x,y}=await page.evaluate(k=>window.bellweather.locate(k),taps.at(-1));await g.at(x,y)
-  // All in one go inside the page. On a slow machine the scene would end by itself between two messages.
-  const seen=await page.evaluate(async()=>{
+  const {x,y}=await page.evaluate(k=>window.bellweather.locate(k),taps.at(-1))
+  // The page itself waits for the scene, and is already waiting when the last tap comes. On a slow machine the scene would end by itself between two messages.
+  await page.evaluate(()=>{
     const frames=async n=>{while(n--)await new Promise(requestAnimationFrame)},on=()=>document.body.classList.contains('cinema')
     const press=(key,more)=>document.body.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,...more}))
-    while(!on())await frames(1)
-    press('Shift');press('AudioVolumeUp');press('Control');press('r',{ctrlKey:true});await frames(3)
-    const kept=on();press('Enter');await frames(3)
-    return {kept,cut:!on()}
+    window.pressed=(async()=>{
+      while(!on())await frames(1)
+      press('Shift');press('AudioVolumeUp');press('Control');press('r',{ctrlKey:true});await frames(1)
+      const kept=on();press('Enter');await frames(3)
+      return {kept,cut:!on()}
+    })()
   })
-  expect(seen).toEqual({kept:true,cut:true})
+  await g.at(x,y);expect(await page.evaluate(()=>window.pressed)).toEqual({kept:true,cut:true})
   await expect(page.getByRole('dialog')).toBeVisible()
 })
 
