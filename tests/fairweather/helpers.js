@@ -75,6 +75,12 @@ export async function seed(page,state,{quiet=true}={}){
   },[JSON.stringify({room:0,done:{},pieces:{},notes:{},started:true,poured:9,seen:Object.fromEntries(Array.from({length:12},(_,i)=>[i,true])),...state}),quiet])
 }
 
+// The page opened again and again, each time with a state of its own. If it opens itself again in between, that is still the same one.
+export async function series(page,states){
+  await page.addInitScript(states=>{localStorage.setItem('fairweather-1',states[+(sessionStorage.n||0)]);localStorage.setItem('quiet','yes')},states.map(s=>JSON.stringify({pieces:{},notes:{},started:true,poured:9,seen:Object.fromEntries(Array.from({length:12},(_,i)=>[i,true])),...s})))
+  return async n=>{if(n)await page.evaluate(n=>{sessionStorage.n=n},n);await page.goto('')}
+}
+
 export function driver(page,info){
   const mobile=info.project.use.hasTouch,game=(f,...a)=>page.evaluate(([f,a])=>{const v=window.fairweather[f];return typeof v==='function'?v(...a):v},[f,a])
   const button=name=>page.getByRole('button',{name,exact:typeof name==='string'})

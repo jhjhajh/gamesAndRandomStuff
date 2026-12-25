@@ -1,4 +1,4 @@
-import {test,expect,seed,driver,before,order} from './helpers.js'
+import {test,expect,seed,series,driver,before,order} from './helpers.js'
 import {J} from '../../games/fairweather/places.js'
 import {places} from '../../games/fairweather/valley.js'
 
@@ -15,10 +15,23 @@ test('every door leads through with one tap, from both sides',async({page},info)
 })
 
 test('a door that is still shut says why',async({page},info)=>{
-  const g=driver(page,info),shut=rooms.filter(r=>r.needs)
-  await page.addInitScript(states=>{const n=+(sessionStorage.n||0);sessionStorage.n=n+1;localStorage.setItem('fairweather-1',states[n]);localStorage.setItem('quiet','yes')},shut.map(r=>JSON.stringify({room:r.exits.find(e=>!J.rooms[e].needs||before(r.needs)[J.rooms[e].needs]),done:before(r.needs),pieces:{},notes:{},started:true,poured:9,seen:Object.fromEntries(J.rooms.map((_,i)=>[i,true]))})))
-  for(const r of shut){
-    await page.goto('');await g.idle();const {room}=await g.where()
+  const g=driver(page,info),shut=rooms.filter(r=>r.needs),open=await series(page,shut.map(r=>({room:r.exits.find(e=>!J.rooms[e].needs||before(r.needs)[J.rooms[e].needs]),done:before(r.needs)})))
+  for(const [n,r] of shut.entries()){
+    await open(n);await g.idle();const {room}=await g.where()
     expect((await g.told(()=>g.look('to'+r.i))).length,r.name+' says why it is shut').toBeGreaterThan(9);expect((await g.where()).room).toBe(room)
   }
+})
+
+// Some clues are in the close look of their puzzle, some are handed over by somebody, and some show only later. All others lie or hang about,
+// and are read here as soon as they are of use.
+const later={pane:'only with steam on it',sheet:'on the music stand',word:'beside the lock',stood:'on the gate',signeDiary:'from Signe',signe:'from Signe',otisDiary:'from Otis',otis:'from Otis',blue:'after the bell',yellow:'after the bell',gardener:'Tilda is somewhere else by then'}
+test('every clue that lies about can be read there',async({page},info)=>{
+  const g=driver(page,info),clues=Object.keys(J.foundAt).filter(k=>k in J.clues&&!later[k]),lost=[],waits=(id,use)=>id===use||(J.after[id]||[]).some(k=>waits(k,use))
+  const open=await series(page,clues.map(k=>{const use=J.solves?.[k]||J.ids.find(id=>J.links[id]?.includes(k));return {room:J.foundAt[k],done:Object.fromEntries(J.ids.filter(id=>!use||!waits(id,use)).map(id=>[id,true]))}}))
+  expect(clues.length).toBeGreaterThan(20)
+  for(const [n,k] of clues.entries()){
+    await open(n);await g.idle();if((await g.where()).room!==J.foundAt[k])await g.go(J.foundAt[k])
+    const missed=await g.look(k).then(()=>'',e=>e.message),{notes}=await g.save();if(!notes[k])lost.push(k+' in '+J.rooms[J.foundAt[k]].name+': '+(missed||'the tap found something else'))
+  }
+  expect(lost).toEqual([])
 })

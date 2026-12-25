@@ -1,4 +1,4 @@
-import {test,expect,seed,driver,before,been,SNOW} from './helpers.js'
+import {test,expect,seed,series,driver,before,been,SNOW} from './helpers.js'
 import {J} from '../../games/fairweather/places.js'
 
 // Everything has to fit and nothing may lie on top of anything else, from a small phone to a wide screen: on foot, close up, in a puzzle, on every page.
@@ -49,11 +49,9 @@ test('a puzzle leaves room for its paper and its buttons',async({page},info)=>{
 // The button that begins a puzzle again can have a long name, and on a phone the row along the top is full.
 test('at every puzzle the buttons along the top have room on a phone',async({page},info)=>{
   test.skip(info.project.name!=='phone','a laptop has room')
-  const g=driver(page,info),ids=J.ids.filter(id=>!J.afield.has(id)),seen=been(...J.rooms.keys())
-  // Every time the page is opened it is about the next puzzle.
-  await page.addInitScript(states=>{const n=+(sessionStorage.n||0);sessionStorage.n=n+1;localStorage.setItem('fairweather-1',states[n]);localStorage.setItem('quiet','yes')},ids.map(id=>JSON.stringify({room:J.locations[id],done:before(id),pieces:{},notes:{},started:true,poured:9,seen})))
-  for(const id of ids){
-    await page.setViewportSize({width:360,height:640});await page.goto('');await g.idle();await g.game('approach',id);await g.idle();expect((await g.where()).view,id).toBe(id)
+  const g=driver(page,info),ids=J.ids.filter(id=>!J.afield.has(id)),open=await series(page,ids.map(id=>({room:J.locations[id],done:before(id)})))
+  for(const [n,id] of ids.entries()){
+    await page.setViewportSize({width:360,height:640});await open(n);await g.idle();await g.game('approach',id);await g.idle();expect((await g.where()).view,id).toBe(id)
     expect(await problems(page),id).toEqual([]);for(const [width,height] of [[390,844],[430,932]]){await page.setViewportSize({width,height});await g.idle();expect(await problems(page),id+' at '+width).toEqual([])}
   }
 })
