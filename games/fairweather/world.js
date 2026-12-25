@@ -6,6 +6,7 @@ import {Floor} from '../common/walk.js'
 import {wild as nature} from './wild.js'
 import {vault} from './clouds.js'
 import {air as flying} from './air.js'
+import {warmth} from './warmth.js'
 const {sin,cos,abs,min,max,hypot,floor,exp,PI:pi}=Math
 export {places}
 export const wild=i=>i in places
@@ -104,8 +105,7 @@ export function outdoors(k){
   guests.push({g,age:0})
  }
  // ── Columns of warm air ──
- const lifts=[],swirl=k.vapour({color:0xfff2d0,opacity:.35})
- const draw=o=>{const m=k.mesh(wilds,new T.CylinderGeometry(1,.8,1,20,1,true),0xffffff,o.x,(o.low+o.top)/2,o.z);m.material=swirl;m.scale.set(o.r,o.top-o.low,o.r);m.castShadow=false;m.raycast=()=>{};return m}
+ const lifts=[],draw=warmth(k,wilds)
 
  const me={
   floor:feet,land:l,wild:n0,town:{plots,trunks,decks,walls},wilds,ground,water,stops,common,house,lifts,shower,
