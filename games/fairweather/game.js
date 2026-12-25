@@ -1761,8 +1761,17 @@ function tapped(zone){
 const pal=group();mica(pal);pal.name='pal';pal.scale.setScalar(.64);for(const o of pal.children)delete o.userData.baked
 box(pal,teal,0,.76,0,.95,1.6,.95).layers.set(1);pal.traverse(o=>{o.keep=true})
 targets.pal=[pal,0,.7,0,0,.2,2.6];names.pal??='Mica';people.push(pal)
-let glance=null,remarked=0
+let glance=null,remarked=0,mused=performance.now()
+const said=new Set
 const micaSays=()=>{const all=openNow().filter(id=>locations[id]===state.room).flatMap(id=>J.remarks[id]||[]);return all.length?all[remarked++%all.length]:'“There is always a next place,” says Mica.'}
+// Now and then they say something unasked about what Pip stands in front of, when all is quiet and somebody is still there. Never the same thing twice.
+function muse(now=performance.now()){
+ if(now-mused<75000||now-lastInput<9000||now-lastInput>60000||dlg.open||show||view||focus||!msg.hidden||!aside.hidden||!pal.visible||pip.wing||pip.busy())return
+ for(const id of openNow()){
+  const words=locations[id]===state.room&&J.remarks[id]?.find(t=>!said.has(t)),c=words&&wild(state.room)&&targets[id]&&beside(id)[2];if(!words||c&&Math.hypot(c.x-pip.at.x,c.z-pip.at.z)>9)continue
+  said.add(words);mused=now;return say(words,5600,null,pal)
+ }
+}
 // Whoever would stand between the camera and the thing in a close-up steps aside. Out of doors that is anybody at all.
 function blocks({x,z}){
  const m=machine(),yaw=m?m[4]:gaze?undefined:focus?.yaw;if(yaw===undefined)return false
@@ -1857,7 +1866,8 @@ let aim=null
 const aimed=at=>{aim=at&&{at};dirty=true}
 function paintAim(now){
  const by=steering&&near&&near.id!=='door';halo.visible=false;if(aim?.until&&now>aim.until)aim=null
- if(hand<0||show||dlg.open||travelling||!aim&&!by)return
+ // Films and pages are no place for it, and neither is a close look at something that has no use for weather.
+ const close=view||focus?.id;if(hand<0||show||dlg.open||travelling||!aim&&!by||close&&!J.takes[close]&&!J.pours[close])return
  // It is looked up again only when the pointer or the camera has moved.
  if(aim?.at){const seen=[...aim.at,...cam.position.toArray(),az,pitch].map(v=>v.toFixed(2)).join();if(aim.seen!==seen)Object.assign(aim,{seen,spot:beneath(...aim.at)})}
  const {point,flat,far}=aim?.spot||{point:middleOf(near.o)};if(!point||far)return
@@ -1918,6 +1928,7 @@ let ticks=0
 setInterval(()=>{
  if(document.hidden)return
  if(audio)sounds.tick()
+ if(ticks%8===5)muse()
  // Whoever gets nowhere for a while sees the lamp wink, once.
  if(++ticks%4===0&&!dlg.open&&!show&&performance.now()-lastInput<60000&&openNow().length&&++stuckFor>200)document.body.classList.add('stuck')
 },250)
