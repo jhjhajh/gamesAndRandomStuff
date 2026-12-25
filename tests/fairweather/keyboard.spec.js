@@ -19,8 +19,8 @@ const typist=(page,info)=>{
     throw new Error('the ring never gets to '+target)
   }
   // Everything in sight has a button for the Tab key. What is out of the picture needs a turn of the head first.
-  const sign=async(name,kind='.spot')=>{
-    const b=page.locator(kind+':not([hidden])').and(page.getByRole('button',{name}));for(let n=0;n<8&&!await b.first().isVisible();n++)await key('e')
+  const sign=async name=>{
+    const b=page.locator('.spot:not([hidden])').and(page.getByRole('button',{name}));for(let n=0;n<8&&!await b.first().isVisible();n++)await key('e')
     await b.first().focus();await key('Enter')
   }
   return {g,key,ring,sign}
@@ -42,13 +42,16 @@ keys('the little weather house with nothing but the keyboard: numbers for the ja
   const part=async(name,jar=-1)=>{await hold(jar);await sign(name)}
   await part('Kettle',RAIN)
   // Up to the stove on foot. Space uses whatever Pip stands in front of, or pours on it.
-  await g.game('face','Stove');await g.idle()
-  for(let n=0;n<14&&!(await chip.isVisible()&&/Stove/.test(await chip.innerText()));n++){await page.keyboard.down('w');await page.waitForTimeout(140);await page.keyboard.up('w');await g.idle()}
+  const upTo=async name=>{
+    await g.game('face',name);await g.idle()
+    for(let n=0;n<14&&!(await chip.isVisible()&&(await chip.innerText()).includes(name));n++){await page.keyboard.down('w');await page.waitForTimeout(140);await page.keyboard.up('w');await g.idle()}
+  }
+  await upTo('Stove')
   await hold(SUN);await expect(chip).toContainText('Sun: Stove');await key(' ');expect((await g.save()).pieces.fine,'steam').toEqual([1,1,1,0,1,0,0])
   await part('Kettle');await part('Hatch',SUN);await part('Hatch');await part('Hatch',WIND);expect((await g.save()).done.fine).toBe(true)
-  // The story ends outside. Doors have a button as well.
+  // The story ends outside. A door is used like everything else, with bare hands.
   await g.skip();while(await page.locator('dialog[open]').isVisible())await key('Enter')
-  expect((await g.where()).room).toBe(0);await sign(J.rooms[1].name,'.destination');expect((await g.where()).room).toBe(1)
+  expect((await g.where()).room).toBe(0);await hold(-1);await upTo(J.rooms[1].name);await key(' ');expect((await g.where()).room).toBe(1)
 })
 
 keys('the same number puts a jar away again, and so does Escape',async({page},info)=>{

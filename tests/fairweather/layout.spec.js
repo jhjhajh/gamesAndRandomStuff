@@ -51,7 +51,7 @@ test('on the map every name can be read wherever Pip stands, and a tap goes ther
   const names=()=>page.evaluate(()=>{
     const all=[...document.querySelectorAll('.map span')].map(s=>[s.textContent,s.getBoundingClientRect()]),m=document.querySelector('.map').getBoundingClientRect(),me=document.querySelector('.map .me').getBoundingClientRect(),out=[]
     all.forEach(([a,r],i)=>{
-      if(r.left<m.left-1||r.right>m.right+1||r.top<m.top-1||r.bottom>m.bottom+1)out.push(a+' leaves the map')
+      if(r.left<m.left-1||r.right>m.right+1||r.top<m.top-1||r.bottom>m.bottom+1)out.push(a+' leaves the map by '+[m.left-r.left,r.right-m.right,m.top-r.top,r.bottom-m.bottom].map(Math.round))
       if(Math.min(r.right,me.right)-Math.max(r.left,me.left)>4&&Math.min(r.bottom,me.bottom)-Math.max(r.top,me.top)>4)out.push('Pip stands on '+a)
       for(const [b,q] of all.slice(i+1))if(r.left<q.right-1&&q.left<r.right-1&&r.top<q.bottom-1&&q.top<r.bottom-1)out.push(a+' lies on '+b)
     })
