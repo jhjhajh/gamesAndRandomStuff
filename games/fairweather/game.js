@@ -1153,7 +1153,7 @@ function tap(id){
 const NEAR=7
 function handle(key){
  const c=middleOf(bodyOf(key)),act=()=>{pip.face(c.x,c.z,c.y,.3);J.strays[key]?meet(key):operate(...key.split('/'))}
- if(!pip.wing&&Math.hypot(c.x-pip.at.x,c.z-pip.at.z)<NEAR||!pip.walk(c.x,c.z,act,NEAR-2,world.pull,true,2,c.y))act();dirty=true
+ if(!pip.wing&&Math.hypot(c.x-pip.at.x,c.z-pip.at.z)<NEAR||!pip.walk(c.x,c.z,act,NEAR-2,world.pull,true,2,c.y,J.strays[key]?undefined:1.7))act();dirty=true
 }
 const middleOf=o=>{const {x0,x1,z0,z1,top}=hull(o);return new V((x0+x1)/2,(top+o.getWorldPosition(new V).y)/2,(z0+z1)/2)}
 // Furniture with nothing to hide still answers. It gives a sound and a small shake.
@@ -1632,7 +1632,7 @@ function reach(id,then,tapped){
  // Whoever goes up to something does not walk out of a door that happens to lie on the way.
  if(!wild(state.room)){pip.walk(x,z,look,.45,undefined,true);return then()}
  if(far<3.3){pip.halt();return turn()}
- if(!pip.walk(x,z,turn,.5,undefined,true,2,c.y))turn()
+ if(!pip.walk(x,z,turn,.5,undefined,true,2,c.y,Infinity))turn()
 }
 // Walking about: which place this is, and whether there is a door in front of Pip's nose.
 let bumped=null,noted=0
@@ -1752,7 +1752,7 @@ function seekOut(i,goal,d=wild(i)?null:doorTo(i)){
 }
 // A tap on the ground, and Pip walks there.
 function strollTo(x,y){
- const solid=contact(x,y),{from,way}=ray,air=wild(state.room);let far=solid?.distance??200,to=null,bare=true
+ const solid=contact(x,y),{from,way}=ray,air=wild(state.room);let far=solid?.distance??200,to=null,bare=true,sea
  if(air){
   // Warm air is a place to go to like any other.
   // Only whoever stands in it, or right beside it, looks through it at what is behind.
@@ -1764,10 +1764,12 @@ function strollTo(x,y){
   const sees=world.clear(from,way,far),i=world.landmark(from,way,Math.min(far,sees+1));if(i!==undefined&&seekOut(i,eyes&&wild(i)&&tapped(zones[i])))return true
   to=world.spot(from,way,Math.min(far,sees+.7));bare=!!to
   to||=(solid||sees<far)&&from.clone().addScaledVector(way,Math.min(far,sees))
+  sea=!to||world.ground(to.x,to.z)<world.tide-.15
+  const on=sea&&!solid&&!pip.wing?world.landmark(from,way,far,true):undefined;if(on!==undefined&&seekOut(on,eyes&&tapped(zones[on])))return true
  }
  else if(way.y<0||solid){const floor=way.y<0?(from.y-.05)/-way.y:Infinity;bare=floor<far+.15;to=from.clone().addScaledVector(way,Math.min(far,floor))}
  // The sea answers with a splash.
- if(air&&way.y<0&&(!to||world.ground(to.x,to.z)<world.tide-.15)&&(from.y-world.tide)/-way.y<far+1){if(pip.wing){const t=(from.y-world.tide)/-way.y;pip.toward(from.x+way.x*t,world.tide,from.z+way.z*t)}else hear('water');return true}
+ if(sea&&way.y<0&&(from.y-world.tide)/-way.y<far+1){if(pip.wing){const t=(from.y-world.tide)/-way.y;pip.toward(from.x+way.x*t,world.tide,from.z+way.z*t)}else hear('water');return true}
  if(!to&&pip.wing){const l=Math.hypot(way.x,way.z)||1;pip.toward(pip.at.x+way.x/l*70,pip.at.y-13,pip.at.z+way.z/l*70);return true}
  if(!to)return false
  // In front of a wall Pip's own eyes would see nothing but the wall. And only a tap on the doorway itself leads through a door.

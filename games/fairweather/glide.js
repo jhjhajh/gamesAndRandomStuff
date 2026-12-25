@@ -110,17 +110,20 @@ export function glide(k,me,{world,can,heard}){
   return own?null:true
  }
  // `walk` as before, with two things more: `y` is about how high up the goal is, where that is known, and with `whole` nobody sets off who would not get there.
+ // Is `whole` a number, nobody goes a long way round for nothing: to the foot of a rock with the goal on top of it, or down from a cliff by that many times the straight line.
  me.walk=(x,z,after,close=.3,ease,quiet,tries=2,y,whole)=>{
   if(!can()||me.floor!==floor)return walk(x,z,after,close,ease,quiet,tries)
   const to={x,z,after,close,ease,quiet,tries,y};trip=null
   if(wing)return aim(perch(x,z,y)||[x,bare(x,z),z],to)
   const r=floor.route([at.x,at.z],[x,z],me.foot,close,ease),none=r.left>close+.7
   let long=0,[a,b]=[at.x,at.z];for(const [u,v] of r.path){long+=hypot(u-a,v-b);[a,b]=[u,v]}
+  const end=r.path.at(-1),off=hypot(x-at.x,z-at.z),vain=whole>1&&long>15&&(abs(end[2]-y)>3&&hypot(off,y-at.y)-hypot(x-end[0],z-end[1],y-end[2])<long*.5||me.foot-end[2]>3&&long>whole*off)
+  if(vain&&!none)return false
   const goal=none?perch(x,z,y):r.path.length?[r.path.at(-1)[0],r.path.at(-1)[2],r.path.at(-1)[1]]:null
   // Where there is a way on foot, if only to right beside it, the air has to be a good deal quicker, and downhill.
   const n=goal?floor.at(goal[0],goal[2]):-1,apart=none&&!(floor.maze.done[n]&&abs(floor.maze.tall[n]-goal[1])<.5)
   if(goal&&(apart||long>12&&me.foot-goal[1]>1.5)){const way=leap(goal)||apart&&hop(goal);if(way&&(apart||way.far<long/me.fast*.7&&long/me.fast-way.far>2.5))return set_off(way,to)}
-  if(whole&&none)return false
+  if(vain||none&&whole===true)return false
   floor.route=()=>r;try{return walk(x,z,after,close,ease,quiet,tries)}finally{delete floor.route}
  }
  // Into a column of warm air, and up. False when there is no way there.

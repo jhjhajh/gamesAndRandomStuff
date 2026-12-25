@@ -95,12 +95,24 @@ test('a tap on the Needle goes to the Needle, also through the warm air one stan
 })
 test('without warm air nobody gets to the Needle by tapping it, and it is answered',async({page},info)=>{
   const g=await rocks(page,info,[],1,[58,-46]);let tried=0
-  // The kite, the thin rock beside it, the wide one below it, from three places along the edge of the ridge.
-  for(const from of [[42.4,-54,13.2],[40,-52.6,13.2],[41.6,-57,13.2]])for(const at of [[59.35,18.4,-47],[60.8,23,-48],[58,9,-46]]){
+  // The kite, the thin rock beside it, the wide one below it, from three places along the edge of the ridge. The kite is seen from further back, too.
+  const kite=[59.35,18.4,-47],all=[kite,[60.8,23,-48],[58,9,-46]]
+  for(const [from,what] of [[[42.4,-54,13.2],all],[[40,-52.6,13.2],all],[[41.6,-57,13.2],all],[[33,-57,13.2],[kite]],[[28,-51.5,13.2],[kite]],[[20.4,-48.6,10],[kite]]])for(const at of what){
     await stand(page,g,from[0],from[1],Math.atan2(58-from[0],-46-from[1]),from[2])
     const [x,y]=await page.evaluate(a=>window.fairweather.spot(...a),at),free=await page.evaluate(([x,y,touch])=>x>0&&y>90&&x<innerWidth&&y<innerHeight&&document.elementFromPoint(x,y)?.tagName==='CANVAS'&&/^(|needle.*)$/.test(window.fairweather.means(x,y,touch)),[x,y,g.mobile])
     if(!free)continue
     tried++;expect(await g.told(()=>g.at(x,y)),from+' to '+at).toMatch(/way across|no bridge/);expect(near(await place(page),[58,-46]),from+' to '+at).toBeGreaterThan(9)
   }
-  expect(tried).toBeGreaterThan(3)
+  expect(tried).toBeGreaterThan(5)
+})
+test('a rock in the sea that is tapped from the edge of the ridge is answered from up there',async({page},info)=>{
+  const [x,z]=[42.4,-54],g=await rocks(page,info,[],1,[x,z]);let tried=0
+  for(const [i,[a,b,y]] of slates.entries()){
+    await stand(page,g,x,z,Math.atan2(a-x,b-z),13.2)
+    // Some are too far down to be in the picture, or the edge itself is in front of them.
+    const at=await page.evaluate(([p,touch])=>{const {spot,means}=window.fairweather,[x,y]=spot(...p)||[-1,-1];return document.elementFromPoint(x,y)?.tagName==='CANVAS'&&[x,y,means(x,y,touch)]},[[a,y+.3,b],g.mobile]);if(at?.[2]!=='needle/tile'+i)continue
+    // They all say the same, and nothing new is said while that can still be read.
+    const said=await g.told(()=>g.at(at[0],at[1]));if(!tried++)expect(said).toMatch(/cold/);expect(near(await place(page),[x,z])).toBeLessThan(1)
+  }
+  expect(tried).toBeGreaterThan(0)
 })

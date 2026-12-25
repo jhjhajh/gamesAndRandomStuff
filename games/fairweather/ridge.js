@@ -351,7 +351,7 @@ tint=mix(mix(vec3(1.,.86,.36),vec3(.98,.42,.05),smoothstep(.15,.75,y)),mix(vec3(
  // What the wind does up here: ribbons that run over the squares, from one side and then the next. Where something stands in their way they go up over it,
  // and come down again two squares behind.
  const RIBS=3*7,LONG=9,air=new T.BufferGeometry;air.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(RIBS*LONG*6),3));air.setIndex(count(RIBS*(LONG-1),n=>{const a=((n/(LONG-1)|0)*LONG+n%(LONG-1))*2;return [a,a+2,a+1,a+1,a+2,a+3]}).flat());air.boundingSphere={center:new V,radius:9}
- const gusts=new T.Mesh(air,new T.MeshBasicMaterial({color:0xf6fbfd,transparent:true,opacity:.8,side:2,depthWrite:false}));yard.add(gusts);gusts.castShadow=false;gusts.raycast=()=>{};gusts.frustumCulled=false
+ const gusts=new T.Mesh(air,new T.MeshBasicMaterial({color:0xf6fbfd,transparent:true,opacity:.8,side:2,depthWrite:false}));yard.add(gusts);gusts.material.look={name:'ribs',skin:'base.a*=smoothstep(1.2,4.,length(near));'};gusts.castShadow=false;gusts.raycast=()=>{};gusts.frustumCulled=false
  // Which square lies `r` squares down the wind in lane `c`, when it comes from the back, the right, the front or the left.
  const run=(s,c,r)=>r<0||r>6?-1:s===0?r*7+c:s===1?c*7+6-r:s===2?(6-r)*7+c:c*7+r,where=(s,c,r)=>{const u=(c-3)*SQ,v=(r-3)*SQ;return s===0?[u,v]:s===1?[-v,u]:s===2?[u,-v]:[v,u]}
  const TURN=2900;let state=[],heights=[]

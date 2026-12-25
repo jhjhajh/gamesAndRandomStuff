@@ -19,8 +19,10 @@ const NOWHERE=-99
 // What is seen from far away and has a name: the place it stands for, its middle, from how low to how high it goes, and how wide it is.
 // From less than 16 away it is no landmark any more, but the Needle still is from the last rock before it.
 const sights=[
- [0,0,31,7,12,8],[2,-47,-4,2,6.5,4.6],[4,-31,-47,11,17,4.5],[6,37,-61,13,21,3],[7,58,-46,0,17,4,8],[7,60.8,-48,14,30,2.4,8],[8,38,-1.5,1.8,6,3.4],[9,0,-20,6,16,6]
+ [0,0,31,7,12,8],[2,-47,-4,2,6.5,4.6],[4,-31,-47,11,17,4.5],[6,37,-61,13,21,3],[7,58,-46,0,17,4,8],[7,60.8,-48,14,30,2.4,8],[8,38,-1.5,1.8,6,3.4],[8,33.6,4,11.5,19,1.6],[9,0,-20,6,16,6]
 ]
+// The same for the rocks, flags and trees on top of a place. They stand against the sky or the sea, so they are asked for where a line of sight meets nothing else.
+const crests=[[2,-37,3,3,9,14],[4,-31,-53,11,19,12],[6,29,-56,13,18.5,13],[8,38,8,6.2,11.5,13]]
 // ── Moods ──────────────────────────────────────────────────────────
 // How much light a place gets is worked out for every dot, by the weather it lies in. What is here changes with where Pip stands:
 // how wide open the eyes are, and the air. The sun: where it stands, its colour and strength. Then the light from above and below, the sky overhead and at
@@ -158,9 +160,9 @@ export function outdoors(k){
   },
   far(i,x,z){const [a,,b]=places[i];return hypot(a-x,b-z)},
   // Which of the things with a name is in this line of sight, more than a few steps off and before `far`.
-  landmark(from,way,far){
+  landmark(from,way,far,crest){
    const flat=hypot(way.x,way.z);let best=far,at
-   for(const [i,x,z,low,high,r,near=16] of sights){const t=((x-from.x)*way.x+(z-from.z)*way.z)/flat**2,y=from.y+way.y*t;if(t*flat>near&&t-r<best&&y>low&&y<high&&hypot(from.x+way.x*t-x,from.z+way.z*t-z)<r){best=t-r;at=i}}
+   for(const [i,x,z,low,high,r,near=16] of crest?crests:sights){const t=((x-from.x)*way.x+(z-from.z)*way.z)/flat**2,y=from.y+way.y*t;if(t*flat>near&&t-r<best&&y>low&&y<high&&hypot(from.x+way.x*t-x,from.z+way.z*t-z)<r){best=t-r;at=i}}
    return at
   },
   tide:0,

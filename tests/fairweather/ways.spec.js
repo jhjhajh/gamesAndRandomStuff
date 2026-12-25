@@ -22,6 +22,16 @@ test('a door that is still shut says why',async({page},info)=>{
   }
 })
 
+// Rocks, flags and trees on a place far off are what one sees of it first, and they stand against the sky.
+test('what stands against the sky leads to its place',async({page},info)=>{
+  await seed(page,{room:0,done:before('choir')});await page.goto('');const g=driver(page,info);await g.idle()
+  for(const [i,what,x,y,z] of [[6,'a rock on the ridge',29,16.5,-56],[8,'the big cone',33.6,16.4,4],[8,'a pine at the cove',38,9,8]]){
+    await page.evaluate(([x,z])=>window.fairweather.stand(0,25,Math.atan2(x,z-25),7),[x,z]);await g.idle();expect((await g.where()).room).toBe(0)
+    const p=await page.evaluate(a=>window.fairweather.spot(...a),[x,y,z]);expect(p,what+' is in the picture').toBeTruthy()
+    await g.at(...p);await g.idle();expect((await g.where()).room,what).toBe(i)
+  }
+})
+
 // Some clues are in the close look of their puzzle, some are handed over by somebody, and some show only later. All others lie or hang about,
 // and are read here as soon as they are of use.
 const later={pane:'only with steam on it',sheet:'on the music stand',word:'beside the lock',stood:'on the gate',signeDiary:'from Signe',signe:'from Signe',otisDiary:'from Otis',otis:'from Otis',blue:'after the bell',yellow:'after the bell',gardener:'Tilda is somewhere else by then'}
