@@ -19,11 +19,11 @@ export function greens(k){
   list.push(i,j,l,i,l,m)
  }
  // `lumps` holds the middle, the width and the height of each.
- function crown(lumps,{long=.34,gap=.27,inks=leaves,hang=.7,low=-1}={}){
+ function crown(lumps,{long=.34,gap=.27,inks=leaves,hang=.7,low=-1,round:[N,M]=[7,5]}={}){
   const s=sheaf(),mid=lumps.reduce((a,l)=>plus(a,l,1/lumps.length),[0,0,0]),foot=min(...lumps.map(([,y,,,h])=>y-h)),top=max(...lumps.map(([,y,,,h])=>y+h))
   const inside=(q,own)=>lumps.some(([x,y,z,r,h],i)=>i!==own&&hypot((q[0]-x)/r,(q[1]-y)/h,(q[2]-z)/r)<.9)
   lumps.forEach(([x,y,z,r,h],k)=>{
-   const N=7,M=5,from=s.p.length/3,shade=mix(tone(inks,0),tone(inks,.4),.35)
+   const from=s.p.length/3,shade=mix(tone(inks,0),tone(inks,.4),.35)
    for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){const a=i/N*2*pi,b=j/M*pi,d=[sin(b)*sin(a),cos(b),sin(b)*cos(a)];s.dot([x+d[0]*r*.94,y+d[1]*h*.94,z+d[2]*r*.94],d,shade.map(v=>v*(.75+.25*d[1])))}
    for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=from+j*(N+1)+i,b=a+N+1;s.index.push(a,b,a+1,a+1,b,b+1)}
    const n=Math.round(4*pi*r*h/gap/gap)
@@ -36,10 +36,10 @@ export function greens(k){
   return s.done()
  }
  // Boughs in rings, each ring a skirt over the next.
- function boughs(rows,many,inks=fir){
+ function boughs(rows,many,inks=fir,N=8){
   const s=sheaf()
   rows.forEach(([y,r,drop],k)=>{
-   const up=y+drop*1.5,N=8,ring=[];for(let i=0;i<=N;i++){const a=i/N*2*pi,d=[sin(a),.5,cos(a)];ring.push(s.dot([sin(a)*r*.62,y-drop*.1,cos(a)*r*.62],d,tone(inks,.02)))}
+   const up=y+drop*1.5,ring=[];for(let i=0;i<=N;i++){const a=i/N*2*pi,d=[sin(a),.5,cos(a)];ring.push(s.dot([sin(a)*r*.62,y-drop*.1,cos(a)*r*.62],d,tone(inks,.02)))}
    const tip=s.dot([0,up,0],[0,1,0],tone(inks,.3));for(let i=0;i<N;i++)s.index.push(ring[i],ring[i+1],tip)
    for(let i=0;i<many;i++){const a=(i+k*.5+.3*(rnd()-.5))/many*2*pi,d=[sin(a),0,cos(a)],l=r*(.88+.24*rnd()),from=[d[0]*r*.12,up-drop*.3,d[2]*r*.12],to=[d[0]*l,y-drop*.55*rnd(),d[2]*l],way=unit(plus(to,from,-1)),long=hypot(...plus(to,from,-1)),out=unit([d[0],.8,d[2]])
     leaf(s,i%3?s.late:s.index,from,way,out,long,r*pi/many*1.05,unit([d[0],.55,d[2]]),tone(inks,.2+.45*k/rows.length+.35*rnd()))}
