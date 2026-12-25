@@ -1955,7 +1955,7 @@ function elsewhereIn(key){
 // A thing goes by its own name, and a way out by the place it leads to.
 const called=(k,name)=>{const to=leads(k);return k===name||nameOf(k)===name||to!==undefined&&rooms[to]===name}
 if(window.__FW_TEST__)window.fairweather={
- idle:()=>(!dirty||!!pip.wing&&!reduce)&&!travelling&&!show&&!pouring&&!closing&&!queue.length&&!pip.busy()&&!('new' in header.dataset),
+ idle:()=>(!dirty||!!pip.wing&&!reduce)&&!travelling&&!show&&!pouring&&!closing&&(!queue.length||dlg.open)&&!pip.busy()&&!('new' in header.dataset),
  where:()=>({room:state.room,view,focus:focus?.id||'',cursor:cursorKey,zoom,wild:wild(state.room),eyes,hand}),
  // What a story page is looking at, where that is on the screen, and whether the page leaves it in sight.
  gaze:()=>{if(!gaze)return null;const v=gaze.at.clone().project(cam),x=(1+v.x)*w/2,y=(1-v.y)*h/2,b=dlg.getBoundingClientRect();return {id:gaze.id,x,y,clear:x>0&&y>0&&x<w&&y<h&&!(x>b.left&&x<b.right&&y>b.top&&y<b.bottom)}},
