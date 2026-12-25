@@ -93,7 +93,7 @@ export const under=['','A sheep. It was asleep.','A smaller bench, for a smaller
 export const bench={
  start:()=>[0,0,0,0,0],
  tap(a,i,{jar=-1}){
-  if(jar===SUN){if(a[i])return false;a[i]=1;return i?under[i]:false}
+  if(jar===SUN){if(a[i])return i?false:'It is quite dry. What it would like is a push.';a[i]=1;return i?under[i]:'A bench, on two runners. It points straight down the hill.'}
   if(jar===SNOW){a[i]=0;return false}
   if(i||!a[0])return jar<0&&!a[i]?'A heap of snow. It has something in it. Everything up here has something in it.':false
   return jar===WIND||'You sit down. It has runners. It would like a push.'

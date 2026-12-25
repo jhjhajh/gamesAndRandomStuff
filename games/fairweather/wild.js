@@ -99,7 +99,8 @@ base.rgb=c*tint.r;`,bend:'tint=vec3(1.);st.x=1.;\n#ifdef MANY\ntint*=mod(abs(gro
    crown(g,[[.35,3,.2,.62,.5],[-.45,3.25,-.1,.58,.5],[.05,3.75,-.3,.6,.55],[.1,4.3,.15,.42,.45]],{inks:leaves.pale,gap:.19,long:.27,hang:.35})}),
   // An old round one with thick boughs, for climbing.
   old:made(g=>{trunk(g,grey,[[.75,-.3],[.46,.2],[.36,.9],[.38,1.7],[.3,2.3]],10);for(let i=0;i<5;i++){const a=i*1.26+.2;rod(g,grey,[.1*sin(a),1.7,.1*cos(a)],[1.35*sin(a),3+.25*(i%2),1.35*cos(a)],.13)}for(let i=0;i<5;i++){const a=i*1.26+.7;rod(g,grey,[.2*sin(a),.12,.2*cos(a)],[.95*sin(a),-.12,.95*cos(a)],.11)}
-   crown(g,Array.from({length:9},(_,i)=>[(i>6?.6:1.4)*sin(i*2.4),3.35+i*.17,(i>6?.6:1.4)*cos(i*2.4),i>6?.95:1.1,.8]),{inks:leaves.pale,gap:.21,long:.3,low:-.6})}),
+   // One more lump, for the bough that would end below the leaves. The swing hangs from it.
+   crown(g,[...Array.from({length:9},(_,i)=>[(i>6?.6:1.4)*sin(i*2.4),3.35+i*.17,(i>6?.6:1.4)*cos(i*2.4),i>6?.95:1.1,.8]),[1.5*sin(1.46),3.62,1.5*cos(1.46),.78,.56]],{inks:leaves.pale,gap:.21,long:.3,low:-.6})}),
  }
  const bushes={
   bush:made(g=>crown(g,Array.from({length:4},(_,i)=>[.34*sin(i*1.9),.3+.05*i,.32*cos(i*1.9),.46,.42]),{long:.24,gap:.19,low:-.4,inks:leaves.pale})),

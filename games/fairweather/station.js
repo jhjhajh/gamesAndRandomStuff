@@ -19,7 +19,7 @@ export const rooms=[
 ]
 export const locations={late:ROOM,stand:ROOM,fine:ROOM},foundAt={ledger:ROOM,pane:ROOM,signs:ROOM}
 export const quests={late:'Give a forecast back to whoever wrote it',stand:'The upper hook on the door hangs on the umbrella stand',fine:'The lower hook on the door hangs on the little weather house'}
-export const names={late:'Brass machine',stand:'Umbrella stand',fine:'Weather house',ledger:'Ledger',pane:'Window',signs:'Two signs and two hooks',scope:'Coin telescope','fine/tile0':'Kettle','fine/tile1':'Stove','fine/tile2':'Hatch'}
+export const names={late:'Brass machine',stand:'Umbrella stand',fine:'Weather house',ledger:'Ledger',pane:'Window',signs:'Two signs and two hooks',scope:'Coin telescope','late/tile0':'Slot','late/tile1':'Your card','fine/tile0':'Kettle','fine/tile1':'Stove','fine/tile2':'Hatch'}
 export const links={stand:['ledger','pane'],fine:['signs']}
 
 // ── The drawing on the glass ───────────────────────────────────────
@@ -62,7 +62,7 @@ const label=(name,does)=>'<b>'+name+'</b> '+does
 export const scenes={
  late:[
   ['Late','The machine takes it, thinks about it and gives it back. LATE, says the stamp.<br><br><i>“That is not what I meant by a word,” says Mica.</i>','Look below',{look:'samples',film:'samples'}],
-  ['Samples','<div class="four" style="display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center">'+jars.map(({name,does},i)=>'<span style="width:34px">'+jarIcon(i)+'</span><span>'+label(name,does)+'</span>').join('')+'</div><br>They fill up again by themselves. Take one in the hand, then tap whatever is to get it.','Try them',{look:'samples'}]
+  ['Samples','<div class="four" style="display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center">'+jars.map(({name,does},i)=>jarIcon(i)+'<span>'+label(name,does)+'</span>').join('')+'</div><br>They fill up again by themselves. Take one in the hand, then tap whatever is to get it.','Try them',{look:'samples'}]
  ],
  stand:[['The small yellow one','The bar lets go. The yellow one has a 5 on its tag and a duck for a handle.<br><br>You know the duck.<br><br><i>“It is seven years too small,” says Mica. It opens anyway, with some force.</i>','Take it along',{look:'yellow'}]],
  fine:[
@@ -220,7 +220,7 @@ export function build(k){
   box(g,0x4a3120,-.1,.14,.25,.5,.13,.02);box(g,C.gold,-.1,.075,.33,.56,.02,.2);both(s=>box(g,C.gold,-.1+s*.28,.1,.33,.015,.06,.2));box(slot,C.cream,0,.44,.2,1,.86,.3).layers.set(1)}
  const lid=own(group(engine,-.1,.205,.262));box(lid,C.copper,0,-.065,0,.48,.13,.012);ball(lid,C.gold,0,-.1,.014,.016)
  const gong=own(bell(engine,C.gold,.3,1.09,0,.075));rod(engine,C.gold,[.3,.8,-.05],[.3,1.13,-.05],.012);rod(engine,C.gold,[.3,1.13,-.05],[.3,1.13,.02],.012)
- const card=own(group(engine));box(card,0xfaf0d4,0,0,0,.27,.17,.006);const front=late=>(p,w,h)=>art(p,0,0,.0045,w,h,c=>{fill(c,'#fbf2da');c.save();if(late){c.translate(0,-17);c.globalAlpha=.75}words(c,['FINE','ON THURSDAY'],'#2c4a63',late?27:34);c.restore();c.strokeStyle='#c9a26a';c.lineWidth=1.6;c.strokeRect(4,6,92,88);if(late){c.translate(52,70);c.rotate(-.1);c.strokeStyle=c.fillStyle='#b3261e';c.lineWidth=3.4;c.strokeRect(-37,-20,74,40);c.font='600 40px Fraunces,Georgia,serif';c.scale(.66,1.06);c.fillText('LATE',0,2)}}),plain=own(front()(card,.262,.162)),stamped=own(front(true)(card,.262,.162))
+ const card=own(parts(engine,'late',1,0,0,0));box(card,0xfaf0d4,0,0,0,.27,.17,.006);const front=late=>(p,w,h)=>art(p,0,0,.0045,w,h,c=>{fill(c,'#fbf2da');c.save();if(late){c.translate(0,-17);c.globalAlpha=.75}words(c,['FINE','ON THURSDAY'],'#2c4a63',late?27:34);c.restore();c.strokeStyle='#c9a26a';c.lineWidth=1.6;c.strokeRect(4,6,92,88);if(late){c.translate(52,70);c.rotate(-.1);c.strokeStyle=c.fillStyle='#b3261e';c.lineWidth=3.4;c.strokeRect(-37,-20,74,40);c.font='600 40px Fraunces,Georgia,serif';c.scale(.66,1.06);c.fillText('LATE',0,2)}}),plain=own(front()(card,.262,.162)),stamped=own(front(true)(card,.262,.162))
  // Under it the cabinet with the samples.
  const smoked=new T.MeshLambertMaterial({transparent:true,depthWrite:false}),samples=group(counter,.95,0,.33),wings=[-1,1].map(s=>own(group(samples,s*.505,.5,.03)))
  {const g=samples;box(g,0x4a3020,0,.5,-.58,1.06,.7,.02);both(s=>box(g,0x5b3a26,s*.53,.5,-.3,.02,.7,.58));box(g,0x5b3a26,0,.175,-.3,1.06,.02,.58);for(const [x,y,w,h] of [[0,.875,1.12,.11],[0,.15,1.12,.05],[-.535,.5,.05,.7],[.535,.5,.05,.7]])box(g,C.gold,x,y,.02,w,h,.07);box(g,0x9a6a42,0,.21,-.24,1.04,.03,.3)
@@ -417,7 +417,7 @@ export function build(k){
   each(5,i=>line(c,['#3f7fc0','#cf3f38','#7d57ad','#3f9a63','#e9b21f'][i],1.6,62+i*3.3,62,62+i*3.3,86));for(const x of [14,71]){c.fillStyle='#fff6d8';c.beginPath();c.ellipse(x,38,2.2,4,0,0,tau);c.fill();c.fillStyle='#35606b';c.beginPath();c.moveTo(x-5,37);c.lineTo(x+5,37);c.lineTo(x+1,31);c.lineTo(x-1,31);c.fill();line(c,'#35606b',.5,x,32,x,22)}
   each(4,i=>{c.fillStyle=['#9ec7c0','#e7b96a','#b9869a','#8fb0cc'][i];c.fillRect(i*25+.8,1,23.4,20)})
  }))
- const mist5=clear(art(window5,0,-.185,.03,2.72,1.14,steamy(1)),0)
+ box(window5,0xb8703a,0,0,.008,2.84,1.6,.01);const mist5=clear(art(window5,0,-.185,.03,2.72,1.14,steamy(1)),0)
  for(const [x,y,w,h] of [[0,.85,3.1,.12],[0,-.84,3.2,.1],[-1.48,0,.13,1.72],[1.48,0,.13,1.72],[0,.42,2.84,.07],[-.71,.62,.05,.36],[0,.62,.05,.36],[.71,.62,.05,.36]])box(window5,WHITE,x,y,.05,w,h,.13)
  for(const [p,x] of [[facade,-2.5],[rear,-.1]])plate(p,x,3.03,.06,3.4,.42,'FAIRWEATHER')
  {const eave=group(facade,.75,2.62,.5);eave.rotation.x=.42;laid(box(eave,SHINGLE,0,0,0,2,.08,1.1),1);both(s=>{const x=.75+s*.86;rod(facade,GREEN,[x,1.95,.04],[x,2.45,.86],.03);rod(facade,GREEN,[x,2.45,.86],[x,2.7,.04],.026)})
@@ -550,13 +550,14 @@ export function build(k){
   spots:[[engine,'late',0,1.2,0],[rack,'stand',0,1.3,0],[chalet,'fine',0,1.1,0],[book,'ledger',0,.25,0],[pane,'pane',0,.4,.1],[latch,'signs',.1,2.75,0],[scope,'scope',0,1.5,0]],
   targets:{late:[engine,0,.45,.2,-pi/2,.1,1.5],stand:[rack,0,.7,0,0,.1,1.9],fine:[chalet,.38,.5,.1,0,0,1.9],ledger:[book,0,.12,0,-pi/2,.72,.95],pane:[pane,0,-.12,0,pi,0,2.7],signs:[latch,.35,2.3,0,0,0,2.6],scope:[scope,0,1.2,0,0,.1,2.2],nap:[nap,0,.2,0,0,.2,1.6],flue:[flue,0,0,0,0,.1,2.4]},
   machines:{late:[counter,.95,1,.2,-pi/2,.06,1.95,1.25],stand:[rack,-.04,.65,0,0,.12,1.42,2.14]},
-  drags:{stand:{carry:(i,a)=>holders[a[i%5]].g}},
+  drags:{late:{carry:i=>i===1&&card},stand:{carry:(i,a)=>holders[a[i%5]].g}},
   looks:{samples:[samples,0,.5,0,-pi/2,.12,1.1,1.2],yellow:[rack,0,1.05,0,0,.1,1.7],arrival:[out,-2.2,1.35,6,1.46,.08,3.7,0,.05],card:[out,-2.5,.9,6.4,1.42,.1,1.9,0,.05],far0:[out,-36,-3.6,-26,1.1,.16,17],far1:[out,-31,5.4,-80,.42,.05,20],far2:[out,31,9,-88,-.33,.05,20],far3:[out,38,-3,-24,-1.19,.16,17]},
   tales:{scope:sights},
   gates:[],film,
   operate(id,i,a,api){
    const {D,pieces,jar,drag,tone:beep,solve,say}=api
-   if(id==='late')return i?undefined:late.tap(a)
+   // A card that is carried goes in where it is let go of.
+   if(id==='late')return drag&&i?undefined:late.tap(a)
    if(id==='stand'){
     const r=stand.tap(a,drag?i%5:i,api);if(typeof r==='string'){halfway=performance.now();beep(170,.18,.25,.08);beep(130,.2,.75,.06)}
     // The door wants both hooks up, and either of them can come first.

@@ -189,8 +189,9 @@ function redraw(now){
  // A tall screen is narrow, so the camera stands further back.
  pip.far=(portrait()?8.8:7)/closeness*(1+.14*pip.air)
  const mechanism=machine(),eye=gaze||focus||shot,walk=!eye&&!view,foot=onFoot()
- lookOut();pip.fast=air?4.6:3.3
- if(spin){dirty=true;if(walk&&foot&&now-spun>300)pip.look((eyes?1:-1)*spin*step*.0022,0,now)}
+ // The camera follows gently, so that whoever walks to the side does not go round in a circle.
+ lookOut();pip.fast=air?4.6:3.3;pip.swing=.5
+ if(spin){dirty=true;if(walk&&foot&&now-spun>300)pip.look(spin*step*.0022,0,now)}
  // A flick of the finger goes on a little by itself.
  if(flick){if(foot&&eyes&&Math.hypot(...flick)>5e-5){pip.look(flick[0]*step,flick[1]*step,now);flick=flick.map(v=>v*Math.exp(-step/190));dirty=true}else flick=null}
  let moved=false,due=late;const room0=state.room
@@ -506,7 +507,7 @@ function ahead(x,y){
   }
   return (wall>=0&&!(loose&&rim>.06)?wall:gone)>.12
  }
- const hits=ray.intersectObjects(things(),false).filter(({distance:d})=>d>veiled&&(d>past||from.y+way.y*d<foot+.3)&&!aside(d));if(!hits.length||!wild(state.room))return hits
+ const hits=ray.intersectObjects(things(),false).filter(({distance:d,object:o})=>d>veiled&&(d>past||o.keep||from.y+way.y*d<foot+.3)&&!aside(d));if(!hits.length||!wild(state.room))return hits
  const start=Math.max(veiled,past)
  const far=start+world.clear(ray.from.clone().addScaledVector(ray.way,start),ray.way,hits.at(-1).distance-start);return hits.filter(o=>o.distance<far+1.2)
 }
@@ -581,7 +582,7 @@ function pull(x,y){
   g.stops=g.item&&how.stops&&[[0,-1],...how.stops(i,a)]
   if(g.kind==='carry'){pick=-1;adrift.splice(0,adrift.length,g);tone(330,.06,0,.04)}
   else if(g.kind==='tap')return press(g.key)
-  else if(g.kind==='trace'&&i!==how.trace(a,pick)&&(how.only?.(i,a,pick)??true))press(g.key)
+  else if(g.kind==='trace'){if(i!==how.trace(a,pick)&&how.starts?.(i,a))pick=-1;if(i!==how.trace(a,pick)&&(how.only?.(i,a,pick,i)??true))press(g.key)}
  }
  if(g.kind==='trace'){
   // A quick finger skips over parts between two events, so look all along its path.
@@ -589,7 +590,7 @@ function pull(x,y){
   for(let k=1;k<=n;k++){
    const j=under(px+(x-px)*k/n,py+(y-py)*k/n)
    if(j<0||j===g.over||!view||D[view])continue
-   g.over=j;if(j===how.trace(pieces[view],pick)||!(how.only?.(j,pieces[view],pick)??true))continue
+   g.over=j;if(j===how.trace(pieces[view],pick)||!(how.only?.(j,pieces[view],pick,i)??true))continue
    gliding=true;press('tile'+j,[x,y]);gliding=false
   }
  }
@@ -680,8 +681,8 @@ canvas.onpointermove=e=>{
   dirty=true;canvas.style.cursor='grabbing'
   // Round a thing one can lean a little to either side.
   if(focus){const base=targets[focus.id][4];focus.yaw=Math.max(base-.67,Math.min(base+.67,drag.a-dx*2/w));return}
-  // Behind Pip the camera goes with the finger. Through Pip's eyes it is the place itself that does. A slow finger holds on to it, and a quick one turns it further, or it would take many strokes to look round.
-  const [X,Y]=drag.at,now=performance.now(),{t=now-16,v=[0,0]}=drag,k=eyes?-2*Math.tan(fov*pi/360)/h*(1.15+(portrait()?1.25:.6)*Math.min(1,Math.hypot(e.clientX-X,e.clientY-Y)/Math.max(4,now-t))):4.4/Math.min(w,1200),by=[(e.clientX-X)*k,(e.clientY-Y)*k*(eyes?1:.7)]
+  // The place goes with the finger, whether it is seen past Pip or through Pip's eyes. There a slow finger holds on to it, and a quick one turns it further, or it would take many strokes to look round.
+  const [X,Y]=drag.at,now=performance.now(),{t=now-16,v=[0,0]}=drag,k=eyes?-2*Math.tan(fov*pi/360)/h*(1.15+(portrait()?2.1:.6)*Math.min(1,Math.hypot(e.clientX-X,e.clientY-Y)/Math.max(4,now-t))):-3.2/Math.min(w,870),by=[(e.clientX-X)*k,(e.clientY-Y)*k*(eyes?1:.7)]
   pip.look(...by,now);if(eyes){const part=Math.min(1,(now-t)/60);drag.v=v.map((v,i)=>v+(by[i]/Math.max(4,now-t)-v)*part);drag.t=now}
   drag.at=[e.clientX,e.clientY];return
  }
@@ -718,8 +719,9 @@ renderer.prepare(scene,cam,wild(state.room))
 // Somebody is drawn as a figure, see folk.js. The simple shapes in the same place stay, unseen: they are what a finger finds, what the
 // camera measures and what Pip walks round. `act` is how they move, see acting.js.
 function embody(g,who,act){
- g.traverse(o=>{if(o.isMesh){o.layers.set(1);o.userData.baked=o.material}})
- const f=folk.make(who);f.host=g;f.act=act?.(f);f.group.userData.figure=true;g.userData.figure=f;g.add(f.group);return f
+ // Nobody is ever cut in half to show Pip behind them.
+ g.traverse(o=>{if(o.isMesh){o.layers.set(1);o.keep||=1;o.userData.baked=o.material}})
+ const f=folk.make(who);f.body.keep=1;f.host=g;f.act=act?.(f);f.group.userData.figure=true;g.userData.figure=f;g.add(f.group);return f
 }
 // The postal finch.
 function mica(g){
@@ -745,7 +747,7 @@ for(const id in pieces){
  if(!Object.hasOwn(games,id)||!Array.isArray(a)||(start.length>1?a.length!==start.length:a.length<start.length)||a.length>999||a.some(n=>!(Number.isFinite(n)&&Math.abs(n)<1e4)))delete pieces[id]
 }
 const titled=(over,title)=>'<small class="over">'+over+'</small>'+title
-const nameOf=id=>names[id]||names[id?.split('/')[0]]||'',pages=()=>stories.filter(id=>N[id]).length
+const nameOf=id=>{const n=names[id]||names[id?.split('/')[0]]||'';return typeof n==='function'?n(D,pieces):n},pages=()=>stories.filter(id=>N[id]).length
 const picture=id=>'<svg aria-hidden="true" viewBox="0 0 48 48"><path d="'+(motifs[id]||motifs[id.split('/')[0]]||shapes.circle)+'"/></svg>'
 
 // ── The paper beside a thing ───────────────────────────────────────
@@ -791,7 +793,7 @@ function bench(fresh){
  const id=view,all=links[id]||[],missing=all.filter(i=>!D[i]&&!N[i]),n=missing.length,rows=missing.map(i=>foundAt[i]??locations[i]),near=rows.filter(r=>r===state.room).length,open=state.folded!==id
   ,nearby=wild(state.room)?' close by':' in this room'
  const card=shown=>sheet('<button class="fold" aria-expanded="'+open+'">'+games[id][0]+'</button>',!open?'':'<div class="instruction">'+games[id][1]
-  +(n?'<div class="missing">'+['','One clue','Two clues','Three clues','Four clues','Five clues'][n]+' still to find'+(near===n?nearby:near?', '+(near>1?near:'one')+' of them'+nearby:rows.every(r=>r===rows[0])?'. Try '+theRoom(rows[0]):' in other places')+'.</div>':'')+'</div>'
+  +(n?'<div class="missing">'+['','One clue is','Two clues are','Three clues are','Four clues are','Five clues are'][n]+' not in your notebook yet'+(near===n?':'+nearby:near?', '+(near>1?near:'one')+' of them'+nearby:rows.every(r=>r===rows[0])?'. Try '+theRoom(rows[0]):', in other places')+'.</div>':'')+'</div>'
   +helpList(id)+shown.map(evidence).join(''),open&&state.help?.[id]?helpMore(id):[])
  // The paper is as tall as all the clues need from the start, so that finding one moves nothing in the scene.
  tallest=0;if(!fresh)spare=0
@@ -881,6 +883,8 @@ function approach(id,seen){
  if(tales[id])return tell(tales[id])
  if(!targets[id])return games[id]?brief(id):read(id)
  if(speaks(id))return speak(id)
+ // Whoever goes on trying at something that has to wait is told so.
+ if(focus?.id===id&&games[id]&&!D[id]&&!isOpen(id)){hear('wood');return say(notYet(id))}
  focusOn(id,seen)
  if(ready(id))return start(id)
  read(id)
@@ -897,11 +901,13 @@ function focusOn(id){
  zoom=1;dirty=true;hover.hidden=true;tone(280,.12);say('');calm=performance.now()+450
  updateMode()
 }
+// What has to be done before something else can start.
+const notYet=id=>{for(let k=id;;){k=J.after[k].find(p=>!D[p]);if(isOpen(k))return 'Something else comes first: “'+games[k][0]+'”.'}}
 // What the paper says about something that is not a puzzle ready to be worked.
 function read(id,fresh){
  if(!games[id])return id in clues&&write(id,...clues[id])
  if(D[id])return sheet(games[id][0],(fresh?reward(id):'')+'<p>'+outcome(id)+'</p>'+proof(id)+(whys[id]?'<p class="why">'+whys[id]+'</p>':''),fresh?[['Close',()=>sheet('')]]:J.scenes[id]?[['Read it again',()=>tell(J.scenes[id],null,[['Close']])]]:[])
- const why=[J.waits[id]].flat().at(-1);sheet(games[id][0],(typeof why==='function'?why(D):why)||'Nothing moves yet.')
+ const why=[J.waits[id]].flat().at(-1);sheet(games[id][0],'<p>'+((typeof why==='function'?why(D):why)||'Nothing moves yet.')+'</p><p class="why">'+notYet(id)+'</p>')
 }
 // Whatever is being carried goes back where it came from.
 function letGo(){drag=null;if(grip){grip.over=-1;grip.stops=null;grip.how={...grip.how,places:null};drop()}}
@@ -1194,8 +1200,9 @@ function knock(o){
  const said=typeof words==='function'?words(D,state):words;if(said)say(said,3600,who,who||o)
  // The camera takes its place behind the seat, unless there is a wall. Then `front` says which side is better.
  if(sit&&pip.seat!==sit){pip.halt();pip.seat=sit;const a=sit()[3]+(eyes?pi:front)-pip.az;pip.swing(Math.atan2(sin(a),cos(a)))}
- shake(Infinity);shaken=(mates||[o]).map(g=>({g,rest:g.rotation.z}));shookAt=performance.now();dirty=true;hear(sound)
+ jolt(mates||[o]);hear(sound)
 }
+function jolt(list){shake(Infinity);shaken=list.map(g=>({g,rest:g.rotation.z}));shookAt=performance.now();dirty=true}
 function shake(now){
  if(!shaken.length)return
  const {slow=1,sit}=shaken[0].g.userData.poke,on=slow>9&&pip.seat===sit&&!reduce;if(on&&now-shookAt>560*slow)shookAt=now
@@ -1234,7 +1241,7 @@ $('#destinations').addEventListener('click',e=>{if(stray&&e.detail){stray=false;
 // Q and E turn the view by a step, or lean a little to the side of what is being looked at.
 function rotate(i){
  if(view)return closeBoard()
- dirty=true;if(focus)focus.yaw=targets[focus.id][4]+i*.56;else pip.swing(eyes?-i*pi/8:i*pi/4)
+ dirty=true;if(focus)focus.yaw=targets[focus.id][4]+i*.56;else pip.swing(-i*pi/(eyes?8:4))
 }
 // A key held down counts once.
 window.addEventListener('keydown',e=>{if(e.repeat&&/^(Enter| |Escape)$/.test(e.key)){e.preventDefault();e.stopPropagation()}},true)
@@ -1909,6 +1916,8 @@ function answer(jar,o,at,key){
   // The same line is said once or twice. After that one only sees it happen.
   const n=heard.get(words)||0;heard.set(words,n+1);if(words&&n<2)say(words,3200,null,o)
  }
+ // Wind moves whatever hangs or stands about, as a tap would.
+ const light=jar===2&&!lost&&!part&&o&&loose(0,0,o),poked=light&&light.userData.poke;if(poked&&!poked.who&&!poked.step&&poked.turn)jolt(poked.mates||[light])
  const zone=zones.findIndex(z=>within(o,z)),room=zone>=0?zone:air?world.room(at.x,at.z)??state.room:state.room;built[info(room).module]?.rain?.(id,jar,at)
  // Rain and sun on the same spot, one right after the other.
  const now=performance.now(),{jar:other,at:there,when}=lastPour;lastPour={jar,at,when:now}

@@ -138,9 +138,9 @@ export function outdoors(k){
   },
   // Lanes are easier walking than grass.
   pull:(x,z)=>l.free(x,z)?1:.7,
-  // How far one can see from a point before a house or a hill is in the way.
+  // How far one can see from a point before a hill is in the way, or a house of glass. Every other house is made of parts that a finger finds by itself.
   clear(from,way,far){
-   for(const plot of plots)if(!this.beside.some(([p,l])=>p===plot&&l>.12)){const [lo,hi]=through(plot,from,way,far);if(lo<hi)far=lo}
+   for(const plot of plots)if(plot.glass&&!this.beside.some(([p,l])=>p===plot&&l>.12)){const [lo,hi]=through(plot,from,way,far);if(lo<hi)far=lo}
    for(let i=1;i<far;i+=.7)if(from.y+way.y*i<ground(from.x+way.x*i,from.z+way.z*i)-.25)return i
    return far
   },

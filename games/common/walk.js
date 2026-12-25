@@ -150,7 +150,7 @@ const ARM=.72
 export function stroll(k){
  const {T,scene,folk,reduce,sound}=k,V=T.Vector3,figure=folk.make('pip'),pip=figure.group,{move,cheer}=walker(figure),keys=new Set,stick=[0,0],head=new V,back=new V
  scene.add(pip);pip.traverse(o=>{o.keep=true})
- const me={figure:pip,change:figure.change,get wears(){return figure.of.who},cheer,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,glance:null,seat:null,quiet:false,waits:()=>false,landed:null,eyes:0,aim:null}
+ const me={figure:pip,change:figure.change,get wears(){return figure.of.who},cheer,keys,stick,at:new V,yaw:0,foot:0,floor:null,az:0,pitch:.3,far:6.4,near:6.4,tight:0,head,pace:0,run:false,fast:4.6,swing:1,glance:null,seat:null,quiet:false,waits:()=>false,landed:null,eyes:0,aim:null}
  let speed=0,path=[],then=null,later=null,again=null,stuck=0,least=99,steps=0,near=me.far,looked=-1e9,turned=null,sweep=0,nod=0,since=0,tall=0,rush=0,off=0
  // Put Pip somewhere at once. `y` is about how high the ground is there.
  me.put=(floor,x,z,yaw=me.yaw,y=max(-1,floor.base(x,z))+.4)=>{
@@ -254,7 +254,7 @@ export function stroll(k){
    if(sweep){const by=abs(sweep)<.004?sweep:sweep*min(1,dt*9);me.az+=by;sweep-=by;looked=now;still=false}
    const {x,y,z}=me.seat?pip.position:at,least=min(3.7,me.far);head.set(x,y+1.25+(me.seat?SEAT-.24:0),z)
    // The camera swings round behind by itself, but never while somebody is using it to look around, and not into a wall.
-   if(speed>.4&&now-looked>800){const by=sin(wrap(me.yaw+pi-me.az))*dt*min(1.5,speed*.32);if(room(me.az+by+(by<0?-.1:.1))>=least||room(me.az)<least)me.az+=by;me.pitch+=(.27-me.pitch)*min(1,dt*.7)}
+   if(speed>.4&&now-looked>800){const by=sin(wrap(me.yaw+pi-me.az))*dt*min(1.5,speed*.32)*me.swing;if(room(me.az+by+(by<0?-.1:.1))>=least||room(me.az)<least)me.az+=by;me.pitch+=(.27-me.pitch)*min(1,dt*.7)}
    // Otherwise a wall in the way brings it closer, but never so close that Pip fills the picture. The rest of the wall is seen through.
    const seen=room(me.az),free=max(least,seen),gap=free-near,tight=(seen<least?1:0)-me.tight;me.tight+=abs(tight)<.01?tight:tight*min(1,reduce?1:dt*7);if(tight)still=false
    near+=gap*min(1,reduce?1:dt*(gap<0?16:2.4));if(abs(gap)>.02)still=false

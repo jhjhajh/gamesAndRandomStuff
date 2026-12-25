@@ -24,7 +24,7 @@ export const rooms=[
 export const roads=[]
 export const locations={tracks:HILL,guest:HILL,star:HUT,bench:HILL}
 export const foundAt={inch:HILL,frost:HUT,view:HUT,brunoDiary:HUT,bruno:HUT}
-export const quests={tracks:'Find out who has the key',guest:'Build Bruno a guest',star:'Cut the star that hung there',bench:'Find the bench under the snow'}
+export const quests={tracks:'Find out who has the key',guest:'Build Bruno a guest',star:'Cut the star that hung there',bench:'Find the bench and get it to the table'}
 export const links={tracks:['inch'],guest:[],star:['frost'],bench:['view']}
 export const legible={tracks:'inch',star:'frost'}
 export const said=['inch']
@@ -45,7 +45,7 @@ const strokes=(()=>{
   ['#5d4238','M'+(t-4)+' 96q1-16-2-26q-2-12 5-22q5-10 1-26l-3-22h8l4 22q3 18-2 28q-5 9-2 20q3 12 2 27Z'],['#2c5a4a','M0 0h'+n(t+34)+'q-8 12-20 12q2 8-13 12q-5 8-18 7q-9 6-'+n(t-17)+' 5Z'],['#e8f0f5','M0 2h'+n(t+26)+'q-14 7-30 7q-14 7-'+n(t-4)+' 6Z'],['#c8402c','M'+(t-6)+' 62q6 3 12 0v6q-6 3-12 0Z M'+(t-1)+' 66l5 11l3.500-1.500l-4-11Z']
  ]
 })()
-const painting='<svg viewBox="0 0 200 100" style="display:block;margin:0 auto 8px;width:min(100%,260px);border:4px solid #7a5238" role="img" aria-label="A view over the valley. A house with an ice cream on its chimney, and a rock to the right of a crooked fir.">'+strokes.map(([c,d])=>'<path fill="'+c+'" d="'+d+'"/>').join('')+'</svg>'
+const painting='<svg viewBox="0 0 200 100" style="display:block;margin:0 auto 8px;width:min(100%,260px);height:auto;stroke:none;border:4px solid #7a5238" role="img" aria-label="A view over the valley. A house with an ice cream on its chimney, and a rock to the right of a crooked fir.">'+strokes.map(([c,d])=>'<path fill="'+c+'" d="'+d+'"/>').join('')+'</svg>'
 
 // ── Words ──────────────────────────────────────────────────────────
 const him=talker()
@@ -62,7 +62,7 @@ export const clues={
   :D.guest?['“A star used to hang there,” says Bruno. “It fell to bits. The frost has kept it.”','“I’ve been careful with that window,” says Bruno. “I breathe the other way.”']
   :['“There used to be guests,” says Bruno.','“It’s a nice step,” says Bruno. “I know it very well now.”'])]
 }
-export const names={tracks:'The clearing',guest:'The lawn',star:'Paper and scissors',bench:'A heap of snow',inch:'Bruno',host:'Bruno',frost:'The window',view:'A painting',brunoDiary:'Bruno’s diary',bruno:'Bruno’s form',well:'Small cloud',goat:'Small cloud'}
+export const names={tracks:'The clearing',guest:'The lawn',star:'Paper and scissors',bench:'A heap of snow','bench/tile0':(D,pieces)=>pieces.bench?.[0]?'The bench':'A heap of snow',inch:'Bruno',host:'Bruno',frost:'The window',view:'A painting',brunoDiary:'Bruno’s diary',bruno:'Bruno’s form',well:'Small cloud',goat:'Small cloud'}
 export const motifs={
  tracks:'M24 24q9 0 11 9t-11 7q-13 2-11-7t11-9ZM12 24a3 4 0 1 0 .1 0ZM19 14a3 4 0 1 0 .1 0ZM29 14a3 4 0 1 0 .1 0ZM36 24a3 4 0 1 0 .1 0Z',guest:'M24 25a10 9 0 1 0 .1 0ZM24 12a7 7 0 1 0 .1 0ZM16 13H32M19 13V5H29V13',star:'M24 4V44M4 24H44M10 10L38 38M38 10L10 38',
  inch:'M10 32Q12 12 24 12T38 32ZM10 32H38V38H10ZM24 12a3 3 0 1 0-.1 0',frost:'M8 8H40V40H8ZM24 8V40M8 24H40',view:'M6 10H42V38H6ZM10 34L20 20L28 30L33 25L38 34',brunoDiary:'M10 8H36V40H10ZM16 8V40M21 16H31M21 23H31',bruno:'M12 6H36V42H12ZM17 15H31M17 22H31M17 29H26'
@@ -70,15 +70,15 @@ export const motifs={
 motifs.host=motifs.inch
 export const games={
  tracks:['Three nights of snow','<i>“I’m not digging up the whole hill,” says Bruno. “Show me the way it went.”</i><br><br>The key hung on the post. Put a peg where it lay after each night, the oldest first. The wind takes last night’s snow off, and snow puts it back.',null,null,null,'The key went from the post to the stile, then to the sledge, then to the stump. It was in a boot.'],
- guest:['Somebody for tea','<i>“There used to be guests,” says Bruno.</i><br><br>Push a ball from square to square. Good snow makes it a size bigger. He would like a big one below, a middle one on that and a small one on top. Snow on the lawn, and all is as it was.',null,null,null,'A guest in three pieces, with a scarf. It does not say much.'],
- star:['The star in the window','The paper is folded three times. Tap where the scissors should go, and then unfold it. Another sheet costs nothing.','New sheet',null,null,'It hangs in the window with the lamp behind it. One can see it from the whole valley.'],
- bench:['The bench','Five heaps of snow, and one of them has a bench in it.',null,null,null,'It stands at the table in the meadow now.']
+ guest:['Somebody for tea','<i>“There used to be guests,” says Bruno.</i><br><br>Push a ball from square to square. There has to be room to stand behind it. Good snow makes it a size bigger. He would like a big one below, a middle one on that and a small one on top. Snow on the lawn, and all is as it was.',null,null,null,'A guest in three pieces, with a scarf. It does not say much.'],
+ star:['The star in the window','The paper is folded four times. Tap where the scissors should go, and then unfold it. Another sheet costs nothing.','New sheet',null,null,'It hangs in the window with the lamp behind it. One can see it from the whole valley.'],
+ bench:['The bench','Five heaps of snow, and one of them has a bench in it. It belongs at the table in the meadow.',null,null,null,'It stands at the table in the meadow now.']
 }
 export const tips={
  tracks:['It went from the post three nights ago. That night lies two layers down. The wind takes off one at a time.','Where two of them set out from the same place, look whose prints lie on top. The other one was there first.','The stile, the sledge, the stump.'],
  guest:['One ball has to stay small. One gets one patch, and one gets two.','The small one must never cross a patch. Work out first which ball can reach two of them and still come out of the corner.','The one in the middle first: right, left, left, down, down, right, left, left. Then the one on the left: down three times. Then the last one: down, and left three times.'],
  star:['The frost on the middle pane has kept the shape of the old star.','Every cut comes out eight times. On the long edge it lands in the arms, on the other edge between them.','Long edge: the first and the last. Other edge: the middle one. The rim slanting. Leave the point.'],
- bench:['Bruno painted the view from the bench. It hangs in the hut.','In the picture the big ice cream stands on the chimney of the Weather House. Find the heap from where it does.','The heap furthest to the west, by the crooked fir. Sun first, then wind.']
+ bench:['The painting in the hut is the view from the bench. From the right heap the big ice cream stands exactly on the chimney of the Weather House.','Stand at a heap and look at the Weather House. As long as the ice cream is to the left of the chimney, the bench is further to the right.','The heap furthest to the west, by the crooked fir. Sun first, then wind.']
 }
 export const whys={
  tracks:'The lower prints were there first: the magpie at the post, the goat at the stile, the badger at the sledge.',
@@ -293,8 +293,8 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  // The stick in the snow. Each night has a stripe of its own, and the wind lays them bare one by one.
  const stick=can(group(glade,.1,0,LONG/2+MID-.42),'wood',.02,'An inch a night. It has a hat for the depth it has got to.');cyl(stick,C.oak,0,.8,0,.13,1.7,.15,12)
  for(const [i,c] of [8,9,10,11,11,11].entries())wool.wrap(stick,(i<3?2-i:i)*INCH+.015,INCH-.02,.13,i<3?[10,9,8][2-i]:c,0,0,12);wool.cap(stick,1.5,.34,.17,5)
- // Three pegs with a number each.
- const flags3=[0,1,2].map(i=>{const g=own(parts(glade,'tracks',9+i,0,0,0)),w=notices(g);g.userData.home=[-4.42+i*.56,3.5+i*.46];rod(g,C.oak,[0,-.3,0],[0,1.12,0],.045);cyl(g,C.wood,0,1.14,0,.06,.08,.045,8);box(g,[0xc8402c,0x2c7276,0x7a5a96][i],.27,.87,0,.52,.5,.03);w.at(g,i+1,.27,.87,.02,.46);w.at(group(g,0,0,0,pi),i+1,-.27,.87,.02,.46);w.done(written);ghost(g,.16,.6,0,.7,1.3,.5);return g})
+ // Three pegs with a number each. They wait far enough from each other for a finger.
+ const flags3=[0,1,2].map(i=>{const g=own(parts(glade,'tracks',9+i,0,0,0)),w=notices(g);g.userData.home=[-4.6+i*.85,2.85+i*.6];rod(g,C.oak,[0,-.3,0],[0,1.12,0],.045);cyl(g,C.wood,0,1.14,0,.06,.08,.045,8);box(g,[0xc8402c,0x2c7276,0x7a5a96][i],.27,.87,0,.52,.5,.03);w.at(g,i+1,.27,.87,.02,.46);w.at(group(g,0,0,0,pi),i+1,-.27,.87,.02,.46);w.done(written);ghost(g,.16,.6,0,.7,1.3,.5);return g})
 
  // ── The hut from outside ──
  // The door looks east and the window south. It leans, but it has leaned for a long time.
@@ -372,6 +372,8 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  // ── Five heaps ──
  const heapsAt=heaps.map(([x,z],i)=>{const g=parts(out,'bench',i,0,0,0);g.position.set(x-out.position.x,ground(x,z)-out.position.y,z-out.position.z);return g})
  const mounds=heapsAt.map((g,i)=>own(mesh(g,sheet(22,10,(u,q)=>{const a=u*tau,r=(1.7+.16*sin(a*2+i)+.1*sin(a*3+i*2))*q;return [r*sin(a)*1.12,(1.08+.1*sin(i*3))*(1-q**3)*(1+.12*sin(a+i)*q)-.12*q+slope3(g,r*sin(a)*1.12,r*cos(a)),r*cos(a)]},2),WHITE,0,0,0)))
+ // One can see over a heap, so none of them opens for Pip. That would show what is in it.
+ for(const m of mounds)m.keep=true
  // What lies in them, and how far it looks out as long as there is snow on it: sideways, up, forwards, and how far it leans.
  const cover=[[0,-.1,.72,0],[0,-.05,.5,0],[.1,.74,-.1,-.25],[0,.02,-.66,0],[0,.93,0,.25]]
  // What was for the picnic: it has runners.
@@ -464,7 +466,9 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  // The table by the stove, and what he wrote down.
  const round3=group(room,-.3,0,-1.4);cyl(round3,C.oak,0,.71,0,.56,.05,.55,28);cyl(round3,C.wood,0,.36,0,.05,.68,.08,12);for(let i=0;i<3;i++){const a=i*2.1;rod(round3,C.wood,[0,.16,0],[.4*sin(a),.02,.4*cos(a)],.035)}
  const book=group(round3,.08,.735,.06,.35,'brunoDiary');both(s=>{const p=box(book,0xfbf3df,s*.145,.05,0,.28,.03,.38);p.rotation.z=s*.09;const c=box(book,0x5b3f7c,s*.15,.03,0,.31,.014,.42);c.rotation.z=s*.09;for(let j=0;j<6;j++)box(book,0xb8a7a0,s*.145,.067+s*.0-(s<0?.0:0),-.13+j*.05,.2-.03*(j%3),.002,.007).rotation.z=s*.09});box(book,C.red,0,.045,0,.012,.05,.4)
- const block=own(mesh(book,new T.BoxGeometry,0xbfe2f2,0,.09,0));block.scale.set(.74,.19,.54);block.material=new T.MeshLambertMaterial({color:0xbfe2f2,transparent:true,opacity:.42});block.layers.enable(0);both(s=>{const r=box(book,0xeef8fc,s*.36,.1,.2*s,.03,.2,.05);r.rotation.y=.3})
+ // It lies in a block of ice, in a puddle. Ice stays blue in any light.
+ const ice=(o,opacity)=>{own(o);o.material=new T.MeshBasicMaterial({color:0x9fdcff,transparent:true,opacity});o.layers.enable(0);return o},block=ice(mesh(book,new T.BoxGeometry,0x9fdcff,0,.09,0),.6);block.scale.set(.74,.19,.54);ice(cyl(book,0xffffff,.02,.004,.02,.46,.004,.46,26),.5).scale.z=.8
+ for(const [x,z,l] of [[-.3,-.17,.2],[-.25,-.19,.11],[.3,.2,.12]]){const r=box(book,0xffffff,x,.187,z,.018,.002,l);r.rotation.y=.8;own(r)}
  const mug=poke(group(round3,-.3,.735,-.12),'plates',.06,'It is warm. It is not yours.');cyl(mug,0xf3e6cf,0,.06,0,.06,.12,.05,16);cyl(mug,0x8a4a22,0,.118,0,.05,.008);hoop(mug,0xf3e6cf,.07,.06,0,.035,.01,tau,10);yarns.wrap(mug,.01,.08,.056,2,0,0,8)
  // Where one sits: a stool for him, an armchair for nobody in particular.
  const perch3=group(room,-2.62,0,1.86,2.15);stool(perch3,.32,.27,C.oak)
@@ -721,9 +725,9 @@ if(flat_>.5)base.rgb*=dye[int(lvl+1.5)];else{float d=(at.y-${(ground(S.clearing[
  return {
   spots:[[glade,'tracks',0,1.2,0],[bruno,'inch',0,2,0],[bruno,'host',0,2,0],[yard,'guest',0,1.2,0],[seat,'bench',0,1.5,0],[easel,'star',0,1.2,.1],[glass,'frost',0,.3,.1],[picture,'view',0,.5,0],[book,'brunoDiary',0,.4,0],[form,'bruno',0,.3,0],[inn,'host',0,2,0]],
   targets:{tracks:[glade,0,.4,0,LEAN,.8,11],guest:[yard,0,.4,0,0,.75,8.6],star:[desk,0,1.5,.1,pi,.12,2.8],inch:told5,host:hostAt,frost:[glass,0,0,0,pi,0,1.7],view:[picture,0,0,0,0,0,1.8],brunoDiary:[book,0,.1,0,.35,.85,1],bruno:[form,0,0,0,pi,0,.9]},
-  machines:{tracks:[glade,0,.4,.1,LEAN,.92,10.4,11],guest:[yard,-.1,.3,.3,0,.98,7.2,6.9],star:[desk,0,1.66,.1,pi,.2,2.15,2.45]},
-  looks:{lit:[sash,.1,-.12,0,pi+.12,.02,2.3],yard:[hut,1.2,1.6,.6,1.02,.1,8.4],boot:[boot,0,.3,0,LEAN+.2,.35,2.4],company:[friend,.1,1.1,0,.35,.08,3.2],arm:[out,S.tilda[0]-out.position.x,S.tilda[2]+1.6-out.position.y,S.tilda[1]-out.position.z,.3,.16,6],stove:[room,-2.5,1.05,1.75,2.1,.04,2.5],arrived:[out,TABLE[0]-out.position.x,ground(...TABLE)+.7-out.position.y,TABLE[1]-out.position.z,.5,.16,5]},
-  drags:{tracks:{carry:i=>i>8&&flags3[i-9]},guest:{trace:(a,p)=>p,only:(i,a,p)=>p<0||p>24?pushed(a)[i]%10000>0:beside5(p,i)},star:{trace:()=>-1,only:(i,a)=>i<8&&!a[i]}},
+  machines:{tracks:[glade,0,.4,.1,LEAN,.92,10.4,11],guest:[yard,-.35,.3,.3,0,.98,7.2,7.5],star:[desk,0,1.66,.1,pi,.2,2.15,2.45]},
+  looks:{lit:[sash,.1,-.12,0,pi+.12,.02,2.3],yard:[hut,1.2,1.6,.6,1.02,.1,8.4],boot:[boot,0,.3,0,LEAN+.2,.35,2.4],company:[friend,.1,1.1,0,.35,.08,3.2],get arm(){return [k.who.tilda.host,0,1.75,0,1.05,.1,4]},stove:[room,-2.5,1.05,1.75,2.1,.04,2.5],arrived:[out,TABLE[0]-out.position.x,ground(...TABLE)+.7-out.position.y,TABLE[1]-out.position.z,.5,.16,5]},
+  drags:{tracks:{carry:i=>i>8&&flags3[i-9]},guest:{trace:(a,p)=>p,starts:(i,a)=>pushed(a)[i]%10000>0,only:(i,a,p)=>p<0||p>24?pushed(a)[i]%10000>0:beside5(p,i)},star:{trace:()=>-1,only:(i,a)=>i<8&&!a[i]}},
   gates:[],film,rain(id,jar,at){let n=touchy[id]?id:'',least=1.7;if(!n)for(const key in touchy){const d=touchy[key].getWorldPosition(v5).distanceTo(at);if(d<least){least=d;n=key}}if(n)felt[n]=[jar,performance.now()]},
   busy:(view,D,still)=>!still,
   operate(id,i,a,api){

@@ -11,6 +11,13 @@ The second game, `games/fairweather/`. What happens in it stands in `fairweather
 | `places.js` | Puts the areas together, in this order, and numbers their rooms. |
 | `valley.js` | The valley as numbers. Nobody types a position into an area: it is read from here. |
 | `world.js`, `climate.js` | The open air: ground, water, sky, the four weathers and what they leave behind. |
+| `land.js water.js stone.js wild.js far.js` | The shape of the ground, the water, the rocks, what grows, and the mountains round it all. |
+| `weave.js air.js clouds.js` | What the weather does to surfaces, what falls and flies round Pip, and the clouds. |
+| `abode.js gate.js cellar.js office.js` | The Weather House from outside, its gate, the wheel room and the forecast office. `meadow.js` has the long table, `thursday.js` the ending. |
+| `posts.js`, `signs.js`, `map.js` | Lamps, fences and signposts between the places, the signs of the valley, and its map. |
+| `jars.js`, `strays.js`, `ambience.js` | The four jars, the small lost clouds, and what can be heard by itself. |
+| `shell.js`, `herd.js`, `coarse.js` | The rooms indoors, and how much is drawn. See the end of this page. |
+| `saves.js`, `start.js` | Where the game is saved, and what is said when a browser cannot play it. |
 | `folk.js`, `beasts.js` | People and animals of this game. See below. |
 | `station.js garden.js hill.js ridge.js cove.js house.js` | The areas: rooms, scenery, machines, words. |
 | `<area>-rules.js` | Answers, starting positions, pure functions and a solution for each puzzle. |
@@ -47,7 +54,7 @@ Rooms: 0 the station, 1 the waiting room (`station.js`). 2 the rain garden, 3 th
 | `afield` | list of puzzles without a close look. Their parts answer where they are, from where Pip stands: a tap on `part/van/tile1` or some weather on it goes straight to `operate`. |
 | `takes` | `{bells:[3]}`: which jars mean something in a puzzle's close look, or on the parts of a puzzle that is `afield`. Any other weather only gets the usual answer. |
 | `pours` | `{kettle:[rain,snow,wind,sun]}`: what a thing says when it gets weather. Each is a text, a list that is gone through one by one, a function `(D,state)=>text`, or `null` for what everything of that kind says. |
-| `names` | as in `chapters.md`. Single parts of a puzzle that is `afield` can have one of their own: `{'fine/tile2':'Hatch'}`. |
+| `names` | as in `chapters.md`. Single parts of a puzzle can have one of their own: `{'fine/tile2':'Hatch'}`. A name that depends on how things stand is a function `(D,pieces)=>text`. |
 | `remarks` | `{choir:['…','…']}`: what Mica says beside a puzzle, when asked, and now and then when all is quiet. |
 | `gifts` | only `station.js`: `{jars:'late',glider:'stand'}`, after which puzzles Pip has the jars and can glide. |
 | `strays` | `{id:[room, wants, text]}`: the small clouds. `wants` is `'tap'` or the number of a jar. The thing called `id` says where one sits. With `'tap'` that thing is the cloud itself and is gone afterwards. With a jar it stays, and the cloud comes out of it. In an empty group the engine draws the cloud. The way home, the chimney (`strays.js`), the line in the notebook and the page at the end are the engine's. Two belong to it as well: `bridge` and `bag`. |
@@ -89,11 +96,11 @@ Every room of the valley has `needs:'fine'`, so nobody gets there before the doo
 
 The array of a puzzle may grow and shrink if it starts out empty or with one number. Otherwise its length has to stay as it is, or an old save is thrown away. Any finite number up to 9999 is kept.
 
-In `drags`, `trace(a,pick)` and `only(i,a,pick)` also get what is picked up. For something that is pushed from square to square: `trace:(a,pick)=>pick` and `only:(i,a,pick)=>` whether the finger may go on to square `i` from there.
+In `drags`, `trace(a,pick)` and `only(i,a,pick,from)` also get what is picked up, and `from` is the part where the drag began. For something that is pushed from square to square: `trace:(a,pick)=>pick` and `only:(i,a,pick)=>` whether the finger may go on to square `i` from there. `starts(i,a)` says that a drag from part `i` begins something new, so whatever was picked before is let go of first. A thing that `carry` hands to the finger has to be put in its place anew for every picture.
 
 A part of a puzzle that is `afield` answers at once within seven steps. From further off Pip walks up to it first. Weather gets there from wherever Pip can see it, up to 45 steps.
 
-`tips` can hold functions `(D,pieces)=>text`, for a hint that depends on how far somebody is. `waits[id]` is what a puzzle says while it is not open yet, a text or a function; without one it is *Nothing moves yet.* The third entry of `games[id]` is the name of the button that begins again, if *Reset* does not fit, or `false` for none.
+`tips` can hold functions `(D,pieces)=>text`, for a hint that depends on how far somebody is. `waits[id]` is what a puzzle says while it is not open yet, a text or a function; without one it is *Nothing moves yet.* The engine adds by itself which puzzle comes first. The third entry of `games[id]` is the name of the button that begins again, if *Reset* does not fit, or `false` for none.
 
 **Films.** `film(id,{tone,title,jars})` returns `{time,draw(t),fly,look,still}`. With `fly(t)=>[x,y,z,yaw,tilt,width,lens]` it takes the camera along: what it looks at, from which side, how steeply, how wide the picture is there. `title(true)` puts the name of the game over the picture. `jars(n)` puts the first `n` jars into their corner, for the film in which Pip gets them. `film('opening')` is played before the opening. A film called like a puzzle is played when that is solved, also when the puzzle has no `scenes`; its card comes up afterwards.
 
@@ -134,6 +141,8 @@ All of what `outdoors.js` gives the first game (`floor ground spot room pull cle
 | `house` | An empty group on `spots.house` that `turn` turns, `h` times 45 degrees. The Weather House stands in it. |
 
 **The sheet.** What the weather does to surfaces is kept in one small picture that lies over the whole valley, one channel for each weather. The shader of everything that is lit reads it by where a dot lies in the world: snow lies on what looks up, wet things are darker and shine, leaves and grass lean. So any jar works on anything, a region has its own look without a second set of colours, and turning the house is only painting the sheet anew. Indoors it is off.
+
+**What stands in front of Pip** is seen through, in a circle round Pip. A house or a tree that is entered in `k.world.town.plots` or `trunks` goes as a whole. A plot with `glass:true` also stops a tap as a whole. Every other house is made of parts that a finger finds by itself. `mesh.keep=1` leaves something whole, unless it is right in front of the camera: people and animals have that from `embody`. `mesh.keep=true` leaves it whole always. That is for what must not give away what is under it.
 
 **Seen from afar** each weather hangs over its own place: the rain as a dark mass with a curtain under it, clouds that race over the ridge, a white hill, gold light over the cove. The edge between weather and none is a line.
 

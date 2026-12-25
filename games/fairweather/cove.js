@@ -46,7 +46,7 @@ export const clues={
   :D.wax?['“I’d said I’d come,” says Otis. “With the van. Everything free.”','“It has no engine,” says Otis. “It has a geranium. It never minded before.”','“I dreamt it was closing time,” says Otis. “Then I woke up, and it was.”']
   :D.evening?['“Cone or cup?” says Otis. He is asleep.','“The other spoon,” says Otis in his sleep. “It’s for the train.”','“We’re shut,” says Otis in his sleep. “We’re shut. We’re shut.” He smiles.']
   :D.shade?['“When the shadows got to the shells I used to shut,” says Otis. “They never get there.”','“Eleven of them, fast asleep,” says Otis. “So it can be done.”','“Have the vanilla,” says Otis. “It is very good before bed. I have read that.”']
-  :['“Lemon, vanilla, pistachio. It’s all soup. It’s lovely soup.”','“I shut at closing time. There hasn’t been one.”','“Cone or cup?” says Otis. “I would take the cup.”'])]
+  :['“Lemon, vanilla, pistachio. It’s all soup. It’s lovely soup.”','“I shut at closing time. There hasn’t been one.”','“It’s always two here,” says Otis. “The sun stands where it likes.”','“Cone or cup?” says Otis. “I would take the cup.”'])]
 }
 export const names={shade:'Eleven towels',evening:'Five poles',wax:'Map of the cove',van:'The van',rules:'Barrel',dance:'Lid of the hive',plate1:'Plate I',plate2:'Plate II',plate3:'Plate III',plate4:'Plate IV',otisDiary:'Otis’s diary',otis:'Otis’s form',seller:'Otis',tub:'The tub marked vanilla'}
 export const games={
@@ -73,7 +73,7 @@ export const prizes={
  van:['Something for the table','Three sorts of ice cream, and everything free.']
 }
 export const scenes={
- shade:[['Fully booked','<p>Eleven crabs close their eyes. It makes a small noise, like a box of buttons.</p><p><i>“They booked for a week,” says Otis. “I haven’t liked to charge them for the rest.”</i></p>','Tiptoe away',{look:'seller'}],
+ shade:[['Fully booked','<p>Eleven crabs close their eyes. It makes a small noise, like a box of buttons.</p><p><i>“They booked for a week,” says Otis. “I haven’t liked to charge them for the rest.”</i></p>','Tiptoe away',{look:'shade'}],
   ['The observer','<p>He gives you his diary. The first day has been bleached white.</p><p><i>“I was the observer. I observed a lot of ice cream.”</i></p>','Open the diary',{to:'otisDiary',look:'seller',stay:'Not now'}]],
  evening:[['Closing time','<p>The light goes the colour of tea. Somewhere a gull gives up.</p><p>Otis shuts the van. He has to look for the handle.</p><p>He is asleep before he has taken his hat off.</p>','Let him sleep',{look:'seller'}]],
  wax:[['Four directions','<p>The bees go out in four directions and come back with the same face.</p><p>Otis wakes up. He has slept for a whole evening. He says it is the best thing that ever happened to him, and he was there when they invented pistachio.</p>','Say good evening',{look:'seller'}],
@@ -204,7 +204,8 @@ float far=length(p-beam.xy);extra+=base.rgb*vec3(1.,.76,.36)*beam.w*(1.-k)*(.3+.
  cyl(stand,C.oak,0,.55,0,.07,.34,.12,12);cyl(stand,C.wood,0,2.4,0,.042,3.7,.05,12);each(3,i=>{const y=HANG[i];cyl(stand,C.gold,0,y+.12,0,.07,.1,.07,12);rod(stand,C.gold,[0,y+.1,0],[0,y+.16,.42],.025);rod(stand,C.gold,[0,y-.25,0],[0,y+.13,.3],.018);const o=hoop(stand,C.gold,0,y+.08,.45,.08,.02,4.4,16);o.rotation.set(0,pi/2,-1.2)})
  {const g=group(stand,0,4.38,0);ball(g,GOLD,0,0,0,.13);each(8,i=>{const s=cyl(g,GOLD,.19*sin(i*pi/4),.19*cos(i*pi/4),0,0,.12,.04,6);s.rotation.z=-i*pi/4})}
  rod(stand,C.wood,[0,1.02,-.05],[0,1.02,-.42],.022);rod(stand,C.gold,[-.26,1.02,-.42],[.26,1.02,-.42],.03);still1(stand)
- for(const g of hooks)touch(g,0,-.12,-.1,1.15,1.16,.9)
+ // Only as large as the jar that hangs there. Seen from above, a larger one would hide the hook below it.
+ for(const g of hooks)touch(g,0,-.2,-.05,.5,.78,.5)
  const jar=own(group(stand)),bulb=ball(jar,LEMON,0,0,0,.15);bulb.material=k.ember({color:0xffe28a});cyl(jar,C.oak,0,.27,0,.07,.1,.08,12);rod(jar,C.gold,[0,.3,0],[0,.42,0],.012);{const m=cyl(jar,0xffffff,0,0,0,.19,.42,.19,20);m.material=new T.MeshLambertMaterial({color:0xfff6e0,transparent:true,opacity:.22,depthWrite:false});m.castShadow=false}
  const blaze=new T.PointLight(0xffc766,0,9);jar.add(blaze)
 
@@ -545,7 +546,7 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.1):vec3(1.,.95,.8),min(
   },
   machines:{shade:[shore,-.55,.2,0,-pi/2,1.08,10.6,11],evening:[yard,0,1.15,-.1,0,.8,9.8,10.7],wax:[desk,0,.98,-.13,0,.85,2.3,1.86]},
   gates:[],
-  drags:{shade:{trace:()=>-1,only:(i,a)=>beach[i]!=='T'&&a[i]===0},evening:{trace:a=>a[0],only:(i,a)=>i<16},wax:{carry:i=>i>36&&pins[i-37]}},
+  drags:{shade:{trace:()=>-1,only:(i,a)=>beach[i]!=='T'&&a[i]===0},evening:{trace:a=>a[0],only:(i,a,p,from)=>i<16===from<16},wax:{carry:i=>i>36&&pins[i-37]}},
   looks:{seller:shopfront},
   operate(id,i,a,api){
    const {jar}=api,had=a[2],r=rules[id].tap(a,i,api)

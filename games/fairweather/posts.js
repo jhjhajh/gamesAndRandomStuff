@@ -65,8 +65,10 @@ at=eye;lean=vec3(0.);if(lit>.02){float way=distance(q,eye);at=facing(q,vec2(posi
 
  // ── A swing on the old tree ──
  {
-  const [x,,z,turn,s,h]=nature.list.old[0],a=turn+1.26+.2,r=1.12*s,g=can(group(all,x+sin(a)*r,ground(x,z)+2.72*h,z+cos(a)*r,a+pi/2),'rope',.42,'It has hung quite still since that Thursday. Now it does not.');Object.assign(g.userData.poke,{name:'Swing',slow:7,close:3})
-  const y=ground(g.position.x,g.position.z)-g.position.y+.52;for(const q of [-1,1])rod(g,0xc9b48a,[q*.24,0,0],[q*.24,y,0],.014);box(g,C.oak,0,y,0,.62,.045,.24);for(const q of [-1,1])cyl(g,0xc9b48a,q*.24,.02,0,.05,.09,.05,8).rotation.x=pi/2
+  const [x,,z,turn,s,h]=nature.list.old[0],a=turn+1.26+.2,r=1.12*s,g=can(group(all,x+sin(a)*r,ground(x,z)+2.72*h,z+cos(a)*r,a),'rope',.42,'It has hung quite still since that Thursday. Now it does not.');Object.assign(g.userData.poke,{name:'Swing',slow:7,close:3})
+  const y=ground(g.position.x,g.position.z)-g.position.y+.52
+  // The bough goes up and outwards, so one rope is longer than the other. Each has a loop round it.
+  for(const q of [-.24,.24]){const up=(1.7+((r+q)/s-.1)*1.24-2.72)*h;rod(g,0xc9b48a,[0,up,q],[0,y,q],.014);cyl(g,0xc9b48a,0,up,q,.15,.08,.15,12).rotation.x=pi/2-atan2(1.24*h,s)}box(g,C.oak,0,y,0,.24,.045,.62)
  }
  // ── The boat ──
  // It lies on dry stones and is tied to a post all the same. When the river comes it floats.

@@ -66,7 +66,7 @@ export const clues={
 }
 export const names={signal:'Signal mast',reply:'Signal mast',lee:'House of cards',needle:'The red kite',bunting:'Bunting',log:'The log',rule:'Lid of the locker',telescope:'Telescope',glass:'Telescope',gusts:'Wall of the first hut',signeDiary:'Signe’s diary',signe:'Signe’s form',her:'Signe',sock:'Windsock',top:'Small cloud'}
 export const games={
- signal:['Flags','<i>“Ask Bruno to come to te! And not to bring the sled! For heaven’s sa!”</i><br><br>A tap puts a flag on the line. Another turns it over, and the next takes it off. Pull the rope to send it up.',null,null,null,'The cross, the half, the bar. The triangle on its head, the slash. Bruno is coming to tea and leaving the sledge where it is.'],
+ signal:['Flags','<i>“Ask Bruno to come to te! And not to bring the sled! For heaven’s sa!”</i><br><br>A tap on the rack puts a flag on the line. A tap on the line turns it over, and the next one takes it off. Pull the rope to send it up.',null,null,null,'The cross, the half, the bar. The triangle on its head, the slash. Bruno is coming to tea and leaving the sledge where it is.'],
  reply:['Say it back','On the snow hill flags go up. They can be seen through the telescope.',null,null,null,'The half, the bar, the triangle, the backslash, the triangle on its head, the slash. He is coming to tea. He is bringing cake and not the sledge.'],
  lee:['A quiet minute','For seven years Signe has been trying to build a house of cards. She has never got past the second floor.<br><br>There are six windbreaks. A side that is calm lights up.',null,null,null,'Six windbreaks, and not a breath of wind on the table.'],
  needle:['Thursday’s kite','Something red hangs on top of the Needle, a rock in the sea.',null,null,null,'It is red, which means storm. One string is torn.'],
@@ -74,7 +74,7 @@ export const games={
 }
 export const tips={
  signal:['The log says what was hoisted and what came of it. Look for flags that turn up twice.','Who it is for comes first. One flag is there twice, once on its head, and the second time Otis did the opposite.','From the top: the cross, the half, the bar, the triangle upside down, the slash.'],
- reply:['Look through the telescope, and look which side the rope is on.','You see his flags from behind. It is the same as with the window at the station.','From the top: the half, the bar, the triangle, the backslash, the triangle upside down, the slash.'],
+ reply:['The telescope looks at the hill. Say back what hangs there, from the top.','Look which side the rope is on over there. You see his flags from behind. It is the same as with the window at the station.','From the top: the half, the bar, the triangle, the backslash, the triangle upside down, the slash.'],
  lee:['The wind comes from four sides in turn, and a flame has to be out of it every time. Barrels and lanterns help.','There are more gaps than windbreaks. So nearly every one has to do two jobs: look for squares that lie in line with two of them.','Row and place: 1 5, 2 3, 4 2, 4 5, 5 1, 5 3.'],
  needle:['Dark rock gets warm in the sun, and warm air goes up.','One column is not enough. You need a second on the far side of the first, and only two stay warm.','First the slate on the ledge nearest to the middle of the ridge. Then the one on the highest of the rocks. Glide into the first column, then into the second, then to the Needle.'],
  bunting:['They are stiff with salt. What gets salt out of cloth?','Then they are wet.','Rain, then wind. Then hang them between the poles in the meadow.']
@@ -283,12 +283,13 @@ at=o+vec3(e.x*q.x,q.y,e.y*q.x);at.xz+=f*h*v*(.055*sin(a)+.018*sin(a*1.9));at.y+=
  const abroad=can(group(ridge),'metal',0,'The rope knocks against the pole. It is waiting to be asked.')
  // Bruno has a pole behind his hut already, in a knitted cap. If it is there, his flags hang on that.
  const theirs=k.who.mast?.getWorldPosition(new V),others=[[theirs?.x??-27.6,theirs?.z??-51.5,6.6,-2.1],[42.4,-3.6,5.4,LEE],[-23.8,11.6,5.8,LEE]].map(([x,z,h,yaw],n)=>{const g=put(x+.3*cos(yaw),z-.3*sin(yaw),yaw);abroad.add(g);(n||!theirs?pole:rig)(g,h);return {g,h,flags:count(6,i=>flag(g,.03,h-.95-i*.68,0,{size:0,w:.98,h:.62,yaw,calm:true}))}}),[onHill,inCove,inGarden]=others
- const trousers=[[],[],[]],slacks=group(alive);both(s=>fly(inGarden.g,8,2,(u,v)=>[.05+u*1.25,4.75+(u<.3?s*v*.33:s*(.03+.3*v+.05*u)),0],(i,j)=>s>0&&i===4&&j?CRIMSON:!i||i>6?0xd9962e:AMBER,.8,trousers))
+ // A pair of trousers with a patch on one knee, pegged to a stick by the belt.
+ const slacks=own(group(inGarden.g,.52,0,0));{const HEM=0xd9962e;rod(slacks,DEEP,[-.5,5.44,0],[.42,5.44,0],.02);both(s=>{box(slacks,PALE,s*.23,5.42,0,.035,.13,.06);const leg=group(slacks,s*.15,5.2,0,0);leg.rotation.z=s*.09;box(leg,AMBER,0,-.42,0,.27,.86,.09);box(leg,HEM,0,-.85,0,.31,.1,.11);if(s>0)box(leg,CRIMSON,.01,-.42,.05,.15,.16,.012).rotation.z=.2});box(slacks,AMBER,0,5.21,0,.58,.24,.1);box(slacks,DEEP,0,5.34,0,.6,.08,.115);box(slacks,k.c.gold,0,5.34,.06,.09,.07,.02)}
  let answered=6,evening=1
  const calls=[[up(0),up(3),up(5)],[up(1),up(3),up(5)],[up(2),up(3),up(5)]]
- function replies(ease,D){
+ function replies(ease,D,t){
   others.forEach(({flags},n)=>{const l=D.reply?calls[n]:D.signal&&!n?sent.slice(0,answered):[];flags.forEach((f,i)=>{const v=l[i],to=v?1:0;if(v)show(f,v);f.size=D.reply&&!n&&i>=answered?0:ease(f.size,to)})})
-  slacks.visible=!!D.reply;slacks.position.y=-4*(1-soft(evening));inGarden.flags.forEach((f,i)=>{f.o.position.y=inGarden.h-1.95-i*.68})
+  slacks.visible=!!D.reply;slacks.position.y=-4*(1-soft(evening));slacks.rotation.y=.25*sin(t*.9);inGarden.flags.forEach((f,i)=>{f.o.position.y=inGarden.h-1.95-i*.68})
  }
 
  // ── The telescope ──
@@ -534,7 +535,7 @@ float r=grow.z;q=vec3(q.x*cos(r)-q.y*sin(r),q.x*sin(r)+q.y*cos(r),q.z);float s=s
 
  // ── Put together ──
  const sew=(all,p)=>{const g=new T.BufferGeometry;for(const [i,[name,n]] of [['position',3],['uv',2],['color',3]].entries())g.setAttribute(name,new T.Float32BufferAttribute(all[i],n));const m=new T.Mesh(g,gale);p.add(m);m.castShadow=true;m.raycast=()=>{};return m}
- sew(flown,alive);sew(trousers,slacks);sew(kited,kite);sew(tailed,tail)
+ sew(flown,alive);sew(kited,kite);sew(tailed,tail)
  k.batch(T,[ridge,rock],[alive])
 
  // ── What can be done, and what comes of it ──
@@ -628,7 +629,7 @@ float r=grow.z;q=vec3(q.x*cos(r)-q.y*sin(r),q.x*sin(r)+q.y*cos(r),q.z);float s=s
    // Whatever a film has begun is finished, whether anybody has seen the end of it or not.
    if(!s.show){if(third)third=1;if(loose)loose=2;if(gone)gone=1}
    hushed=s.look==='floors'||!!third&&third<1
-   placed(D.needle?3:D.lee&&third?2:D.reply?1:0);lines(ease,D,pieces,far,s.still?9:dt);replies(ease,D)
+   placed(D.needle?3:D.lee&&third?2:D.reply?1:0);lines(ease,D,pieces,far,s.still?9:dt);replies(ease,D,t)
    const a=D.lee?solved:pieces.lee||bare;shelter(ease,a);wind(ease,now,s,a,D.lee);floors.forEach((g,i)=>{g.visible=i<2||i===2&&third>0||i===3&&!!D.bunting});floors[2].position.y=.4+.34*(1-soft(third||1))
    const spying=s.focus==='telescope'||s.look==='hill';eye.visible=spying;wide=7.4;if(!spying)targets.telescope.splice(0,7,...spyglass.here)
    glass.name=D.signal&&!D.reply?'telescope':'glass'

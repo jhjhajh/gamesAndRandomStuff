@@ -15,7 +15,9 @@ const inside=[
  '<g class="rays"><path d="M22 18v-4M22 46v-4M8 32h4M36 32h-4M12 22l3 3M32 42l-3-3M12 42l3-3M32 22l-3 3"/></g><circle class="orb" cx="22" cy="32" r="8"/><path class="glint" d="M17.500 30a5 5 0 0 1 4-3.500"/>'
 ]
 const GLASS='M12 10V13Q5 16 5 24V46Q5 53 12 53H32Q39 53 39 46V24Q39 16 32 13V10Z'
-export const jarIcon=i=>'<svg class="glass" viewBox="0 0 44 58" aria-hidden="true"><clipPath id="jar'+i+'"><path d="'+GLASS+'"/></clipPath><path class="air" d="'+GLASS+'"/><g clip-path="url(#jar'+i+')">'+inside[i]+'</g><path class="rim" d="'+GLASS+'"/><path class="shine" d="M10 25q0-5 4-7M10 30v9"/><path class="cork" d="M13 3q0-1.500 1.500-1.500h15q1.500 0 1.500 1.500l-1 8H14Z"/><path class="grain" d="M15.500 5h5M23 7.500h5M17 9h3"/></svg>'
+// Every one brings its own outline to cut the weather to shape. One that is hidden at the moment would cut everything away.
+let drawn=0
+export const jarIcon=(i,own='jar'+drawn++)=>'<svg class="glass" viewBox="0 0 44 58" aria-hidden="true"><clipPath id="'+own+'"><path d="'+GLASS+'"/></clipPath><path class="air" d="'+GLASS+'"/><g clip-path="url(#'+own+')">'+inside[i]+'</g><path class="rim" d="'+GLASS+'"/><path class="shine" d="M10 25q0-5 4-7M10 30v9"/><path class="cork" d="M13 3q0-1.500 1.500-1.500h15q1.500 0 1.500 1.500l-1 8H14Z"/><path class="grain" d="M15.500 5h5M23 7.500h5M17 9h3"/></svg>'
 
 // What a thing is made of: what its poke is called after, whoever it is, or what its colour looks like.
 const sounds={leaf:'tree',leaves:'tree',splash:'water',baa:'animal',knock:'wood',bell:'metal',plates:'glass',toy:'wood',cogs:'metal',horn:'metal',hum:'metal',weight:'metal',piano:'wood',radio:'wood'}

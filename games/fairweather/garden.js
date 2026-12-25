@@ -197,7 +197,7 @@ export function build(k){
  }
 
  // ── The greenhouse, from outside ──
- const IRON=0xeef6ea,MINT=0x7fc09c,house=put(HOUSE[0],HOUSE[1],pi/4);world.town.plots.push([HOUSE[0],HOUSE[1],3.1,2.3,pi/4,0,4.8])
+ const IRON=0xeef6ea,MINT=0x7fc09c,house=put(HOUSE[0],HOUSE[1],pi/4);world.town.plots.push(Object.assign([HOUSE[0],HOUSE[1],3.1,2.3,pi/4,0,4.8],{glass:true}))
  const glass=looking(panes(lib),{side:2}),glazed=(p,g,x=0,y=0,z=0,a=0,tilt=0)=>{const m=mesh(p,g,0xffffff,x,y,z);m.material=glass;m.rotation.set(tilt,a,0,'YXZ');return alone(m)}
  // A wall of glass between points, in metres, and one that is bent: `list` holds how far out and how high.
  const pane=list=>{const s=new T.Shape;list.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));return new T.ShapeGeometry(s)}
