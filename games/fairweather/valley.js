@@ -117,3 +117,12 @@ export const rocks=[[58,-46,14,3.1],[47.5,-51,6,1.7],[54.5,-57.5,12,2],[46,-61.5
 export const pools=[[-36,7,5.8,5.3,1.5,.8],[-8,-66,6.6,5.2,8,.9]]
 // The stairs from the station down to the meadow: from the top step to the foot, x, z, height.
 export const stairs=[[-11.55,21.6,7],[-12.7,15.8,3.5]]
+// The mountains all round, outside the square that can be walked on: x, z, height, how wide. The nearest are the two peaks over the snow hill.
+export const peaks=[
+ [-72,-118,50,52],[-36,-128,38,40],[-108,-84,31,44],[-52,-98,27,26],[-8,-112,24,34],
+ [-112,-34,27,46],[-104,14,33,42],[-88,58,27,40],[-40,92,30,42],[12,100,25,40],[64,104,20,34],
+ [-190,-120,64,80],[-176,-20,46,66],[-160,84,54,70],[-100,-214,70,84],[-22,-206,40,56],[-70,170,48,70],[46,196,42,70],
+ [-300,-70,82,110],[-210,-270,96,130],[-66,-330,70,110],[-270,140,76,110],[-50,290,70,110],[120,280,56,100]
+]
+// Where the coast goes on beyond the square, before the first of its points and after the last.
+export const shores=[[[230,330,1],[140,190,1],[98,98,1]],[[4,-108,1],[14,-146,1],[2,-200,1],[36,-330,1]]]
