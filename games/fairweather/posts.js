@@ -30,12 +30,12 @@ export function posts(k,{wilds,ground,W,nature,rnd,along}){
  })
 
  // ── The signpost ──
- // Every arm points to where it says.
+ // Every arm points to where it says, and takes Pip there. The game hangs a lamp on each.
  {
   const [x,z]=post,g=can(at(x,z),'wood',.01,'Five arms, and every one of them is right about something.');g.userData.poke.name='Signpost'
   cyl(g,POST,0,1.35,0,.07,2.9,.1,10);ball(g,C.gold,0,2.86,0,.09);cyl(g,0x9a9084,0,.05,0,.3,.24,.38,9);trunks.push([x,z,.3]);const names=[]
   ;[[2,'RAIN GARDEN','#3d74ad',0x28527e,'#fff'],[4,'SNOW HILL','#e6eff6',0xa9bccb,'#3a6f9f'],[6,'WINDY RIDGE','#6d9f86',0x4c7763,'#fff'],[8,'SUNNY COVE','#f4bd3a',0xb98522,'#8a3a12'],[0,'STATION','#6b4a34',0x4a3222,'#ffe9c4']].forEach(([to,name,paper,edge,ink],i)=>{
-   const [X,,Z]=places[to],a=atan2(X-x,Z-z),arm=group(g,0,2.6-i*.3,0,a-pi/2)
+   const [X,,Z]=places[to],a=atan2(X-x,Z-z),arm=group(g,0,2.6-i*.3,0,a-pi/2,'to'+to)
    box(arm,edge,.72,0,0,1.3,.27,.05);const tip=box(arm,edge,1.37,0,0,.19,.19,.05);tip.rotation.z=pi/4
    for(const s of [-1,1])names.push([group(group(arm,.74,0,0,s>0?0:pi),s*-.02,0,.027),1.2,.22,name,ink,paper])
   });write(g,names)

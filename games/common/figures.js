@@ -4,7 +4,7 @@
 import {sin,cos,sqrt,max,min,abs,hypot,pi,tau,bell,sides,each,skin,through,turned,drawn,round,piece,edged,facing,off,plus,mix,ramp,ink,blend} from './sculpt.js'
 // `plan` holds bones and sizes, `wear` what covers them, and `looks` what is painted on the face. A plan may have `also(f)`, for somebody who
 // has more that moves than arms and legs: what it gives back is called after every step of the usual movement. Something small is `plain`:
-// there is only one version of it, and it takes no place among the few that are seen large.
+// there is only one version of it, and it takes no place among the few that are seen large. `rough` is the share of its lines that the version for a distance keeps.
 export const plan={},wear={},looks={}
 // What a part is made of, for the light: cloth, hair, metal, skin, leather, something that glows.
 export const HAIR=1,METAL=2,SKIN=3,LEATHER=4,GLOW=5
@@ -26,7 +26,7 @@ export const grown=o=>({hip:.64,knee:.345,ankle:.08,waist:.8,neck:1.1,wide:.125,
 // ── The wardrobe ───────────────────────────────────────────────────
 // Everything a figure can be dressed in, cut to the measure of its own skeleton.
 function tailor(who,far){
- const b=plan[who],rough=far&&!b.plain,bones=joints(b),names=Object.keys(bones),at=n=>bones[n].slice(1),B=n=>names.indexOf(n),s=skin(rough),{put,strip,badge}=s,big=b.big||1
+ const b=plan[who],rough=far&&!b.plain&&(b.rough||.42),bones=joints(b),names=Object.keys(bones),at=n=>bones[n].slice(1),B=n=>names.indexOf(n),s=skin(rough),{put,strip,badge}=s,big=b.big||1
  const HEAD=B('head'),CHEST=B('chest'),HIP=B('hip'),HY=b.neck+b.head[1]*1.024,sided=f=>sides.forEach((q,i)=>f(q,'RL'[i]))
  // Small differences, the same ones every time.
  let seed=77;const j=n=>((seed=seed*16807%2147483647)/2147483647-.5)*n

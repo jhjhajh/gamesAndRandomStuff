@@ -12,7 +12,8 @@ import {fittings} from '../common/fittings.js'
 import {Floor,stroll,around} from '../common/walk.js'
 import {J,modules} from './places.js'
 import {ambience} from './ambience.js'
-import {drawMap} from './map.js'
+import {drawMap,flame,plot} from './map.js'
+import {LOST,chimney,flock} from './strays.js'
 import {figures} from './folk.js'
 import {glide} from './glide.js'
 import {KEY,known,rescue} from './saves.js'
@@ -240,6 +241,7 @@ function redraw(now){
  // Whoever stands between the camera and what it looks at steps out of the picture.
  pip.figure.visible=!eyes&&!shot&&!blocks(pip.at)
  list=null;veiled=0;if(world.drift(late))dirty=true
+ herd.paint(now,late,az);if(complete&&!herd.aloft()&&!view&&!focus&&!show&&!dlg.open&&!travelling)strayNote()
  if(air){
   if(world.tick(now,late,pip.at,cam.position,moved||dirty||went&&reduce,mechanism||eye?center:pip.at))dirty=true
   // Whatever stands in front of what is being looked at lets it show through. Round Pip the gap is just as tall as Pip is in the picture, and low things stay as they are.
@@ -257,7 +259,7 @@ function redraw(now){
   if(lastShadow!==key){sun.shades[0].stale=true;lastShadow=key}
  }
  if(went&&dirty&&dt<250&&sharp.judge(dt,now,w*h*Math.min(devicePixelRatio,2)**2))resolution()
- const still=emote(now)
+ paintAim(now);const still=emote(now)
  if(folk.dress(cam,canvas.height,reduce?1e9:4))dirty=true
  liven(dt/1000,now)
  renderer.render(scene,cam);const few=cold?99:1+Math.floor(dt/40);if(cold)warm();if(renderer.sharpen(few))dirty=true;still();settle();pins();offer();if(speaker)placeSpeech();stumbles=0
@@ -683,7 +685,7 @@ canvas.onpointermove=e=>{
  }
  const id=pointed(e.clientX,e.clientY),room=id?leads(id):undefined,own=id&&(view||focus)&&mine(id),beside=!id&&(view||focus)&&beyondIt(e.clientX,e.clientY)
  const door=e.pointerType==='touch'||room===undefined?null:doorTo(room)||null;if(door!==hot){hot=door;dirty=true}
- if(hand>=0&&e.pointerType!=='touch')aimed([e.clientX,e.clientY])
+ if(e.pointerType!=='touch'&&(hand>=0||aim))aimed([e.clientX,e.clientY])
  canvas.style.cursor=beside?'zoom-out':hand>=0?'crosshair':(id?!(view&&own&&!partKey.test(id)):!view&&loose(e.clientX,e.clientY))?'pointer':view?'default':'grab'
  const name=(own?'':room!==undefined?rooms[room]+(locked(room)?', locked':''):nameOf(id))||''
  hover.hidden=!name||e.pointerType==='touch'
@@ -964,7 +966,7 @@ const lead=to=>typeof to==='string'?approach(to):to!=null&&go(to)
 function notes(){
  const open=openNow(),all=Object.keys(N).filter(id=>solves[id]),now=all.filter(id=>!D[solves[id]]),old=all.filter(id=>D[solves[id]])
  const sorted=(ids,from)=>rooms.flatMap((name,i)=>{const mine=ids.filter(id=>foundAt[id]===i);return mine.length?[[name],...mine.map(id=>[N[id][0],()=>readNote(id,from)])]:[]})
- const archive=()=>panel('Earlier clues','',[['Close'],['Notebook',notes]],sorted(old,archive)),home=homeAlready()
+ const archive=()=>panel('Earlier clues','',[['Close'],['Notebook',notes]],sorted(old,archive)),home=herd.home().length
  panel('Notebook',open.length?'':'There is nothing left to do.',[['Close']],[
   ...open.map(id=>[quest(id),()=>openNote(id),rooms[locations[id]]]),...sorted(now,notes),
   ...(pages()||old.length||home?[['Kept']]:[]),...(pages()?[['Story pages',storyPages,pages()+' of '+stories.length]]:[]),...(old.length?[['Earlier clues',archive,old.length]]:[]),...(home?[['Small clouds',strayNote,home+' home']]:[])])
@@ -999,8 +1001,9 @@ function toggleTags(){state.marks=!state.marks;save();document.body.classList.to
 document.body.classList.toggle('marks',!!state.marks)
 // Every place that Pip has been to has its name on the map, and a tap on it leads there.
 function valleyMap(){
- const {x,z}=pip.at,air=wild(state.room),on=i=>wild(i)?i:J.rooms.findIndex((r,j)=>wild(j)&&r.module===info(i).module),here=air?world.room(x,z,state.room):on(state.room)
- panel('Map',drawMap({here,rooms,at:air&&[x,z,pip.az],known:visited,wants:guided()?on(locations[state.hinted]):-1}),[['Stay here']])
+ const {x,z}=pip.at,air=wild(state.room),here=plot(air?world.room(x,z,state.room):state.room),busy=i=>J.rooms.some((r,j)=>plot(j)===i&&!barred(j)&&unfinished(j))
+ const map=drawMap({here,busy,name:i=>rooms[i],known:i=>i===here||visited(i),spot:air&&[x,z,pip.az],goal:guided()?plot(locations[state.hinted]):-1})
+ panel('Map',map+(map.includes(flame)?'<p class="key">'+flame+'A lamp burns where there is still something to do.</p>':''),[['Stay here']],[],'atlas')
  dlg.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{const to=Number(b.dataset.room);dlg.close();travel(to,true)})
 }
 $('#map').onclick=valleyMap
@@ -1105,7 +1108,13 @@ function tap(id){
  if(show){show.skip=true;dirty=true;return}
  if(id)misses=0
  if(farKey.test(id))return handle(id)
- if(J.strays[id])return meet(id)
+ // Mica only finds out what is in the bag when somebody asks.
+ if(id==='pal'&&herd.packed())id='bag'
+ // A small cloud that waits for some weather does not come out for a hand. One hears what it sits in instead.
+ if(J.strays[id]&&!state.strays[id]){
+  if(J.strays[id][1]==='tap')return handle(id)
+  let o=herd.seat(id);while(o&&!o.userData.poke)o=o.parent;if(o)return upTo(o,middleOf(o))
+ }
  // What has to be read opens a paper that was folded away. What is said is heard anyway.
  if(aids(id)&&!speaks(id)){tone(280,.12);state.folded='';return learn(id)}
  // A close-up answers for its own parts. Anything else in sight works as it does from across the room.
@@ -1117,7 +1126,7 @@ function tap(id){
 // A part of a puzzle out in the open answers from where Pip stands. What is further off Pip walks up to first.
 const NEAR=7
 function handle(key){
- const c=middleOf(bodyOf(key)),act=()=>{pip.face(c.x,c.z,c.y,.3);operate(...key.split('/'))}
+ const c=middleOf(bodyOf(key)),act=()=>{pip.face(c.x,c.z,c.y,.3);J.strays[key]?meet(key):operate(...key.split('/'))}
  if(!pip.wing&&Math.hypot(c.x-pip.at.x,c.z-pip.at.z)<NEAR||!pip.walk(c.x,c.z,act,NEAR-2,world.pull,true,2,c.y))act();dirty=true
 }
 const middleOf=o=>{const {x0,x1,z0,z1,top}=hull(o);return new V((x0+x1)/2,(top+o.getWorldPosition(new V).y)/2,(z0+z1)/2)}
@@ -1347,8 +1356,7 @@ function pins(){
 const locked=i=>!!info(i)?.needs&&!D[info(i).needs],barred=locked
 // What to say at a place that is not open yet. It can depend on how far the story has come.
 const refusal=i=>{const why=info(i)?.locked;return typeof why==='function'?why(D):why}
-// An arm on a signpost goes up when there is somewhere new to go.
-const ways=[],posts=[],lamps=[],clouded=new T.MeshLambertMaterial({color:0xd8cfae,transparent:true}),burning=new T.MeshBasicMaterial({color:0xfff1c4,transparent:true})
+const lamps=[],clouded=new T.MeshLambertMaterial({color:0xd8cfae,transparent:true}),burning=new T.MeshBasicMaterial({color:0xfff1c4,transparent:true})
 // Out of doors there is no doorway to light, so a way out carries a lamp. It burns while there is something to find that way.
 function lantern(p,to,x,y,z,r=.11){
  const g=group(p,x,y,z),glass=ball(g,light,0,0,0,r),glow=ball(g,light,0,0,0,r*2.1);g.userData.own=true
@@ -1356,6 +1364,7 @@ function lantern(p,to,x,y,z,r=.11){
  glass.material=clouded;glow.material=new T.MeshBasicMaterial({color:0xffcf70,transparent:true,opacity:.34,depthWrite:false})
  lamps.push({to,glass,glow})
 }
+world.posts.traverse(o=>{const to=leads(o.name);if(to!==undefined)lantern(o,to,1.24,-.27,0,.075)})
 // The rooms that still have something to do or read, and which way to walk for each of them.
 const unfinished=i=>openNow().some(id=>locations[id]===i||(links[id]||[]).some(k=>foundAt[k]===i&&!N[k]&&!D[k]))
 // The ways out of a room are its doors, by `exits`, and the signs on its `roads`. In the open air everything can be walked to.
@@ -1369,6 +1378,8 @@ function wayfind(){
  while(edge.length)edge=edge.flatMap(([n,first])=>{if(firstStep.has(n))return [];firstStep.set(n,first);if(unfinished(n))bright.add(first);return nextRooms(n).map(m=>[m,first])})
 }
 // Whoever asked for a hint sees which way to leave, in every room on the way.
+// An arm of the signpost and a lamp stand for everything there is in that corner of the valley, its rooms as well.
+const alight=to=>!barred(to)&&[...bright].some(i=>i===to||wild(state.room)&&wild(to)&&info(i).module===info(to).module)
 const asked=to=>to!==undefined&&guided()&&to===firstStep.get(locations[state.hinted])
 // Doors stand ajar with the next room's light behind them, open further under the pointer, and stay shut while locked.
 let hot=null
@@ -1400,11 +1411,8 @@ function paintDoors(ease,now){
  }
 }
 function markDoors(){
- wayfind()
- // An arm goes up on a signpost once there is a way to go there.
- for(const way of ways)way.arm.visible=offered(way)
- for(const post of posts)post.visible=post.children.some(a=>a.visible&&a.name)
- for(const {to,glass,glow} of lamps){const on=!barred(to)&&bright.has(to);glass.material=on?burning:clouded;glow.visible=on}
+ wayfind();herd.settle()
+ for(const {to,glass,glow} of lamps){const on=alight(to);glass.material=on?burning:clouded;glow.visible=on}
  dirty=true
 }
 // ── On foot ────────────────────────────────────────────────────────
@@ -1753,8 +1761,17 @@ function tapped(zone){
 const pal=group();mica(pal);pal.name='pal';pal.scale.setScalar(.64);for(const o of pal.children)delete o.userData.baked
 box(pal,teal,0,.76,0,.95,1.6,.95).layers.set(1);pal.traverse(o=>{o.keep=true})
 targets.pal=[pal,0,.7,0,0,.2,2.6];names.pal??='Mica';people.push(pal)
-let glance=null,remarked=0
+let glance=null,remarked=0,mused=performance.now()
+const said=new Set
 const micaSays=()=>{const all=openNow().filter(id=>locations[id]===state.room).flatMap(id=>J.remarks[id]||[]);return all.length?all[remarked++%all.length]:'“There is always a next place,” says Mica.'}
+// Now and then they say something unasked about what Pip stands in front of, when all is quiet and somebody is still there. Never the same thing twice.
+function muse(now=performance.now()){
+ if(now-mused<75000||now-lastInput<9000||now-lastInput>60000||dlg.open||show||view||focus||!msg.hidden||!aside.hidden||!pal.visible||pip.wing||pip.busy())return
+ for(const id of openNow()){
+  const words=locations[id]===state.room&&J.remarks[id]?.find(t=>!said.has(t)),c=words&&wild(state.room)&&targets[id]&&beside(id)[2];if(!words||c&&Math.hypot(c.x-pip.at.x,c.z-pip.at.z)>9)continue
+  said.add(words);mused=now;return say(words,5600,null,pal)
+ }
+}
 // Whoever would stand between the camera and the thing in a close-up steps aside. Out of doors that is anybody at all.
 function blocks({x,z}){
  const m=machine(),yaw=m?m[4]:gaze?undefined:focus?.yaw;if(yaw===undefined)return false
@@ -1821,20 +1838,44 @@ function deal(n){cabinet.hidden=false;cabinet.classList.add('dealt');corks.forEa
 function take(i){
  if(cabinet.hidden||show)return
  hand=i===hand?-1:i;corks.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===hand)));document.body.dataset.jar=hand<0?'':jars[hand].name.toLowerCase()
- near=null;dirty=true;aimed(null);if(hand<0){say('');return tone(262,.08,0,.04)}
+ near=null;dirty=true;if(aim?.until)aim=null;if(hand<0){say('');return tone(262,.08,0,.04)}
  sounds.jar(hand,.4);if(!(state.poured>5))say(jars[hand].does,2600)
 }
-// Where some weather would go: a ring that lies under the pointer.
-function aimed(at){const o=$('#aim');o.hidden=!at||hand<0;if(at)o.style.transform='translate('+at[0]+'px,'+at[1]+'px)'}
-// What gets it is whatever lies under the finger, up to as far as one can see it well. In the open air that can be the ground.
+// What some weather would fall on at a point of the picture: whatever lies there, up to as far as one can see it well. In the open air that can be the ground.
+// `point` is empty where there is only sky.
+function beneath(x,y,touch){
+ const key=pointed(x,y,touch),hit=contact(x,y),{from,way}=ray,at=hit&&from.clone().addScaledVector(way,hit.distance),far=hit?.distance??200
+ const thing=key&&bodyOf(key),self=!eyes&&!view&&!focus&&!key&&onPip(from,way,far),open=wild(state.room)&&!thing&&!self,sees=open?world.clear(from,way,far):0
+ const ground=open&&(!hit||sees<far-.3)&&world.spot(from,way,Math.min(far,sees+.7))
+ const point=self?pip.head.clone():ground||(thing&&!(hit&&within(hit.object,thing))?middleOf(thing):at)
+ return {key,point,flat:!!ground,o:self?pip.figure:thing||(ground?null:hit?.object),far:!!point&&point.distanceTo(from)>SIGHT+pip.far}
+}
 function pour(x,y,touch){
- const key=pointed(x,y,touch),hit=contact(x,y),{from,way}=ray,air=wild(state.room),at=hit&&from.clone().addScaledVector(way,hit.distance),far=hit?.distance??200
- const thing=key&&bodyOf(key),self=!eyes&&!view&&!focus&&!key&&onPip(from,way,far)
- const ground=air&&!thing&&!self&&(!hit||world.clear(from,way,far)<far-.3)&&world.spot(from,way,Math.min(far,world.clear(from,way,far)+.7))
- const point=self?pip.head.clone():ground||(thing&&!(hit&&within(hit.object,thing))?middleOf(thing):at);clickFeedback();ripple(x,y,!!point)
- if(!point)return say(air?'Up there it would only fall down again.':'',1800)
- if(point.distanceTo(from)>SIGHT+pip.far)return say('That is too far away. It would be rained out on the way.',2400)
- rainOn(self?pip.figure:thing||(ground?null:hit.object),point,key)
+ const {key,point,flat,o,far}=beneath(x,y,touch);clickFeedback();ripple(x,y,!!point)
+ if(!point)return say(wild(state.room)?'Up there it would only fall down again.':'',1800)
+ if(far)return say('That is too far away. It would be rained out on the way.',2400)
+ // A finger hides what it points at, so the ring comes afterwards.
+ if(touch)aim={until:performance.now()+900,spot:{point,flat}}
+ rainOn(o,point,key)
+}
+// A ring in the colour of the jar lies round whatever would get the weather: flat on the ground, upright on a thing.
+const halo=mesh(scene,new T.PlaneGeometry(1,1),paint(c=>{for(const [l,ink] of [[17,'#ffffff24'],[11,'#ffffff38'],[7,'#14263c55'],[3.4,'#ffffff']]){c.strokeStyle=ink;c.lineWidth=l;c.beginPath();c.arc(50,50,40,0,2*pi);c.stroke()}}),0,0,0)
+Object.assign(halo.material,{transparent:true,depthTest:false,depthWrite:false});Object.assign(halo,{visible:false,castShadow:false,renderOrder:70,raycast(){}});halo.userData.own=true
+const inks=[0xa6d4f4,0xffffff,0x9cecc8,0xffd873].map(c=>new T.Color(c)),upright=new V(0,0,1),lying=new V
+let aim=null
+const aimed=at=>{aim=at&&{at};dirty=true}
+function paintAim(now){
+ const by=steering&&near&&near.id!=='door';halo.visible=false;if(aim?.until&&now>aim.until)aim=null
+ // Films and pages are no place for it, and neither is a close look at something that has no use for weather.
+ const close=view||focus?.id;if(hand<0||show||dlg.open||travelling||!aim&&!by||close&&!J.takes[close]&&!J.pours[close])return
+ // It is looked up again only when the pointer or the camera has moved.
+ if(aim?.at){const seen=[...aim.at,...cam.position.toArray(),az,pitch].map(v=>v.toFixed(2)).join();if(aim.seen!==seen)Object.assign(aim,{seen,spot:beneath(...aim.at)})}
+ const {point,flat,far}=aim?.spot||{point:middleOf(near.o)};if(!point||far)return
+ // Never so small that it cannot be seen, and never larger than what it is about.
+ const dot=2*point.distanceTo(cam.position)*Math.tan(fov*pi/360)/h,rise=(a,b)=>flat&&world.water(point.x,point.z)===null?(world.ground(point.x-a,point.z-b)-world.ground(point.x+a,point.z+b))/.8:0
+ halo.visible=true;halo.material.color.copy(inks[hand]);halo.scale.setScalar(Math.max(38*dot,Math.min(104*dot,flat?1.25:.8))*(reduce?1:1+.045*sin(now*.0042)))
+ halo.position.copy(point);if(flat){halo.position.y+=.05;halo.quaternion.setFromUnitVectors(upright,lying.set(rise(.4,0),1,rise(0,.4)).normalize())}else halo.quaternion.copy(cam.quaternion)
+ if(aim?.until)dirty=true
 }
 const onPip=(from,way,far)=>{const p=pip.at.clone().add(new V(0,.75,0)).sub(from),t=p.dot(way);p.addScaledVector(way,-t);return t>0&&t<far&&Math.hypot(p.x,p.y*.45,p.z)<.36}
 // `o` is the thing, or nothing for the ground, and `key` its name if it has one. The cloud takes a moment to let go.
@@ -1852,7 +1893,8 @@ const groupOf=o=>{while(o&&!J.pours[o.name])o=o.parent;return o?.name}
 const besides=(at,jar,key)=>{const {air}=info(),hit=typeof air==='function'?air(at,jar,key):!key&&air;return hit&&[hit[0],'tile'+hit[1]]}
 function answer(jar,o,at,key){
  let [id,part]=besides(at,jar,key)||(partKey.test(key)?[view,key]:key.split('/'));const air=wild(state.room);if(!part&&!J.pours[id])id=groupOf(o)||id
- if(part&&isOpen(id)&&J.takes[id]?.includes(jar))operate(id,part,jar)
+ const lost=herd.wants(jar,key,at);if(lost)meet(lost)
+ else if(part&&isOpen(id)&&J.takes[id]?.includes(jar))operate(id,part,jar)
  else{
   let words=J.pours[id]?.[jar];if(typeof words==='function')words=words(D,state)
   if(Array.isArray(words)){const n=through.get(words)||0;through.set(words,n+1);words=words[n%words.length]}
@@ -1886,11 +1928,12 @@ let ticks=0
 setInterval(()=>{
  if(document.hidden)return
  if(audio)sounds.tick()
+ if(ticks%8===5)muse()
  // Whoever gets nowhere for a while sees the lamp wink, once.
  if(++ticks%4===0&&!dlg.open&&!show&&performance.now()-lastInput<60000&&openNow().length&&++stuckFor>200)document.body.classList.add('stuck')
 },250)
 // Everything an area builds with. docs/chapters.md and docs/fairweather-build.md say how.
-const tools={...make,embody,mica,plants,reshade(){sun.shades[0].stale=true},ashore(){pip.put(world.floor,...landingAt(state.room));pip.behind()},world,pip,can,rooms,ways,posts,people,lantern,doors:[],D,pieces,
+const tools={...make,embody,mica,plants,reshade(){sun.shades[0].stale=true},ashore(){pip.put(world.floor,...landingAt(state.room));pip.behind()},world,pip,can,rooms,people,lantern,doors:[],D,pieces,
  door(...at){const d=door(...at);tools.doors.push(d);return d},parts:(parent,id,n,x,y,z)=>group(parent,x,y,z,0,'part/'+id+'/tile'+n),batch,walls:zone=>hung[zones.indexOf(zone)],who:{}}
 // The scenery of an area is built the first time somebody walks into it. Out in the valley every part of it can be seen.
 const built=[],here=()=>built[info().module],raiseAll=()=>modules.forEach((_,n)=>raise(n))
@@ -1917,7 +1960,7 @@ function raise(n){
  scene.updateMatrixWorld();for(const d of tools.doors.splice(0))fitDoor(d)
  // Out of doors nobody walks through the furniture either.
  for(const z of mine)if(wild(zones.indexOf(z)))world.floor.furnish(z,o=>o===pal||doors.some(d=>d.leaf===o))
- handy=shards=null;cold=true
+ handy=shards=null;cold=true;herd.settle()
 }
 // Once the picture is up, the graphics card gets ready for all that can be drawn from here on, so that no door means a wait.
 function warm(){cold=false;for(const o of scene.children){const i=zones.indexOf(o);for(const wide of i<0&&o!==world.wilds?[true,false]:[i<0||wild(i)])renderer.prepare(o,cam,wide)}}
@@ -1931,10 +1974,20 @@ function paintAreas(ease,now){
  })
  paintBow(now)
 }
-// Small clouds that got lost. What they are about comes with the strays themselves.
-const strays=J.strays,homeAlready=()=>Object.keys(strays).filter(id=>state.strays[id]).length
-function meet(id){state.strays[id]=true;save()}
-function strayNote(){panel('Small clouds',homeAlready()+' of them have gone home.',[['Close'],['Notebook',notes]])}
+// Small clouds that got lost. The notebook counts those that are home, and there is a page once that is all of them.
+const herd=flock(make,{world,pal,pip,scene,state,reduce,bodyOf,middleOf,again(){dirty=true}})
+let complete=false
+function meet(id){
+ if(state.strays[id])return
+ state.strays[id]=true;save();say(J.strays[id][2],5200,null,id==='bag'?pal:herd.seat(id));[392,523,659,784].forEach((f,i)=>tone(f,.16,i*.09,.03));feel(true)
+ herd.leave(id);complete=herd.home().length===LOST
+}
+const COUNT=['','One has','Two have','Three have','Four have','Five have','Six have','Seven have','Eight have','Nine have','Ten have']
+function strayNote(){
+ const home=herd.home(),n=home.length;complete=false
+ panel('Small clouds',chimney(n)+(n===LOST?'<p><i>Una counts eleven. Ivo makes it twelve. Mica gets back down off the chimney.</i></p>':'<p>'+COUNT[n]+' gone home. '+(n>1?'They sit':'It sits')+' on the chimney of the Weather House.</p>')
+  +home.map(id=>'<section class="fact"><small>'+(rooms[J.strays[id][0]]||J.strays[id][0])+'</small><div>'+J.strays[id][2]+'</div></section>').join(''),[['Close'],['Notebook',notes]])
+}
 
 // ── For the tests ──────────────────────────────────────────────────
 // Playwright sets window.__FW_TEST__ before the page loads. It drives the game through real pointer events, at places on the screen that the scene reports.
@@ -1962,7 +2015,9 @@ if(window.__FW_TEST__)window.fairweather={
  // Who is in the room, and how many things with a tag can be seen in it.
  who:()=>{const out=new Set;onView(o=>{if(o.userData.who)out.add(o.userData.who)});return [...out].sort()},
  lit:tag=>{let n=0;onView(o=>{if(o.userData.tag===tag)n++});return n},
- save:()=>JSON.parse(JSON.stringify(state)),world,pip,open:openNow,clues:()=>Object.fromEntries(J.ids.map(id=>[id,(links[id]||[]).map(k=>[k,foundAt[k]??locations[k]])])),
+ save:()=>JSON.parse(JSON.stringify(state)),
+ // Where a small cloud sits, and what it wants.
+ lost:id=>{const o=herd.seat(id);return o&&[...middleOf(o).toArray(),J.strays[id][1],shows(o)]},world,pip,open:openNow,clues:()=>Object.fromEntries(J.ids.map(id=>[id,(links[id]||[]).map(k=>[k,foundAt[k]??locations[k]])])),
  // Where the camera is, and how wide its lens.
  camera:()=>({at:cam.position.toArray(),lens:cam.fov}),
  // Puts Pip down somewhere.

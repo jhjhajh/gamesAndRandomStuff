@@ -49,7 +49,7 @@ Rooms: 0 the station, 1 the waiting room (`station.js`). 2 the rain garden, 3 th
 | `pours` | `{kettle:[rain,snow,wind,sun]}`: what a thing says when it gets weather. Each is a text, a list that is gone through one by one, a function `(D,state)=>text`, or `null` for what everything of that kind says. |
 | `remarks` | `{choir:['…','…']}`: what Mica says beside a puzzle, now and then. |
 | `gifts` | only `station.js`: `{jars:'late',glider:'stand'}`, after which puzzles Pip has the jars and can glide. |
-| `strays` | `{id:[room, wants, text]}`: the small clouds. `wants` is `'tap'` or the number of a jar. |
+| `strays` | `{id:[room, wants, text]}`: the small clouds. `wants` is `'tap'` or the number of a jar. The thing called `id` says where one sits. With `'tap'` that thing is the cloud itself and is gone afterwards. With a jar it stays, and the cloud comes out of it. In an empty group the engine draws the cloud. The way home, the chimney (`strays.js`), the line in the notebook and the page at the end are the engine's. Two belong to it as well: `bridge` and `bag`. |
 | `opening` | only `station.js`: the pages a new game begins with, in the form of a scene. Its texts get `{D,state,known}`, and `known` says that the first game has been finished in this browser. `film('opening')` plays before them. |
 
 `k.who` is one object for all areas. Whoever builds a person or a thing that others may need puts it there under its name (`k.who.tilda`, `k.who.train`), with whatever can be asked of it. It may still be empty when an area is built, so look into it only when it is needed.

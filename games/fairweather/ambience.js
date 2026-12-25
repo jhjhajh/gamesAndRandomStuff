@@ -1,10 +1,17 @@
 // What can be heard by itself: the weather that Pip stands in, the sea when it is near, the air under the umbrella, and now and then a few
 // plucked notes. All of it is made here out of filtered noise and sine waves, so the game needs no audio files.
 // `air()` says what there is to hear, each from 0 to 1: rain, snow, wind, sun, sea, the air rushing past, and the quiet of a room.
-const {random,sin,min,max}=Math
+const {random,sin,max}=Math
+// What each of them is made of. Which one it belongs to, then the part of the noise: filter, pitch, sharpness. Then how loud, how much it comes and goes
+// and how quickly, and how far its pitch wanders with that.
 const beds=[
- // Which part of the noise it is: filter, pitch, sharpness. Then how loud, and how much it comes and goes and how quickly.
- ['highpass',1700,.2,.075,.12,.9],['lowpass',260,.3,.05,.3,.23],['bandpass',430,.9,.2,.5,.37],['bandpass',240,7,.05,.5,1.3],['lowpass',480,.4,.13,.75,.62],['bandpass',760,.7,.16,.25,.8],['lowpass',190,.4,.05,.1,.2]
+ [0,'highpass',2600,.2,.05,.12,.9,0],[0,'bandpass',900,.6,.1,.2,1.7,.1], // rain in the air, and on leaves
+ [1,'lowpass',240,.3,.04,.3,.23,0],                                      // snow swallows nearly everything
+ [2,'bandpass',400,.9,.17,.5,.37,.4],[2,'bandpass',980,9,.13,.9,.37,.35], // wind, and what whistles in it
+ [3,'bandpass',236,8,.055,.5,1.3,.03],[3,'highpass',3600,.3,.006,.4,.3,0], // bees, and dry grass
+ [4,'lowpass',460,.4,.12,.75,.62,.1],[4,'highpass',1500,.2,.022,.95,.62,0], // the sea, and the foam on it
+ [5,'bandpass',720,.7,.16,.25,.8,.4],[5,'lowpass',120,.5,.04,.8,6.1,0],   // the air rushing past, and the cloth
+ [6,'lowpass',190,.4,.05,.1,.2,0]                                        // a room
 ]
 // A walk through G in four short lines and an answer. Every note is plucked and left to ring.
 const theme=[[392,494,587,740],[330,494,659],[294,440,587,659],[262,392,494,587],[294,370,440,587],[392,587,494]]
@@ -27,9 +34,13 @@ export function ambience({tone,context,air}){
  // Four times a second it follows Pip about.
  function tick(){
   const ctx=context();if(!ctx)return
-  on??=beds.map(([type,freq,q])=>{const b=source(ctx,type,freq,q);b.s.start(0,random()*3);return b})
+  on??=beds.map(([,type,freq,q])=>{const b=source(ctx,type,freq,q);b.s.start(0,random()*3);return b})
   const t=ctx.currentTime,all=air();beat++
-  on.forEach(({f,g},i)=>{const [,freq,,loud,sway,pace]=beds[i],s=sin(t*pace+i*2)*.6+sin(t*pace*.37+i)*.4;g.gain.setTargetAtTime(max(0,all[i])*loud*(1-sway/2+sway/2*s),t,.35);if(i===2||i===5)f.frequency.setTargetAtTime(freq*(1+.4*s),t,.6)})
+  on.forEach(({f,g},i)=>{const [of,,freq,,loud,sway,pace,wander]=beds[i],s=sin(t*pace+of*2)*.6+sin(t*pace*.37+of)*.4;g.gain.setTargetAtTime(max(0,all[of])*loud*(1-sway/2+sway/2*s),t,pace>5?.05:.35);if(wander)f.frequency.setTargetAtTime(freq*(1+wander*s),t,.6)})
+  // Single drops close by, a cricket that stops when it is listened to, and now and then a glint in the snow.
+  for(let k=all[0]*4*random();k>.8;k--)tone(700+1700*random(),.04,.25*random(),.004+.012*all[0]*random())
+  if(all[3]>.4&&beat%23<3)for(const lag of [0,.05,.1])tone(4100,.028,lag,.0035*all[3])
+  if(all[1]>.4&&beat%37===9)[2093,2637].forEach((n,k)=>tone(n,1.1,k*.13,.005*all[1]))
   if(beat%46===18)theme[phrase++%theme.length].forEach((n,k)=>pluck(n,k*.36))
  }
  const pluck=(f,lag,v=.024)=>{tone(f,2,lag,v);tone(f*2.01,.8,lag,v*.3);tone(f*4.1,.25,lag,v*.12)}
@@ -40,14 +51,14 @@ export function ambience({tone,context,air}){
  }
  // Each jar has a sound of its own, `k` as loud.
  const jars=[
-  k=>{for(let i=0;i<16;i++)tone(1500+1500*random(),.05,i*.045+.03*random(),.016*k);gust(2600,2200,.9,.1*k)},
-  k=>{[1976,1568,1319,1175].forEach((n,i)=>{tone(n,.9,i*.1,.016*k);tone(n*2.76,.3,i*.1,.004*k)})},
-  k=>{gust(260,950,1.1,.42*k)},
+  k=>{for(let i=0;i<18;i++)tone(900+1900*random(),.05,i*.045+.03*random(),.03*k);gust(2600,1900,1,.34*k)},
+  k=>{[1976,1568,1319,1175].forEach((n,i)=>{tone(n,.9,i*.1,.028*k);tone(n*2.76,.3,i*.1,.007*k)})},
+  k=>{gust(260,950,1.1,.3*k)},
   k=>{[392,494,587,784].forEach((n,i)=>{tone(n,1.1,i*.06,.022*k);tone(n*1.005,1.1,i*.06,.014*k)})}
  ]
  return {
   tick,stop,pluck,jar:(i,k=1)=>jars[i](k),
   // The umbrella opens, and closes again.
-  brolly(up){for(const [f,lag] of up?[[180,0],[240,.05],[330,.09]]:[[300,0],[200,.06]])tone(f,.08,lag,.05);gust(up?300:500,up?900:240,.4,min(.3,.3))}
+  brolly(up){for(const [f,lag] of up?[[180,0],[240,.05],[330,.09]]:[[300,0],[200,.06]])tone(f,.08,lag,.05);gust(up?300:500,up?900:240,.4,.24)}
  }
 }

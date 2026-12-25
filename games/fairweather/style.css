@@ -120,10 +120,6 @@ body:not(.wild) #eyes{display:none}
 .rays{animation:turn 14s linear infinite;transform-origin:22px 32px}
 @keyframes turn{to{transform:rotate(360deg)}}
 
-/* What a jar in the hand would pour on. */
-#aim{position:fixed;left:-32px;top:-32px;z-index:1;width:64px;height:64px;border-radius:50%;pointer-events:none;border:2px solid #fff;box-shadow:0 0 0 1px rgba(20,38,60,.25),0 0 16px 3px var(--jar),inset 0 0 14px 2px var(--jar);opacity:.85}
-@media(pointer:coarse){#aim{display:none}}
-
 /* ── The paper beside whatever is being looked at ────── */
 #note{
  position:fixed;z-index:1;right:var(--side-r);top:calc(var(--edge) + 60px);width:clamp(250px,27vw,350px);
@@ -283,14 +279,21 @@ body:has(dialog.tale[open]) :is(nav,header,#jars,.bar,#note,#message,#destinatio
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 2px;border-top:1px solid var(--line);font-size:15px;line-height:1.4}
 .row small{text-align:right}
 
-/* The map of the valley: lettering drawn on to the picture. */
-.map{position:relative;container-type:inline-size;width:min(100%,max(280px,(100dvh - 220px)));margin:6px auto 0;border-radius:10px;overflow:hidden}
+/* The small clouds on their chimney. */
+.stack{display:block;width:auto;margin:4px auto 14px;max-width:100%;max-height:38dvh;stroke:none;stroke-width:1}
+/* The map of the valley: lettering drawn on to the picture, and a lamp by what is still to do. */
+.map{position:relative;container-type:inline-size;width:min(100%,max(280px,(100dvh - 230px)*.95));margin:6px auto 0;border-radius:10px;overflow:hidden}
 .map>svg{display:block;width:100%;height:auto;stroke:none;stroke-width:1}
-.map button{position:absolute;width:auto;min-height:30px;padding:0;border-radius:10px;background:none;translate:-50% -50%}
-.map .me{position:absolute;width:max(18px,6.2%);transform:translate(-50%,-94%);pointer-events:none}
-.map .goal span:before{content:"";display:inline-block;width:.5em;height:.5em;margin-right:.36em;border-radius:50%;background:var(--sun);vertical-align:.08em}
+.map .far{opacity:.26;filter:saturate(.2)}
+.map button{position:absolute;display:flex;align-items:flex-end;justify-content:center;min-height:0;padding:0;border-radius:10px;background:none}
+.map .me{position:absolute;width:max(18px,5.8%);transform:translate(-50%,-94%);stroke:none;pointer-events:none}
+.map .look{position:absolute;width:26%;translate:-50% -50%;stroke:none;pointer-events:none}
+.lamp{width:.76em;height:1.14em;margin-right:.28em;vertical-align:-.16em;stroke:none;filter:drop-shadow(0 0 3px #ffbe3a)}
 .map span{position:relative;padding:0 .35em .05em;border-radius:7px;font:italic 400 15px/1.3 var(--serif);font-size:clamp(13px,4.4cqw,18px);white-space:nowrap;color:var(--ink);text-shadow:0 0 3px #f3f5ea,0 0 3px #f3f5ea,0 0 5px #f3f5ea,0 0 6px #f3f5ea}
+.map .goal span{background:var(--sun-soft);text-shadow:none}
 .map [aria-current] span{background:var(--ink);color:var(--paper);text-shadow:none}
+.words .key{margin:14px 0 0;font-size:14px;text-align:center}
+dialog.atlas{width:min(100vw - 32px,max(330px,(100dvh - 230px)*.95 + 60px));max-width:none}
 @media(hover:hover){.map button:hover{background:none}.map button:not([aria-current]):hover span{background:var(--paper);text-shadow:none}}
 
 /* Things shown inside a panel */

@@ -11,11 +11,11 @@ export const YARN=threads.map(ink)
 // a quarter of a stripe further on than one would think, so that all of them come out equally wide.
 export const steps=(n,rough)=>rough?each(4*n+1,i=>i/4/n):[0,...each(n-1,i=>[(i+.35)/n,(i+.68)/n,(i+1)/n-.0008,(i+1)/n+.0008]).flat(),(n-.5)/n,1],striped=(n,list,rough)=>(u,t)=>list[(t*n+(rough?.25:0)|0)%list.length]
 // Something that is no person. There is one version of it, with bones for what moves.
-export const thing=more=>({plain:1,neck:0,head:[1,1,1],bones:{hip:['',0,0,0],...more}})
+export const thing=(more,rough)=>({plain:!rough,rough,neck:0,head:[1,1,1],bones:{hip:['',0,0,0],...more}})
 
 // ── Frogs ──────────────────────────────────────────────────────────
 // On the back is a ring of eight places, the first one towards the nose and on from there as a clock goes. Those in `spots` are filled in.
-plan.frog=thing({sac:['hip',0,.075,.14],...two([['eye','hip',.086,.18,.12],['leg','hip',.1,.08,-.11],['shin','leg*',.205,.075,-.005],['foot','shin*',.16,.035,-.135],['arm','hip',.1,.07,.1]])})
+plan.frog=thing({sac:['hip',0,.075,.14],...two([['eye','hip',.086,.18,.12],['leg','hip',.1,.08,-.11],['shin','leg*',.205,.075,-.005],['foot','shin*',.16,.035,-.135],['arm','hip',.1,.07,.1]])},.55)
 const SKINS=[[0x5fae45,0x3c7d34,0xe9efb4],[0x3f9a78,0x24695a,0xdff0cf],[0x9cb53a,0x66801f,0xf4efb6],[0x4b9ab0,0x2b6579,0xe2efe0]]
 const toad=function*({put,strip,badge,B,sided},spots,[SKIN_,DEEP,PALE]){
  const S=round(0,.1,-.01,.16,.083,.185,.9,(x,y,z)=>[x*(1-.2*max(0,z)**2),y*(y<0?.82:1),z]),up=v=>Math.sign(v)*abs(v)**1.11,on=(x,z)=>{const X=up(x/.16),Z=up((z+.01)/.185);return [atan2(X,Z)/tau,Math.asin(hypot(X,Z))/pi]},[a,b,c]=[SKIN_,DEEP,PALE].map(ink)
@@ -58,7 +58,7 @@ const crawl=(w,tints)=>{const [t,f]=[w.B('tail'),w.B('front')];slug(w,[[0,.004,-
 const DIGITS=[[[-.65,-.5],[-.1,-.8],[.13,-1],[.15,-.7],[.15,1]],[[-.8,-.7],[-.1,-1.05],[.75,-.6],[.1,.2],[-.8,.88],[-.7,1],[.95,.98]],[[-.8,-.8],[0,-1.05],[.7,-.55],[.05,-.13],[.05,-.02],[.85,.45],[0,1.05],[-.9,.75]]]
 ;[[0xe08a3c,0xf6d49a,0x8a4420],[0x8d6a9c,0xe6cfe0,0x553a66],[0x7f9152,0xe9e5b4,0x46552c]].forEach((tints,i)=>{
  const shell=[[0xf7dca0,0xd9604a,0x9c3440],[0xf3e3b8,0x4aa39a,0x23646c],[0xf6e2b2,0xe0a23a,0xa85a28]][i]
- plan['slug'+i]=plan['snail'+i]=thing({tail:['hip',0,.02,-.05],front:['hip',0,.02,.04],...two([['eye','front',.012,.032,.08]])});wear['slug'+i]=function*(w){crawl(w,tints)}
+ plan['slug'+i]=plan['snail'+i]=thing({tail:['hip',0,.02,-.05],front:['hip',0,.02,.04],...two([['eye','front',.012,.032,.08]])},.5);wear['slug'+i]=function*(w){crawl(w,tints)}
  wear['snail'+i]=function*(w){
   const {put,strip}=w,S=drawn([...each(36,n=>{const k=n/35,a=2.05-15.5*(1-k),r=.056*k**1.25,p=.004+.022*k**1.15;return [0,.088+cos(a)*r,-.05+sin(a)*r,p,p*1.25]}),[0,.05,.006,.02,.024],[0,.05,.006,.002,.002]],[1,0,0]);crawl(w,tints);yield;put(S,16,90,(u,t)=>blend(...shell)(u,min(1,t*1.05)).map(v=>v*(.86+.2*sin(t*150)**2)),0,LEATHER)
   for(const q of sides){const x=q*.032,T=drawn([[x,.118,-.05,.022,.002],[x,.112,-.05,.029,.003],[x,.062,-.05,.029,.003],[x,.056,-.05,.022,.002]],[q,0,0]);put(T,16,6,CREAM,0);strip(T,DIGITS[i].map(([a,b])=>[a*.075,.5+b*.115]),.0085,.0015,0x2c3350,0,0,40)}
@@ -171,7 +171,7 @@ Object.assign(wear,{
 })
 // Bees: one to look at closely, and one that is hardly more than a dot, for `cast`.
 const AMBER=0xf3b02f,BROWN=0x4a2e22
-plan.bee=thing({head:['hip',0,.066,.05],tail:['hip',0,.066,-.03],...two([['wing','hip',.018,.105,.012],['horn','head',.013,.085,.092]])});plan.smallbee=thing()
+plan.bee=thing({head:['hip',0,.066,.05],tail:['hip',0,.066,-.03],...two([['wing','hip',.018,.105,.012],['horn','head',.013,.085,.092]])},.5);plan.smallbee=thing()
 wear.bee=function*(w){
  const {put,strip,B,HEAD,sided,j}=w,tail=B('tail'),fur=blend(0xc97f22,0xf0ae3c,0xffd884)
  const A=drawn([[0,.07,-.022,.02,.02],[0,.07,-.04,.047,.042],[0,.064,-.092,.056,.048],[0,.056,-.145,.043,.037],[0,.05,-.186,.017,.015],[0,.048,-.2,.002,.002]],[0,1,0],(a,t)=>.05*abs(sin(t*3.5*tau)));put(A,24,0,striped(7,[BROWN,AMBER].map(ink)),tail,LEATHER,{ts:steps(7)})
@@ -190,7 +190,7 @@ wear.bee=function*(w){
 wear.smallbee=function*({put}){put(drawn([[0,0,.032,.004],[0,0,.02,.017],[0,0,-.004,.02],[0,0,-.028,.014],[0,0,-.042,.002]],[0,1,0]),6,10,striped(5,[BROWN,AMBER,BROWN,AMBER,BROWN].map(ink)),0);for(const q of sides)put(drawn([[q*.006,.018,.012,.004,.001],[q*.026,.03,-.004,.012,.001],[q*.042,.032,-.018,.002,.001]],[0,1,0]),4,3,0xf2fafd,0)}
 
 // The crab of the first game, on a towel. It has something to shut its eyes with. And its sheep, which got a scarf as well.
-plan.bather={...plan.crab,plain:1,bones:{...plan.crab.bones,...two([['lid','head',.054,.2,.1]])}};plan.woolly=plan.sheep;looks.woolly=looks.sheep
+plan.bather={...plan.crab,rough:.55,bones:{...plan.crab.bones,...two([['lid','head',.054,.2,.1]])}};plan.woolly=plan.sheep;looks.woolly=looks.sheep
 wear.bather=function*(w){yield* wear.crab(w);w.sided((q,n)=>{const S=round(q*.054,.2,.1,.0262),lid=w.B('lid'+n);w.put(S,14,10,blend(0xf08a4c,0xe0692f),lid,LEATHER);w.strip(S,[[-.14,.36],[-.07,.45],[0,.48],[.07,.45],[.14,.36]],.005,.002,0x7a2c14,lid,0,14)})}
 wear.woolly=function*(w){yield* wear.sheep(w);yield;muffler(w,[0,.79,.425],.202,.202,.07,24,[4,3,5,3],w.B('neck'),1,.17,.62)}
 

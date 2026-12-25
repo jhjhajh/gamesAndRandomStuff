@@ -21,11 +21,22 @@ export const choir={
 // ── Half a word ────────────────────────────────────────────────────
 // Every letter on the lock looks the same above and below, so half of it and its reflection make it whole.
 export const letters='BCDEHIKOX',word='BEECH'
-export const spelled=a=>a.map(n=>letters[n]).join('')
-export const boards={start:()=>[...'OXIDE'].map(c=>letters.indexOf(c)),tap(a,i){a[i]=(a[i]+1)%letters.length;return spelled(a)===word},steps:[]}
-boards.start().forEach((n,i)=>{for(let k=(letters.indexOf(word[i])-n+letters.length)%letters.length;k--;)boards.steps.push(i)})
-// The pond is not part of the lock, but it is remembered: 1 while it is frozen.
-export const pond={start:()=>[0],pour:(a,jar)=>{const was=a[0];if(jar===SNOW)a[0]=1;if(jar===SUN)a[0]=0;return was!==a[0]}}
+export const spelled=a=>a.slice(0,5).map(n=>letters[n]).join('')
+// Parts 0 to 4 are the wheels. Behind them stands the pond, 5, which is no part of the lock but is remembered: 1 while it is frozen.
+export const boards={
+ start:()=>[...[...'OXIDE'].map(c=>letters.indexOf(c)),0],
+ tap(a,i,{jar=-1}={}){
+  if(i===5){
+   if(jar===SNOW&&!a[5]){a[5]=1;return 'It freezes, smooth and black. The rain runs off it.'}
+   if(jar===SUN&&a[5]){a[5]=0;return 'It groans and lets go. There are rings again.'}
+   return false
+  }
+  if(jar>=0)return false
+  a[i]=(a[i]+1)%letters.length;return spelled(a)===word
+ },
+ steps:[[SNOW,5]]
+}
+boards.start().slice(0,5).forEach((n,i)=>{for(let k=(letters.indexOf(word[i])-n+letters.length)%letters.length;k--;)boards.steps.push(i)})
 
 // ── Heads in the sun ───────────────────────────────────────────────
 // Sixteen sunflowers, row by row from the back, places from the left.
