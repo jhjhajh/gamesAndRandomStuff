@@ -241,11 +241,11 @@ float far=length(p-beam.xy);extra+=base.rgb*vec3(1.,.76,.36)*beam.w*(1.-k)*(.3+.
  const lamp=new T.PointLight(0xffc06a,0,6);lorry.add(lamp);lamp.position.set(.5,1.95,.5)
  // The sand it stands in, up to the axles. It thins out towards the grass in tongues, and the wind has left ripples in it.
  const dune=at(S.van[0],S.van[1]),sand=parts(dune,'van',0,0,0,0),heap=(()=>{
-  const g0=W.ground(S.van[0],S.van[1]),p=[],index=[],N=40,M=13;each(M+1,j=>each(N+1,i=>{const a=i*tau/N,d=j*.28,x=d*sin(a),z=-d*cos(a);p.push(x,W.ground(S.van[0]+x,S.van[1]+z)-g0+.03+.36*soft((3.2-d)/2.2)*(1+.2*sin(a*3+j*.6)+.12*sin(a*5+1)),z);if(i<N&&j<M){const q=j*(N+1)+i;index.push(q,q+1,q+N+2,q,q+N+2,q+N+1)}}))
+  const g0=W.ground(S.van[0],S.van[1]),p=[],index=[],N=44,M=16;each(M+1,j=>each(N+1,i=>{const a=i*tau/N,d=j*.3,x=d*sin(a),z=-d*cos(a);p.push(x,W.ground(S.van[0]+x,S.van[1]+z)-g0+.03+.36*soft((3.2-d)/2.2)*(1+.2*sin(a*3+j*.6)+.12*sin(a*5+1)),z);if(i<N&&j<M){const q=j*(N+1)+i;index.push(q,q+1,q+N+2,q,q+N+2,q+N+1)}}))
   const g=new T.BufferGeometry(p,null,index);g.setAttribute('normal',new T.Float32BufferAttribute(g.computeVertexNormals(),3));const m=own(mesh(sand,g,0xffffff,0,0,0));m.castShadow=false;return m
  })()
  heap.material=surface('sand',{color:0xf0d8a0},{skin:`
-vec4 fine=texture(grit,at.xz*.17),mid=texture(grit,at.xz*.04);vec2 o=at.xz-vec2(${S.van[0].toFixed(1)},${S.van[1].toFixed(1)});float r=length(o)+(mid.r-.5)*1.1+(texture(wool,at.xz*.09).g-.5)*2.4+(fine.g-.5)*.5;if(r>3.1)discard;
+vec4 fine=texture(grit,at.xz*.17),mid=texture(grit,at.xz*.04);vec2 o=at.xz-vec2(${S.van[0].toFixed(1)},${S.van[1].toFixed(1)});float r=length(o)+(mid.r-.5)*1.1+(texture(wool,at.xz*.09).g-.5)*2.+(fine.g-.5)*.5;if(r>3.1)discard;
 float wave=sin(o.x*9.+o.y*5.+(texture(wool,at.xz*.05).r-.5)*22.);base.rgb=mix(vec3(.84,.69,.45),vec3(.95,.84,.61),mid.b*.6+.2+.2*wave)*(.92+.16*fine.r);n=normalize(n+vec3(.13,0.,.07)*cos(o.x*9.+o.y*5.+(texture(wool,at.xz*.05).r-.5)*22.));`})
  touch(sand,0,.2,0,4.4,.5,3.2)
 
@@ -380,7 +380,9 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.1):vec3(1.,.95,.8),min(
 
  // ── How it moves ──
  // `hold` is the puzzle that has just been solved. Until its film has shown what that changes, everything stays as it was, and `reel` is how far the film is.
- let beachState=[[],new Set,new Map],hold='',reel=0,trip=0,riding=false,clock=0,then=0,ang=null,high=HANG[0],stretch=long[0],bright=0,up=-1,cold=0,sent=-1e9,wet=null,mode='',laidOut='',firstPaint=true
+ // How Otis is seen while he talks, and the van while a page is open. Both turn with the van.
+ const face=[otis,0,1.15,0,0,.1,2.2],shopfront=[lorry,.4,1.5,.7,0,.2,3.7,3.3]
+ let plop=-1e9,beachState=[[],new Set,new Map],hold='',reel=0,trip=0,riding=false,clock=0,then=0,ang=null,high=HANG[0],stretch=long[0],bright=0,up=-1,cold=0,sent=-1e9,wet=null,mode='',laidOut='',firstPaint=true
  const last={},lifted=Array(49).fill(-1e9),since=(id,jar)=>last[id]&&(jar===undefined||last[id][0]===jar)?(clock-last[id][1])/1000:1e3
  const grown=Array(49).fill(0),dropped=Array(49).fill(0),pinAt=pins.map((_,n)=>[...HOME[n],0]),bees=count(30,i=>({a:i*2.4,r:.5+.9*((i*7%10)/10),y:.9+.7*((i*3%10)/10),v:1.1+.7*((i*13%10)/10)})),turnOf=(x,z)=>round(atan2(x,z)/(pi/4)+8)%8
  // Where the van is after part `t` of its way, and which way it looks.
@@ -412,8 +414,11 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.1):vec3(1.,.95,.8),min(
 
   // The van, and who is in it.
   const there=a4[2]||D.van;if(!riding)trip=there?1:0;drive(trip)
-  const sleeping=D.evening&&dusk>.72&&flown<.75,open=max(1-soft((dusk-.5)/.2),soft((flown-.72)/.12)),m=sleeping?'nap':D.wax&&flown>.75?'eyes':'otis';blind.scale.y=max(.03,1-open);blind.visible=open<.98
-  if(m!==mode){mode=m;nap(m==='nap');him.change(m==='eyes'?'eyes':'otis')}
+  const sleeping=D.evening&&dusk>.8&&flown<.75,open=max(1-soft((dusk-.58)/.17),soft((flown-.72)/.12)),m=sleeping?'nap':D.wax&&flown>.75?'eyes':'otis';blind.scale.y=max(.03,1-open);blind.visible=open<.98
+  if(m!==mode){mode=m;nap(m==='nap');him.change(m==='eyes'?'eyes':'otis');if(m==='nap'&&!still&&!firstPaint)plop=clock;face[2]=m==='nap'?.75:1.15;shopfront.splice(1,3,...m==='nap'?[.75,1,1.5]:[.4,1.5,.7])}
+  face[4]=shopfront[4]=lorry.rotation.y+(there?-.1:.36);face[5]=m==='nap'?.3:.1
+  // From one moment to the next he is out there, and asleep.
+  {const q=(clock-plop)/320;otis.scale.setScalar(q<1?max(.01,q*(1+.6*sin(q*pi))):1);if(q<1)stir()}
   if(m==='nap'){const x=lorry.position.x+zone.position.x,z=lorry.position.z+zone.position.z,a=lorry.rotation.y,u=1.05,v=2.15;otis.position.set(u,W.ground(x+cos(a)*u+sin(a)*v,z-sin(a)*u+cos(a)*v)-lorry.position.y-zone.position.y,v);otis.rotation.y=.35}else{otis.position.set(.5,.62,.12);otis.rotation.y=0}
   lamp.intensity=5*(D.wax?flown:dusk*(1-dusk))
   const rolled=still||firstPaint?a4[1]:up+(a4[1]-up)*slow(4),gale=riding?1:max(0,1-since('van',WIND)/2.5)*.7;if(rolled!==up||gale>0||up>.5&&!still){up=abs(rolled-a4[1])<.002?a4[1]:rolled;spread(up,now,riding?1:.12+gale);if(up!==a4[1])stir()}
@@ -487,7 +492,8 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.1):vec3(1.,.95,.8),min(
  const film=(id,{tone})=>{
   const cut=(time,notes,fly)=>{reel=0;const hum=tune(tone,notes);return {time,fly,draw(t){reel=t;hum(t);if(t===1&&hold===id)hold=''}}}
   if(id==='shade')return cut(4600,count(11,i=>[.12+i*.055,1250+i%3*180,.035,0,.03]),t=>[BX-1.5*soft(t),1.1,BZ,-pi/2+.45*soft(t),mix(.95,.36,soft(t)),mix(12,8.5,soft(t)),44])
-  if(id==='evening')return cut(7600,[[.02,196,1.4,0,.05],[.06,247,1.4,0,.04],[.1,294,1.6,0,.04],...count(8,i=>[.13+i*.035,660+i*44,.3,0,.02]),[.5,110,.5,0,.06],[.54,98,.6,0,.06],[.69,82,.2,0,.08],[.8,131,.9,0,.03],[.9,123,1.1,0,.03]],t=>{const s=t/.46;return t<.46?[29.4,4,6,mix(.5,.15,soft(s)),mix(.5,.3,soft(s)),mix(15,17,soft(s)),46]:t<.73?[37.6,3.1,-.7,-.62,.12,mix(5.6,5,(t-.46)*3),40]:[36.9,2.6,.7,-.25,.24,mix(4.6,4,(t-.73)*3),40]})
+  // From the poles over to the van in one go: the lamps, the shutter, and then somebody is asleep already.
+  if(id==='evening')return cut(6800,[[.02,196,1.4,0,.05],[.06,247,1.4,0,.04],[.1,294,1.6,0,.04],...count(8,i=>[.05+i*.035,660+i*44,.3,0,.02]),...count(5,i=>[.6+i*.03,150-i*9,.07,0,.05]),[.75,73,.3,0,.08],[.81,330,.08,0,.04],[.88,98,.7,0,.05],[.95,123,.8,0,.03]],t=>{const s=soft((t-.27)/.36);return [mix(29,38,s),mix(3.4,3,s),mix(7,-.5,s),mix(1.15-.35*t,-.12-.1*t,s),mix(.44,.21,s),mix(10.4,4.9-.6*t,s),mix(46,42,s)]})
   if(id==='wax')return cut(8400,[...count(12,i=>[.03+i*.02,220+i%4*18,.18,0,.03]),...count(4,i=>[.41+i*.07,523+[0,131,65,261][i],.8,0,.05]),[.74,98,.5,0,.05],[.78,110,.5,0,.05]],t=>{const s=soft(t/.68);return t<.7?[HX+.2,mix(4.4,4.8,s),HZ-.2,mix(.25,-.1,s),mix(.62,.86,s),mix(9,17,s),44]:[37.7,3.2,-.8,-.55,.12,mix(5,4.2,(t-.7)*3),40]})
   if(id==='drive'){const bells=count(9,i=>[.1+i*.095,1047,.7,0,.045]);let gone=false;return {time:8200,still:false,draw(t){riding=t<1;trip=soft((t-.09)/.86);if(t===1)trip=1;if(!gone&&t>0){gone=true;bells.hum=tune(tone,bells.flatMap(([a,...n])=>[[a,...n],[a+.012,1319,.5,0,.03]]))}bells.hum?.(t);both2(wheels,trip)},fly:t=>{const p=road.getPointAt(soft((t-.09)/.86)),yaw=mix(-.95,.1,soft(t));return [p.x-.4,p.y+1.5,p.z,yaw,mix(.12,.24,soft(t)),mix(6.5,8,sin(t*pi)),44]}}}
   if(id==='van')return cut(4200,count(3,i=>[.08+i*.24,[523,659,784][i],.7,0,.06]),t=>{const {x,y,z}=lorry.position,a=lorry.rotation.y;return [x+zone.position.x+.56*cos(a)+sin(a),y+zone.position.y+1.5,z+zone.position.z-.56*sin(a)+cos(a),a+mix(.35,-.2,soft(t)),.32,mix(2.5,3,t),40]})
@@ -499,13 +505,13 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.1):vec3(1.,.95,.8),min(
   spots:[[shore,'shade',-6.4,1.4,0],[yard,'evening',0,2.9,0],[desk,'wax',0,1.6,0],[lorry,'van',-1.5,1.9,0],[otis,'seller',0,1.75,0],[board,'rules',0,.75,0],[lid,'dance',0,.75,0]],
   targets:{
    shade:[shore,-.6,.2,0,-pi/2,1.08,11.2],evening:[yard,0,1.2,0,0,.8,10.6],wax:[desk,0,.95,.05,0,.85,2.1],
-   rules:[board,0,.12,0,-pi/2,.75,1.3],dance:[lid,0,.32,.04,.12,.3,.9],seller:[otis,0,1.15,0,-.55,.08,2.2],tub:[tub,0,0,0,-.55,.4,1.2],
+   rules:[board,0,.12,0,-pi/2,.75,1.3],dance:[lid,0,.32,.04,.12,.3,.9],seller:face,tub:[tub,0,0,0,-.55,.4,1.2],
    ...Object.fromEntries(wax4.map((g,n)=>['plate'+(n+1),[g,0,0,0,0,.45,.62]]))
   },
   machines:{shade:[shore,-.55,.2,0,-pi/2,1.08,10.6,11],evening:[yard,0,1.15,-.1,0,.8,9.8,10.7],wax:[desk,0,.98,-.13,0,.85,2.3,1.86]},
   gates:[],
   drags:{shade:{trace:()=>-1,only:(i,a)=>beach[i]!=='T'&&a[i]===0},evening:{trace:a=>a[0],only:(i,a)=>i<16},wax:{carry:i=>i>36&&pins[i-37]}},
-  looks:{seller:[lorry,.2,1.35,.6,-.55,.1,5.2]},
+  looks:{seller:shopfront},
   operate(id,i,a,api){
    const {jar}=api,had=a[2],r=rules[id].tap(a,i,api)
    if(jar>=0&&id==='van')last[['sand','awning','van','tubs'][i]]=last[id]=[jar,clock]
