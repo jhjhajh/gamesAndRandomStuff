@@ -59,7 +59,7 @@ export function pieces({T,scene}){
   let top=mesh;while(top.parent)top=top.parent
   // A tree is merged as well, but it is only a pattern for the many that stand about.
   if(mesh.geometry.index.array.length<360||top!==scene)return
-  const o={mesh,parts};all.push(o);return o
+  all.push({mesh,parts})
  }
  // The work waits until the piece is seen for the first time, so a room nobody has been to costs nothing.
  function take(o){
@@ -75,7 +75,8 @@ export function pieces({T,scene}){
   })
   a[n]=F.length;c[n]=C.length
   const {position}=g.attributes;Object.assign(o,{g,n,ball,far,a,c,F:F.slice(),C:new F.constructor(C),kind:new Uint8Array(n),turn:0,gone:0,seat:new Float32Array(16)})
-  g.index={array:F,count:F.length,version:0}
+  // Whoever taps it means the whole thing.
+  g.index={array:F,count:F.length,version:0};g.whole={array:o.F}
   if(mesh.castShadow){const has=mesh.material.map?g.attributes:{position};mesh.low=o.low=shape(has,new F.constructor(C.length),g.boundingSphere);mesh.wide=shape(has,new F.constructor(large),g.boundingSphere);if(!large.length)mesh.wide.many=0}
  }
  // What was not merged but has many triangles is taken apart into its own sheets: yarn, footprints, a pair of eyes. It is called once, when everything stands.
@@ -86,8 +87,7 @@ export function pieces({T,scene}){
    const {geometry:g}=mesh,from=g.index.array,parts=[];let at=0
    for(const s of g.sheets){const [,nx,ny,kind]=s,many=kind===3&&g.sheets.length<2?from.length:ny?nx*ny*6:nx*3;parts.push([{sheets:[s],index:{array:from.subarray(at,at+many)}},0,at,many]);at+=many}
    if(at!==from.length)continue
-   // Whoever taps it means the whole thing.
-   const o=add(mesh,parts),hit=mesh.raycast;mesh.raycast=(...all)=>{const {index}=g;if(o.F)g.index={array:o.F};hit.apply(mesh,all);g.index=index}
+   add(mesh,parts)
   }
  }
  // Something that has only a shadow to be picked: the list of its triangles, and for each part of it where that begins and its ball.

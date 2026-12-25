@@ -211,7 +211,7 @@ export class Mesh extends Object3D{
   let near=-Infinity,end=Infinity
   for(const k of ['x','y','z']){const p=(a[k]-1e-6-o[k])/d[k],q=(b[k]+1e-6-o[k])/d[k];if(p<=q||q<=p){near=max(near,min(p,q));end=min(end,max(p,q))}else if(o[k]<a[k]-1e-6||o[k]>b[k]+1e-6)return}
   if(near>end||end<0)return
-  const p=g.attributes.position.array,index=g.index?.array,n=index?index.length:p.length/3,side=this.material.side,flip=m.elements[0]*(m.elements[5]*m.elements[10]-m.elements[6]*m.elements[9])-m.elements[4]*(m.elements[1]*m.elements[10]-m.elements[2]*m.elements[9])+m.elements[8]*(m.elements[1]*m.elements[6]-m.elements[2]*m.elements[5])<0?-1:1
+  const p=g.attributes.position.array,index=(g.whole||g.index)?.array,n=index?index.length:p.length/3,side=this.material.side,flip=m.elements[0]*(m.elements[5]*m.elements[10]-m.elements[6]*m.elements[9])-m.elements[4]*(m.elements[1]*m.elements[10]-m.elements[2]*m.elements[9])+m.elements[8]*(m.elements[1]*m.elements[6]-m.elements[2]*m.elements[5])<0?-1:1
   let best=Infinity,face
   for(let i=0;i<n;i+=3){
    const A=3*(index?index[i]:i),B=3*(index?index[i+1]:i+1),C=3*(index?index[i+2]:i+2)
