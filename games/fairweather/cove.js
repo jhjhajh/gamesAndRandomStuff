@@ -515,20 +515,22 @@ k*=smoothstep(.09,.05,wide);base=vec4(k<0.?vec3(.42,.25,.1):vec3(1.,.95,.8),min(
    if(i>7&&go>0){const f=meadow[n].at,w=(t*.13+i*.083)%1,s=flown<1?min(1,go):soft(w<.5?w*2.6-.15:(1-w)*2.6-.15),q=[f[0]+.3*sin(T1*2),f[1]+.1*sin(T1*3),f[2]+.3*cos(T1*2)];x=mix(x,q[0],s);z=mix(z,q[2],s);y=mix(y,q[1],s)+.9*sin(s*pi);a=atan2(f[0],f[2])+(w<.5?0:pi)}
    const rain=since('skeps',RAIN)<8?0:1;swarm(i,x,y,z,a,1.5*rain)
   })
-  meadow.forEach(({bud,head},n)=>{const o=soft(flown*3.2-1.3-n*.22),s=o*(1+.2*sin(o*pi));head.scale.setScalar(max(.01,s));head.visible=o>.01;bud.scale.setScalar(max(.01,1-o));bud.visible=o<.99})
+  meadow.forEach(({bud,head},n)=>{const o=soft(flown*4.2-1.1-n*.25),s=o*(1+.2*sin(o*pi));head.scale.setScalar(max(.01,s));head.visible=o>.01;bud.scale.setScalar(max(.01,1-o));bud.visible=o<.99})
   firstPaint=false
  }
 
  // ── Films ──
  // One after the other, notes that come when the film has got that far. Whoever skips it does not hear them all at once.
  const tune=(tone,list)=>{let n=0;return t=>{while(n<list.length&&t>=list[n][0]){if(t<1)tone(...list[n].slice(1));n++}}}
+ // On a tall screen the camera stays where it is and has a wider lens.
+ const tall=()=>innerHeight>innerWidth,fit=c=>tall()?[...c.slice(0,5),c[5]*.76,64]:c
  const film=(id,{tone})=>{
-  const cut=(time,notes,fly)=>{reel=0;const hum=tune(tone,notes);return {time,fly,draw(t){reel=t;hum(t);if(t===1&&hold===id)hold=''}}}
+  const cut=(time,notes,fly)=>{reel=0;const hum=tune(tone,notes);return {time,fly:t=>fit(fly(t)),draw(t){reel=t;hum(t);if(t===1&&hold===id)hold=''}}}
   if(id==='shade')return cut(4600,count(11,i=>[.12+i*.055,1250+i%3*180,.035,0,.03]),t=>[BX-1.5*soft(t),1.1,BZ,-pi/2+.45*soft(t),mix(.95,.36,soft(t)),mix(12,8.5,soft(t)),44])
   // From the poles over to the van in one go: the lamps, the shutter, and then somebody is asleep already.
   if(id==='evening')return cut(6800,[[.02,196,1.4,0,.05],[.06,247,1.4,0,.04],[.1,294,1.6,0,.04],...count(8,i=>[.05+i*.035,660+i*44,.3,0,.02]),...count(5,i=>[.6+i*.03,150-i*9,.07,0,.05]),[.75,73,.3,0,.08],[.81,330,.08,0,.04],[.88,98,.7,0,.05],[.95,123,.8,0,.03]],t=>{const s=soft((t-.27)/.36);return [mix(29,38,s),mix(3.4,3,s),mix(7,-.5,s),mix(1.15-.35*t,-.12-.1*t,s),mix(.44,.21,s),mix(10.4,4.9-.6*t,s),mix(46,42,s)]})
-  if(id==='wax')return cut(8400,[...count(12,i=>[.03+i*.02,220+i%4*18,.18,0,.03]),...count(4,i=>[.41+i*.07,523+[0,131,65,261][i],.8,0,.05]),[.74,98,.5,0,.05],[.78,110,.5,0,.05]],t=>{const s=soft(t/.68);return t<.7?[HX+.2,mix(4.4,4.8,s),HZ-.2,mix(.25,-.1,s),mix(.62,.86,s),mix(9,17,s),44]:[37.7,3.2,-.8,-.55,.12,mix(5,4.2,(t-.7)*3),40]})
-  if(id==='drive'){const bells=count(9,i=>[.1+i*.095,1047,.7,0,.045]);let gone=false;return {time:8200,still:false,draw(t){riding=t<1;trip=soft((t-.09)/.86);if(t===1)trip=1;if(!gone&&t>0){gone=true;bells.hum=tune(tone,bells.flatMap(([a,...n])=>[[a,...n],[a+.012,1319,.5,0,.03]]))}bells.hum?.(t);both2(wheels,trip)},fly:t=>{const p=road.getPointAt(soft((t-.09)/.86)),yaw=mix(-.95,.1,soft(t));return [p.x-.4,p.y+1.5,p.z,yaw,mix(.12,.24,soft(t)),mix(6.5,8,sin(t*pi)),44]}}}
+  if(id==='wax')return cut(8400,[...count(12,i=>[.03+i*.02,220+i%4*18,.18,0,.03]),...count(4,i=>[.41+i*.07,523+[0,131,65,261][i],.8,0,.05]),[.74,98,.5,0,.05],[.78,110,.5,0,.05]],t=>{const s=soft(t/.68),q=(t-.7)/.3;return t<.7?[HX+.1,4.6,HZ-(tall()?-.4:.8),mix(.25,-.1,s),tall()?.9:mix(.7,.42,s),mix(5,tall()?12:11,s),44]:[38,3,-.5,-.14-.06*q,.2,4.8-.5*q,42]})
+  if(id==='drive'){const bells=count(9,i=>[.1+i*.095,1047,.7,0,.045]);let gone=false;return {time:8200,still:false,draw(t){riding=t<1;trip=soft((t-.09)/.86);if(t===1)trip=1;if(!gone&&t>0){gone=true;bells.hum=tune(tone,bells.flatMap(([a,...n])=>[[a,...n],[a+.012,1319,.5,0,.03]]))}bells.hum?.(t);both2(wheels,trip)},fly:t=>{const p=road.getPointAt(soft((t-.09)/.86)),yaw=mix(-.95,.1,soft(t));return fit([p.x-.4,p.y+1.5,p.z,yaw,mix(.12,.24,soft(t)),mix(6.5,8,sin(t*pi)),44])}}}
   if(id==='van')return cut(4200,count(3,i=>[.08+i*.24,[523,659,784][i],.7,0,.06]),t=>{const {x,y,z}=lorry.position,a=lorry.rotation.y;return [x+zone.position.x+.56*cos(a)+sin(a),y+zone.position.y+1.5,z+zone.position.z-.56*sin(a)+cos(a),a+mix(.35,-.2,soft(t)),.32,mix(2.5,3,t),40]})
  }
  const both2=(list,t)=>list.forEach(g=>{g.rotation.z=t*road.getLength()/.36})
