@@ -142,6 +142,30 @@ export function field({T,scene},{X0,Z0,SIZE},ground,rnd,look,{size:PATCH,tufts,f
  }
 }
 
+// ── Things there are many of ──
+// One shape is built once and drawn wherever it stands, in squares, so that what lies behind you costs nothing. `look` is the material they get.
+export function scatter({T,scene,batch},sway){
+ // Of what grows, far trees show only their first leaves, and those are enough for a shadow too.
+ const form=f=>{const g=new T.Group;f(g);const late=max(0,...g.children.map(o=>o.geometry?.late||0));batch(T,[g],[]);const s=g.children.at(-1).geometry;s.core=s.index.count-late;return s}
+ // `list` holds [x, y, z, turn, size, height, brightness].
+ // `reach` is how far a moving thing gets from its spot, `far` from where on it is drawn with less.
+ function strew(shape,list,{cell=34,cast=true,look=sway,reach=0,far=38}={}){
+  const squares={},out=[],V=T.Vector3;for(const v of list)(squares[floor(v[0]/cell)+'/'+floor(v[2]/cell)]??=[]).push(v)
+  shape.computeBoundingSphere();const {center,radius}=shape.boundingSphere
+  for(const some of Object.values(squares)){
+   const g=new T.BufferGeometry;Object.assign(g.attributes,shape.attributes);g.index=shape.index
+   g.setAttribute('spot',new T.Float32BufferAttribute(some.flatMap(([x,y,z,a=0])=>[x,y,z,a]),4))
+   g.setAttribute('grow',new T.Float32BufferAttribute(some.flatMap(([,,,,s=1,h=s,b=1])=>[s,h,s,b]),4))
+   const mid=new V,most=max(...some.map(v=>max(v[4]??1,v[5]??1)));for(const v of some)mid.add(new V(v[0],v[1],v[2]));mid.multiplyScalar(1/some.length)
+   g.boundingSphere={center:mid,radius:max(...some.map(v=>hypot(v[0]-mid.x,v[1]-mid.y,v[2]-mid.z)))+(reach||(radius+center.length())*most)}
+   g.core=shape.core;const m=new T.Mesh(g,look);m.castShadow=cast;m.raycast=()=>{};scene.add(m);out.push(m)
+   if(shape.core<shape.index?.count)m.onBeforeRender=(r,_,cam)=>{g.part=mid.distanceTo(cam.position)>far?g.core:0}
+  }
+  return out
+ }
+ return {form,strew}
+}
+
 // ── The sea and the sky ──
 export function sea({T,scene},look){
  const blue=new T.MeshLambertMaterial({transparent:true,depthWrite:false});blue.look=look
