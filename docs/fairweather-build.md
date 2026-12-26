@@ -178,7 +178,7 @@ All of what `outdoors.js` gives the first game (`floor ground spot room pull cle
 ## Gliding
 
 - Whoever walks off an edge that is too high for a step stops there, as before, until Pip has the umbrella. From then on they step off and it opens.
-- Seven units forward and 1.3 down in a second. `FAR` in `valley.js` is the ratio, and `LIFT` how far above a slate its warm air carries. Keys, stick and the view steer. A tap while gliding means: go there. If that is a column of warm air, stay in it, up at its top, until the next tap.
+- Seven units forward and 1.3 down in a second. `FAR` in `valley.js` is the ratio, and `LIFT` how far above a slate its warm air carries. Keys, stick and the view steer. A tap while gliding means: go there. If that is a column of warm air, stay in it, up at its top, until the next tap. Nobody pours anything into warm air, so a tap there with a jar in the hand puts the jar away and takes Pip up as well.
 - Everything can be done with taps alone: a tap on something that can be reached only through the air makes Pip walk to the best edge and glide.
 - The end: feet on the ground, no fall ever hurts. In the sea Mica pulls Pip out, back to the nearest shore.
 - With reduced motion a glide is worked out and Pip is simply there. `flight(from,to,lifts)` in `flight.js` is a pure function and has unit tests.

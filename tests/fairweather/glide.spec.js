@@ -104,6 +104,14 @@ test('wherever one stands on a warm slate the air carries Pip up',async({page},i
     return tried>100?out:'only '+tried+' places'
   })).toEqual([])
 })
+test('a tap on warm air carries Pip up with a jar in the hand as well, and the jar goes back to its place',async({page},info)=>{
+  const g=await rocks(page,info,[0,1],1,[58,-46]),[x,z]=slates[0]
+  await page.evaluate(([x,z])=>window.fairweather.stand(39.1,-56.5,Math.atan2(x-39.1,z+56.5),13),[x,z]);await g.idle();await g.jar(3)
+  // High enough up in it not to hit Pip, who gets the weather otherwise.
+  await g.at(...await page.evaluate(a=>window.fairweather.spot(...a),[x,13.6,z]));await g.idle()
+  const at=await place(page);expect(at.air).toBe(true);expect(near(at,[x,z])).toBeLessThan(2.4)
+  await expect(page.locator('#jars [aria-pressed=true]')).toHaveCount(0);expect(await page.evaluate(()=>document.body.dataset.jar)).toBe('')
+})
 test('from warm air that is too low nobody gets to the Needle, and Pip stays up there',async({page},info)=>{
   const g=await rocks(page,info,[4,-1],4,[58,-46]);await page.evaluate(([x,z])=>{const {world,pip}=window.fairweather;pip.ride(world.lifts.find(l=>Math.hypot(l.x-x,l.z-z)<1))},slates[4]);await g.idle()
   const up=await place(page);expect(up.air).toBe(true);expect(up.y).toBeGreaterThan(10)

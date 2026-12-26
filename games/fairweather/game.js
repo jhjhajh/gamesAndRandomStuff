@@ -1767,11 +1767,8 @@ function strollTo(x,y){
  const solid=contact(x,y),{from,way}=ray,air=wild(state.room);let far=solid?.distance??200,to=null,bare=true,sea
  if(air){
   // Warm air is a place to go to like any other.
-  // Only whoever stands in it, or right beside it, looks through it at what is behind.
-  // Ground under the finger hides what is further off. And a column right in front of the camera is what one looks through, not what one looks at.
-  const sees=world.clear(from,way,far),land=world.spot(from,way,Math.min(far,sees+.7)),open=land?from.distanceTo(land):Math.min(far,sees)
-  const lift=winged()&&columnAt(from,way,open,eyes?0:Math.min(5,from.distanceTo(pip.at)-1)),here=lift&&Math.hypot(pip.at.x-lift.x,pip.at.z-lift.z)<lift.r+2,behind=here&&(solid||land)
-  if(lift&&!(behind&&(solid||world.ground(behind.x,behind.z)>world.tide-.15))){if(pip.ride(lift))return true;if(pip.wing){nowhere();return true}}
+  const sees=world.clear(from,way,far),land=world.spot(from,way,Math.min(far,sees+.7)),open=land?from.distanceTo(land):Math.min(far,sees),lift=rising(solid,land,open)
+  if(lift){if(pip.ride(lift))return true;if(pip.wing){nowhere();return true}}
   // Seen from the side a door is only a sliver.
   const edge=eyes&&!solid&&doors.find(d=>{if(!inSight(d))return;const t=threshold(d),[X,Y,behind]=onto(new V(t.x,t.y+1.1,t.z));return !behind&&Math.abs(X-x)<44&&Math.abs(Y-y)<130&&Math.hypot(t.x-from.x,t.z-from.z)<14});if(edge)return visit(edge)
   // A house or a hill in the line of sight is what was meant, not the meadow behind it.
@@ -1805,6 +1802,12 @@ function strollTo(x,y){
  if(off<3)return false
  if(eyes)pip.face(to.x,to.z,to.y,.3)
  tone(150,.05,0,.03);pip.wing?nowhere():pip.short();return true
+}
+// The warm air that is meant at a point of the picture where one sees as far as `open`. Only whoever stands in it, or right beside it, looks through it at what is behind.
+// Ground under the finger hides what is further off. And a column right in front of the camera is what one looks through, not what one looks at.
+function rising(solid,land,open){
+ const {from,way}=ray,lift=winged()&&columnAt(from,way,open,eyes?0:Math.min(5,from.distanceTo(pip.at)-1)),here=lift&&Math.hypot(pip.at.x-lift.x,pip.at.z-lift.z)<lift.r+2,behind=here&&(solid||land)
+ return !(behind&&(solid||world.ground(behind.x,behind.z)>world.tide-.15))&&lift
 }
 // The column of warm air that a line of sight goes through, if there is one between `near` and `far`.
 const columnAt=(from,way,far,near=0)=>world.lifts.map(l=>{
@@ -1902,16 +1905,18 @@ function take(i){
  sounds.jar(hand,.4);if(!(state.poured>5))say(jars[hand].does,2600)
 }
 // What some weather would fall on at a point of the picture: whatever lies there, up to as far as one can see it well. In the open air that can be the ground.
-// `point` is empty where there is only sky.
+// `point` is empty where there is only sky, and `lift` is the warm air in front of it, if there is any.
 function beneath(x,y,touch){
  const key=pointed(x,y,touch),hit=contact(x,y),{from,way}=ray,at=hit&&from.clone().addScaledVector(way,hit.distance),far=hit?.distance??200
- const thing=key&&bodyOf(key),self=!eyes&&!view&&!focus&&!key&&onPip(from,way,far),open=wild(state.room)&&!thing&&!self,sees=open?world.clear(from,way,far):0
- const ground=open&&(!hit||sees<far-.3)&&world.spot(from,way,Math.min(far,sees+.7))
+ const thing=key&&bodyOf(key),self=!eyes&&!view&&!focus&&!key&&onPip(from,way,far),open=wild(state.room)&&!thing&&!self,sees=open?world.clear(from,way,far):0,land=open&&world.spot(from,way,Math.min(far,sees+.7))
+ const ground=(!hit||sees<far-.3)&&land,lift=open&&rising(hit,land,land?from.distanceTo(land):Math.min(far,sees))
  const point=self?pip.head.clone():ground||(thing&&!(hit&&within(hit.object,thing))?middleOf(thing):at)
- return {key,point,flat:!!ground,o:self?pip.figure:thing||(ground?null:hit?.object),far:!!point&&point.distanceTo(from)>SIGHT+pip.far}
+ return {key,point,lift,flat:!!ground,o:self?pip.figure:thing||(ground?null:hit?.object),far:!!point&&point.distanceTo(from)>SIGHT+pip.far}
 }
 function pour(x,y,touch){
- const {key,point,flat,o,far}=beneath(x,y,touch);clickFeedback();ripple(x,y,!!point)
+ const {key,point,flat,o,far,lift}=beneath(x,y,touch);clickFeedback();ripple(x,y,!!(point||lift))
+ // Nobody pours anything into warm air. A tap there means the way up, and the jar goes back to its place.
+ if(lift&&pip.ride(lift))return take(-1)
  if(!point)return say(wild(state.room)?'Up there it would only fall down again.':'',1800)
  if(far)return say('That is too far away. It would be rained out on the way.',2400)
  // A finger hides what it points at, so the ring comes afterwards.
@@ -1930,7 +1935,7 @@ function paintAim(now){
  const close=view||focus?.id;if(hand<0||show||dlg.open||travelling||!aim&&!by||close&&!J.takes[close]&&!J.pours[close])return
  // It is looked up again only when the pointer or the camera has moved.
  if(aim?.at){const seen=[...aim.at,...cam.position.toArray(),az,pitch].map(v=>v.toFixed(2)).join();if(aim.seen!==seen)Object.assign(aim,{seen,spot:beneath(...aim.at)})}
- const {point,flat,far}=aim?.spot||{point:middleOf(near.o)};if(!point||far)return
+ const {point,flat,far,lift}=aim?.spot||{point:middleOf(near.o)};if(!point||far||lift)return
  // Never so small that it cannot be seen, and never larger than what it is about.
  const dot=2*point.distanceTo(cam.position)*Math.tan(fov*pi/360)/h,rise=(a,b)=>flat&&world.water(point.x,point.z)===null?(world.ground(point.x-a,point.z-b)-world.ground(point.x+a,point.z+b))/.8:0
  halo.visible=true;halo.material.color.copy(inks[hand]);halo.scale.setScalar(Math.max(38*dot,Math.min(104*dot,flat?1.25:.8))*(reduce?1:1+.045*sin(now*.0042)))
