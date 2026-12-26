@@ -118,6 +118,6 @@ test('the ride into a new game begins at its beginning',async({page})=>{
     localStorage.setItem('quiet','yes')
     const next=window.requestAnimationFrame.bind(window);let n=0;window.requestAnimationFrame=f=>{const asked=performance.now();return next(t=>f(n++<3?asked-5:t))}
   })
-  // An error in any picture fails this, as in every other test.
-  await page.goto('');await expect.poll(()=>page.evaluate(()=>document.body.classList.contains('cinema'))).toBe(true);await page.waitForTimeout(1500)
+  // An error in any picture fails this, as in every other test. Building the valley can take a while without a graphics card.
+  await page.goto('');await expect.poll(()=>page.evaluate(()=>document.body.classList.contains('cinema')),{timeout:135000}).toBe(true);await page.waitForTimeout(1500)
 })
