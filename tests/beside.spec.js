@@ -26,6 +26,11 @@ const away=async(page,g,what)=>{
   expect(await g.where(),what+' is put away').toMatchObject({view:'',focus:''});await expect(g.note).toBeHidden()
 }
 
+// The first of these that stays in sight. In the mill the teeth of the turning gears pass in front of the chalk board.
+const steady=(page,clues)=>page.evaluate(clues=>new Promise(done=>{
+  let left=clues,n=0;const look=()=>{left=left.filter(c=>window.bellweather.means(c.x,c.y,matchMedia('(pointer:coarse)').matches)===c.is);if(++n<40&&left.length)setTimeout(look,50);else done(left[0])};look()
+}),clues)
+
 const parts={'Chapter I':story.slice(0,story.indexOf('light')),'Chapter I, upstairs':story.slice(story.indexOf('light'),story.indexOf('ticket'))}
 for(const c of J.chapters)parts[c.name]=c.list
 for(const [name,ids] of Object.entries(parts))test('a tap beside a puzzle or a clue puts it away · '+name,async({page,baseURL},info)=>{
@@ -45,7 +50,7 @@ for(const [name,ids] of Object.entries(parts))test('a tap beside a puzzle or a c
     await away(page,g,id)
     // Then something to read, if there is any in sight from here. With full motion Mica hops about on the lawn, and on a
     // slow machine is somewhere else again by the time of the tap.
-    const clue=(await page.evaluate(t=>window.bellweather.reach(t),!!g.mobile)).find(p=>p.acts&&!(p.is==='bird'&&process.env.MOTION)&&!p.says&&p.leads===undefined&&p.clean&&p.is!==id&&!(p.is in puzzles))
+    const clues=(await page.evaluate(t=>window.bellweather.reach(t),!!g.mobile)).filter(p=>p.acts&&!(p.is==='bird'&&process.env.MOTION)&&!p.says&&p.leads===undefined&&p.clean&&p.is!==id&&!(p.is in puzzles)),clue=process.env.MOTION?await steady(page,clues):clues[0]
     if(!clue)continue
     await g.at(clue.x,clue.y);await g.idle();expect((await g.where()).focus).toBe(clue.is)
     await away(page,g,clue.is)

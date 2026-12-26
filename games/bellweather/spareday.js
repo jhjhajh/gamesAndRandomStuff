@@ -1,8 +1,8 @@
 // Chapter VI: the clockworks behind the tower dial, and the square below it.
 // This file holds words, scenery and how things move. The answers live in spareday-rules.js.
-import {joinery} from './joinery.js'
-import {props,titled,talker} from './props.js'
-import {purr} from './acting.js'
+import {joinery} from '../common/joinery.js'
+import {props,titled,talker} from '../common/props.js'
+import {purr} from '../common/acting.js'
 import {friends,signs,drumNotes,drumStart,drumAnswer,LEVER,drumTap,keyOrder,keySides,TURN_LEFT,TURN_RIGHT,keysTap,keysWrong,posts,spans,spanOf,held,full,powered,inTheWay,lanternStart,lanternAnswer,hang,lanternsDone,windows,calendarStart,calendarAnswer,HANDLE,calendarTap,dayOn} from './spareday-rules.js'
 
 const TOWER=8,CLOCKWORKS=17,SQUARE=18

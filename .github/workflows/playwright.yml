@@ -9,6 +9,10 @@ on:
         description: 'Play the published game instead'
         type: boolean
         default: false
+      quick:
+        description: 'Work everything out but paint nothing, in every run'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -39,6 +43,8 @@ jobs:
   # Every test on both screens, in both views, on a phone in Safari's engine and in Firefox.
   # Each run is in parts, so nobody waits for one long job. They all ask for reduced motion, where a tapped
   # walk is a jump. So the stories, and everything about getting around, run once more in both views with everything moving.
+  # There is no graphics card here. The four plain runs of each game paint all the same, the others leave that out (`quick`).
+  # The second game is larger and only has every fourth picture painted in Chromium, which is by far the slowest at it.
   play:
     needs: build
     runs-on: ubuntu-latest
@@ -47,26 +53,38 @@ jobs:
       fail-fast: false
       matrix:
         run:
+          # The first game.
           - {name: laptop, size: laptop}
           - {name: phone, size: phone}
-          - {name: laptop in first person, size: laptop, eyes: 1}
-          - {name: phone in first person, size: phone, eyes: 1}
+          - {name: laptop in first person, size: laptop, eyes: 1, quick: 1}
+          - {name: phone in first person, size: phone, eyes: 1, quick: 1}
           - {name: phone in Safari, size: phone, browser: webkit}
           - {name: laptop in Firefox, size: laptop, browser: firefox}
-          - {name: full motion in the old house, size: laptop, motion: 1, tests: chapter1 prologue journey spareday}
-          - {name: full motion in the town, size: laptop, motion: 1, tests: friday saturday}
-          - {name: full motion on foot, size: laptop --project=phone, motion: 1, tests: town hands feedback keyboard}
-          - {name: full motion looking about, size: laptop --project=phone, motion: 1, tests: explore beside}
-          - {name: full motion in the old house in first person, size: laptop, motion: 1, eyes: 1, tests: chapter1 prologue journey spareday}
-          - {name: full motion in the town in first person, size: laptop, motion: 1, eyes: 1, tests: friday saturday}
-          - {name: full motion on foot in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: town hands feedback keyboard eyes}
-          - {name: full motion looking about in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: explore beside}
+          - {name: full motion in the old house, size: laptop, motion: 1, tests: chapter1 prologue journey spareday, quick: 1}
+          - {name: full motion in the town, size: laptop, motion: 1, tests: friday saturday, quick: 1}
+          - {name: full motion on foot, size: laptop --project=phone, motion: 1, tests: town hands feedback keyboard, quick: 1}
+          - {name: full motion looking about, size: laptop --project=phone, motion: 1, tests: explore beside, quick: 1}
+          - {name: full motion in the old house in first person, size: laptop, motion: 1, eyes: 1, tests: chapter1 prologue journey spareday, quick: 1}
+          - {name: full motion in the town in first person, size: laptop, motion: 1, eyes: 1, tests: friday saturday, quick: 1}
+          - {name: full motion on foot in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: town hands feedback keyboard eyes, quick: 1}
+          - {name: full motion looking about in first person, size: laptop --project=phone, motion: 1, eyes: 1, tests: explore beside, quick: 1}
+          # The second one. Indoors it is always seen through Pip's own eyes.
+          - {name: second game on a laptop, game: fairweather, size: laptop, quick: 4}
+          - {name: second game on a phone, game: fairweather, size: phone, quick: 4}
+          - {name: second game on a laptop in first person, game: fairweather, size: laptop, eyes: 1, quick: 1}
+          - {name: second game on a phone in first person, game: fairweather, size: phone, eyes: 1, quick: 1}
+          - {name: second game on a phone in Safari, game: fairweather, size: phone, browser: webkit}
+          - {name: second game on a laptop in Firefox, game: fairweather, size: laptop, browser: firefox}
+          - {name: second game with full motion, game: fairweather, size: laptop, motion: 1, quick: 1}
+          - {name: second game with full motion on a phone, game: fairweather, size: phone, motion: 1, quick: 1}
         part: [1, 2, 3, 4]
     name: ${{ matrix.run.name }}, part ${{ matrix.part }}
     env:
+      GAME: ${{ matrix.run.game || 'bellweather' }}
       MOTION: ${{ matrix.run.motion }}
       EYES: ${{ matrix.run.eyes }}
       BROWSER: ${{ matrix.run.browser }}
+      QUICK: ${{ inputs.quick && '1' || matrix.run.quick }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -115,7 +133,7 @@ jobs:
         continue-on-error: true
         run: VISUAL=1 npx playwright test --project=visual --reporter=list
 
-  # The game as everybody gets it from the website. Only when asked for. A name with parts in it would show as it is written here whenever this is skipped.
+  # Both games as everybody gets them from the website. Only when asked for. A name with parts in it would show as it is written here whenever this is skipped.
   published:
     if: inputs.live
     runs-on: ubuntu-latest
@@ -123,8 +141,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        game: [bellweather, fairweather]
         size: [laptop, phone]
         part: [1, 2, 3, 4]
+    env:
+      GAME: ${{ matrix.game }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -139,6 +160,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: report published ${{ matrix.size }} ${{ matrix.part }}
+          name: report published ${{ matrix.game }} ${{ matrix.size }} ${{ matrix.part }}
           path: playwright-report/
           retention-days: 7

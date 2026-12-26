@@ -2,7 +2,7 @@
 // how often each asks for a picture, and how long one takes, partly for every million dots.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {sharpness} from '../../games/bellweather/pace.js'
+import {sharpness} from '../../games/common/pace.js'
 
 // Two minutes of walking for twenty seconds and standing for three. `hitch` lists moments when the computer was busy with something else.
 function run({w,h,dpr,beat,fixed,per,hitch=[]}){

@@ -1,9 +1,9 @@
 // What stands on the land between the rooms: houses, trees, the railway and the things along the lanes.
 import {DECK} from './land.js'
-import {tints as C} from './kit.js'
+import {can,tints as C} from '../common/kit.js'
+import {scatter} from '../common/land.js'
 import {life} from './life.js'
-import {can} from './rooms.js'
-import {joinery,tone} from './joinery.js'
+import {joinery,tone} from '../common/joinery.js'
 const {sin,cos,tan,abs,max,hypot,floor,atan2,PI:pi}=Math
 // Who lives where: x, z, which way the front looks, and what the house is like.
 export const homes=[
@@ -20,27 +20,9 @@ export function town(k,land){
  const trunks=[]   // round things to walk round: [x, z, half its width]
 
  // ── Things there are many of ──
- // One shape is built once and drawn wherever it stands, in squares, so that what lies behind you costs nothing.
- // Of what grows, far trees show only their first leaves, and those are enough for a shadow too.
- const form=f=>{const g=new T.Group;f(g);const late=max(0,...g.children.map(o=>o.geometry?.late||0));batch(T,[g],[]);const s=g.children.at(-1).geometry;s.core=s.index.count-late;return s}
  // Leaves right in front of the camera thin out, so nobody ends up looking at the inside of a tree. Pip's own eyes may come much closer.
  const sway=new T.MeshLambertMaterial({vertexColors:true});sway.look={name:'sway',lib:'uniform float own;',skin:'{float d=length(near)*(1.+5.*own);if(d<4.4)thin(smoothstep(2.2,4.4,d));}',bend:'tint*=grow.w;{float h=p.y-spot.y;at.xz+=h*h*.0045*vec2(sin(time*1.2+spot.x*.4),cos(time*.9+spot.z*.5));}\n#ifdef PAINT\nif(part.z==0.)at+=.022*vec3(sin(time*2.3+p.x*7.+p.y*5.),sin(time*2.9+p.z*8.+p.x*3.),cos(time*2.1+p.z*6.+p.y*4.));\n#endif\n'}
- // `list` holds [x, y, z, turn, size, height, brightness].
- // `reach` is how far a moving thing gets from its spot.
- function strew(shape,list,{cell=34,cast=true,look=sway,reach=0}={}){
-  const squares={},out=[];for(const v of list)(squares[floor(v[0]/cell)+'/'+floor(v[2]/cell)]??=[]).push(v)
-  shape.computeBoundingSphere();const {center,radius}=shape.boundingSphere
-  for(const some of Object.values(squares)){
-   const g=new T.BufferGeometry;Object.assign(g.attributes,shape.attributes);g.index=shape.index
-   g.setAttribute('spot',new T.Float32BufferAttribute(some.flatMap(([x,y,z,a=0])=>[x,y,z,a]),4))
-   g.setAttribute('grow',new T.Float32BufferAttribute(some.flatMap(([,,,,s=1,h=s,b=1])=>[s,h,s,b]),4))
-   const mid=new V,most=max(...some.map(v=>max(v[4]??1,v[5]??1)));for(const v of some)mid.add(new V(v[0],v[1],v[2]));mid.multiplyScalar(1/some.length)
-   g.boundingSphere={center:mid,radius:max(...some.map(v=>hypot(v[0]-mid.x,v[1]-mid.y,v[2]-mid.z)))+(reach||(radius+center.length())*most)}
-   g.core=shape.core;const m=new T.Mesh(g,look);m.castShadow=cast;m.raycast=()=>{};scene.add(m);out.push(m)
-   if(shape.core<shape.index?.count)m.onBeforeRender=(r,_,cam)=>{g.part=mid.distanceTo(cam.position)>38?g.core:0}
-  }
-  return out
- }
+ const {form,strew}=scatter({...k,scene},sway)
  const {plants}=k,[oak,pine,poplar,bush]=['oak','pine','poplar','bush'].map(n=>form(plants[n]))
  const rock=form(g=>{for(let i=0;i<3;i++){const m=mesh(g,new T.DodecahedronGeometry(.42-i*.09),[0x6d6f7c,0x858694,0x787a88][i],i*.34-.2,.12,sin(i*2)*.24);m.scale.y=.75;m.rotation.y=i}})
  const steep=(x,z)=>hypot(ground(x+.7,z)-ground(x-.7,z),ground(x,z+.7)-ground(x,z-.7))/1.4

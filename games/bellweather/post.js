@@ -1,8 +1,7 @@
 // Mica's lost post. The bag came open in the storm, and six letters blew all over the island. No name was safe on an
 // envelope in Bellweather, so each one only says what the house looks like. Nothing in the story waits for them.
-import {can} from './rooms.js'
-import {tints as C} from './kit.js'
-import {purr} from './acting.js'
+import {can,tints as C} from '../common/kit.js'
+import {purr} from '../common/acting.js'
 const {sin,hypot,PI:pi}=Math
 
 // Which house it is for, what it says on the front, what the door answers when it comes, and what it says from then on.

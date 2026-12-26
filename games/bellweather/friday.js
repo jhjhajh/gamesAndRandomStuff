@@ -1,10 +1,10 @@
 // Chapter IV, Friday's Post: the post office and the mill. This file holds the words, the
 // scenery and how the machines move. The rules and answers live in friday-rules.js.
-import {props,titled,talker,shapes,symbol} from './props.js'
-import {pecker} from './acting.js'
+import {props,titled,talker,shapes,symbol} from '../common/props.js'
+import {pecker} from '../common/acting.js'
 import {trainNames} from './puzzles.js'
 import {addressed,homes,HOLE,sheet,LETTER,stampOwner,COLS,beside,held,worth,joined,gears,beams,pegs,TEETH,gearAnswer,gearsTouch,touching,gearTurns,driven,SIDE,loaves,ovenDone,nextSlide,reach,stops,slideTo,SQUARE,DOOR,press,done,fresh} from './friday-rules.js'
-import {joinery} from './joinery.js'
+import {joinery} from '../common/joinery.js'
 export {fresh}
 
 export const POST=13,MILL=14,HARBOUR=15

@@ -211,7 +211,7 @@ export class Mesh extends Object3D{
   let near=-Infinity,end=Infinity
   for(const k of ['x','y','z']){const p=(a[k]-1e-6-o[k])/d[k],q=(b[k]+1e-6-o[k])/d[k];if(p<=q||q<=p){near=max(near,min(p,q));end=min(end,max(p,q))}else if(o[k]<a[k]-1e-6||o[k]>b[k]+1e-6)return}
   if(near>end||end<0)return
-  const p=g.attributes.position.array,index=g.index?.array,n=index?index.length:p.length/3,side=this.material.side,flip=m.elements[0]*(m.elements[5]*m.elements[10]-m.elements[6]*m.elements[9])-m.elements[4]*(m.elements[1]*m.elements[10]-m.elements[2]*m.elements[9])+m.elements[8]*(m.elements[1]*m.elements[6]-m.elements[2]*m.elements[5])<0?-1:1
+  const p=g.attributes.position.array,index=(g.entire||g.index)?.array,n=index?index.length:p.length/3,side=this.material.side,flip=m.elements[0]*(m.elements[5]*m.elements[10]-m.elements[6]*m.elements[9])-m.elements[4]*(m.elements[1]*m.elements[10]-m.elements[2]*m.elements[9])+m.elements[8]*(m.elements[1]*m.elements[6]-m.elements[2]*m.elements[5])<0?-1:1
   let best=Infinity,face
   for(let i=0;i<n;i+=3){
    const A=3*(index?index[i]:i),B=3*(index?index[i+1]:i+1),C=3*(index?index[i+2]:i+2)
@@ -508,6 +508,8 @@ for(const C of [BoxGeometry,CylinderGeometry,SphereGeometry,PolyhedronGeometry])
 // ── Drawing ────────────────────────────────────────────────────────
 // One pair of shaders does everything. A material switches parts of them on, and may bring a few lines of its
 // own: `bend` moves a corner in the world, `skin` changes a colour before the light falls on it, and `lib` holds what they share.
+// `sun` is multiplied with how much sun gets there, `air` says what the air in between does to a colour (`f` is how much of it there is), and `far` holds what only that needs.
+// A game can add lines of its own to all of them at once: `renderer.weave` is given a material's lines and returns the ones to use.
 const corner=({lib='',bend=''})=>`
 layout(location=0)in vec3 position;layout(location=1)in vec2 uv;layout(location=2)in vec4 color;layout(location=3)in vec4 spot;layout(location=4)in vec4 grow;layout(location=5)in vec3 normal;
 uniform mat4 lens,model;uniform vec3 eye;uniform vec2 slide,tile;uniform float time,size;
@@ -546,9 +548,9 @@ near=at-eye;gl_Position=lens*vec4(at,1.);
 gl_PointSize=size/gl_Position.w;
 #endif
 }`
-const surface=({lib='',skin=''})=>`
+const surface=({lib='',skin='',sun='',far='',air='base.rgb=mix(base.rgb,mist.rgb,f);'})=>`
 in vec3 near,tint,lean;in vec2 st;out vec4 result;
-uniform vec3 eye,ink,glow,above,below,sunWay,sunInk;uniform float opacity,time,ease;uniform mat4 toShade,toWide;
+uniform vec3 eye,ink,glow,above,below,sunWay,sunInk;uniform float opacity,time,ease,thick;uniform mat4 toShade,toWide;
 uniform vec3 lampInk[8];uniform vec4 lampAt[8],mist,hole,aim,home[4],yard[4];uniform float veil;uniform int lamps;
 uniform sampler2D map;uniform highp sampler2DShadow shade,wide;
 #ifdef BONES
@@ -566,9 +568,9 @@ s=s*1.25-grain*.25;
 s=s>grain?1.:0.;
 #endif
 if(s<=0.)discard;whole=min(whole,s);}
-${lib}
+${lib+far}
 float sunny(vec3 at,vec3 n){
-vec3 q=(toShade*vec4(at+n*ease,1.)).xyz;vec2 e=abs(q.xy-.5);float edge=smoothstep(.44,.49,max(e.x,e.y)),s=0.;
+vec3 q=(toShade*vec4(at+n*ease,1.)).xyz;vec3 e=abs(q-.5);float edge=smoothstep(.44,.49,max(max(e.x,e.y),e.z*thick)),s=0.;
 if(edge<1.&&q.z<1.){vec2 px=1./vec2(textureSize(shade,0));
 #define TAP s+=texture(shade,q+vec3(vec2(i%3-1,i/3-1)*px,0.));
 // The four corners first. Where they agree, so does all that lies between them, and that is nearly everywhere.
@@ -577,7 +579,7 @@ if(s>0.&&s<4.){for(int i=1;i<8;i++)if(i%4!=2)TAP s/=9.;}else s/=4.;}else s=1.;
 #ifdef WIDE
 if(edge>0.){q=(toWide*vec4(at+n*ease*3.,1.)).xyz;vec3 e=abs(q-.5);float rim=max(e.x,e.y);s=mix(s,max(rim,e.z)<.5?max(texture(wide,q),smoothstep(.43,.5,rim)):1.,edge);}
 #endif
-return s;}
+return s${sun};}
 // How much of a lamp's light gets this far. It fades with the distance and ends where the lamp's reach does.
 float fall(int i,float l){float k=l*lampAt[i].w;k*=k;k=max(0.,1.-k*k);return k*k/max(l*sqrt(l),.6);}
 #ifdef CEL
@@ -692,7 +694,7 @@ if(mist.a>0.){float f=length(near)*mist.a;f=1.-exp(-f*f);
 #ifdef ADD
 base.a*=1.-f;
 #else
-base.rgb=mix(base.rgb,mist.rgb,f);
+${air}
 #endif
 }
 #endif
@@ -724,7 +726,7 @@ export class WebGLRenderer{
   const bits=(spot?1:0)|(joint&&2048),on=depth?bits|1024:line?bits|8194|(color&&8)|(this.wide&&64):bits|(m.cel&&4096)|(m.lit&&2)|(m.map&&4)|(m.vertexColors&&color&&8)|(m.isDots&&16)|(normal&&32)|(this.wide&&64)|(add&&128)|(look?.clear&&256)|(look?.firm&&512)|(face&&16384)
   const made=this.programs[look?.name||'']??=[]
   if(!made[on]){
-   const head='#version 300 es\nprecision highp float;\n'+(this.soft?'#define SOFT\n':'')+parts.map((d,i)=>d&&on>>i&1?'#define '+d+'\n':'').join(''),id=gl.createProgram(),own=look||{}
+   const head='#version 300 es\nprecision highp float;\n'+(this.soft?'#define SOFT\n':'')+parts.map((d,i)=>d&&on>>i&1?'#define '+d+'\n':'').join(''),id=gl.createProgram(),own=(this.weave||(l=>l))(look||{})
    const halves=[[gl.VERTEX_SHADER,corner(own)],[gl.FRAGMENT_SHADER,depth?'void main(){}':surface(own)]].map(([type,text])=>{const s=gl.createShader(type);gl.shaderSource(s,head+text);gl.compileShader(s);gl.attachShader(id,s);return s})
    gl.linkProgram(id);made[on]={id,halves,at:null}
   }
@@ -762,11 +764,12 @@ export class WebGLRenderer{
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,a.array,gl.STATIC_DRAW);gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,a.itemSize,kind>2?gl.FLOAT:kind>1?gl.UNSIGNED_SHORT:a.array instanceof Int8Array?gl.BYTE:gl.UNSIGNED_BYTE,kind<2,0,0)
     if(slot===3||slot===4)gl.vertexAttribDivisor(slot,1);d.sent.push([a,buffer,a.version])
    }
-   if(g.index){d.index=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,g.index.array,gl.STATIC_DRAW)}
+   if(g.index){d.index=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,g.index.array,gl.STATIC_DRAW);d.version=g.index.version}
    g.free=()=>{for(const [,b] of d.sent)gl.deleteBuffer(b);gl.deleteBuffer(d.index||null);gl.deleteVertexArray(d.vao);g.gpu=null}
    return
   }
   gl.bindVertexArray(d.vao)
+  if(d.index&&d.version!==g.index.version){d.version=g.index.version;gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,d.index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,g.index.array,gl.DYNAMIC_DRAW,0,g.part)}
   for(const s of d.sent)if(s[2]!==s[0].version){gl.bindBuffer(gl.ARRAY_BUFFER,s[1]);gl.bufferData(gl.ARRAY_BUFFER,s[0].array,gl.DYNAMIC_DRAW);s[2]=s[0].version}
  }
  bind(t,unit=0){
@@ -793,7 +796,7 @@ export class WebGLRenderer{
   return small.length>0
  }
  // What the sun can see is drawn first, as distances only. The picture moves in whole dots, so edges do not crawl.
- dim(way,{at,reach,size},i,things){
+ dim(way,{at,reach,size,least,deep},i,things){
   const {gl}=this;let s=this.shades[i]
   if(!s){
    s=this.shades[i]={map:gl.createTexture(),frame:gl.createFramebuffer(),to:new Matrix4,cam:new OrthographicCamera(-1,1,1,-1,1,161)};gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,s.map);gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,size,size)
@@ -805,12 +808,14 @@ export class WebGLRenderer{
   cam.left=cam.bottom=-reach;cam.right=cam.top=reach;cam.updateProjectionMatrix();cam.updateMatrixWorld()
   const lens=new Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),half=new Matrix4;half.elements=[.5,0,0,0,0,.5,0,0,0,0,.5,0,.5,.5,.5,1];s.to.multiplyMatrices(half,lens)
   gl.bindFramebuffer(gl.FRAMEBUFFER,s.frame);gl.viewport(0,0,size,size);this.put('write',true,write);gl.clear(gl.DEPTH_BUFFER_BIT);this.put('mix',0,mix);this.put('test',true,test);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.6,3)
-  let last;const see=frustum(lens)
+  // With `deep` only what stands within reach counts, and towards the sun whatever is tall enough to throw its shadow that far.
+  let last;const {x,y,z}=way,far=at.x*x+at.y*y+at.z*z,see=frustum(lens,least,null,null,deep?[[x,y,z,reach-far],[-x/4,-y/4,-z/4,(reach+3+far)/4]]:[])
   for(const o of things){
    if(!o.castShadow||i&&o.userData.near||o.frustumCulled&&!see(o))continue
-   const g=o.low||o.geometry,m=o.material,p=this.program(m,g,true)
+   const g=i&&o.wide||o.low||o.geometry,m=o.material,p=this.program(m,g,true)
+   if(g.many===0)continue
    if(last!==p){this.share(p,lens);last=p}
-   this.put('cull',!m.side,cull);this.put('turn',spin(o.matrixWorld)<0,turn);this.stand(p.at,o);this.load(g);this.run(g,4,g.core)
+   this.put('cull',!m.side&&!g.open,cull);this.put('turn',spin(o.matrixWorld)<0,turn);this.stand(p.at,o);this.load(g);this.run(g,4,g.core)
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.POLYGON_OFFSET_FILL)
  }
@@ -826,7 +831,7 @@ export class WebGLRenderer{
   const {gl}=this;if(gl.isContextLost())return
   if(!cam.parent)cam.updateMatrixWorld()
   scene.onBeforeRender(this,scene,cam);this.drawn=this.triangles=0
-  const {width,height}=this.domElement,lens=new Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),see=frustum(lens),eye=new Vector3().setFromMatrixPosition(cam.matrixWorld),solid=[],clear=[],all=[],lamps=[];let sun,sky
+  const {width,height}=this.domElement,lens=new Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),eye=new Vector3().setFromMatrixPosition(cam.matrixWorld),see=frustum(lens,0,eye,this.fine),solid=[],clear=[],all=[],lamps=[];let sun,sky
   // Everything is put in its place on the way. What is hidden, or `asleep` because it is drawn as part of something bigger, is passed over.
   const visit=o=>{
    if(!o.visible||o.asleep)return
@@ -837,7 +842,7 @@ export class WebGLRenderer{
    }
    for(const c of o.children)visit(c)
   }
-  visit(scene)
+  visit(scene);scene.onPlaced?.(cam)
   this.wide=!!sun?.shades[1].reach
   // Every program is started before the first one is waited for, and all of them are there before anything is drawn.
   const young=new Set,start=(o,...how)=>{const p=this.program(o.material,o.geometry,...how);if(!p.at)young.add(p)}
@@ -857,6 +862,7 @@ export class WebGLRenderer{
   let last;const begun=new Set,holed=this.wide&&this.soft
   const paint=(o,line)=>{
    const g=o.geometry,m=o.material;if(!line)o.onBeforeRender?.(this,scene,cam,g,m)
+   if(g.many===0)return
    const p=this.program(m,g,false,line)
    if(last!==p){this.use(p);last=p}
    const u=p.at
@@ -865,7 +871,7 @@ export class WebGLRenderer{
     if(u.above){
      const {way}=sun;gl.uniform3fv(u.above,amount(sky.color,sky.intensity));gl.uniform3fv(u.below,amount(sky.groundColor,sky.intensity));gl.uniform3f(u.sunWay,way.x,way.y,way.z);gl.uniform3fv(u.sunInk,amount(sun.color,sun.intensity))
      gl.uniform1i(u.lamps,lamps.length);if(lamps.length){gl.uniform4fv(u['lampAt[0]'],spots);gl.uniform3fv(u['lampInk[0]'],inks)}
-     gl.uniform1f(u.ease,2.2*sun.shades[0].reach/sun.shades[0].size);gl.uniformMatrix4fv(u.toShade,false,this.shades[0].to.elements);if(u.toWide)gl.uniformMatrix4fv(u.toWide,false,this.shades[1].to.elements)
+     gl.uniform1f(u.ease,2.2*sun.shades[0].reach/sun.shades[0].size);gl.uniform1f(u.thick,sun.shades[0].deep||0);gl.uniformMatrix4fv(u.toShade,false,this.shades[0].to.elements);if(u.toWide)gl.uniformMatrix4fv(u.toWide,false,this.shades[1].to.elements)
     }
    }
    this.stand(u,o)
@@ -877,13 +883,14 @@ export class WebGLRenderer{
     if(u.size)gl.uniform1f(u.size,m.size*height*cam.projectionMatrix.elements[5]/2)
    }
    if(m.map){this.bind(m.map);if(m.map.draw){const t=m.map,{x,y,z}=tmpV.copy(ballOf(g).center).applyMatrix4(o.matrixWorld),e=lens.elements;t.want=max(t.want||0,1.3/(t.repeat.x>1?t.repeat.x*.45:t.repeat.x**1.6)*ballOf(g).radius*reach(o.matrixWorld)*height*cam.projectionMatrix.elements[5]/2/max(.1,e[3]*x+e[7]*y+e[11]*z+e[15]))}}
-   // Whoever the gap is made for is never part of what fades.
-   if(u.hole&&p.keep!==!!o.keep){p.keep=!!o.keep;gl.uniform4fv(u.hole,p.keep?[0,0,0,0]:this.common.hole)}
+   // Whoever the gap is made for is never part of what fades. With `keep=1` something fades only right in front of the camera.
+   if(u.hole&&p.keep!==(o.keep||false)){p.keep=o.keep||false;const [x,y,z,w]=this.common.hole;gl.uniform4fv(u.hole,[x,y,z,p.keep===true?0:p.keep?w&&.01:w])}
    this.put('cull',!m.side,cull);this.put('test',m.depthTest,test);this.put('write',m.depthWrite,write);this.put('mix',!m.transparent?0:m.blending===AdditiveBlending?1:2,mix)
    this.put('soft',holed&&!m.transparent&&!m.look?.firm,soft);this.put('turn',spin(o.matrixWorld)<0!==!!line,turn);this.load(g);this.run(g,o.isPoints?0:4)
   }
-  // The line round a figure is the same skin, a little larger, seen from the inside.
-  for(const o of solid){paint(o);if(o.material.cel&&o.far<24)paint(o,true)}
+  // The line round a figure is the same skin, a little larger, seen from the inside. It goes round whoever is no more than 24 steps away, and round something small only from closer by.
+  const large=o=>o.far<24&&cam.projectionMatrix.elements[5]*ballOf(o.geometry).radius*reach(o.matrixWorld)>o.far*.05
+  for(const o of solid){paint(o);if(o.material.cel&&large(o))paint(o,true)}
   for(const o of clear)paint(o)
   // Out of doors the picture has no gaps, so the page behind it must not shine through what was thinned out.
   this.put('soft',false,soft)
@@ -896,7 +903,8 @@ const flag=name=>(gl,on)=>gl[on?'enable':'disable'](gl[name]),cull=flag('CULL_FA
 const mix=(gl,how)=>{if(!how)return gl.disable(gl.BLEND);gl.enable(gl.BLEND);if(how<2)gl.blendFunc(gl.SRC_ALPHA,gl.ONE);else gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
 const spin=({elements:e})=>e[0]*(e[5]*e[10]-e[6]*e[9])-e[4]*(e[1]*e[10]-e[2]*e[9])+e[8]*(e[1]*e[6]-e[2]*e[5])
 // Tells whether a thing can be in the picture at all.
-function frustum({elements:e}){
- const sides=[];for(let i=0;i<6;i++){const k=i>>1,s=i&1?-1:1,p=[0,1,2,3].map(j=>e[j*4+3]+s*e[j*4+k]),l=hypot(p[0],p[1],p[2]);sides.push(p.map(v=>v/l))}
- return o=>{const {center:c,radius}=ballOf(o.geometry),r=radius*reach(o.matrixWorld);tmpV.copy(c).applyMatrix4(o.matrixWorld);const {x,y,z}=tmpV;return sides.every(p=>p[0]*x+p[1]*y+p[2]*z+p[3]>=-r)}
+// `least` is the size below which it does not count. `fine(size, how far, it, eye)` may say that nobody would see it.
+function frustum({elements:e},least=0,eye,fine,sides=[]){
+ for(let i=0;i<6;i++){const k=i>>1,s=i&1?-1:1,p=[0,1,2,3].map(j=>e[j*4+3]+s*e[j*4+k]),l=hypot(p[0],p[1],p[2]);sides.push(p.map(v=>v/l))}
+ return o=>{const {center:c,radius}=ballOf(o.geometry),r=radius*reach(o.matrixWorld);tmpV.copy(c).applyMatrix4(o.matrixWorld);const {x,y,z}=tmpV;return r>=least&&!fine?.(r,tmpV.distanceTo(eye),o,eye)&&sides.every(p=>p[0]*x+p[1]*y+p[2]*z+p[3]>=-r)}
 }

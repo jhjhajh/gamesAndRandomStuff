@@ -197,7 +197,7 @@ test('the pins and the keys are worked by hand',async({page,baseURL},info)=>{
   expect(await page.evaluate(()=>window.bellweather.pip.at.y),'Pip starts on the floor').toBeLessThan(.3)
   // Pip waits right under the cabinet, which still hangs under the roof.
   const ground=()=>page.evaluate(()=>{const {at,floor}=window.bellweather.pip,free=(x,z,y)=>floor.stand(x,z,y)!==null;return {below:free(-.85,1.3,.1),pip:free(at.x,at.z,at.y)}})
-  await page.evaluate(()=>{const {pip}=window.bellweather;pip.put(pip.floor,-.85,1.3,0)});expect(await ground()).toEqual({below:true,pip:true})
+  await page.evaluate(()=>{const {pip}=window.bellweather;pip.put(pip.floor,-.85,1.3,0);window.dispatchEvent(new Event('resize'))});await g.idle();expect(await ground()).toEqual({below:true,pip:true})
   // Each pin slides in its own column. A finger that strays sideways does not matter.
   await g.start('Chime drum','drum')
   for(const [c,row] of drumAnswer.entries()){
@@ -282,6 +282,8 @@ test('the strings and the windows are worked by hand',async({page,baseURL},info)
 })
 
 test('every post can be filled one wrong way, and Nils says why',async({page,baseURL},info)=>{
+  // Which lamps are lit is read off the picture.
+  await page.addInitScript(()=>{window.__PAINT__=true})
   // The numbers all fit, but the strings are in two halves. This is that setting, one string short.
   const g=await play(page,baseURL,info,save(SQUARE,'lanterns',{pieces:{lanterns:[1,1,2,0,0,2,0,2,2,1,0]}}))
   await g.start('Lanterns','lanterns');await g.tiles(6);await g.hears(7,'It would need two plugs')

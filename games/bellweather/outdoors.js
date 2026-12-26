@@ -2,7 +2,7 @@
 // The rooms without a roof stand in it. Rooms with a roof are built somewhere else and entered through a door.
 import {land,X0,Z0,SIZE,DECK} from './land.js'
 import {town} from './town.js'
-import {Floor} from './walk.js'
+import {Floor} from '../common/walk.js'
 const {sin,cos,abs,max,hypot,floor,exp,PI:pi}=Math
 // Where each of them stands: x, height, z, and how far it reaches to every side.
 export const places={

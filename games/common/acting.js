@@ -1,6 +1,6 @@
 // How the people of Bellweather move. A figure is a skin over bones, see figures.js. Here the bones are turned.
-import {ramp} from './sculpt.js'
-const {sin,cos,abs,min,max,floor,PI:pi}=Math,wrap=a=>Math.atan2(sin(a),cos(a)),bell=x=>Math.exp(-x*x),sides=['R','L']
+import {sin,cos,abs,min,max,atan2,pi,bell,ramp} from './sculpt.js'
+const {floor}=Math,wrap=a=>atan2(sin(a),cos(a)),sides=['R','L']
 
 // Something that hangs and swings: it follows where it should be, a little late, and a little too far.
 const loose=(stiff,calm)=>{let at=0,way=0;return (to,dt)=>{for(let n=max(0,Math.ceil(dt/.02)),h=dt/n;n--;){way+=((to-at)*stiff-way*calm)*h;at+=way*h}return at}}
@@ -76,7 +76,7 @@ export function stander(f){
   wave+=((f.waves?1:0)-wave)*soon(6);add('arm'+q,-.1*wave,0,-s*2.1*wave);add('fore'+q,.4*wave,0,-s*(.35+(still?0:.4*sin(t*8)))*wave)
   if(busy)held=rest;up+=((busy?1:0)-up)*soon(5)
   for(const b in held)'xyz'.split('').forEach((a,i)=>{const r=B[b].rotation;r[a]+=(held[b][i]-r[a])*up})
-  moody(f,now)
+  moody(f,now);f.also?.(dt,now)
  }
 }
 

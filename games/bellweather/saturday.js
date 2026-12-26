@@ -1,9 +1,9 @@
 // Chapter V, Low Water: the harbour at the Pier and Edda's light on the Hill.
 // Words first, then the scenery, then how the machines move. The answers and
 // rules are in saturday-rules.js.
-import {tone} from './joinery.js'
-import {props,titled,talker} from './props.js'
-import {finch as winged,scuttle} from './acting.js'
+import {tone} from '../common/joinery.js'
+import {props,titled,talker} from '../common/props.js'
+import {finch as winged,scuttle} from '../common/acting.js'
 import {stakes,rocks,around,count,buoys,mark,channelOk,rings,ropes,untangle,swap,crossings,slack,stars,lines,firstStar,arrows,finchLine,drawn,trace,refusal,chartOk,brass,brassStart,shaft,carried,turnBrass,shadow,shadowOk,fresh} from './saturday-rules.js'
 
 export {fresh}

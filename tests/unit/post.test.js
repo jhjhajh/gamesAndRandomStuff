@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {homes} from '../../games/bellweather/town.js'
-import {tints as C} from '../../games/bellweather/kit.js'
+import {tints as C} from '../../games/common/kit.js'
 import {letters,knocks,counts,heard} from '../../games/bellweather/post.js'
 
 const pink=0xe2ab93,blue=0x4a7aa0,green=0x7fb3ab,clay=0xd07a58,yellow=[0xdda550,0xe3a13f]
